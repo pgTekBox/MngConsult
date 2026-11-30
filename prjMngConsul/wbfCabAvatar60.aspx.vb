@@ -22,6 +22,8 @@ Public Class wbfCabAvatar60
 
     Protected WithEvents litData As System.Web.UI.WebControls.Literal
     Protected WithEvents litVide As System.Web.UI.WebControls.Literal
+    Protected WithEvents litTitre As System.Web.UI.WebControls.Literal
+    Protected WithEvents litLang As System.Web.UI.WebControls.Literal
     Protected WithEvents phContenu As System.Web.UI.WebControls.PlaceHolder
 
     Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
@@ -31,11 +33,14 @@ Public Class wbfCabAvatar60
         EnPortailComptable = True
         DirectCast(Master, SiteMaster).FondDePage = True
 
+        Page.Title = Txt("Activités de l'Avatar 60 — Portail comptable", "Avatar 60 activity — Accountant portal", "Actividad del Avatar 60 — Portal del contador")
+        litTitre.Text = Page.Title
+        litLang.Text = If(CurrentLang = "en" OrElse CurrentLang = "es", CurrentLang, "fr")
         If Not IsPostBack Then Charger()
     End Sub
 
     ''' <summary>Famille + résultat + libellé déduits du type d'entrée de journal.</summary>
-    Private Shared Function Mapper(typ As String, texte As String, ByRef fam As String, ByRef res As String) As String
+    Private Function Mapper(typ As String, texte As String, ByRef fam As String, ByRef res As String) As String
         Dim t As String = If(texte, "").ToLowerInvariant()
         Select Case If(typ, "").Trim().ToLowerInvariant()
             Case "statut"
@@ -47,16 +52,16 @@ Public Class wbfCabAvatar60
                 Else
                     res = "fait"
                 End If
-                Return "Mise à jour d'une tâche"
+                Return Txt("Mise à jour d'une tâche", "Task update", "Actualización de una tarea")
             Case "echange"
                 fam = "echanges" : res = "fait"
-                Return "Échange avec le client"
+                Return Txt("Échange avec le client", "Exchange with the client", "Intercambio con el cliente")
             Case "tache"
                 fam = "echanges" : res = "fait"
-                Return "Tâche du dossier"
+                Return Txt("Tâche du dossier", "File task", "Tarea del expediente")
             Case Else
                 fam = "echanges" : res = "fait"
-                Return "Note au dossier"
+                Return Txt("Note au dossier", "Note on file", "Nota en el expediente")
         End Select
     End Function
 
@@ -91,6 +96,7 @@ Public Class wbfCabAvatar60
         litVide.Visible = True
         phContenu.Visible = False
     End Sub
+
     Private Sub Charger()
         Dim dt As DataTable = LireJournal()
         If dt Is Nothing OrElse dt.Rows.Count = 0 Then
@@ -107,7 +113,7 @@ Public Class wbfCabAvatar60
 
         For Each r As DataRow In dt.Rows
             Dim dossier As String = Convert.ToString(r("DossierNom")).Trim()
-            If dossier = "" Then dossier = "Dossier"
+            If dossier = "" Then dossier = Txt("Dossier", "File", "Expediente")
             Dim c As Integer
             If Not indexParNom.TryGetValue(dossier, c) Then
                 c = clients.Count
@@ -131,9 +137,9 @@ Public Class wbfCabAvatar60
             etapes.Add(New String() {h, texte})
 
             Dim don As New List(Of String())()
-            don.Add(New String() {"Dossier", dossier})
-            don.Add(New String() {"Type", act})
-            don.Add(New String() {"Par", If(par = "", "60", par)})
+            don.Add(New String() {Txt("Dossier", "File", "Expediente"), dossier})
+            don.Add(New String() {Txt("Type", "Type", "Tipo"), act})
+            don.Add(New String() {Txt("Par", "By", "Por"), If(par = "", "60", par)})
 
             data.Add(New With {
                 .j = jours,
@@ -148,7 +154,7 @@ Public Class wbfCabAvatar60
                 .etapes = etapes,
                 .don = don,
                 .pcs = New List(Of String)(),
-                .regle = "Entrée réelle inscrite au journal du dossier, horodatée et conservée."})
+                .regle = Txt("Entrée réelle inscrite au journal du dossier, horodatée et conservée.", "Actual entry recorded in the file log, time-stamped and kept.", "Entrada real inscrita en el diario del expediente, con fecha y hora, y conservada.")})
         Next
 
         Dim payload As New Dictionary(Of String, Object) From {

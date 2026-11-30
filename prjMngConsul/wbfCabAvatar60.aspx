@@ -2,7 +2,7 @@
     CodeBehind="wbfCabAvatar60.aspx.vb" Inherits="MngConsul.wbfCabAvatar60" %>
 
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server">
-    Activités de l'Avatar 60 — Portail comptable
+    <asp:Literal ID="litTitre" runat="server" />
 </asp:Content>
 
 <asp:Content ID="cHead" ContentPlaceHolderID="HeadContent" runat="server">
@@ -281,7 +281,18 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span></div>
 </section>
 
+<script src="js/cabAvatar60-i18n.js?v=2026113001"></script>
 <script type="text/javascript">
+// Langue de la page ; tr('texte français avec {0}', valeur) lit js/cabAvatar60-i18n.js.
+const LG='<asp:Literal ID="litLang" runat="server" />';
+const LOC={fr:'fr-CA',en:'en-CA',es:'es'}[LG]||'fr-CA';
+const tr=(s,...v)=>{let r=s;if(LG!=='fr'){const d=(window.PAGE_I18N||{})[s];if(d)r=d[LG==='en'?0:1];}return r.replace(/\{(\d)\}/g,(m,i)=>v[i]!=null?v[i]:m)};
+// Textes fixes de la page : nœuds de texte et attributs, une fois, avant le premier rendu.
+if(LG!=='fr'){
+  const M=document.querySelector('section.a60'),w=document.createTreeWalker(M,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){const k=n.nodeValue.trim();if(k)n.nodeValue=n.nodeValue.replace(k,()=>tr(k));}
+  ['aria-label','placeholder'].forEach(a=>M.querySelectorAll('['+a+']').forEach(e=>e.setAttribute(a,tr(e.getAttribute(a)))));
+}
 // Données réelles injectées par le serveur (journal du cabinet via s0961), ou null.
 var SRV = <asp:Literal ID="litData" runat="server" />;
 const REEL = !!(SRV && SRV.reel);
@@ -312,7 +323,8 @@ const FAM={
   treso:['Trésorerie, conseil et croissance','M3 17l6-6 4 4 8-8M15 7h6v6'],
   echanges:['Échanges client et cabinet','M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z']
 };
-const RES={fait:'Fait par 60',avalider:'À valider',signale:'Signalé',arrete:'Arrêté par une règle'};
+Object.values(FAM).forEach(f=>f[0]=tr(f[0]));
+const RES={fait:tr('Fait par 60'),avalider:tr('À valider'),signale:tr('Signalé'),arrete:tr('Arrêté par une règle')};
 const RESC={fait:'#1E6B3A',avalider:'#D9A03C',signale:'#B3261E',arrete:'#6A7891'};
 const ICC={fait:['#E6F4EA','#1E6B3A'],avalider:['#FFF4DF','#9A5B00'],signale:['#FDECEC','#B3261E'],arrete:['#E8EDF5','#44536E']};
 
@@ -406,12 +418,21 @@ const BUILTIN_DATA=[
  E(27,'08:45',3,'livres','Classer les transactions dans le plan comptable','41 transactions d\'août classées','fait','60','',
    [['08:45','41 transactions classées sans correction']],[['Période','Août 2026'],['Transactions','41']],[],'Classement confié à 60.')
 ];
+// Démo : tout se traduit, montants compris ; réel : le journal reste tel qu'il a été écrit.
+if(!REEL&&LG!=='fr'){
+  const dm=s=>{const m=/^(−?)(\d[\d\s]*)(,\d\d)? \$$/.exec(s);if(!m)return tr(s);
+    const n=parseFloat(m[2].replace(/\s/g,'')+(m[3]||'').replace(',','.')),d=m[3]?2:0,x=n.toLocaleString(LOC,{minimumFractionDigits:d,maximumFractionDigits:d});
+    return m[1]+(LG==='en'?'$'+x:x+' $')};
+  BUILTIN_CLIENTS.forEach(c=>{c.metier=tr(c.metier);c.profil=tr(c.profil)});
+  BUILTIN_DATA.forEach(d=>{d.act=tr(d.act);d.resume=tr(d.resume);d.mt=dm(d.mt);d.regle=tr(d.regle);d.pcs=d.pcs.map(p=>tr(p));
+    d.etapes.forEach(e=>e[1]=tr(e[1]));d.don=d.don.map(x=>x.map(dm))});
+}
 const DATA = REEL ? SRV.data : BUILTIN_DATA;
 DATA.forEach((d,i)=>{d.id=i;d.date=new Date(AUJ);d.date.setDate(AUJ.getDate()-d.j);d.ref='A60-'+fmtD(d.date)+'-'+String(1000+i*37).slice(-4);});
 function fmtD(d){return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')}
 
-const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'],MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
-const jourLib=d=>{const j=Math.round((AUJ-d)/864e5);const base=`${JOURS[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]}`;return j===0?`Aujourd'hui · ${base}`:j===1?`Hier · ${base}`:base[0].toUpperCase()+base.slice(1)};
+const heure=h=>LG==='fr'?h.replace(':',' h '):h;
+const jourLib=d=>{const j=Math.round((AUJ-d)/864e5);const base=d.toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'});return j===0?`${tr("Aujourd'hui")} · ${base}`:j===1?`${tr('Hier')} · ${base}`:base[0].toUpperCase()+base.slice(1)};
 const cliLib=c=>CLIENTS[c].metier?`${CLIENTS[c].nom}, ${CLIENTS[c].metier}`:CLIENTS[c].nom;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const svg=(p,w=2.2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
@@ -433,15 +454,15 @@ function filtre(sauf){
 function remplirSelects(){
   const p=DATA.filter(dansPeriode);
   const fams=Object.keys(FAM).filter(k=>p.some(d=>d.fam===k));
-  $('#f-fam').innerHTML=`<option value="tous">Toutes les familles</option>`+fams.map(k=>`<option value="${k}" ${F.fam===k?'selected':''}>${esc(FAM[k][0])} (${p.filter(d=>d.fam===k).length})</option>`).join('');
-  $('#f-cli').innerHTML=`<option value="tous">Tous les clients</option>`+CLIENTS.map((c,i)=>({c,i})).filter(o=>p.some(d=>d.c===o.i)).map(({c,i})=>`<option value="${i}" ${F.cli==i?'selected':''}>${esc(c.nom)} (${p.filter(d=>d.c===i).length})</option>`).join('');
+  $('#f-fam').innerHTML=`<option value="tous">${tr('Toutes les familles')}</option>`+fams.map(k=>`<option value="${k}" ${F.fam===k?'selected':''}>${esc(FAM[k][0])} (${p.filter(d=>d.fam===k).length})</option>`).join('');
+  $('#f-cli').innerHTML=`<option value="tous">${tr('Tous les clients')}</option>`+CLIENTS.map((c,i)=>({c,i})).filter(o=>p.some(d=>d.c===o.i)).map(({c,i})=>`<option value="${i}" ${F.cli==i?'selected':''}>${esc(c.nom)} (${p.filter(d=>d.c===i).length})</option>`).join('');
   if(F.fam!=='tous'&&!fams.includes(F.fam)){F.fam='tous'}
 }
 function rendre(){
   remplirSelects();
   const p=DATA.filter(dansPeriode);
   $('#k-tot').textContent=p.length;
-  $('#k-per').textContent=F.per===0?"aujourd'hui":`ces ${F.per} jours`;
+  $('#k-per').textContent=F.per===0?tr("aujourd'hui"):tr('ces {0} jours',F.per);
   $('#k-val').textContent=p.filter(d=>d.res==='avalider').length;
   $('#k-sig').textContent=p.filter(d=>d.res==='signale').length;
   $('#k-arr').textContent=p.filter(d=>d.res==='arrete').length;
@@ -449,19 +470,19 @@ function rendre(){
   $('#f-val').value=F.val;
 
   const base=filtre('res');
-  $('#f-res').innerHTML=[['tous','Tous','']].concat(Object.keys(RES).map(k=>[k,RES[k],RESC[k]])).map(([k,lab,c])=>{
+  $('#f-res').innerHTML=[['tous',tr('Tous'),'']].concat(Object.keys(RES).map(k=>[k,RES[k],RESC[k]])).map(([k,lab,c])=>{
     const n=k==='tous'?base.length:base.filter(d=>d.res===k).length;
     return `<button type="button" class="puce-f" data-res="${k}" aria-pressed="${F.res===k}">${c?`<span class="pt" style="background:${c}"></span>`:''}${lab}<i>${n}</i></button>`}).join('');
 
   liste=filtre().sort((a,b)=>a.j-b.j||b.h.localeCompare(a.h));
   const actifs=F.res!=='tous'||F.fam!=='tous'||F.cli!=='tous'||F.val!=='tous'||F.q;
   $('#f-raz').hidden=!actifs;
-  $('#compte').textContent=liste.length?`${liste.length} ${liste.length>1?'activités':'activité'}${actifs?' pour ces filtres':''}`:'';
+  $('#compte').textContent=liste.length?`${liste.length} ${tr(liste.length>1?'activités':'activité')}${actifs?' '+tr('pour ces filtres'):''}`:'';
 
   const G=[];liste.forEach(d=>{let g=G.find(x=>x.j===d.j);if(!g)G.push(g={j:d.j,date:d.date,l:[]});g.l.push(d)});
-  $('#jours').innerHTML=G.length?G.map(g=>`<section class="jour"><h2>${jourLib(g.date)}<small>${g.l.length} ${g.l.length>1?'activités':'activité'}</small></h2>${g.l.map(d=>{
+  $('#jours').innerHTML=G.length?G.map(g=>`<section class="jour"><h2>${jourLib(g.date)}<small>${g.l.length} ${tr(g.l.length>1?'activités':'activité')}</small></h2>${g.l.map(d=>{
     const [bg,fg]=ICC[d.res];
-    return `<button type="button" class="ligne" data-id="${d.id}" aria-label="Voir le détail : ${esc(d.act)}, ${esc(CLIENTS[d.c].nom)}">
+    return `<button type="button" class="ligne" data-id="${d.id}" aria-label="${tr('Voir le détail : {0}, {1}',esc(d.act),esc(CLIENTS[d.c].nom))}">
       <span class="h">${d.h}</span>
       <span class="ic-act" style="background:${bg};color:${fg}">${svg(FAM[d.fam][1])}</span>
       <span class="quoi"><b>${esc(d.resume)}</b><small>${esc(d.act)}</small></span>
@@ -470,16 +491,16 @@ function rendre(){
       <span class="mt">${esc(d.mt)}</span>
       <span class="chev">${svg('M9 6l6 6-6 6',2.6)}</span>
     </button>`}).join('')}</section>`).join('')
-  :`<div class="vide"><b>Aucune activité pour ces filtres</b>Changez la période ou effacez les filtres.</div>`;
+  :`<div class="vide"><b>${tr('Aucune activité pour ces filtres')}</b>${tr('Changez la période ou effacez les filtres.')}</div>`;
 }
 
 // ---------- Fenêtre de détail ----------
-const VALIDE={ '60':'Personne : 60 agit seul', cabinet:'Le cabinet', client:'Le client' };
+const VALIDE={ '60':tr('Personne : 60 agit seul'), cabinet:tr('Le cabinet'), client:tr('Le client') };
 function droit(d){
   const c=CLIENTS[d.c].nom;
-  if(d.val==='60') return `Activité confiée à 60 dans les droits convenus avec ${c} (Droits par activité : « Qui le fait : 60 »).`;
-  if(d.val==='cabinet') return `60 prépare ; le cabinet valide. Droits convenus avec ${c}.`;
-  return `60 prépare ; ${c} approuve dans son application. Le cabinet voit tout.`;
+  if(d.val==='60') return tr('Activité confiée à 60 dans les droits convenus avec {0} (Droits par activité : « Qui le fait : 60 »).',c);
+  if(d.val==='cabinet') return tr('60 prépare ; le cabinet valide. Droits convenus avec {0}.',c);
+  return tr('60 prépare ; {0} approuve dans son application. Le cabinet voit tout.',c);
 }
 function ouvrir(id){
   const d=DATA[id]; courant=id;
@@ -487,17 +508,17 @@ function ouvrir(id){
   $('#dt-ic').style.background=bg; $('#dt-ic').style.color=fg; $('#dt-ic').innerHTML=svg(FAM[d.fam][1]);
   $('#dt-fam').textContent=FAM[d.fam][0];
   $('#dt-titre').textContent=d.act;
-  $('#dt-meta').innerHTML=`<span class="res ${d.res}"><span class="pt"></span>${RES[d.res]}</span><span>${esc(cliLib(d.c))}</span><span>${jourLib(d.date)} à ${d.h.replace(':',' h ')}</span>${d.mt?`<span>${esc(d.mt)}</span>`:''}`;
+  $('#dt-meta').innerHTML=`<span class="res ${d.res}"><span class="pt"></span>${RES[d.res]}</span><span>${esc(cliLib(d.c))}</span><span>${tr('{0} à {1}',jourLib(d.date),heure(d.h))}</span>${d.mt?`<span>${esc(d.mt)}</span>`:''}`;
   const rz=$('#dt-resume'); rz.className='dt-resume '+d.res; rz.textContent=d.resume+'.';
-  $('#dt-etapes').innerHTML=d.etapes.map(([h,t,c])=>`<li class="${c||''}"><time>${h.replace(':',' h ')}</time>${esc(t)}</li>`).join('');
-  $('#dt-donnees').innerHTML=d.don.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')+`<dt>Client</dt><dd>${esc(CLIENTS[d.c].nom)}${CLIENTS[d.c].profil?' · '+esc(CLIENTS[d.c].profil):''}</dd><dt>Qui valide</dt><dd>${VALIDE[d.val]}</dd>`+(d.conf?`<dt>Confiance de 60</dt><dd>${d.conf} %</dd>`:'');
+  $('#dt-etapes').innerHTML=d.etapes.map(([h,t,c])=>`<li class="${c||''}"><time>${heure(h)}</time>${esc(t)}</li>`).join('');
+  $('#dt-donnees').innerHTML=d.don.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')+`<dt>${tr('Client')}</dt><dd>${esc(CLIENTS[d.c].nom)}${CLIENTS[d.c].profil?' · '+esc(CLIENTS[d.c].profil):''}</dd><dt>${tr('Qui valide')}</dt><dd>${VALIDE[d.val]}</dd>`+(d.conf?`<dt>${tr('Confiance de 60')}</dt><dd>${d.conf} %</dd>`:'');
   $('#dt-pieces-z').hidden=!d.pcs.length;
   $('#dt-pieces').innerHTML=d.pcs.map(p=>`<li>${svg('M6 2h9l5 5v15H6zM14 2v6h6')}${esc(p)}</li>`).join('');
   $('#dt-droit').textContent=droit(d);
   $('#dt-regle').textContent=d.regle;
-  $('#dt-ref').textContent=`Référence au journal : ${d.ref} · horodaté et conservé 7 ans · visible par le client dans son application`;
+  $('#dt-ref').textContent=tr('Référence au journal : {0} · horodaté et conservé 7 ans · visible par le client dans son application',d.ref);
   const i=liste.findIndex(x=>x.id===id);
-  $('#dt-pos').textContent=i>=0?`${i+1} sur ${liste.length}`:'';
+  $('#dt-pos').textContent=i>=0?tr('{0} sur {1}',i+1,liste.length):'';
   $('#dt-prec').disabled=i<=0; $('#dt-suiv').disabled=i<0||i>=liste.length-1;
   const A=[];
   if(d.res==='avalider'&&d.val==='cabinet') A.push(['btn','valider','Valider maintenant']);
@@ -506,20 +527,20 @@ function ouvrir(id){
   if(d.res==='arrete') A.push(['btn-sec','plafonds','Voir les droits et plafonds']);
   if(d.renv&&d.res==='fait') A.push(['btn-sec','renverser','Annuler ce classement']);
   A.push(['btn-sec','dossier','Ouvrir le dossier du client'],['btn-sec','erreur','Signaler une erreur à 60']);
-  $('#dt-act').innerHTML=A.map(([c,a,l])=>`<button type="button" class="${c}" data-a="${a}">${l}</button>`).join('');
+  $('#dt-act').innerHTML=A.map(([c,a,l])=>`<button type="button" class="${c}" data-a="${a}">${tr(l)}</button>`).join('');
   if(!$('#detail').open) $('#detail').showModal();
 }
 function toast(t){$('#toast-tx').textContent=t;$('#toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').hidden=true,3500)}
 function maintenant(){const n=new Date();return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')}
 function agir(a){
   const d=DATA[courant],c=CLIENTS[d.c].nom;
-  if(a==='valider'){d.res='fait';d.etapes.push([maintenant(),'Validé par Louise Bérubé ; 60 a terminé l\'activité']);toast('Validé. 60 termine et l\'inscrit au journal du client.')}
-  else if(a==='prendre'){d.etapes.push([maintenant(),'Pris en charge par Louise Bérubé']);d.res='fait';toast('Pris en charge. Le client voit que vous vous en occupez.')}
-  else if(a==='relancer'){d.etapes.push([maintenant(),`Relance envoyée à ${c}`,'att']);toast(`Relance envoyée à ${c}.`)}
-  else if(a==='renverser'){d.etapes.push([maintenant(),'Classement annulé par Louise Bérubé ; transaction remise à classer','stop']);d.res='signale';d.renv=false;toast('Classement annulé. La transaction est à classer.')}
-  else if(a==='erreur'){toast('Merci. 60 revoit cette activité et la règle utilisée.');return}
-  else if(a==='dossier'){toast(`Ouverture du dossier de ${c}.`);return}
-  else if(a==='plafonds'){toast(`Ouverture des droits et plafonds de ${c}.`);return}
+  if(a==='valider'){d.res='fait';d.etapes.push([maintenant(),tr('Validé par Louise Bérubé ; 60 a terminé l\'activité')]);toast(tr('Validé. 60 termine et l\'inscrit au journal du client.'))}
+  else if(a==='prendre'){d.etapes.push([maintenant(),tr('Pris en charge par Louise Bérubé')]);d.res='fait';toast(tr('Pris en charge. Le client voit que vous vous en occupez.'))}
+  else if(a==='relancer'){d.etapes.push([maintenant(),tr('Relance envoyée à {0}',c),'att']);toast(tr('Relance envoyée à {0}.',c))}
+  else if(a==='renverser'){d.etapes.push([maintenant(),tr('Classement annulé par Louise Bérubé ; transaction remise à classer'),'stop']);d.res='signale';d.renv=false;toast(tr('Classement annulé. La transaction est à classer.'))}
+  else if(a==='erreur'){toast(tr('Merci. 60 revoit cette activité et la règle utilisée.'));return}
+  else if(a==='dossier'){toast(tr('Ouverture du dossier de {0}.',c));return}
+  else if(a==='plafonds'){toast(tr('Ouverture des droits et plafonds de {0}.',c));return}
   rendre(); ouvrir(courant);
 }
 

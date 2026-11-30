@@ -25,6 +25,8 @@ Public Class wbfCabTraitementLot
 
     Protected WithEvents litData As System.Web.UI.WebControls.Literal
     Protected WithEvents litVide As System.Web.UI.WebControls.Literal
+    Protected WithEvents litTitre As System.Web.UI.WebControls.Literal
+    Protected WithEvents litLang As System.Web.UI.WebControls.Literal
     Protected WithEvents phContenu As System.Web.UI.WebControls.PlaceHolder
 
     Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
@@ -44,6 +46,9 @@ Public Class wbfCabTraitementLot
             End If
         End If
 
+        Page.Title = Txt("Traitement en lot — Portail comptable", "Batch processing — Accountant portal", "Procesamiento por lotes — Portal del contador")
+        litTitre.Text = Page.Title
+        litLang.Text = If(CurrentLang = "en" OrElse CurrentLang = "es", CurrentLang, "fr")
         If Not IsPostBack Then Charger()
     End Sub
 
@@ -130,6 +135,7 @@ Public Class wbfCabTraitementLot
         litVide.Visible = True
         phContenu.Visible = False
     End Sub
+
     Private Sub Charger()
         Dim reel As Boolean = False
         Dim activites As New Dictionary(Of String, Object)()

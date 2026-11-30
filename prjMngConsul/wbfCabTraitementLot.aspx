@@ -2,7 +2,7 @@
     CodeBehind="wbfCabTraitementLot.aspx.vb" Inherits="MngConsul.wbfCabTraitementLot" %>
 
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server">
-    Traitement en lot — Portail comptable
+    <asp:Literal ID="litTitre" runat="server" />
 </asp:Content>
 
 <asp:Content ID="cHead" ContentPlaceHolderID="HeadContent" runat="server">
@@ -202,7 +202,18 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </section>
 
+<script src="js/cabTraitementLot-i18n.js?v=2026113001"></script>
 <script type="text/javascript">
+// Langue de la page ; tr('texte français avec {0}', valeur) lit js/cabTraitementLot-i18n.js.
+const LG='<asp:Literal ID="litLang" runat="server" />';
+const LOC={fr:'fr-CA',en:'en-CA',es:'es'}[LG]||'fr-CA';
+const tr=(s,...v)=>{let r=s;if(LG!=='fr'){const d=(window.PAGE_I18N||{})[s];if(d)r=d[LG==='en'?0:1];}return r.replace(/\{(\d)\}/g,(m,i)=>v[i]!=null?v[i]:m)};
+// Textes fixes de la page : nœuds de texte et attributs, une fois, avant le premier rendu.
+if(LG!=='fr'){
+  const M=document.querySelector('section.lot60'),w=document.createTreeWalker(M,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){const k=n.nodeValue.trim();if(k)n.nodeValue=n.nodeValue.replace(k,()=>tr(k));}
+  ['aria-label','placeholder'].forEach(a=>M.querySelectorAll('['+a+']').forEach(e=>e.setAttribute(a,tr(e.getAttribute(a)))));
+}
 // Données réelles injectées par le serveur (tâches du cabinet via s0956), ou null.
 var SRV = <asp:Literal ID="litData" runat="server" />;
 const REEL = !!(SRV && SRV.reel);
@@ -225,14 +236,17 @@ const BUILTIN_TX=[
   {id:6,act:'concil',client:'Pierre Ménard, menuisier',secteur:'Construction',jours:5},
   {id:7,act:'incorpo',client:'Luc Gendron, consultant TI',secteur:'Services',jours:9}
 ];
+// Démo : tout se traduit ; réel : les titres de tâches et les clients restent tels quels.
+if(!REEL){Object.values(BUILTIN_ACTIVITES).forEach(a=>{a.nom=tr(a.nom);a.cat=tr(a.cat);a.pourquoi=tr(a.pourquoi)});BUILTIN_TX.forEach(t=>t.client=tr(t.client))}
 const ACTIVITES = REEL ? SRV.activites : BUILTIN_ACTIVITES;
-const TX = (REEL ? SRV.tx : BUILTIN_TX).map(t=>({...t,exclue:false,faite:false}));
+Object.values(ACTIVITES).forEach(a=>a.verbe=tr(a.verbe));
+const TX = (REEL ? SRV.tx : BUILTIN_TX).map(t=>({...t,secteur:tr(t.secteur),exclue:false,faite:false}));
 if(!REEL){ const d=document.getElementById('demo'); if(d) d.hidden=false; }
 
-const URG={urgent:'Urgent',surveiller:'À surveiller',normal:'Sans urgence'};
+const URG={urgent:tr('Urgent'),surveiller:tr('À surveiller'),normal:tr('Sans urgence')};
 const J=t=>(t.jours==null?9999:t.jours);
 const urg=t=>t.jours==null?'normal':(t.jours<=0||(t.act==='paiement'&&t.jours<=3))?'urgent':t.jours<=1?'surveiller':'normal';
-const echLib=j=>j==null?'Sans échéance':j<0?`En retard de ${-j} jour${j<-1?'s':''}`:j===0?"Aujourd'hui":j===1?'Demain':`Dans ${j} jours`;
+const echLib=j=>j==null?tr('Sans échéance'):j===-1?tr('En retard de 1 jour'):j<0?tr('En retard de {0} jours',-j):j===0?tr("Aujourd'hui"):j===1?tr('Demain'):tr('Dans {0} jours',j);
 const AIDES={activite:'Une même activité pour plusieurs clients : le plus rapide.',client:'Tout ce qui est à faire pour un même client.',urgence:"Ce qui presse d'abord.",echeance:"Selon la date d'échéance."};
 let vue='activite', dernier=null, enAttente=null;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -246,7 +260,7 @@ function groupes(){
     if(vue==='activite') add(t.act,{titre:A.nom,sous:A.cat,pourquoi:A.pourquoi,verbe:A.verbe},t);
     else if(vue==='client') add(t.client,{titre:t.client,sous:t.secteur,verbe:'Lancer'},t);
     else if(vue==='urgence'){const u=urg(t);add(u,{titre:URG[u],ordre:['urgent','surveiller','normal'].indexOf(u),verbe:'Lancer'},t)}
-    else {const k=J(t)<=1?'a':J(t)<=7?'b':'c';add(k,{titre:{a:"En retard, aujourd'hui et demain",b:'Cette semaine',c:'Plus tard'}[k],ordre:'abc'.indexOf(k),verbe:'Lancer'},t)}
+    else {const k=J(t)<=1?'a':J(t)<=7?'b':'c';add(k,{titre:tr({a:"En retard, aujourd'hui et demain",b:'Cette semaine',c:'Plus tard'}[k]),ordre:'abc'.indexOf(k),verbe:'Lancer'},t)}
   });
   let L=[...G.values()];
   L.forEach(g=>{g.tx.sort((x,y)=>J(x)-J(y));g.niv=g.tx.some(t=>urg(t)==='urgent')?'urgent':g.tx.some(t=>urg(t)==='surveiller')?'surveiller':'normal';g.min=Math.min(...g.tx.map(t=>J(t)))});
@@ -258,7 +272,7 @@ function rendre(){
   $('#k-actions').textContent=a.length;
   $('#k-clients').textContent=new Set(a.map(t=>t.client)).size;
   $('#k-urg').textContent=a.filter(t=>urg(t)==='urgent').length;
-  $('#aide-vue').textContent=AIDES[vue];
+  $('#aide-vue').textContent=tr(AIDES[vue]);
   const L=groupes();
   $('#lots').innerHTML=L.length?L.map((g,gi)=>{
     const inc=g.tx.filter(t=>!t.exclue).length;
@@ -268,30 +282,30 @@ function rendre(){
         <span class="nb ${g.niv}">${g.tx.length}</span>
         <div class="tx">
           <h2 id="lot-${gi}">${esc(g.titre)} ${vue!=='urgence'?`<span class="urg ${g.niv}">${URG[g.niv]}</span>`:''}</h2>
-          <div class="sous">${g.tx.length} ${g.tx.length>1?'transactions':'transaction'}${g.sous?' · '+esc(g.sous):''}</div>
-          ${g.pourquoi?`<div class="pourquoi"><b>Qui décide :</b> ${esc(g.pourquoi)}</div>`:''}
+          <div class="sous">${g.tx.length} ${tr(g.tx.length>1?'transactions':'transaction')}${g.sous?' · '+esc(g.sous):''}</div>
+          ${g.pourquoi?`<div class="pourquoi"><b>${tr('Qui décide :')}</b> ${esc(g.pourquoi)}</div>`:''}
         </div>
         ${g.tx.length>1?`<div class="lot-cta">
-          <button type="button" class="btn" data-lot="${gi}" ${inc?'':'disabled'}>Lancer le lot (${inc})</button>
-          <small>${inc} sur ${g.tx.length} incluses</small>
+          <button type="button" class="btn" data-lot="${gi}" ${inc?'':'disabled'}>${tr('Lancer le lot ({0})',inc)}</button>
+          <small>${tr('{0} sur {1} incluses',inc,g.tx.length)}</small>
         </div>`:''}
       </div>
       <table class="tx">
-        <thead><tr><th>Lot</th><th>${vue==='client'?'Transaction':montrerAct?'Transaction et client':'Client'}</th><th>Échéance</th><th style="text-align:right">Action</th></tr></thead>
+        <thead><tr><th>${tr('Lot')}</th><th>${tr(vue==='client'?'Transaction':montrerAct?'Transaction et client':'Client')}</th><th>${tr('Échéance')}</th><th style="text-align:right">${tr('Action')}</th></tr></thead>
         <tbody>${g.tx.map(t=>{const A=ACTIVITES[t.act];return `<tr class="${t.exclue?'exclue':''}">
-          <td class="c"><input type="checkbox" class="inc" data-inc="${t.id}" ${t.exclue?'':'checked'} aria-label="Inclure ${esc(t.client)} dans le lot"></td>
-          <td>${vue==='client'?`<span class="qui"><b>${esc(A.nom)}${t.exclue?'<span class="tag-exclue">Exclue du lot</span>':''}</b><small>${esc(A.cat)}</small></span>`:`${montrerAct?`<div class="act-lib">${esc(A.nom)}</div>`:''}<span class="qui"><b>${esc(t.client)}${t.exclue?'<span class="tag-exclue">Exclue du lot</span>':''}</b><small>${esc(t.secteur)}</small></span>`}</td>
+          <td class="c"><input type="checkbox" class="inc" data-inc="${t.id}" ${t.exclue?'':'checked'} aria-label="${tr('Inclure {0} dans le lot',esc(t.client))}"></td>
+          <td>${vue==='client'?`<span class="qui"><b>${esc(A.nom)}${t.exclue?`<span class="tag-exclue">${tr('Exclue du lot')}</span>`:''}</b><small>${esc(A.cat)}</small></span>`:`${montrerAct?`<div class="act-lib">${esc(A.nom)}</div>`:''}<span class="qui"><b>${esc(t.client)}${t.exclue?`<span class="tag-exclue">${tr('Exclue du lot')}</span>`:''}</b><small>${esc(t.secteur)}</small></span>`}</td>
           <td class="d"><span class="ech ${urg(t)}">${echLib(t.jours)}</span></td>
-          <td class="a">${t.exclue?`<button type="button" class="reintegrer" data-inc-btn="${t.id}">Remettre dans le lot</button>`:`<button type="button" class="btn-une" data-une="${t.id}">${A.verbe} celle-ci</button><button type="button" class="exclure" data-exclure="${t.id}">Exclure</button>`}</td>
+          <td class="a">${t.exclue?`<button type="button" class="reintegrer" data-inc-btn="${t.id}">${tr('Remettre dans le lot')}</button>`:`<button type="button" class="btn-une" data-une="${t.id}">${tr('{0} celle-ci',A.verbe)}</button><button type="button" class="exclure" data-exclure="${t.id}">${tr('Exclure')}</button>`}</td>
         </tr>`}).join('')}</tbody>
       </table>
-      ${g.tx.length>1?`<div class="lot-pied"><span>Décochez une ligne pour la garder hors du lot ; elle reste dans la liste pour plus tard.</span><span><button type="button" data-tout="${gi}">Tout inclure</button><button type="button" data-rien="${gi}">Tout exclure</button></span></div>`:''}
-    </section>`}).join(''):`<div class="vide"><b>Tout est fait</b>Il n'y a plus d'action à faire en lot. Les nouvelles actions apparaîtront ici.</div>`;
+      ${g.tx.length>1?`<div class="lot-pied"><span>${tr('Décochez une ligne pour la garder hors du lot ; elle reste dans la liste pour plus tard.')}</span><span><button type="button" data-tout="${gi}">${tr('Tout inclure')}</button><button type="button" data-rien="${gi}">${tr('Tout exclure')}</button></span></div>`:''}
+    </section>`}).join(''):`<div class="vide"><b>${tr('Tout est fait')}</b>${tr("Il n'y a plus d'action à faire en lot. Les nouvelles actions apparaîtront ici.")}</div>`;
   window._L=L;
   // Faits
   const F=TX.filter(t=>t.faite);
   $('#faits').hidden=!F.length; $('#n-faits').textContent=F.length?`· ${F.length}`:'';
-  $('#liste-faits').innerHTML=F.map(t=>`<div class="fait"><span class="ok" aria-hidden="true"></span><span class="t"><b>${esc(ACTIVITES[t.act].nom)}</b><small>${esc(t.client)} · inscrit au journal</small></span></div>`).join('');
+  $('#liste-faits').innerHTML=F.map(t=>`<div class="fait"><span class="ok" aria-hidden="true"></span><span class="t"><b>${esc(ACTIVITES[t.act].nom)}</b><small>${esc(t.client)} · ${tr('inscrit au journal')}</small></span></div>`).join('');
   // Barre globale
   const lots=L.filter(g=>g.tx.some(t=>!t.exclue)), n=lots.reduce((s,g)=>s+g.tx.filter(t=>!t.exclue).length,0);
   $('#barre-globale').hidden=lots.length<2; $('#g-n').textContent=n; $('#g-l').textContent=lots.length;
@@ -327,11 +341,11 @@ document.addEventListener('click',e=>{
   else if(b.dataset.tout){L[b.dataset.tout].tx.forEach(t=>t.exclue=false);rendre()}
   else if(b.dataset.rien){L[b.dataset.rien].tx.forEach(t=>t.exclue=true);rendre()}
   else if(b.dataset.une){const t=T(b.dataset.une),A=ACTIVITES[t.act];
-    confirmer(`${A.verbe} pour ${t.client.split(',')[0]} ?`,'Cette action est lancée seule, sans le reste du lot.',[t],()=>faire([t],`${A.nom} — fait pour ${t.client.split(',')[0]}.`))}
+    confirmer(tr('{0} pour {1} ?',A.verbe,t.client.split(',')[0]),tr('Cette action est lancée seule, sans le reste du lot.'),[t],()=>faire([t],tr('{0} — fait pour {1}.',A.nom,t.client.split(',')[0])))}
   else if(b.dataset.lot){const g=L[b.dataset.lot],l=g.tx.filter(t=>!t.exclue),x=g.tx.length-l.length;
-    confirmer(`Lancer le lot : ${l.length} action${l.length>1?'s':''} ?`,`${g.titre}${x?` · ${x} exclue${x>1?'s':''}, gardée${x>1?'s':''} pour plus tard`:''}.`,l,()=>faire(l,`Lot lancé : ${l.length} action${l.length>1?'s':''} faite${l.length>1?'s':''}.`))}
+    confirmer(tr(l.length>1?'Lancer le lot : {0} actions ?':'Lancer le lot : 1 action ?',l.length),`${g.titre}${x?' · '+tr(x>1?'{0} exclues, gardées pour plus tard':'1 exclue, gardée pour plus tard',x):''}.`,l,()=>faire(l,tr(l.length>1?'Lot lancé : {0} actions faites.':'Lot lancé : 1 action faite.',l.length)))}
   else if(b.id==='g-lancer'){const l=L.flatMap(g=>g.tx.filter(t=>!t.exclue));
-    confirmer(`Lancer tous les lots : ${l.length} actions ?`,'Les transactions exclues restent dans la liste pour plus tard.',l,()=>faire(l,`${l.length} actions faites et inscrites au journal.`))}
+    confirmer(tr('Lancer tous les lots : {0} actions ?',l.length),tr('Les transactions exclues restent dans la liste pour plus tard.'),l,()=>faire(l,tr('{0} actions faites et inscrites au journal.',l.length)))}
   else if(b.id==='toast-annuler'&&dernier){poster('undo',dernier);dernier.forEach(id=>T(id).faite=false);dernier=null;$('#toast').hidden=true;rendre()}
 });
 rendre();
