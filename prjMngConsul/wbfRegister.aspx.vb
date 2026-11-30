@@ -493,10 +493,22 @@ Public Class wbfRegister
                            "try{ if(window.parent && window.parent.fermerInscription60){ window.parent.fermerInscription60(); } " &
                            "else { window.top.location.replace('LandingPage.aspx'); } }catch(e){ window.top.location.replace('LandingPage.aspx'); }" &
                            "</script></body></html>")
+            _reponseEcrite = True
             Context.ApplicationInstance.CompleteRequest()
             Return
         End If
         Response.Redirect("~/LandingPage.aspx")
+    End Sub
+
+    ''' <summary>
+    ''' Vrai quand la réponse est déjà écrite (script pour la page d'accueil).
+    ''' CompleteRequest n'arrête pas le cycle de la page : sans ce garde, toute la
+    ''' page serait rendue derrière le script et apparaîtrait un instant.
+    ''' </summary>
+    Private _reponseEcrite As Boolean = False
+
+    Protected Overrides Sub Render(writer As System.Web.UI.HtmlTextWriter)
+        If Not _reponseEcrite Then MyBase.Render(writer)
     End Sub
 
     ''' <summary>

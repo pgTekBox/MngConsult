@@ -34,6 +34,9 @@ Public Class wbfPayment
 
         ApplyLocalization()
 
+        ' Visible est gardé par le ViewState : sans ceci, « Compte activé ! » revenait au clic sur Payer.
+        pnlActivated.Visible = False
+
         If Not IsPostBack Then
             LoadPlanDetails()
             AfficherPopupActivation()
@@ -147,7 +150,19 @@ Public Class wbfPayment
         Response.Write("<!DOCTYPE html><html><head><meta charset=""utf-8"" /></head><body><script>" &
                        "try{var p=window.parent;" & js & "}catch(e){window.top.location.replace('LandingPage.aspx');}" &
                        "</script></body></html>")
+        _reponseEcrite = True
         Context.ApplicationInstance.CompleteRequest()
+    End Sub
+
+    ''' <summary>
+    ''' Vrai quand la réponse est déjà écrite (script pour la page d'accueil).
+    ''' CompleteRequest n'arrête pas le cycle de la page : sans ce garde, toute la
+    ''' page serait rendue derrière le script et apparaîtrait un instant.
+    ''' </summary>
+    Private _reponseEcrite As Boolean = False
+
+    Protected Overrides Sub Render(writer As System.Web.UI.HtmlTextWriter)
+        If Not _reponseEcrite Then MyBase.Render(writer)
     End Sub
 
     Private Shared Function Choose3(lang As String, fr As String, en As String, es As String) As String
@@ -305,6 +320,8 @@ Public Class wbfPayment
     ''' Crée une Stripe Checkout Session et redirige le user vers Stripe.
     ''' </summary>
     Protected Sub btnPay_Click(sender As Object, e As EventArgs) Handles btnPay.Click
+        ' Session expirée : Page_Load a déjà écrit la réponse, ne pas créer de paiement.
+        If _reponseEcrite OrElse UserId = 0 Then Return
 
         Try
             Dim planCode As String = If(ViewState("PlanCode"), "").ToString()
