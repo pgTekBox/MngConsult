@@ -2,7 +2,7 @@
     CodeBehind="wbfCabJournee.aspx.vb" Inherits="MngConsul.wbfCabJournee" %>
 
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server">
-    Ma journée — Portail comptable
+    <asp:Literal ID="litTitre" runat="server" />
 </asp:Content>
 
 <asp:Content ID="cHead" ContentPlaceHolderID="HeadContent" runat="server">
@@ -113,7 +113,7 @@
 #mj .sem{background:var(--champ);border-radius:14px;padding:10px;min-height:110px}
 #mj .sem h3{margin:0 0 8px;font-size:12px;letter-spacing:.06em;font-weight:800;color:var(--encre3);text-transform:uppercase}
 #mj .sem.charge{background:var(--ambre-pale)}
-#mj .sem.charge h3::after{content:" · semaine chargée";color:var(--ambre)}
+#mj .sem.charge h3::after{content:" · " attr(data-charge);color:var(--ambre)}
 #mj .jalon{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--filet);border-radius:10px;padding:6px 8px;margin-bottom:6px;font-size:13px}
 #mj .jalon .d{font-weight:800;min-width:42px;color:var(--encre2)}
 #mj .jalon .t{flex:1;font-weight:700;line-height:1.25}
@@ -361,9 +361,21 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
+<script src="js/cabJournee-i18n.js?v=2026113001"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
+// Langue de la page ; tr('texte français avec {0}', valeur) lit js/cabJournee-i18n.js.
+const LG='<asp:Literal ID="litLang" runat="server" />';
+const LOC={fr:'fr-CA',en:'en-CA',es:'es'}[LG]||'fr-CA';
+const tr=(s,...v)=>{let r=s;if(LG!=='fr'){const d=(window.MJ_I18N||{})[s];if(d)r=d[LG==='en'?0:1];}return r.replace(/\{(\d)\}/g,(m,i)=>v[i]!=null?v[i]:m)};
+const argent=n=>{const s=n.toLocaleString(LOC,{minimumFractionDigits:2,maximumFractionDigits:2});return LG==='en'?'$'+s:s+' $'};
+// Textes fixes de la page : nœuds de texte et attributs, une fois, avant le premier rendu.
+if(LG!=='fr'){
+  const w=document.createTreeWalker(MJ,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){const k=n.nodeValue.trim();if(k)n.nodeValue=n.nodeValue.replace(k,()=>tr(k));}
+  MJ.querySelectorAll('[aria-label]').forEach(e=>e.setAttribute('aria-label',tr(e.getAttribute('aria-label'))));
+}
 // Données réelles injectées par le serveur (tâches/membres du cabinet), ou null.
 var SRV = <asp:Literal ID="litData" runat="server" />;
 const REEL = !!(SRV && SRV.reel);
@@ -466,7 +478,8 @@ add(5,'liquid',10,'−640 $ le 12 novembre'); add(20,'liquid',6,'−1 280 $ le 8
 add(3,'seuil',14);
 [12,17,19,25,28].forEach(c=>add(c,'concil',6)); add(7,'classer',5); add(27,'classer',5);
 add(19,'t2',27);
-const montant=t=>{const v=((t.id*7919)%4800+350)+((t.id*37)%100)/100;return v.toLocaleString('fr-CA',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'};
+const valeur=t=>((t.id*7919)%4800+350)+((t.id*37)%100)/100;
+const montant=t=>argent(valeur(t));
 
 // Bascule sur les données réelles (tâches/membres du cabinet) si présentes.
 if(REEL){
@@ -479,11 +492,25 @@ if(REEL){
   const _d=MJ.querySelector('.mj-demo'); if(_d) _d.style.display='none';
   const _v=MJ.querySelector('.mj-vue'); if(_v) _v.style.display='none';
   const _dn=MJ.querySelector('.mj-tuile.nuit b'); if(_dn) _dn.textContent=(SRV.demandes!=null?SRV.demandes:0);
+}else{
+  // Démonstration : ses propres textes suivent la langue (ceux d'un vrai cabinet restent tels que saisis).
+  PERS.forEach(p=>{p.role=tr(p.role);if(p.abs)p.abs=tr(p.abs);});
+  CLI.forEach(c=>{c.metier=tr(c.metier);});
+  T.forEach(t=>{if(t.x)t.x=tr(t.x);});
+  Object.values(A).forEach(a=>{
+    const dit=a.dit;
+    a.t=tr(a.t); a.pq=tr(a.pq); a.droit=tr(a.droit); a.pcs=a.pcs.map(p=>tr(p)); a.et=a.et.map(e=>[e[0],tr(e[1]),e[2]]);
+    a.autoN=tr(a.auto.replace('de ce client','de ces clients').replace('ses plafonds',a.auto.includes('de ce client')?'leurs plafonds':'ses plafonds')); a.auto=tr(a.auto);
+    a.dit=c=>tr(dit('{0}'),c);
+  });
 }
+// Les noms saisis par les utilisateurs sont insérés dans du HTML : échappés ici.
+const nomH=p=>p?esc(p.nom):'—';
+const prenomH=p=>p?esc(p.nom.split(' ')[0]):'—';
 
 const rang=t=>{const a=A[t.a];return a.type==='gouv'&&t.j<=2?1:a.type==='argent'?2:a.type==='attend'?3:a.type==='signal'?4:5};
 const coul=j=>j<=2?'rouge':j<=7?'jaune':'vert';
-const echLib=j=>j>=9999?'Sans échéance':j<0?`En retard de ${-j} jour${j<-1?'s':''}`:j===0?"Aujourd'hui":j===1?'Demain':`Dans ${j} jours`;
+const echLib=j=>j>=9999?tr('Sans échéance'):j<-1?tr('En retard de {0} jours',-j):j<0?tr('En retard de 1 jour'):j===0?tr("Aujourd'hui"):j===1?tr('Demain'):tr('Dans {0} jours',j);
 const ini=n=>n.replace(/^Dre? /,'').split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
 const P=id=>PERS.find(p=>p.id===id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -505,88 +532,88 @@ function visibles(sansBloc){return T.filter(t=>!t.fait&&(F.qui==='tous'||t.resp=
 function rendre(){
   const base=T.filter(t=>!t.fait&&(F.qui==='tous'||t.resp===F.qui));
   const clientsOuverts=new Set(base.map(t=>t.c)).size;
-  const _dj=AUJ.toLocaleDateString('fr-CA',{weekday:'long',day:'numeric',month:'long'});
+  const _dj=AUJ.toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'});
   const _djc=_dj.charAt(0).toUpperCase()+_dj.slice(1);
-  $('#mj-date').textContent=`${_djc} · ${base.length} actions ouvertes pour ${clientsOuverts} clients${F.qui!=='tous'&&P(U)&&P(U).patron&&P(F.qui)?' · '+P(F.qui).nom:''}`;
-  $('#f-qui').innerHTML=PERS.map(p=>`<option value="${p.id}" ${U===p.id?'selected':''}>${p.nom} · ${p.patron?'associée':'employé'}${p.abs?' (absente)':''}</option>`).join('');
+  $('#mj-date').textContent=`${_djc} · ${tr('{0} actions ouvertes pour {1} clients',base.length,clientsOuverts)}${F.qui!=='tous'&&P(U)&&P(U).patron&&P(F.qui)?' · '+P(F.qui).nom:''}`;
+  $('#f-qui').innerHTML=PERS.map(p=>`<option value="${p.id}" ${U===p.id?'selected':''}>${nomH(p)} · ${tr(p.patron?'associée':'employé')}${p.abs?' '+tr('(absente)'):''}</option>`).join('');
   const moi=P(U)||{patron:false}, patron=!!moi.patron;
   $('#k-urg').textContent=base.filter(t=>t.j<=2).length;
   $('#k-sem').textContent=base.filter(t=>t.j>2&&t.j<=7).length;
   $('#k-60').textContent=base.filter(t=>A[t.a].s60).length;
   $$('[data-filtre]').forEach(b=>b.setAttribute('aria-pressed',String(F.tuile===b.dataset.filtre)));
   const fa=$('#mj-filtre-actif');
-  fa.hidden=!F.tuile; if(F.tuile) fa.innerHTML=`<span>Filtre : ${({urgent:'urgent',semaine:'cette semaine',s60:'préparé par 60'})[F.tuile]}</span><button type="button" data-raz>Tout voir</button>`;
+  fa.hidden=!F.tuile; if(F.tuile) fa.innerHTML=`<span>${tr('Filtre : {0}',tr(({urgent:'urgent',semaine:'cette semaine',s60:'préparé par 60'})[F.tuile]))}</span><button type="button" data-raz>${tr('Tout voir')}</button>`;
 
   const sb=visibles(true), blocs=[...new Set(sb.map(t=>A[t.a].bloc))];
   if(F.bloc!=='tous'&&!blocs.includes(F.bloc)) F.bloc='tous';
-  $('#f-bloc').innerHTML=[['tous','Tous',sb.length]].concat(blocs.map(b=>[b,b,sb.filter(t=>A[t.a].bloc===b).length])).map(([k,l,n])=>`<button type="button" class="mj-puce" data-bloc="${esc(k)}" aria-pressed="${F.bloc===k}">${esc(l)}<i>${n}</i></button>`).join('');
+  $('#f-bloc').innerHTML=[['tous',tr('Tous'),sb.length]].concat(blocs.map(b=>[b,tr(b),sb.filter(t=>A[t.a].bloc===b).length])).map(([k,l,n])=>`<button type="button" class="mj-puce" data-bloc="${esc(k)}" aria-pressed="${F.bloc===k}">${esc(l)}<i>${n}</i></button>`).join('');
 
   const L=visibles(false);
   let h='';
   for(let r=1;r<=5;r++){
     const lr=L.filter(t=>rang(t)===r).sort((x,y)=>x.j-y.j); if(!lr.length) continue;
-    h+=`<div class="rang"><span class="n">${r}</span>${RANGS[r]}</div>`;
+    h+=`<div class="rang"><span class="n">${r}</span>${tr(RANGS[r])}</div>`;
     const vus=new Set();
     lr.forEach(t=>{
       if(vus.has(t.id)) return;
       const g=A[t.a].lot?lr.filter(x=>x.a===t.a):[t];
       g.forEach(x=>vus.add(x.id));
       const a=A[t.a], j=Math.min(...g.map(x=>x.j)), c=coul(j), lot=g.length>1;
-      const tot=AMT.includes(t.a)?g.reduce((s,x)=>s+parseFloat(montant(x).replace(/\s/g,'').replace(',','.')),0):0;
-      const mt=tot?tot.toLocaleString('fr-CA',{minimumFractionDigits:2,maximumFractionDigits:2})+' $':'';
+      const tot=AMT.includes(t.a)?g.reduce((s,x)=>s+valeur(x),0):0;
+      const mt=tot?argent(tot):'';
       const noms=g.map(x=>CLI[x.c].nom);
-      const qui=lot?`<b>${noms.length} clients</b> · ${esc(noms.slice(0,2).join(', '))}${noms.length>2?` et ${noms.length-2} autre${noms.length>3?'s':''}`:''}`
+      const qui=lot?`<b>${tr('{0} clients',noms.length)}</b> · ${esc(noms.slice(0,2).join(', '))}${noms.length>2?' '+tr(noms.length>3?'et {0} autres':'et {0} autre',noms.length-2):''}`
                    :`<b>${esc(CLI[t.c].nom)}</b> · ${esc(CLI[t.c].metier)}`;
       const gens=[...new Set(g.map(x=>x.resp))];
-      const nomCourt=id=>{const pp=P(id);return pp?pp.nom.split(' ')[0]:'—';};
-      const resp=lot?`<span class="rs">${gens.map(id=>`<span class="ini2" title="${P(id)?P(id).nom:''}">${P(id)?ini(P(id).nom):'?'}</span>`).join('')}<span class="rs-n">${gens.length>1?gens.length+' personnes':nomCourt(gens[0])}</span></span>`
+      const nomCourt=id=>prenomH(P(id));
+      const resp=lot?`<span class="rs">${gens.map(id=>`<span class="ini2" title="${P(id)?nomH(P(id)):''}">${P(id)?ini(P(id).nom):'?'}</span>`).join('')}<span class="rs-n">${gens.length>1?tr('{0} personnes',gens.length):nomCourt(gens[0])}</span></span>`
                     :(REEL?`<span class="rs"><span class="ini2">${P(t.resp)?ini(P(t.resp).nom):'?'}</span><span class="rs-n">${nomCourt(t.resp)}</span></span>`
-                          :`<span class="rs"><span class="ini2">${ini(P(t.resp).nom)}</span><select data-resp="${t.id}" aria-label="Personne responsable">${PERS.map(p=>`<option value="${p.id}" ${t.resp===p.id?'selected':''}>${p.nom.split(' ')[0]}${p.abs?' (absente)':''}</option>`).join('')}</select></span>`);
+                          :`<span class="rs"><span class="ini2">${ini(P(t.resp).nom)}</span><select data-resp="${t.id}" aria-label="${tr('Personne responsable')}">${PERS.map(p=>`<option value="${p.id}" ${t.resp===p.id?'selected':''}>${prenomH(p)}${p.abs?' '+tr('(absente)'):''}</option>`).join('')}</select></span>`);
       const key=t.a+'-'+r;
       h+=`<div class="ligne-a ${c}">
         <span class="ld-ech"><span class="pt"></span>${echLib(j)}</span>
         <span class="ld-quoi">
-          <span class="l1">${esc(a.t)}${a.s60?'<span class="s60" title="Préparé par 60">60</span>':''}</span>
-          <span class="l2">${qui}${lot?` <button type="button" class="ld-voir" data-voir="${key}" aria-expanded="${!!ouverts[key]}">${ouverts[key]?'masquer':'voir'}</button>`:''}</span>
+          <span class="l1">${esc(a.t)}${a.s60?'<span class="s60" title="'+tr('Préparé par 60')+'">60</span>':''}</span>
+          <span class="l2">${qui}${lot?` <button type="button" class="ld-voir" data-voir="${key}" aria-expanded="${!!ouverts[key]}">${tr(ouverts[key]?'masquer':'voir')}</button>`:''}</span>
         </span>
         <span class="ld-mt">${mt}</span>
         ${resp}
-        <span class="ld-act">${lot?`<button type="button" class="btn-lot" data-lot="${g.map(x=>x.id).join(',')}">Faire en lot (${g.length})</button>`:`<button type="button" class="btn-p" data-ouvrir="${t.id}">${a.verbe}</button>`}</span>
-        ${lot&&ouverts[key]?`<div class="ld-clients">${g.map(x=>`<button type="button" data-ouvrir="${x.id}"><b>${esc(CLI[x.c].nom)}</b>${AMT.includes(x.a)?` · ${montant(x)}`:''} · ${P(x.resp).nom.split(' ')[0]}</button>`).join('')}</div>`:''}
+        <span class="ld-act">${lot?`<button type="button" class="btn-lot" data-lot="${g.map(x=>x.id).join(',')}">${tr('Faire en lot ({0})',g.length)}</button>`:`<button type="button" class="btn-p" data-ouvrir="${t.id}">${tr(a.verbe)}</button>`}</span>
+        ${lot&&ouverts[key]?`<div class="ld-clients">${g.map(x=>`<button type="button" data-ouvrir="${x.id}"><b>${esc(CLI[x.c].nom)}</b>${AMT.includes(x.a)?` · ${montant(x)}`:''} · ${prenomH(P(x.resp))}</button>`).join('')}</div>`:''}
       </div>`;
     });
   }
-  $('#file').innerHTML=h||`<div class="vide-file"><b>Rien à faire ici</b>Changez le filtre ou la personne.</div>`;
+  $('#file').innerHTML=h||`<div class="vide-file"><b>${tr('Rien à faire ici')}</b>${tr('Changez le filtre ou la personne.')}</div>`;
 
   const ouv=T.filter(t=>!t.fait);
   $('#equipe').innerHTML=PERS.map(p=>{
     const m=ouv.filter(t=>t.resp===p.id), a=m.filter(t=>t.j<=2).length, s=m.filter(t=>t.j>2&&t.j<=7).length, l=m.length-a-s, trop=a+s>p.cap, w=n=>Math.min(100,n/12*100);
     return `<button type="button" class="pers" data-pers="${p.id}" aria-pressed="${F.qui===p.id}">
       <span class="ini ${p.patron?'patron':''}">${ini(p.nom)}</span>
-      <span><b>${p.nom}</b></span><span class="nb ${trop?'trop':''}">${a} urgentes · ${a+s} sem.</span>
-      <span class="jauge" title="${a} urgentes, ${s} cette semaine, ${l} plus tard"><i class="j1" style="width:${w(a)}%"></i><i class="j2" style="width:${w(s)}%"></i><i class="j3" style="width:${w(l)}%"></i></span>
-      ${p.abs?`<span class="abs">${p.abs}</span>`:trop?`<span class="abs" style="color:var(--rouge)">Semaine trop chargée : réattribuez une action</span>`:''}
+      <span><b>${nomH(p)}</b></span><span class="nb ${trop?'trop':''}">${tr('{0} urgentes · {1} sem.',a,a+s)}</span>
+      <span class="jauge" title="${tr('{0} urgentes, {1} cette semaine, {2} plus tard',a,s,l)}"><i class="j1" style="width:${w(a)}%"></i><i class="j2" style="width:${w(s)}%"></i><i class="j3" style="width:${w(l)}%"></i></span>
+      ${p.abs?`<span class="abs">${p.abs}</span>`:trop?`<span class="abs" style="color:var(--rouge)">${tr('Semaine trop chargée : réattribuez une action')}</span>`:''}
     </button>`}).join('');
 
   // Échéances des 30 prochains jours : les actions ouvertes (de la personne choisie, sinon de
   // toute l'équipe), par semaine à partir d'aujourd'hui ; le nombre = clients distincts touchés.
   const jourDe=n=>new Date(AUJ.getFullYear(),AUJ.getMonth(),AUJ.getDate()+n);
-  const jm=n=>jourDe(n).toLocaleDateString('fr-CA',{day:'numeric',month:'short'});
+  const jm=n=>jourDe(n).toLocaleDateString(LOC,{day:'numeric',month:'short'});
   const prev=ouv.filter(t=>t.j>=0&&t.j<=30&&(F.qui==='tous'||t.resp===F.qui));
   $('#echeances').innerHTML=[[0,6],[7,13],[14,20],[21,27],[28,30]].map(([d,e])=>{
     const g={};
     prev.filter(t=>t.j>=d&&t.j<=e).sort((x,y)=>x.j-y.j).forEach(t=>{const k=t.j+'|'+t.a;(g[k]=g[k]||{j:t.j,a:t.a,c:new Set()}).c.add(t.c);});
     const js=Object.values(g), tot=js.reduce((n,x)=>n+x.c.size,0);
-    return `<div class="sem ${tot>=20?'charge':''}"><h3>${jm(d)} au ${jm(e)}</h3>${js.map(x=>`<div class="jalon"><span class="d">${jm(x.j)}</span><span class="t">${esc(A[x.a].t)}</span><span class="c" title="${x.c.size} client${x.c.size>1?'s':''}">${x.c.size}</span></div>`).join('')||'<span class="mj-sous">Aucune échéance</span>'}</div>`}).join('');
+    return `<div class="sem ${tot>=20?'charge':''}"><h3 data-charge="${tr('semaine chargée')}">${tr('{0} au {1}',jm(d),jm(e))}</h3>${js.map(x=>`<div class="jalon"><span class="d">${jm(x.j)}</span><span class="t">${esc(A[x.a].t)}</span><span class="c" title="${x.c.size>1?tr('{0} clients',x.c.size):tr('1 client')}">${x.c.size}</span></div>`).join('')||`<span class="mj-sous">${tr('Aucune échéance')}</span>`}</div>`}).join('');
   const perso=F.qui!=='tous';
   MJ.classList.toggle('vue-perso',perso);
   if(perso){
     const pp=P(F.qui), m=ouv.filter(t=>t.resp===pp.id), u=m.filter(t=>t.j<=2).length, sm=m.filter(t=>t.j>2&&t.j<=7).length;
     const remp=PERS.find(x=>x.remp===pp.id);
-    const note=pp.abs?`<p class="pv-note abs">Absente jusqu'au 4 novembre. Ses actions sont dans la journée de ${P(pp.remp).nom}, qui la remplace.</p>`
-      :remp?`<p class="pv-note">${patron?`${pp.nom.split(' ')[0]} remplace`:'Vous remplacez'} ${remp.nom} jusqu'au 4 novembre : ses actions sont incluses ici.</p>`
-      :(u+sm>pp.cap?`<p class="pv-note trop">${patron?`La semaine de ${pp.nom.split(' ')[0]} est trop chargée : réattribuez une action.`:'Votre semaine est chargée : parlez-en à votre responsable.'}</p>`:'');
-    $('#perso').innerHTML=`<div class="pv-t"><span class="ini ${pp.patron?'patron':''}">${ini(pp.nom)}</span><div><h2>${patron?`Journée de ${pp.nom}`:`Bonjour ${pp.nom.split(' ')[0]}`}</h2><small>${pp.role}</small></div>${patron?`<button type="button" class="lien pv-retour" data-pers="${pp.id}">← Tout le cabinet</button>`:''}</div>${note}`;
+    const note=pp.abs?`<p class="pv-note abs">${tr("Absente jusqu'au 4 novembre. Ses actions sont dans la journée de {0}, qui la remplace.",nomH(P(pp.remp)))}</p>`
+      :remp?`<p class="pv-note">${patron?tr("{0} remplace {1} jusqu'au 4 novembre : ses actions sont incluses ici.",prenomH(pp),nomH(remp)):tr("Vous remplacez {0} jusqu'au 4 novembre : ses actions sont incluses ici.",nomH(remp))}</p>`
+      :(u+sm>pp.cap?`<p class="pv-note trop">${patron?tr('La semaine de {0} est trop chargée : réattribuez une action.',prenomH(pp)):tr('Votre semaine est chargée : parlez-en à votre responsable.')}</p>`:'');
+    $('#perso').innerHTML=`<div class="pv-t"><span class="ini ${pp.patron?'patron':''}">${ini(pp.nom)}</span><div><h2>${patron?tr('Journée de {0}',nomH(pp)):tr('Bonjour {0}',prenomH(pp))}</h2><small>${pp.role}</small></div>${patron?`<button type="button" class="lien pv-retour" data-pers="${pp.id}">${tr('← Tout le cabinet')}</button>`:''}</div>${note}`;
   }
   $('#perso').hidden=!perso;
 }
@@ -594,14 +621,14 @@ function rendre(){
 let exclus=new Set();
 function etapesHtml(a){
   const premier=a.et.findIndex(e=>!e[2]);
-  return `<ol class="dt-et">${a.et.map((e,i)=>`<li class="${e[2]?'fait':i===premier?'ici':''}"><span class="q ${QUI[e[0]][1]}">${QUI[e[0]][0]}</span><span class="tx">${esc(e[1])}${i===premier?'<em>À faire maintenant</em>':''}</span></li>`).join('')}</ol>`;
+  return `<ol class="dt-et">${a.et.map((e,i)=>`<li class="${e[2]?'fait':i===premier?'ici':''}"><span class="q ${QUI[e[0]][1]}">${tr(QUI[e[0]][0])}</span><span class="tx">${esc(e[1])}${i===premier?'<em>'+tr('À faire maintenant')+'</em>':''}</span></li>`).join('')}</ol>`;
 }
 function majTotal(g,a){
   const inc=g.filter(x=>!exclus.has(x.id));
   if(g.length>1){
-    const tot=AMT.includes(a.k)?inc.reduce((s,x)=>s+parseFloat(montant(x).replace(/\s/g,'').replace(',','.')),0):0;
-    $('#d60-total').innerHTML=`<b>${inc.length}</b> sur ${g.length} inclus${tot?` · <b>${tot.toLocaleString('fr-CA',{minimumFractionDigits:2,maximumFractionDigits:2})} $</b>`:''}`;
-    $('#d60-ok').textContent=`${a.verbe} pour ${inc.length>1?'les '+inc.length:inc.length===1?'1 client':'0'}`;
+    const tot=AMT.includes(a.k)?inc.reduce((s,x)=>s+valeur(x),0):0;
+    $('#d60-total').innerHTML=`${tr('<b>{0}</b> sur {1} inclus',inc.length,g.length)}${tot?` · <b>${argent(tot)}</b>`:''}`;
+    $('#d60-ok').textContent=inc.length>1?tr('{0} pour les {1}',tr(a.verbe),inc.length):tr(inc.length===1?'{0} pour 1 client':'{0} pour 0',tr(a.verbe));
     $('#d60-ok').disabled=!inc.length;
   } else { $('#d60-total').textContent=''; $('#d60-ok').disabled=false; }
 }
@@ -609,7 +636,7 @@ function ouvrir(ids){
   const g=ids.map(id=>T.find(t=>t.id===id)), t=g[0], a=A[t.a], j=Math.min(...g.map(x=>x.j)), c=coul(j);
   a.k=t.a; courant=ids; exclus=new Set();
   $('#d60-ava').innerHTML=ava(c); $('#d60-ava2').innerHTML=ava(c);
-  $('#d60-bloc').textContent=a.bloc+(a.s60?' · préparé par 60':'');
+  $('#d60-bloc').textContent=tr(a.bloc)+(a.s60?' · '+tr('préparé par 60'):'');
   $('#d60-pq').className='dt-pq '+c; $('#d60-pq-t').textContent=a.pq||''; $('#d60-pq').style.display=a.pq?'':'none';
   $('#d60-pcs').innerHTML=(a.pcs||[]).map(n=>`<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6zM14 2v6h6"/></svg>${esc(n)}</li>`).join('');
   $('#d60-pcs-z').hidden=!(a.pcs&&a.pcs.length);
@@ -617,26 +644,26 @@ function ouvrir(ids){
   if(g.length===1){
     const cn=CLI[t.c].nom;
     $('#d60-titre').textContent=a.t;
-    $('#d60-meta').innerHTML=`<span class="ch"><b>${esc(cn)}</b>${CLI[t.c].metier?', '+esc(CLI[t.c].metier):''}</span><span class="ech ${c}">${echLib(t.j)}</span><span class="ch">Responsable : <b>${P(t.resp)?P(t.resp).nom:'—'}</b></span>`;
+    $('#d60-meta').innerHTML=`<span class="ch"><b>${esc(cn)}</b>${CLI[t.c].metier?', '+esc(CLI[t.c].metier):''}</span><span class="ech ${c}">${echLib(t.j)}</span><span class="ch">${tr('Responsable :')} <b>${nomH(P(t.resp))}</b></span>`;
     const ditTxt=(typeof a.dit==='function')?a.dit(cn):(a.dit||t.x||''); $('#d60-dit').textContent=ditTxt; var _dd=$('.dt-dit'); if(_dd)_dd.style.display=ditTxt?'':'none';
     let prepA=(typeof a.prep==='function')?a.prep(cn,montant(t),t.x):(a.prep||[]);
     if(!prepA.length) prepA=[['Dossier',cn],['Échéance',echLib(t.j)],['Responsable',P(t.resp)?P(t.resp).nom:'—']];
-    $('#d60-prep').innerHTML=prepA.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
-    if(a.et&&a.et.length){$('#d60-g-t').textContent='Les étapes';$('#d60-gauche').innerHTML=etapesHtml(a);}
-    else{$('#d60-g-t').textContent="Ce qu'il faut faire";$('#d60-gauche').innerHTML=`<p style="color:var(--encre2);line-height:1.5;margin:0">${esc(t.x||a.t)}</p>`;}
-    $('#d60-ok').textContent=a.verbe==='Voir'?'Je m’en occupe':`${a.verbe} maintenant`;
+    $('#d60-prep').innerHTML=prepA.map(([k,v])=>`<dt>${esc(tr(k))}</dt><dd>${esc(REEL?v:tr(v))}</dd>`).join('');
+    if(a.et&&a.et.length){$('#d60-g-t').textContent=tr('Les étapes');$('#d60-gauche').innerHTML=etapesHtml(a);}
+    else{$('#d60-g-t').textContent=tr("Ce qu'il faut faire");$('#d60-gauche').innerHTML=`<p style="color:var(--encre2);line-height:1.5;margin:0">${esc(t.x||a.t)}</p>`;}
+    $('#d60-ok').textContent=a.verbe==='Voir'?tr('Je m’en occupe'):tr('{0} maintenant',tr(a.verbe));
   } else {
-    $('#d60-titre').textContent=`${a.t} : ${g.length} clients`;
-    $('#d60-meta').innerHTML=`<span class="ech ${c}">${echLib(j)}</span><span class="ch">Traitement en lot</span><span class="ch">Responsables : <b>${[...new Set(g.map(x=>P(x.resp)?P(x.resp).nom.split(' ')[0]:'—'))].join(', ')}</b></span>`;
-    $('#d60-dit').textContent=`J'ai tout préparé pour les ${g.length} clients. Chaque action sera faite au nom de son client, avec ses propres chiffres, et inscrite à son journal. Décochez un client pour le garder pour plus tard.`; var _dd2=$('.dt-dit'); if(_dd2)_dd2.style.display='';
-    $('#d60-g-t').textContent='Les clients du lot';
-    $('#d60-gauche').innerHTML=`<table class="dt-lot"><thead><tr><th></th><th>Client</th>${AMT.includes(t.a)?'<th class="r">Montant</th>':''}<th>Échéance</th></tr></thead><tbody>${g.map(x=>`<tr data-tr="${x.id}"><td><input type="checkbox" checked data-inc="${x.id}" aria-label="Inclure ${esc(CLI[x.c].nom)}"></td><td><b>${esc(CLI[x.c].nom)}</b><small>${P(x.resp)?esc(P(x.resp).nom):''}</small></td>${AMT.includes(t.a)?`<td class="r">${montant(x)}</td>`:''}<td><span class="ech ${coul(x.j)}">${echLib(x.j)}</span></td></tr>`).join('')}</tbody></table>${a.et&&a.et.length?`<h3 class="h3b">Les étapes, pour chaque client</h3>${etapesHtml(a)}`:''}`;
+    $('#d60-titre').textContent=tr('{0} : {1} clients',a.t,g.length);
+    $('#d60-meta').innerHTML=`<span class="ech ${c}">${echLib(j)}</span><span class="ch">${tr('Traitement en lot')}</span><span class="ch">${tr('Responsables :')} <b>${[...new Set(g.map(x=>prenomH(P(x.resp))))].join(', ')}</b></span>`;
+    $('#d60-dit').textContent=tr("J'ai tout préparé pour les {0} clients. Chaque action sera faite au nom de son client, avec ses propres chiffres, et inscrite à son journal. Décochez un client pour le garder pour plus tard.",g.length); var _dd2=$('.dt-dit'); if(_dd2)_dd2.style.display='';
+    $('#d60-g-t').textContent=tr('Les clients du lot');
+    $('#d60-gauche').innerHTML=`<table class="dt-lot"><thead><tr><th></th><th>${tr('Client')}</th>${AMT.includes(t.a)?'<th class="r">'+tr('Montant')+'</th>':''}<th>${tr('Échéance')}</th></tr></thead><tbody>${g.map(x=>`<tr data-tr="${x.id}"><td><input type="checkbox" checked data-inc="${x.id}" aria-label="${tr('Inclure {0}',esc(CLI[x.c].nom))}"></td><td><b>${esc(CLI[x.c].nom)}</b><small>${P(x.resp)?esc(P(x.resp).nom):''}</small></td>${AMT.includes(t.a)?`<td class="r">${montant(x)}</td>`:''}<td><span class="ech ${coul(x.j)}">${echLib(x.j)}</span></td></tr>`).join('')}</tbody></table>${a.et&&a.et.length?`<h3 class="h3b">${tr('Les étapes, pour chaque client')}</h3>${etapesHtml(a)}`:''}`;
     const prepL=(typeof a.prep==='function')?a.prep(CLI[t.c].nom,montant(t),t.x).filter(([k])=>!/montant|à remettre|net|total/i.test(k)):[];
-    $('#d60-prep').innerHTML=prepL.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')||'<dt>Lot</dt><dd>Prêt</dd>';
+    $('#d60-prep').innerHTML=prepL.map(([k,v])=>`<dt>${esc(tr(k))}</dt><dd>${esc(REEL?v:tr(v))}</dd>`).join('')||`<dt>${tr('Lot')}</dt><dd>${tr('Prêt')}</dd>`;
   }
   majTotal(g,a);
   var _au=$('.d60-auto'); if(_au)_au.style.display=a.auto?'':'none';
-  $('#d60-auto').checked=false; $('#d60-auto-t').textContent=a.auto?(g.length>1?a.auto.replace('de ce client','de ces clients').replace('ce client','ces clients').replace('ses plafonds','leurs plafonds'):a.auto):'';
+  $('#d60-auto').checked=false; $('#d60-auto-t').textContent=a.auto?(g.length>1?a.autoN||a.auto:a.auto):'';
   $('#d60').showModal();
 }
 $('#d60').addEventListener('change',e=>{const id=e.target.dataset.inc;if(!id)return;const n=+id;e.target.checked?exclus.delete(n):exclus.add(n);e.target.closest('tr').classList.toggle('exclu',!e.target.checked);const g=courant.map(x=>T.find(t=>t.id===x));majTotal(g,A[g[0].a])});
@@ -647,7 +674,7 @@ $('#d60-ok').addEventListener('click',()=>{
   poster('done',g.map(x=>x.taskId));
   g.forEach(t=>t.fait=true); dernier=g.map(t=>t.id);
   const auto=$('#d60-auto').checked; $('#d60').close(); rendre();
-  toast(`${g.length>1?g.length+' actions faites':'Fait'} et ${g.length>1?'inscrites au journal de chaque client':'inscrit au journal du client'}.${auto?' 60 s’en chargera la prochaine fois.':''}`,true);
+  toast((g.length>1?tr('{0} actions faites et inscrites au journal de chaque client.',g.length):tr('Fait et inscrit au journal du client.'))+(auto?' '+tr('60 s’en chargera la prochaine fois.'):''),true);
 });
 $('#d60-tard').addEventListener('click',()=>$('#d60').close());
 $('#d60-fermer').addEventListener('click',()=>$('#d60').close());
@@ -666,7 +693,7 @@ MJ.addEventListener('click',e=>{
 });
 MJ.addEventListener('change',e=>{
   if(e.target.id==='f-qui'){U=e.target.value;F.qui=P(U).patron?'tous':U;F.tuile='';F.bloc='tous';rendre()}
-  else if(e.target.dataset.resp){const t=T.find(x=>x.id==e.target.dataset.resp);t.resp=e.target.value;rendre();toast(`${A[t.a].t} : confiée à ${P(t.resp).nom}.`);dernier=null}
+  else if(e.target.dataset.resp){const t=T.find(x=>x.id==e.target.dataset.resp);t.resp=e.target.value;rendre();toast(tr('{0} : confiée à {1}.',A[t.a].t,P(t.resp).nom));dernier=null}
 });
 $('.ava60[data-c]').innerHTML=ava($('.ava60[data-c]').dataset.c||'violet');
 $('#n60fait').textContent=REEL?(SRV.n60!=null?SRV.n60:0):47;

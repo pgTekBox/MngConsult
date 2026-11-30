@@ -27,6 +27,8 @@ Public Class wbfCabJournee
 
     Protected WithEvents litData As System.Web.UI.WebControls.Literal
     Protected WithEvents litVide As System.Web.UI.WebControls.Literal
+    Protected WithEvents litTitre As System.Web.UI.WebControls.Literal
+    Protected WithEvents litLang As System.Web.UI.WebControls.Literal
     Protected WithEvents phJournee As System.Web.UI.WebControls.PlaceHolder
 
     Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
@@ -44,6 +46,9 @@ Public Class wbfCabJournee
             End If
         End If
 
+        Page.Title = Txt("Ma journée — Portail comptable", "My day — Accountant portal", "Mi día — Portal del contador")
+        litTitre.Text = Page.Title
+        litLang.Text = If(CurrentLang = "en" OrElse CurrentLang = "es", CurrentLang, "fr")
         If Not IsPostBack Then Charger()
     End Sub
 
@@ -260,7 +265,7 @@ Public Class wbfCabJournee
         For Each r As DataRow In dt.Rows
             If Convert.ToString(r("Statut")).Trim().ToLowerInvariant() = "fait" Then Continue For
             Dim titre As String = Convert.ToString(r("Titre")).Trim()
-            If titre = "" Then titre = "Tâche"
+            If titre = "" Then titre = Txt("Tâche", "Task", "Tarea")
             Dim cle As String = Slug(titre)
             If Not actions.ContainsKey(cle) Then
                 actions(cle) = New With {
@@ -270,7 +275,7 @@ Public Class wbfCabJournee
             End If
 
             Dim dossier As String = Convert.ToString(r("DossierNom")).Trim()
-            If dossier = "" Then dossier = "Dossier"
+            If dossier = "" Then dossier = Txt("Dossier", "File", "Expediente")
             Dim ci As Integer
             If Not idxDossier.TryGetValue(dossier, ci) Then
                 ci = clients.Count
@@ -291,7 +296,7 @@ Public Class wbfCabJournee
                 .taskId = Convert.ToInt32(r("Id")),
                 .c = ci, .a = cle, .j = jours, .resp = resp, .fait = False, .x = desc})
         Next
-        If besoinNone Then pers.Add(New With {.id = "none", .nom = "Non assigné", .role = "", .patron = False, .cap = 8})
+        If besoinNone Then pers.Add(New With {.id = "none", .nom = Txt("Non assigné", "Unassigned", "Sin asignar"), .role = "", .patron = False, .cap = 8})
 
         Dim today As Date = Date.Today
         Dim payload As New Dictionary(Of String, Object) From {
