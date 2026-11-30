@@ -29,7 +29,7 @@
 .a60 .a60-demo{display:flex;gap:8px;align-items:center;background:var(--ambre-pale);color:var(--ambre);
   border-radius:12px;padding:10px 14px;font-weight:700;font-size:13.5px;margin-bottom:14px}
 .a60 .a60-demo svg{width:18px;height:18px;flex:none}
-.a60 .a60-demo[hidden]{display:none}
+.a60 .a60-demo[hidden],.a60 .av-rang label[hidden],.a60 .dt-pourquoi p[hidden],.a60 .dt-ref[hidden]{display:none!important}
 
 .a60 .btn{background:var(--marine);color:#fff;border:0;border-radius:999px;height:44px;padding:0 20px;font-weight:800;cursor:pointer;white-space:nowrap}
 .a60 .btn:hover{background:var(--marine-fonce)}
@@ -281,7 +281,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span></div>
 </section>
 
-<script src="js/cabAvatar60-i18n.js?v=2026113001"></script>
+<script src="js/cabAvatar60-i18n.js?v=2026113002"></script>
 <script type="text/javascript">
 // Langue de la page ; tr('texte français avec {0}', valeur) lit js/cabAvatar60-i18n.js.
 const LG='<asp:Literal ID="litLang" runat="server" />';
@@ -438,6 +438,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const svg=(p,w=2.2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 
+if(REEL) $('#f-val').closest('label').hidden=true;
 const F={per:30,res:'tous',fam:'tous',cli:'tous',val:'tous',q:''};
 let liste=[],courant=null;
 
@@ -511,22 +512,26 @@ function ouvrir(id){
   $('#dt-meta').innerHTML=`<span class="res ${d.res}"><span class="pt"></span>${RES[d.res]}</span><span>${esc(cliLib(d.c))}</span><span>${tr('{0} à {1}',jourLib(d.date),heure(d.h))}</span>${d.mt?`<span>${esc(d.mt)}</span>`:''}`;
   const rz=$('#dt-resume'); rz.className='dt-resume '+d.res; rz.textContent=d.resume+'.';
   $('#dt-etapes').innerHTML=d.etapes.map(([h,t,c])=>`<li class="${c||''}"><time>${heure(h)}</time>${esc(t)}</li>`).join('');
-  $('#dt-donnees').innerHTML=d.don.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')+`<dt>${tr('Client')}</dt><dd>${esc(CLIENTS[d.c].nom)}${CLIENTS[d.c].profil?' · '+esc(CLIENTS[d.c].profil):''}</dd><dt>${tr('Qui valide')}</dt><dd>${VALIDE[d.val]}</dd>`+(d.conf?`<dt>${tr('Confiance de 60')}</dt><dd>${d.conf} %</dd>`:'');
+  $('#dt-donnees').innerHTML=d.don.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')+`<dt>${tr('Client')}</dt><dd>${esc(CLIENTS[d.c].nom)}${CLIENTS[d.c].profil?' · '+esc(CLIENTS[d.c].profil):''}</dd>`+(REEL?'':`<dt>${tr('Qui valide')}</dt><dd>${VALIDE[d.val]}</dd>`)+(d.conf?`<dt>${tr('Confiance de 60')}</dt><dd>${d.conf} %</dd>`:'');
   $('#dt-pieces-z').hidden=!d.pcs.length;
   $('#dt-pieces').innerHTML=d.pcs.map(p=>`<li>${svg('M6 2h9l5 5v15H6zM14 2v6h6')}${esc(p)}</li>`).join('');
   $('#dt-droit').textContent=droit(d);
   $('#dt-regle').textContent=d.regle;
+  // Réel : ni droit ni référence affichés (le journal ne les contient pas), ni bouton d'action simulée.
+  $('#dt-droit').hidden=REEL; $('.dt-pourquoi h3').textContent=REEL?tr('Source'):tr('Pourquoi 60 pouvait le faire'); $('#dt-ref').hidden=REEL;
   $('#dt-ref').textContent=tr('Référence au journal : {0} · horodaté et conservé 7 ans · visible par le client dans son application',d.ref);
   const i=liste.findIndex(x=>x.id===id);
   $('#dt-pos').textContent=i>=0?tr('{0} sur {1}',i+1,liste.length):'';
   $('#dt-prec').disabled=i<=0; $('#dt-suiv').disabled=i<0||i>=liste.length-1;
   const A=[];
+  if(!REEL){
   if(d.res==='avalider'&&d.val==='cabinet') A.push(['btn','valider','Valider maintenant']);
   if(d.res==='avalider'&&d.val==='client') A.push(['btn','relancer','Relancer le client']);
   if(d.res==='signale') A.push(['btn','prendre','Je m\'en occupe']);
   if(d.res==='arrete') A.push(['btn-sec','plafonds','Voir les droits et plafonds']);
   if(d.renv&&d.res==='fait') A.push(['btn-sec','renverser','Annuler ce classement']);
   A.push(['btn-sec','dossier','Ouvrir le dossier du client'],['btn-sec','erreur','Signaler une erreur à 60']);
+  }else if(CLIENTS[d.c].g) A.push(['btn-sec','dossier','Ouvrir le dossier du client']);
   $('#dt-act').innerHTML=A.map(([c,a,l])=>`<button type="button" class="${c}" data-a="${a}">${tr(l)}</button>`).join('');
   if(!$('#detail').open) $('#detail').showModal();
 }
@@ -534,6 +539,7 @@ function toast(t){$('#toast-tx').textContent=t;$('#toast').hidden=false;clearTim
 function maintenant(){const n=new Date();return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')}
 function agir(a){
   const d=DATA[courant],c=CLIENTS[d.c].nom;
+  if(REEL){if(a==='dossier')location.href='wbfCabFiche.aspx?company='+encodeURIComponent(CLIENTS[d.c].g);return}
   if(a==='valider'){d.res='fait';d.etapes.push([maintenant(),tr('Validé par Louise Bérubé ; 60 a terminé l\'activité')]);toast(tr('Validé. 60 termine et l\'inscrit au journal du client.'))}
   else if(a==='prendre'){d.etapes.push([maintenant(),tr('Pris en charge par Louise Bérubé')]);d.res='fait';toast(tr('Pris en charge. Le client voit que vous vous en occupez.'))}
   else if(a==='relancer'){d.etapes.push([maintenant(),tr('Relance envoyée à {0}',c),'att']);toast(tr('Relance envoyée à {0}.',c))}

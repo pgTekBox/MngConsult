@@ -108,17 +108,17 @@ Public Class wbfCabAvatar60
 
         Dim today As Date = Date.Today
         Dim clients As New List(Of Object)()
-        Dim indexParNom As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
+        Dim indexParDossier As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
         Dim data As New List(Of Object)()
 
         For Each r As DataRow In dt.Rows
             Dim dossier As String = Convert.ToString(r("DossierNom")).Trim()
             If dossier = "" Then dossier = Txt("Dossier", "File", "Expediente")
             Dim c As Integer
-            If Not indexParNom.TryGetValue(dossier, c) Then
+            If Not indexParDossier.TryGetValue(Convert.ToString(r("CompanyGUID")).Trim(), c) Then
                 c = clients.Count
-                indexParNom(dossier) = c
-                clients.Add(New With {.nom = dossier, .metier = "", .profil = ""})
+                indexParDossier(Convert.ToString(r("CompanyGUID")).Trim()) = c
+                clients.Add(New With {.nom = dossier, .metier = "", .profil = "", .g = Convert.ToString(r("CompanyGUID")).Trim()})
             End If
 
             Dim utc As Date = Convert.ToDateTime(r("Utc"))

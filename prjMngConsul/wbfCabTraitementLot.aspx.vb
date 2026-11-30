@@ -78,20 +78,6 @@ Public Class wbfCabTraitementLot
         Response.End()
     End Sub
 
-    ' ---- Hachage déterministe (FNV-1a) pour le secteur illustratif d'un dossier ----
-    Private Shared Function H(s As String) As Integer
-        Dim acc As ULong = 2166136261UL
-        For Each ch As Char In If(s, "")
-            acc = acc Xor Convert.ToUInt64(AscW(ch))
-            acc = (acc * 16777619UL) And &HFFFFFFFFUL
-        Next
-        Return CInt(acc And &H7FFFFFFFUL)
-    End Function
-
-    Private Shared ReadOnly SECTEURS As String() = {
-        "Commerce de détail", "Restauration", "Construction", "Services professionnels",
-        "Santé", "Technologie", "OBNL", "Immobilier", "Arts et médias", "Services"}
-
     ''' <summary>Un identifiant JS simple et stable à partir d'un libellé de tâche.</summary>
     Private Shared Function Slug(s As String) As String
         Dim sb As New StringBuilder()
@@ -159,7 +145,7 @@ Public Class wbfCabTraitementLot
                     .id = Convert.ToInt32(r("Id")),
                     .act = cle,
                     .client = nom,
-                    .secteur = SECTEURS(H(nom) Mod SECTEURS.Length),
+                    .secteur = "",
                     .jours = jours})
             Next
             reel = (tx.Count > 0)
