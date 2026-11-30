@@ -568,11 +568,16 @@ function rendre(){
       ${p.abs?`<span class="abs">${p.abs}</span>`:trop?`<span class="abs" style="color:var(--rouge)">Semaine trop chargée : réattribuez une action</span>`:''}
     </button>`}).join('');
 
-  const J=[['3 nov','Remises (remetteurs accélérés)',4,0],['6 nov','Paies de la semaine',9,0],['13 nov','Paies de la semaine',9,1],['15 nov','Remises des retenues à la source',14,1],['20 nov','Paies de la semaine',9,2],['27 nov','Paies de la semaine',9,3],['30 nov',"TPS/TVQ mensuelles d'octobre",7,4],['1er déc','Fermeture de novembre',30,4]];
-  const S=['2 au 8 nov.','9 au 15 nov.','16 au 22 nov.','23 au 29 nov.','30 nov. au 1er déc.'];
-  $('#echeances').innerHTML=S.map((s,i)=>{const js=J.filter(x=>x[3]===i),tot=js.reduce((a,x)=>a+x[2],0);
-    return `<div class="sem ${tot>=20&&i<4?'charge':''}"><h3>${s}</h3>${js.map(x=>`<div class="jalon"><span class="d">${x[0]}</span><span class="t">${x[1]}</span><span class="c">${x[2]}</span></div>`).join('')}</div>`}).join('');
-
+  // Échéances des 30 prochains jours : les actions ouvertes (de la personne choisie, sinon de
+  // toute l'équipe), par semaine à partir d'aujourd'hui ; le nombre = clients distincts touchés.
+  const jourDe=n=>new Date(AUJ.getFullYear(),AUJ.getMonth(),AUJ.getDate()+n);
+  const jm=n=>jourDe(n).toLocaleDateString('fr-CA',{day:'numeric',month:'short'});
+  const prev=ouv.filter(t=>t.j>=0&&t.j<=30&&(F.qui==='tous'||t.resp===F.qui));
+  $('#echeances').innerHTML=[[0,6],[7,13],[14,20],[21,27],[28,30]].map(([d,e])=>{
+    const g={};
+    prev.filter(t=>t.j>=d&&t.j<=e).sort((x,y)=>x.j-y.j).forEach(t=>{const k=t.j+'|'+t.a;(g[k]=g[k]||{j:t.j,a:t.a,c:new Set()}).c.add(t.c);});
+    const js=Object.values(g), tot=js.reduce((n,x)=>n+x.c.size,0);
+    return `<div class="sem ${tot>=20?'charge':''}"><h3>${jm(d)} au ${jm(e)}</h3>${js.map(x=>`<div class="jalon"><span class="d">${jm(x.j)}</span><span class="t">${esc(A[x.a].t)}</span><span class="c" title="${x.c.size} client${x.c.size>1?'s':''}">${x.c.size}</span></div>`).join('')||'<span class="mj-sous">Aucune échéance</span>'}</div>`}).join('');
   const perso=F.qui!=='tous';
   MJ.classList.toggle('vue-perso',perso);
   if(perso){
