@@ -40,7 +40,7 @@
                     <li><strong>Au journal aujourd’hui</strong> — le nombre d’activités faites par l’équipe et par 60, avec un lien vers « Activités de l’Avatar 60 ».</li>
                     <li><strong>Échéances des 30 prochains jours</strong> — cinq périodes à partir d’aujourd’hui, tirées des tâches ouvertes qui ont une échéance : date, tâche et nombre de clients touchés (« Aucune échéance » si la période est vide). Les tâches en retard ou sans date n’y figurent pas.</li>
                 </ul>
-                <div class="note" data-titre="Bon à savoir">Les actions sont les <strong>tâches réelles</strong> des dossiers du cabinet. <kbd>Faire</kbd> (ou <kbd>Faire en lot</kbd>) marque la ou les tâches faites et les inscrit au journal du dossier. S’il n’y a <strong>aucune</strong> tâche à faire : un nouveau cabinet (sans dossier) voit « Bienvenue dans votre portail » et les trois premiers pas (compléter le profil, inviter les employés, accepter les clients) ; un employé sans dossier voit « Aucun dossier pour l’instant » ; avec des dossiers, « Rien à faire aujourd’hui » et un bouton vers tous les dossiers. « Vos tâches n’ont pas pu être lues » : rechargez la page.</div>
+                <div class="note" data-titre="Bon à savoir">Les actions sont les <strong>tâches réelles</strong> des dossiers du cabinet. <kbd>Faire</kbd> (ou <kbd>Faire en lot</kbd>) marque la ou les tâches faites et les inscrit au journal du dossier. S’il n’y a <strong>aucune</strong> tâche à faire : un nouveau cabinet (sans dossier) voit « Bienvenue dans votre portail » et les quatre premiers pas (compléter le profil, inviter les employés, accepter les clients, inscrire un client) ; un employé sans dossier voit « Aucun dossier pour l’instant » ; avec des dossiers, « Rien à faire aujourd’hui » et un bouton vers tous les dossiers. « Vos tâches n’ont pas pu être lues » : rechargez la page.</div>
             </section>
 
             <section id="fr-lot">
@@ -195,6 +195,17 @@
                 <p>La liste des dossiers du cabinet <strong>pas encore confiés</strong> à un membre se gère aussi depuis « Affectation des dossiers » : pour chacun, choisissez un membre et <kbd>Confier</kbd> : le dossier quitte la liste. Quand tout est confié, la liste affiche « Tous vos dossiers sont confiés ».</p>
             </section>
 
+            <section id="fr-inscrire">
+                <h2>Inscrire un client</h2>
+                <p>Réservé à l’administrateur (ou au comptable solo), dans le menu du cabinet. Vous créez le compte de votre client et <strong>votre cabinet paie son abonnement</strong>.</p>
+                <ul>
+                    <li>Entrez l’entreprise et le courriel du client, choisissez le forfait, puis <kbd>Continuer vers le paiement</kbd> : Stripe demande votre carte (l’essai du forfait s’applique).</li>
+                    <li>Dès le paiement confirmé, le client devient un de vos dossiers et reçoit un lien valide 7 jours pour choisir son mot de passe. Le reçu vous est envoyé.</li>
+                    <li>Un paiement interrompu reste dans la liste, <strong>À payer</strong> : terminez-le avec <kbd>Payer</kbd>. <kbd>Renvoyer l’invitation</kbd> envoie un nouveau lien.</li>
+                </ul>
+                <div class="note" data-titre="Bon à savoir">« Ce courriel a déjà un compte 60secondes » : demandez au client de choisir votre cabinet depuis son compte.</div>
+            </section>
+
             <section id="fr-demandes">
                 <h2>Clients non associés</h2>
                 <p>Les entreprises qui ont <strong>choisi votre cabinet</strong> dans l’annuaire « Cabinets certifiés » et attendent votre réponse. La demande la plus ancienne est en tête ; une pastille d’attente passe à l’ambre à 3 jours, au <strong>rouge à partir de 5 jours</strong> (la fiche prend alors une bordure rouge).</p>
@@ -323,7 +334,7 @@
                     <li><strong>In the log today</strong> — the number of activities done by the team and by 60, with a link to “Avatar 60 activity”.</li>
                     <li><strong>Deadlines over the next 30 days</strong> — five periods starting today, drawn from the open tasks that have a due date: date, task and number of clients affected (“No deadline” when the period is empty). Overdue and undated tasks are not listed there.</li>
                 </ul>
-                <div class="note" data-titre="Good to know">The actions are the firm’s <strong>real tasks</strong>. <kbd>Do</kbd> (or <kbd>Do as a batch</kbd>) marks the task(s) done and writes them to the file’s journal. When there is <strong>no</strong> task to do: a new firm (no files) sees “Welcome to your portal” and three first steps (complete the profile, invite staff, accept clients); an employee with no file sees “No files yet”; with files, “Nothing to do today” and a button to all files. “Your tasks could not be loaded”: reload the page.</div>
+                <div class="note" data-titre="Good to know">The actions are the firm’s <strong>real tasks</strong>. <kbd>Do</kbd> (or <kbd>Do as a batch</kbd>) marks the task(s) done and writes them to the file’s journal. When there is <strong>no</strong> task to do: a new firm (no files) sees “Welcome to your portal” and four first steps (complete the profile, invite staff, accept clients, register a client); an employee with no file sees “No files yet”; with files, “Nothing to do today” and a button to all files. “Your tasks could not be loaded”: reload the page.</div>
             </section>
 
             <section id="en-batch">
@@ -478,6 +489,17 @@
                 <p>The list of firm files <strong>not yet assigned</strong> to a member is also managed from “File assignment”: for each, choose a member and <kbd>Assign</kbd>; the file leaves the list. When all are assigned, the list reads “All your files are assigned”.</p>
             </section>
 
+            <section id="en-inscrire">
+                <h2>Register a client</h2>
+                <p>For the administrator (or solo accountant), in the firm menu. You create your client’s account and <strong>your firm pays for their subscription</strong>.</p>
+                <ul>
+                    <li>Enter the client’s business and email, choose the plan, then <kbd>Continue to payment</kbd>: Stripe asks for your card (the plan’s trial applies).</li>
+                    <li>Once the payment is confirmed, the client becomes one of your files and receives a link, valid 7 days, to choose their password. The receipt is sent to you.</li>
+                    <li>An interrupted payment stays in the list as <strong>To pay</strong>: finish it with <kbd>Pay</kbd>. <kbd>Resend invitation</kbd> sends a new link.</li>
+                </ul>
+                <div class="note" data-titre="Good to know">“This email already has a 60secondes account”: ask the client to choose your firm from their account.</div>
+            </section>
+
             <section id="en-requests">
                 <h2>Unassigned clients</h2>
                 <p>Businesses that <strong>chose your firm</strong> in the “Certified firms” directory and are waiting for your answer. The oldest request is on top; a waiting badge turns amber at 3 days and <strong>red from 5 days</strong> (the card then gets a red border).</p>
@@ -606,7 +628,7 @@
                     <li><strong>En el diario hoy</strong> — el número de actividades hechas por el equipo y por 60, con un enlace a « Actividad del Avatar 60 ».</li>
                     <li><strong>Vencimientos de los próximos 30 días</strong> — cinco períodos a partir de hoy, tomados de las tareas abiertas que tienen vencimiento: fecha, tarea y número de clientes afectados (« Ningún vencimiento » si el período está vacío). Las tareas atrasadas o sin fecha no figuran.</li>
                 </ul>
-                <div class="note" data-titre="Conviene saber">Las acciones son las <strong>tareas reales</strong> del despacho. <kbd>Hacer</kbd> (o <kbd>Hacer en lote</kbd>) marca la(s) tarea(s) como hechas y las inscribe en el diario del expediente. Si no hay <strong>ninguna</strong> tarea: un despacho nuevo (sin expedientes) ve « Bienvenido a su portal » y tres primeros pasos (completar el perfil, invitar a los empleados, aceptar a los clientes); un empleado sin expediente ve « Ningún expediente por ahora »; con expedientes, « Nada que hacer hoy » y un botón hacia todos los expedientes. « No se pudieron cargar sus tareas »: recargue la página.</div>
+                <div class="note" data-titre="Conviene saber">Las acciones son las <strong>tareas reales</strong> del despacho. <kbd>Hacer</kbd> (o <kbd>Hacer en lote</kbd>) marca la(s) tarea(s) como hechas y las inscribe en el diario del expediente. Si no hay <strong>ninguna</strong> tarea: un despacho nuevo (sin expedientes) ve « Bienvenido a su portal » y cuatro primeros pasos (completar el perfil, invitar a los empleados, aceptar a los clientes, inscribir a un cliente); un empleado sin expediente ve « Ningún expediente por ahora »; con expedientes, « Nada que hacer hoy » y un botón hacia todos los expedientes. « No se pudieron cargar sus tareas »: recargue la página.</div>
             </section>
 
             <section id="es-lote">
@@ -759,6 +781,17 @@
                 <p>Para cada expediente del despacho, elija el <strong>miembro</strong> que lo lleva, luego <kbd>Guardar</kbd> en la fila. La asignación determina lo que ve cada miembro: un empleado solo ve los expedientes que le han asignado.</p>
                 <h3>Expedientes aún sin asignar</h3>
                 <p>La lista de los expedientes del despacho <strong>aún sin asignar</strong> a un miembro se gestiona también desde « Asignación de expedientes »: para cada uno, elija un miembro y <kbd>Asignar</kbd>; el expediente sale de la lista. Cuando todo está asignado, la lista indica « Todos sus expedientes están asignados ».</p>
+            </section>
+
+            <section id="es-inscrire">
+                <h2>Inscribir un cliente</h2>
+                <p>Para el administrador (o el contador independiente), en el menú del despacho. Usted crea la cuenta de su cliente y <strong>su despacho paga la suscripción</strong>.</p>
+                <ul>
+                    <li>Indique la empresa y el correo del cliente, elija el plan y pulse <kbd>Continuar al pago</kbd>: Stripe pide su tarjeta (se aplica la prueba del plan).</li>
+                    <li>Una vez confirmado el pago, el cliente pasa a ser uno de sus expedientes y recibe un enlace, válido 7 días, para elegir su contraseña. El recibo se le envía a usted.</li>
+                    <li>Un pago interrumpido queda en la lista como <strong>Por pagar</strong>: termínelo con <kbd>Pagar</kbd>. <kbd>Reenviar la invitación</kbd> envía un enlace nuevo.</li>
+                </ul>
+                <div class="note" data-titre="Conviene saber">« Este correo ya tiene una cuenta 60secondes »: pida al cliente que elija su despacho desde su cuenta.</div>
             </section>
 
             <section id="es-solicitudes">

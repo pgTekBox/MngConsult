@@ -277,6 +277,7 @@ Namespace Controls
                     ' dossier depuis la fiche client, via « Mes dossiers »).
                     sb.Append(Section("portalSecFirm"))
                     sb.Append(Item("~/wbfCabDemandes.aspx", Ico("tag"), "portalDemandes", "nav-item", GetDemandesCount(), "y"))
+                    sb.Append(Item("~/wbfCabInscrireClient.aspx", Ico("card"), "portalInscrire"))
                     sb.Append(Item("~/wbfCabProfil.aspx", Ico("firm"), "portalProfile"))
                     sb.Append(Item("~/wbfCabTechniciens.aspx", Ico("user-cog"), "portalTechniciens"))
                     sb.Append(Item("~/wbfCabRoles.aspx", Ico("shield"), "portalRoles"))
@@ -419,6 +420,7 @@ Namespace Controls
                 Case "portalTeamActivities" : Return Choose3(lang, "Employés et activités", "Staff and activities", "Empleados y actividades")
                 Case "portalUnassigned" : Return Choose3(lang, "Clients non associés", "Unassigned clients", "Clientes sin asignar")
                 Case "portalDemandes" : Return Choose3(lang, "Clients non associés", "Unassigned clients", "Clientes sin asignar")
+                Case "portalInscrire" : Return Choose3(lang, "Inscrire un client", "Register a client", "Inscribir un cliente")
                 Case "portalDroits" : Return Choose3(lang, "Droits par activité", "Activity rights", "Derechos por actividad")
                 Case "portalMembers" : Return Choose3(lang, "Membres et sécurité", "Members and security", "Miembros y seguridad")
                 Case "portalEquipes" : Return Choose3(lang, "Équipes", "Teams", "Equipos")

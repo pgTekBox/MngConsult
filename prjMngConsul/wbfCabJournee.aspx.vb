@@ -187,6 +187,9 @@ Public Class wbfCabJournee
             Etape(sb, Txt("Acceptez vos clients", "Accept your clients", "Acepte a sus clientes"),
                   Txt("Les demandes des entreprises arrivent dans « Clients non associés ».", "Requests from businesses arrive in &ldquo;Unassigned clients&rdquo;.", "Las solicitudes de las empresas llegan a « Clientes sin asignar »."),
                   "wbfCabDemandes.aspx", Txt("Voir les demandes", "View requests", "Ver las solicitudes"))
+            Etape(sb, Txt("Inscrivez un client", "Register a client", "Inscriba a un cliente"),
+                  Txt("Créez son compte, choisissez son forfait et payez son abonnement.", "Create their account, choose their plan and pay for their subscription.", "Cree su cuenta, elija su plan y pague su suscripción."),
+                  "wbfCabInscrireClient.aspx", Txt("Inscrire un client", "Register a client", "Inscribir un cliente"))
             sb.Append("</ol>")
         ElseIf n = 0 Then
             sb.Append("<h2>").Append(Txt("Aucun dossier pour l'instant", "No files yet", "Ningún expediente por ahora")).Append("</h2><p>")

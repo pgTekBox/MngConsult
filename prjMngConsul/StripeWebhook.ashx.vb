@@ -224,6 +224,18 @@ Public Class StripeWebhook
         Dim userId As Integer = GetUserIdFromMetadata(session.Metadata)
         If userId = 0 Then Return
 
+        ' Client inscrit et payé par son cabinet (T426) : userId est le client, mais le compte
+        ' Stripe et le reçu vont au payeur ; le client devient un dossier et reçoit son invitation.
+        Dim inscription As Integer = clsInscriptionClient.Lire(session.Metadata, clsInscriptionClient.CleInscription)
+        Dim nomClient As String = ""
+        If inscription > 0 Then
+            Dim payeur As Integer = clsInscriptionClient.Lire(session.Metadata, clsInscriptionClient.ClePayeur)
+            If payeur = 0 Then Return
+            Dim ligneInsc As DataRow = clsInscriptionClient.Confirmer(inscription, payeur)
+            If ligneInsc IsNot Nothing Then nomClient = ligneInsc("Entreprise").ToString()
+            userId = payeur
+        End If
+
         If Not String.IsNullOrEmpty(session.CustomerId) Then
             ExecProc("s0644StripeCustomerLink", New Dictionary(Of String, Object) From {
                 {"@UserId", userId},
@@ -234,7 +246,7 @@ Public Class StripeWebhook
         ' Courriel « Votre abonnement est activé » (une fois : l'événement n'est traité
         ' qu'une fois, voir s0640). Un échec d'envoi ne doit pas faire rejouer l'événement.
         Try
-            EnvoyerConfirmationAbonnement(session, userId)
+            EnvoyerConfirmationAbonnement(session, userId, nomClient)
         Catch ex As Exception
             System.Diagnostics.Debug.WriteLine("Courriel de confirmation d'abonnement non envoyé : " & ex.Message)
         End Try
@@ -307,7 +319,7 @@ Public Class StripeWebhook
     ''' courriels de compte (clsCourrielModele) ; envoi par la BD MailService (s0610).
     ''' Le reçu et les factures restent envoyés par Stripe.
     ''' </summary>
-    Private Sub EnvoyerConfirmationAbonnement(session As Checkout.Session, userId As Integer)
+    Private Sub EnvoyerConfirmationAbonnement(session As Checkout.Session, userId As Integer, Optional nomClient As String = "")
         Dim lang As String = "fr"
         Dim loc As String = If(session.Locale, "").ToLowerInvariant()
         If loc.StartsWith("en") Then lang = "en" Else If loc.StartsWith("es") Then lang = "es"
@@ -352,6 +364,9 @@ Public Class StripeWebhook
 
         Dim T = Function(fr As String, en As String, es As String) If(lang = "en", en, If(lang = "es", es, fr))
         Dim paragraphes As New List(Of String)
+        If nomClient <> "" Then
+            paragraphes.Add(String.Format(T("Abonnement payé pour votre client : {0}.", "Subscription paid for your client: {0}.", "Suscripción pagada para su cliente: {0}."), nomClient))
+        End If
         paragraphes.Add(String.Format(T("Merci ! Votre abonnement « {0} » à 60Sec-AI est maintenant actif.",
                                         "Thank you! Your ""{0}"" subscription to 60Sec-AI is now active.",
                                         "¡Gracias! Su suscripción «{0}» a 60Sec-AI ya está activa."), nomForfait))
