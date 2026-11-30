@@ -21,6 +21,8 @@ Public Class wbfLogin
             ' On ne le fait pas sur les postbacks (connexion, mot de passe oublié).
             FormsAuthentication.SignOut()
             Session.Clear()
+            ' Case déjà cochée pour qui l'avait choisie sur cet appareil.
+            cbRemember.Checked = clsAdminRememberMe.HasCookie(Context)
         End If
     End Sub
 

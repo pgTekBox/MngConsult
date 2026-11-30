@@ -73,7 +73,7 @@
                     <asp:TextBox ID="txtPassword" runat="server" CssClass="inp" TextMode="Password" placeholder="••••••••" />
                 </div>
 
-                <%-- Connexion conservée 30 jours sur cet appareil (cookie persistant .SEC60ADMINAUTH) --%>
+                <%-- Connexion conservée 30 jours sur cet appareil (jeton en base, clsAdminRememberMe) --%>
                 <label class="remember">
                     <asp:CheckBox ID="cbRemember" runat="server" />
                     <span>Se souvenir de moi</span>

@@ -12,7 +12,9 @@ Imports System.Web
 ''' illisible quand IIS régénérait cette clé, et la connexion mémorisée se perdait.
 ''' Patron « split token » de l'ERP (clsRememberMe) : le cookie contient
 ''' sélecteur:validateur ; la base ne garde que SHA-256(validateur) ; comparaison
-''' en temps constant puis rotation du jeton à chaque reprise (fenêtre glissante).
+''' en temps constant. Le jeton reste le même pendant 30 jours : le remplacer à chaque
+''' reprise le perdait quand le navigateur abandonnait la réponse (F5 pendant un démarrage
+''' lent, préchargement) ou ouvrait deux onglets. Il est révoqué à la déconnexion.
 ''' Cookie HttpOnly, Secure en https. Table T901AdminRememberToken, procs s1040-s1042.
 ''' </summary>
 Public Class clsAdminRememberMe
@@ -48,7 +50,7 @@ Public Class clsAdminRememberMe
                 .Expires = expires,
                 .Path = "/"
             }
-            ctx.Response.Cookies.Add(ck)
+            ctx.Response.Cookies.Set(ck)   ' Set : remplace un effacement posé dans la même réponse
         Catch ex As Exception
             System.Diagnostics.Debug.WriteLine("AdminRememberMe.Issue : " & ex.Message)
         End Try
@@ -56,8 +58,7 @@ Public Class clsAdminRememberMe
 
     ''' <summary>
     ''' Valide le cookie et retourne le courriel de l'administrateur (actif), ou "" .
-    ''' En cas de succès, fait tourner le jeton (nouveau cookie de 30 jours). Ne touche
-    ''' pas à la session : appelé avant qu'elle soit disponible (PostAuthenticateRequest).
+    ''' Le jeton n'est pas modifié. Ne touche pas à la session : appelé avant qu'elle soit disponible (PostAuthenticateRequest).
     ''' </summary>
     Public Shared Function TryRestore(ctx As HttpContext, ByRef adminId As Integer) As String
         adminId = 0
@@ -75,8 +76,8 @@ Public Class clsAdminRememberMe
 
             Dim row As DataRow = ExecSingle("s1041GetAdminRememberToken", New SqlParameter("@Selector", selector))
             If row Is Nothing Then
-                ' Jeton expiré, révoqué ou déjà remplacé par une requête parallèle (rotation) :
-                ' on n'efface pas le cookie, une réponse voisine vient peut-être d'en poser un neuf.
+                ' Jeton expiré ou révoqué. On n'efface pas le cookie : une réponse voisine
+                ' (connexion dans un autre onglet) vient peut-être d'en poser un neuf.
                 Return ""
             End If
             If Not FixedEquals(row("ValidatorHash").ToString(), Sha256Base64(validator)) Then
@@ -87,12 +88,7 @@ Public Class clsAdminRememberMe
             End If
 
             adminId = Convert.ToInt32(row("AdminId"))
-            Dim email As String = row("Email").ToString()
-
-            ' Rotation : révoquer l'ancien jeton, en émettre un nouveau (glissant 30 j).
-            DeleteToken(selector)
-            Issue(ctx, adminId)
-            Return email
+            Return row("Email").ToString()
         Catch ex As Exception
             System.Diagnostics.Debug.WriteLine("AdminRememberMe.TryRestore : " & ex.Message)
             adminId = 0
@@ -121,7 +117,7 @@ Public Class clsAdminRememberMe
 
     Private Shared Sub ClearCookie(ctx As HttpContext)
         Dim ck As New HttpCookie(CookieName, "") With {.Expires = DateTime.Now.AddDays(-1), .Path = "/"}
-        ctx.Response.Cookies.Add(ck)
+        ctx.Response.Cookies.Set(ck)
     End Sub
 
     Private Shared Sub DeleteToken(selector As String)

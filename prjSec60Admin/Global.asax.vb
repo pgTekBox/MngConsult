@@ -18,7 +18,7 @@ Public Class Global_asax
     ''' mais porte le cookie mémorisé, on le valide en base et on reconnecte
     ''' l'administrateur : nouveau cookie Forms de session, et Context.User posé pour
     ''' que cette requête passe le contrôle d'accès (deny users="?"). Seulement pour
-    ''' les pages (pas les .css/.js/images), pour limiter les rotations concurrentes.
+    ''' les pages (pas les .css/.js/images), pour limiter les lectures en base.
     ''' </summary>
     Sub Application_PostAuthenticateRequest(sender As Object, e As EventArgs)
         Dim ctx As HttpContext = HttpContext.Current
