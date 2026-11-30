@@ -13,14 +13,16 @@ Imports System.Web.Script.Serialization
 ''' dossiers. Chaque ligne de journal devient une activité (dossier, horodatage,
 ''' texte, auteur). Les familles / résultats sont déduits du type d'entrée.
 '''
-''' Si le journal est vide, un **repli illustratif** riche s'affiche (un bandeau
-''' le signale). Tout le rendu + l'interactivité vivent côté client à partir du
+''' Si le journal est vide, un membre d'un cabinet voit un encadré vide ; le repli
+''' illustratif ne reste que pour un comptable sans cabinet. Tout le rendu + l'interactivité vivent côté client à partir du
 ''' JSON injecté. Réservé aux comptables (IsAccountant).
 ''' </summary>
 Public Class wbfCabAvatar60
     Inherits clsData
 
     Protected WithEvents litData As System.Web.UI.WebControls.Literal
+    Protected WithEvents litVide As System.Web.UI.WebControls.Literal
+    Protected WithEvents phContenu As System.Web.UI.WebControls.PlaceHolder
 
     Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
         If Not isAuthenticated OrElse Not IsAccountant Then
@@ -58,10 +60,42 @@ Public Class wbfCabAvatar60
         End Select
     End Function
 
+    ''' <summary>Vrai si l'utilisateur est membre actif d'un cabinet (s0919).</summary>
+    Private Function EstMembreCabinet() As Boolean
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@UserId", UserEmail))
+            Dim ds As DataSet = ExecuteSQLds("s0919GetUserCabinet", p)
+            Return ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0
+        Catch
+            Return False
+        End Try
+    End Function
+
+    Private Function Txt(fr As String, en As String, es As String) As String
+        Select Case CurrentLang
+            Case "en" : Return en
+            Case "es" : Return es
+            Case Else : Return fr
+        End Select
+    End Function
+
+    ''' <summary>Rien à montrer : un encadré vide, jamais de clients fictifs pour un vrai cabinet.</summary>
+    Private Sub AfficherVide(echec As Boolean)
+        Dim titre As String = If(echec, Txt("Les activités n'ont pas pu être lues", "The activity could not be loaded", "No se pudo cargar la actividad"), Txt("Aucune activité pour l'instant", "No activity yet", "Ninguna actividad por ahora"))
+        Dim texte As String = If(echec,
+            Txt("Rechargez la page dans quelques instants.", "Reload the page in a moment.", "Recargue la página en unos instantes."),
+            Txt("Ce que 60 fera dans les dossiers de vos clients apparaîtra ici.", "What 60 does in your clients' files will appear here.", "Lo que 60 haga en los expedientes de sus clientes aparecerá aquí."))
+        litVide.Text = "<div class=""a60""><h1>" & Txt("Activités de l'Avatar 60", "Avatar 60 activity", "Actividad del Avatar 60") & "</h1><div class=""vide"" style=""margin-top:18px;max-width:980px""><b>" &
+            titre & "</b><p style=""margin:8px 0 0"">" & texte & "</p></div></div>"
+        litVide.Visible = True
+        phContenu.Visible = False
+    End Sub
     Private Sub Charger()
         Dim dt As DataTable = LireJournal()
         If dt Is Nothing OrElse dt.Rows.Count = 0 Then
-            ' Journal vide : le repli illustratif du script prend le relais.
+            If EstMembreCabinet() Then AfficherVide(dt Is Nothing) : Return
+            ' Comptable sans cabinet : le repli illustratif du script prend le relais.
             litData.Text = "null"
             Return
         End If

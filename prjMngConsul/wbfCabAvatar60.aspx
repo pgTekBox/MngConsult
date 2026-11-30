@@ -191,6 +191,9 @@
 </asp:Content>
 
 <asp:Content ID="cMain" ContentPlaceHolderID="MainContent" runat="server">
+<%-- Rien à montrer : encadré vide (membre d'un cabinet), sinon la page. --%>
+<asp:Literal ID="litVide" runat="server" Visible="false" />
+<asp:PlaceHolder ID="phContenu" runat="server">
 <section class="a60">
   <div class="a60-demo" id="demo" hidden>
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/></svg>
@@ -542,4 +545,5 @@ $('#f-val').addEventListener('change',e=>{F.val=e.target.value;rendre()});
 $('#f-q').addEventListener('input',e=>{F.q=e.target.value;rendre()});
 rendre();
 </script>
+</asp:PlaceHolder>
 </asp:Content>

@@ -17,13 +17,15 @@ Imports System.Web.Script.Serialization
 ''' par un POST léger (op=done, ids=…) traité en tête de Page_Load, et inscrit au
 ''' journal du dossier. L'annulation (10 s) les remet « à faire » (op=undo).
 '''
-''' Si le cabinet n'a aucune tâche à faire, un **repli illustratif** affiche le jeu
-''' de démonstration (un bandeau le signale). Réservé aux comptables (IsAccountant).
+''' Un membre d'un cabinet sans aucune tâche à faire voit un encadré vide ; le jeu de
+''' démonstration ne reste que pour un comptable sans cabinet. Réservé aux comptables (IsAccountant).
 ''' </summary>
 Public Class wbfCabTraitementLot
     Inherits clsData
 
     Protected WithEvents litData As System.Web.UI.WebControls.Literal
+    Protected WithEvents litVide As System.Web.UI.WebControls.Literal
+    Protected WithEvents phContenu As System.Web.UI.WebControls.PlaceHolder
 
     Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
         If Not isAuthenticated OrElse Not IsAccountant Then
@@ -97,6 +99,37 @@ Public Class wbfCabTraitementLot
         Return If(r = "", "act", r)
     End Function
 
+    ''' <summary>Vrai si l'utilisateur est membre actif d'un cabinet (s0919).</summary>
+    Private Function EstMembreCabinet() As Boolean
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@UserId", UserEmail))
+            Dim ds As DataSet = ExecuteSQLds("s0919GetUserCabinet", p)
+            Return ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0
+        Catch
+            Return False
+        End Try
+    End Function
+
+    Private Function Txt(fr As String, en As String, es As String) As String
+        Select Case CurrentLang
+            Case "en" : Return en
+            Case "es" : Return es
+            Case Else : Return fr
+        End Select
+    End Function
+
+    ''' <summary>Rien à montrer : un encadré vide, jamais de clients fictifs pour un vrai cabinet.</summary>
+    Private Sub AfficherVide(echec As Boolean)
+        Dim titre As String = If(echec, Txt("Vos tâches n'ont pas pu être lues", "Your tasks could not be loaded", "No se pudieron cargar sus tareas"), Txt("Rien à traiter", "Nothing to process", "Nada que procesar"))
+        Dim texte As String = If(echec,
+            Txt("Rechargez la page dans quelques instants.", "Reload the page in a moment.", "Recargue la página en unos instantes."),
+            Txt("Les tâches à faire de vos dossiers apparaîtront ici, regroupées par activité.", "The open tasks of your files will appear here, grouped by activity.", "Las tareas pendientes de sus expedientes aparecerán aquí, agrupadas por actividad."))
+        litVide.Text = "<div class=""lot60""><h1>" & Txt("Traitement en lot", "Batch processing", "Procesamiento por lotes") & "</h1><div class=""vide"" style=""margin-top:18px;max-width:980px""><b>" &
+            titre & "</b><p style=""margin:8px 0 0"">" & texte & "</p></div></div>"
+        litVide.Visible = True
+        phContenu.Visible = False
+    End Sub
     Private Sub Charger()
         Dim reel As Boolean = False
         Dim activites As New Dictionary(Of String, Object)()
@@ -133,7 +166,8 @@ Public Class wbfCabTraitementLot
                 {"tx", tx}}
             litData.Text = New JavaScriptSerializer() With {.MaxJsonLength = 8 * 1024 * 1024}.Serialize(data)
         Else
-            ' Aucune tâche réelle à faire : le repli illustratif du script prend le relais.
+            If EstMembreCabinet() Then AfficherVide(dt Is Nothing) : Return
+            ' Comptable sans cabinet : le repli illustratif du script prend le relais.
             litData.Text = "null"
         End If
     End Sub
