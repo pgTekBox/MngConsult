@@ -17,6 +17,11 @@ Public Class wbfCabinetPortailEdit
     Protected WithEvents litTitle As Literal
     Protected WithEvents litSub As Literal
     Protected WithEvents btnSave As Button
+    Protected WithEvents btnSupprimer As Button
+    Protected WithEvents pnlSuppr As Panel
+    Protected WithEvents litSuppr As Literal
+    Protected WithEvents btnSupprOui As Button
+    Protected WithEvents btnSupprNon As Button
     Protected WithEvents pnlMsg As Panel
     Protected WithEvents litMsg As Literal
     Protected WithEvents hfId As HiddenField
@@ -54,13 +59,17 @@ Public Class wbfCabinetPortailEdit
         Integer.TryParse(Request.QueryString("id"), id)
         hfId.Value = id.ToString(CultureInfo.InvariantCulture)
         AfficherMode()
-        If id > 0 Then Charger(True)
+        If id > 0 Then
+            Charger(True)
+            If Request.QueryString("suppr") = "1" AndAlso pnlFiche.Visible Then DemanderSuppression()
+        End If
     End Sub
 
     Private Sub AfficherMode()
         Dim nouveau As Boolean = (CabinetId = 0)
         pnlNouveau.Visible = nouveau
         pnlFiche.Visible = Not nouveau
+        btnSupprimer.Visible = Not nouveau
         litTitle.Text = If(nouveau, "Nouveau cabinet", "Modifier un cabinet")
         btnSave.Text = If(nouveau, "Créer et inviter", "Enregistrer")
     End Sub
@@ -73,6 +82,8 @@ Public Class wbfCabinetPortailEdit
         If ds Is Nothing OrElse ds.Tables.Count < 3 OrElse ds.Tables(0).Rows.Count = 0 Then
             pnlFiche.Visible = False
             btnSave.Visible = False
+            btnSupprimer.Visible = False
+            pnlSuppr.Visible = False
             Afficher("Cabinet introuvable.", False)
             Return
         End If
@@ -166,6 +177,48 @@ Public Class wbfCabinetPortailEdit
         ExecuteSQL("s1046SaveCabinetPortail", p)
         If CInt(oErr.Value) <> 0 Then Afficher("Cabinet introuvable.", False) : Return
         ClientScript.RegisterStartupScript(Me.GetType(), "closewin", "closeWin();", True)
+    End Sub
+
+    ' ------------------------------------------------------------- suppression
+    ''' <summary>Confirmation dans la page ; un cabinet qui a des clients n'est pas supprimable (s1049).</summary>
+    Private Sub DemanderSuppression()
+        If rptClients.Items.Count > 0 Then
+            Afficher(MsgClients(), False)
+            Return
+        End If
+        litSuppr.Text = "Supprimer le cabinet <b>" & Server.HtmlEncode(txtNom.Text.Trim()) & "</b> ? Ses " &
+            rptMembres.Items.Count.ToString(CultureInfo.InvariantCulture) & " membre(s) perdront leur accès, et les comptes qui ne servent qu'à ce cabinet seront supprimés."
+        pnlSuppr.Visible = True
+    End Sub
+
+    Private Function MsgClients() As String
+        Return "Ce cabinet a encore des clients : il ne peut pas être supprimé. Retirez d'abord le comptable de ces compagnies, ou décochez « Cabinet actif »."
+    End Function
+
+    Private Sub btnSupprimer_Click(sender As Object, e As EventArgs) Handles btnSupprimer.Click
+        DemanderSuppression()
+    End Sub
+
+    Private Sub btnSupprNon_Click(sender As Object, e As EventArgs) Handles btnSupprNon.Click
+        pnlSuppr.Visible = False
+    End Sub
+
+    Private Sub btnSupprOui_Click(sender As Object, e As EventArgs) Handles btnSupprOui.Click
+        pnlSuppr.Visible = False
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@Id", CabinetId))
+            Dim oErr As New SqlParameter("@ErrorCode", SqlDbType.Int) With {.Direction = ParameterDirection.Output}
+            p.Add(oErr)
+            ExecuteSQL("s1049DeleteCabinetPortail", p)
+            Select Case CInt(oErr.Value)
+                Case 0, 5 : ClientScript.RegisterStartupScript(Me.GetType(), "closewin", "closeWin();", True)
+                Case 8 : Afficher(MsgClients(), False)
+                Case Else : Afficher("Le cabinet n'a pas pu être supprimé.", False)
+            End Select
+        Catch ex As Exception
+            Afficher("Erreur : " & ex.Message, False)
+        End Try
     End Sub
 
     Private Sub rptMembres_ItemCommand(source As Object, e As RepeaterCommandEventArgs) Handles rptMembres.ItemCommand

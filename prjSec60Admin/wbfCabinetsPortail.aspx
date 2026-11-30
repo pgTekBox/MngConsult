@@ -12,7 +12,7 @@
     <style>
         .listview-list-head {
             display: grid;
-            grid-template-columns: minmax(240px, 1fr) 150px 70px 120px 110px 90px 80px;
+            grid-template-columns: minmax(240px, 1fr) 150px 70px 120px 110px 90px 110px;
             gap: 16px; padding: 14px 16px;
             font-weight: 800; font-size: 13px; color: #0f172a;
             background: #f8fafc;
@@ -22,7 +22,7 @@
         }
         .listview-row {
             display: grid;
-            grid-template-columns: minmax(240px, 1fr) 150px 70px 120px 110px 90px 80px;
+            grid-template-columns: minmax(240px, 1fr) 150px 70px 120px 110px 90px 110px;
             gap: 16px;
             align-items: center;
             padding: 14px 16px;
@@ -58,7 +58,7 @@
 
         @media (max-width: 1024px) {
             .listview-list-head, .listview-row {
-                grid-template-columns: 1fr 130px 60px 80px 70px;
+                grid-template-columns: 1fr 130px 60px 80px 100px;
                 gap: 10px; padding: 12px 14px;
             }
             .col-lang, .col-spec { display: none; }
@@ -199,6 +199,12 @@
                                 Text="" ToolTip="Ouvrir la fiche"
                                 CausesValidation="false"
                                 OnClientClick='<%# "openCabinetWindow(" & Eval("Id") & "); return false;" %>' />
+
+                            <asp:Button ID="btnDelete" runat="server"
+                                CssClass="btn btn-icon btn-icon-delete"
+                                Text="" ToolTip="Supprimer"
+                                CausesValidation="false"
+                                OnClientClick='<%# "openCabinetWindow(" & Eval("Id") & ", 1); return false;" %>' />
                         </div>
                     </div>
                 </ItemTemplate>
@@ -216,10 +222,10 @@
 
     <script type="text/javascript">
 
-        function openCabinetWindow(id) {
+        function openCabinetWindow(id, suppr) {
             var win = $find('rwCabinet');
             if (!win) return;
-            win.setUrl('wbfCabinetPortailEdit.aspx?id=' + id);
+            win.setUrl('wbfCabinetPortailEdit.aspx?id=' + id + (suppr ? '&suppr=1' : ''));
             win.show();
             win.center();
             win.setActive(true);

@@ -142,12 +142,20 @@
                     <div class="sub"><asp:Literal ID="litSub" runat="server" /></div>
                 </div>
                 <div class="bar">
+                    <asp:Button ID="btnSupprimer" runat="server" Text="Supprimer" CssClass="btn danger" Visible="false" CausesValidation="false" />
                     <button type="button" class="btn" onclick="closeWin();">← Fermer</button>
                     <asp:Button ID="btnSave" runat="server" Text="Enregistrer" CssClass="btn primary" />
                 </div>
             </div>
 
             <asp:Panel ID="pnlMsg" runat="server" Visible="false" EnableViewState="false"><asp:Literal ID="litMsg" runat="server" /></asp:Panel>
+            <asp:Panel ID="pnlSuppr" runat="server" Visible="false" CssClass="msg bad">
+                <asp:Literal ID="litSuppr" runat="server" />
+                <div class="bar mt12">
+                    <asp:Button ID="btnSupprOui" runat="server" Text="Oui, supprimer" CssClass="btn danger" CausesValidation="false" />
+                    <asp:Button ID="btnSupprNon" runat="server" Text="Non, garder" CssClass="btn" CausesValidation="false" />
+                </div>
+            </asp:Panel>
             <asp:HiddenField ID="hfId" runat="server" Value="0" />
 
             <div class="card">
