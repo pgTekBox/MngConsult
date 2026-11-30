@@ -381,6 +381,8 @@
     <Content Include="wbfPlans.aspx" />
     <Content Include="wbfPlanEdit.aspx" />
     <Content Include="wbfCabinets.aspx" />
+    <Content Include="wbfCabinetsPortail.aspx" />
+    <Content Include="wbfCabinetPortailEdit.aspx" />
     <Content Include="wbfCabinetEdit.aspx" />
     <Content Include="wbfMetiers.aspx" />
     <Content Include="wbfMetierEdit.aspx" />
@@ -530,6 +532,14 @@
     </Compile>
     <Compile Include="wbfSecteurActiviteEdit.aspx.designer.vb">
       <DependentUpon>wbfSecteurActiviteEdit.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="wbfCabinetsPortail.aspx.vb">
+      <DependentUpon>wbfCabinetsPortail.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="wbfCabinetPortailEdit.aspx.vb">
+      <DependentUpon>wbfCabinetPortailEdit.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="wbfCabinets.aspx.vb">
       <DependentUpon>wbfCabinets.aspx</DependentUpon>
