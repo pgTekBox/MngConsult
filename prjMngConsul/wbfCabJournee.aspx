@@ -124,7 +124,7 @@
 #mj .ligne-a:last-child{border-bottom:0}
 #mj .ligne-a:hover{background:#F7FAFE}
 #mj .ligne-a.rouge{border-left-color:var(--rouge)}#mj .ligne-a.jaune{border-left-color:var(--or)}#mj .ligne-a.vert{border-left-color:#3E9B62}
-#mj .ld-ech{display:flex;align-items:center;gap:7px;font-weight:800;font-size:13.5px;white-space:nowrap}
+#mj .ld-ech{display:flex;align-items:center;gap:7px;font-weight:800;font-size:13.5px;line-height:1.2}
 #mj .ld-ech .pt{width:9px;height:9px;border-radius:50%;flex:none}
 #mj .ligne-a.rouge .ld-ech{color:var(--rouge)}#mj .ligne-a.rouge .pt{background:var(--rouge)}
 #mj .ligne-a.jaune .ld-ech{color:var(--ambre)}#mj .ligne-a.jaune .pt{background:var(--or)}
@@ -483,7 +483,7 @@ if(REEL){
 
 const rang=t=>{const a=A[t.a];return a.type==='gouv'&&t.j<=2?1:a.type==='argent'?2:a.type==='attend'?3:a.type==='signal'?4:5};
 const coul=j=>j<=2?'rouge':j<=7?'jaune':'vert';
-const echLib=j=>j<=0?"Aujourd'hui":j===1?'Demain':`Dans ${j} jours`;
+const echLib=j=>j>=9999?'Sans échéance':j<0?`En retard de ${-j} jour${j<-1?'s':''}`:j===0?"Aujourd'hui":j===1?'Demain':`Dans ${j} jours`;
 const ini=n=>n.replace(/^Dre? /,'').split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
 const P=id=>PERS.find(p=>p.id===id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

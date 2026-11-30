@@ -232,7 +232,7 @@ if(!REEL){ const d=document.getElementById('demo'); if(d) d.hidden=false; }
 const URG={urgent:'Urgent',surveiller:'À surveiller',normal:'Sans urgence'};
 const J=t=>(t.jours==null?9999:t.jours);
 const urg=t=>t.jours==null?'normal':(t.jours<=0||(t.act==='paiement'&&t.jours<=3))?'urgent':t.jours<=1?'surveiller':'normal';
-const echLib=j=>j==null?'Sans échéance':j<=0?"Aujourd'hui":j===1?'Demain':`Dans ${j} jours`;
+const echLib=j=>j==null?'Sans échéance':j<0?`En retard de ${-j} jour${j<-1?'s':''}`:j===0?"Aujourd'hui":j===1?'Demain':`Dans ${j} jours`;
 const AIDES={activite:'Une même activité pour plusieurs clients : le plus rapide.',client:'Tout ce qui est à faire pour un même client.',urgence:"Ce qui presse d'abord.",echeance:"Selon la date d'échéance."};
 let vue='activite', dernier=null, enAttente=null;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -246,7 +246,7 @@ function groupes(){
     if(vue==='activite') add(t.act,{titre:A.nom,sous:A.cat,pourquoi:A.pourquoi,verbe:A.verbe},t);
     else if(vue==='client') add(t.client,{titre:t.client,sous:t.secteur,verbe:'Lancer'},t);
     else if(vue==='urgence'){const u=urg(t);add(u,{titre:URG[u],ordre:['urgent','surveiller','normal'].indexOf(u),verbe:'Lancer'},t)}
-    else {const k=J(t)<=1?'a':J(t)<=7?'b':'c';add(k,{titre:{a:"Aujourd'hui et demain",b:'Cette semaine',c:'Plus tard'}[k],ordre:'abc'.indexOf(k),verbe:'Lancer'},t)}
+    else {const k=J(t)<=1?'a':J(t)<=7?'b':'c';add(k,{titre:{a:"En retard, aujourd'hui et demain",b:'Cette semaine',c:'Plus tard'}[k],ordre:'abc'.indexOf(k),verbe:'Lancer'},t)}
   });
   let L=[...G.values()];
   L.forEach(g=>{g.tx.sort((x,y)=>J(x)-J(y));g.niv=g.tx.some(t=>urg(t)==='urgent')?'urgent':g.tx.some(t=>urg(t)==='surveiller')?'surveiller':'normal';g.min=Math.min(...g.tx.map(t=>J(t)))});

@@ -278,7 +278,7 @@ Public Class wbfCabJournee
                 clients.Add(New With {.i = ci, .nom = dossier, .metier = "", .p = moi})
             End If
 
-            Dim jours As Integer = 99
+            Dim jours As Integer = 9999   ' sans échéance (échLib : « Sans échéance »)
             If Not IsDBNull(r("Jours")) Then jours = Convert.ToInt32(r("Jours"))
             Dim resp As String = If(IsDBNull(r("AssignedUserGUID")), "", Convert.ToString(r("AssignedUserGUID")).ToLowerInvariant())
             If resp = "" OrElse Not idParGuid.ContainsKey(resp) Then
