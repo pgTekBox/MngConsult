@@ -41,13 +41,14 @@ Public Class wbfCabAvatar60
 
     ''' <summary>Famille + résultat + libellé déduits du type d'entrée de journal.</summary>
     Private Function Mapper(typ As String, texte As String, ByRef fam As String, ByRef res As String) As String
-        Dim t As String = If(texte, "").ToLowerInvariant()
+        ' Seul le code après la flèche compte : un titre peut contenir « débloquer ».
+        Dim t As String = StatutDe(texte)
         Select Case If(typ, "").Trim().ToLowerInvariant()
             Case "statut"
                 fam = "livres"
-                If t.Contains("bloque") Then
+                If t = "bloque" Then
                     res = "arrete"
-                ElseIf t.Contains("encours") OrElse t.Contains("afaire") Then
+                ElseIf t = "encours" OrElse t = "afaire" Then
                     res = "avalider"
                 Else
                     res = "fait"
@@ -63,6 +64,26 @@ Public Class wbfCabAvatar60
                 fam = "echanges" : res = "fait"
                 Return Txt("Note au dossier", "Note on file", "Nota en el expediente")
         End Select
+    End Function
+
+    ''' <summary>Code de statut d'une entrée « titre » → code (s0944), sinon "".</summary>
+    Private Shared Function StatutDe(texte As String) As String
+        Dim i As Integer = If(texte, "").LastIndexOf("→"c)
+        Return If(i < 0, "", texte.Substring(i + 1).Trim().ToLowerInvariant())
+    End Function
+
+    ''' <summary>Le texte du journal, avec le code de statut écrit en clair.</summary>
+    Private Function TexteLisible(typ As String, texte As String) As String
+        If Not String.Equals(If(typ, "").Trim(), "statut", StringComparison.OrdinalIgnoreCase) Then Return texte
+        Dim libelle As String
+        Select Case StatutDe(texte)
+            Case "fait" : libelle = Txt("fait", "done", "hecho")
+            Case "encours" : libelle = Txt("en cours", "in progress", "en curso")
+            Case "afaire" : libelle = Txt("à faire", "to do", "por hacer")
+            Case "bloque" : libelle = Txt("bloqué", "blocked", "bloqueado")
+            Case Else : Return texte
+        End Select
+        Return texte.Substring(0, texte.LastIndexOf("→"c) + 1) & " " & libelle
     End Function
 
     ''' <summary>Vrai si l'utilisateur est membre actif d'un cabinet (s0919).</summary>
@@ -132,6 +153,7 @@ Public Class wbfCabAvatar60
             Dim par As String = Convert.ToString(r("ParNom")).Trim()
             Dim fam As String = "echanges", res As String = "fait"
             Dim act As String = Mapper(typ, texte, fam, res)
+            texte = TexteLisible(typ, texte)
 
             Dim etapes As New List(Of String())()
             etapes.Add(New String() {h, texte})
@@ -150,6 +172,7 @@ Public Class wbfCabAvatar60
                 .resume = texte,
                 .res = res,
                 .val = If(par = "", "60", "cabinet"),
+                .par = par,
                 .mt = "",
                 .etapes = etapes,
                 .don = don,

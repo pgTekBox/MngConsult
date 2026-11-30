@@ -308,7 +308,8 @@ Public Class wbfCabJournee
             {"cli", clients},
             {"a", actions},
             {"t", tx},
-            {"n60", CompterJournalAuj()},
+            {"n60", CompterJournalAuj(True)},
+            {"nEq", CompterJournalAuj(False)},
             {"demandes", CompterDemandes()}
         }
         litData.Text = New JavaScriptSerializer() With {.MaxJsonLength = 16 * 1024 * 1024}.Serialize(payload)
@@ -326,8 +327,8 @@ Public Class wbfCabJournee
         Return Nothing
     End Function
 
-    ''' <summary>Nombre d'entrées de journal du cabinet datées d'aujourd'hui (« 60 a fait »).</summary>
-    Private Function CompterJournalAuj() As Integer
+    ''' <summary>Nombre d'entrées de journal du cabinet datées d'aujourd'hui : celles de 60 (sans auteur) ou de l'équipe.</summary>
+    Private Function CompterJournalAuj(par60 As Boolean) As Integer
         Try
             Dim p As New Collection
             p.Add(New SqlParameter("@UserId", UserEmail))
@@ -335,7 +336,7 @@ Public Class wbfCabJournee
             If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then
                 Dim n As Integer = 0
                 For Each r As DataRow In ds.Tables(0).Rows
-                    If Not IsDBNull(r("Utc")) AndAlso Convert.ToDateTime(r("Utc")).ToLocalTime().Date = Date.Today Then n += 1
+                    If Not IsDBNull(r("Utc")) AndAlso Convert.ToDateTime(r("Utc")).ToLocalTime().Date = Date.Today AndAlso (Convert.ToString(r("ParNom")).Trim() = "") = par60 Then n += 1
                 Next
                 Return n
             End If

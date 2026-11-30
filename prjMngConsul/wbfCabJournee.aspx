@@ -361,7 +361,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026113001"></script>
+<script src="js/cabJournee-i18n.js?v=2026113002"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
@@ -696,7 +696,8 @@ MJ.addEventListener('change',e=>{
   else if(e.target.dataset.resp){const t=T.find(x=>x.id==e.target.dataset.resp);t.resp=e.target.value;rendre();toast(tr('{0} : confiée à {1}.',A[t.a].t,P(t.resp).nom));dernier=null}
 });
 $('.ava60[data-c]').innerHTML=ava($('.ava60[data-c]').dataset.c||'violet');
-$('#n60fait').textContent=REEL?(SRV.n60!=null?SRV.n60:0):47;
+if(REEL){const z=MJ.querySelector('.mj-60');z.querySelector('h2').textContent=tr("Au journal aujourd'hui");z.querySelector('p').textContent=tr("{0} par l'équipe, {1} par 60.",SRV.nEq||0,SRV.n60||0);}
+else $('#n60fait').textContent=47;
 rendre();
 })();
 </script>

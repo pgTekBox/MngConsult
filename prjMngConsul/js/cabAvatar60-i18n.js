@@ -1,5 +1,15 @@
 ﻿/* wbfCabAvatar60.aspx : texte français (clé exacte) → [anglais, espagnol] ; {0}, {1}… = valeurs. */
 window.PAGE_I18N={
+"Fait":["Done","Hecho"],
+"À faire ou en cours":["To do or in progress","Por hacer o en curso"],
+"Bloqué":["Blocked","Bloqueado"],
+"Bloquées":["Blocked","Bloqueadas"],
+"tâches bloquées":["blocked tasks","tareas bloqueadas"],
+"tâches entamées ou rouvertes":["tasks started or reopened","tareas iniciadas o reabiertas"],
+"Fait par {0}":["Done by {0}","Hecho por {0}"],
+"Activités au journal":["Log entries","Entradas del diario"],
+"Ce qui a été fait":["What was done","Lo que se hizo"],
+"Le journal des dossiers de vos clients : ce qui a été fait, et par qui. Touchez une ligne pour voir le détail.":["The log of your clients' files: what was done, and by whom. Select a row to see the details.","El diario de los expedientes de sus clientes: qué se hizo y quién lo hizo. Toque una línea para ver el detalle."],
 "Données de démonstration — aucune activité au journal des dossiers pour l'instant, voici la page à l'œuvre sur un jeu d'exemple.":["Demo data — no activity in the file logs yet; here is the page at work on sample data.","Datos de demostración: aún no hay actividad en el diario de los expedientes; así funciona la página con datos de ejemplo."],
 "Activités de l'Avatar 60":["Avatar 60 activity","Actividad del Avatar 60"],
 "Tout ce que 60 a fait seul pour vos clients, selon les droits convenus avec chacun. Touchez une ligne pour voir le détail.":["Everything 60 did on its own for your clients, within the rights agreed with each one. Select a row to see the details.","Todo lo que 60 hizo solo para sus clientes, según los derechos acordados con cada uno. Toque una línea para ver el detalle."],

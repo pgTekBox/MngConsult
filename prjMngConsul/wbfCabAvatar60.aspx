@@ -29,7 +29,7 @@
 .a60 .a60-demo{display:flex;gap:8px;align-items:center;background:var(--ambre-pale);color:var(--ambre);
   border-radius:12px;padding:10px 14px;font-weight:700;font-size:13.5px;margin-bottom:14px}
 .a60 .a60-demo svg{width:18px;height:18px;flex:none}
-.a60 .a60-demo[hidden],.a60 .av-rang label[hidden],.a60 .dt-pourquoi p[hidden],.a60 .dt-ref[hidden]{display:none!important}
+.a60 .a60-demo[hidden],.a60 .av-tuile[hidden],.a60 .av-rang label[hidden],.a60 .dt-pourquoi p[hidden],.a60 .dt-ref[hidden]{display:none!important}
 
 .a60 .btn{background:var(--marine);color:#fff;border:0;border-radius:999px;height:44px;padding:0 20px;font-weight:800;cursor:pointer;white-space:nowrap}
 .a60 .btn:hover{background:var(--marine-fonce)}
@@ -260,7 +260,7 @@
     <div class="dt-corps">
       <div class="dt-resume" id="dt-resume"></div>
       <div class="dt-grille">
-        <section><h3>Ce que 60 a fait</h3><ol class="dt-etapes" id="dt-etapes"></ol></section>
+        <section><h3 id="dt-quoi">Ce que 60 a fait</h3><ol class="dt-etapes" id="dt-etapes"></ol></section>
         <section><h3>Données de la transaction</h3><dl class="dt-donnees" id="dt-donnees"></dl>
           <div id="dt-pieces-z"><h3>Pièces</h3><ul class="dt-pieces" id="dt-pieces"></ul></div>
         </section>
@@ -281,7 +281,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span></div>
 </section>
 
-<script src="js/cabAvatar60-i18n.js?v=2026113002"></script>
+<script src="js/cabAvatar60-i18n.js?v=2026113003"></script>
 <script type="text/javascript">
 // Langue de la page ; tr('texte français avec {0}', valeur) lit js/cabAvatar60-i18n.js.
 const LG='<asp:Literal ID="litLang" runat="server" />';
@@ -325,6 +325,9 @@ const FAM={
 };
 Object.values(FAM).forEach(f=>f[0]=tr(f[0]));
 const RES={fait:tr('Fait par 60'),avalider:tr('À valider'),signale:tr('Signalé'),arrete:tr('Arrêté par une règle')};
+// Réel : le journal dit qui a fait quoi ; « Fait par 60 » seulement si l'entrée n'a pas d'auteur.
+if(REEL) Object.assign(RES,{fait:tr('Fait'),avalider:tr('À faire ou en cours'),arrete:tr('Bloqué')});
+const resLib=d=>REEL&&d.res==='fait'?(d.par?tr('Fait par {0}',d.par):tr('Fait par 60')):RES[d.res];
 const RESC={fait:'#1E6B3A',avalider:'#D9A03C',signale:'#B3261E',arrete:'#6A7891'};
 const ICC={fait:['#E6F4EA','#1E6B3A'],avalider:['#FFF4DF','#9A5B00'],signale:['#FDECEC','#B3261E'],arrete:['#E8EDF5','#44536E']};
 
@@ -438,7 +441,13 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const svg=(p,w=2.2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 
-if(REEL) $('#f-val').closest('label').hidden=true;
+if(REEL){
+  $('#f-val').closest('label').hidden=true;
+  $('.chapeau').textContent=tr('Le journal des dossiers de vos clients : ce qui a été fait, et par qui. Touchez une ligne pour voir le détail.');
+  $('[data-raccourci=signale]').hidden=true; $('.av-tuiles').style.gridTemplateColumns='repeat(3,1fr)';
+  [['tous','Activités au journal'],['avalider','À faire ou en cours','tâches entamées ou rouvertes'],['arrete','Bloquées','tâches bloquées']].forEach(([k,a,b])=>{
+    const e=$(`[data-raccourci=${k}]`);e.querySelector('small').textContent=tr(a);if(b)e.querySelector('span').textContent=tr(b)});
+}
 const F={per:30,res:'tous',fam:'tous',cli:'tous',val:'tous',q:''};
 let liste=[],courant=null;
 
@@ -471,7 +480,7 @@ function rendre(){
   $('#f-val').value=F.val;
 
   const base=filtre('res');
-  $('#f-res').innerHTML=[['tous',tr('Tous'),'']].concat(Object.keys(RES).map(k=>[k,RES[k],RESC[k]])).map(([k,lab,c])=>{
+  $('#f-res').innerHTML=[['tous',tr('Tous'),'']].concat(Object.keys(RES).filter(k=>!REEL||k!=='signale').map(k=>[k,RES[k],RESC[k]])).map(([k,lab,c])=>{
     const n=k==='tous'?base.length:base.filter(d=>d.res===k).length;
     return `<button type="button" class="puce-f" data-res="${k}" aria-pressed="${F.res===k}">${c?`<span class="pt" style="background:${c}"></span>`:''}${lab}<i>${n}</i></button>`}).join('');
 
@@ -488,7 +497,7 @@ function rendre(){
       <span class="ic-act" style="background:${bg};color:${fg}">${svg(FAM[d.fam][1])}</span>
       <span class="quoi"><b>${esc(d.resume)}</b><small>${esc(d.act)}</small></span>
       <span class="cli"><b>${esc(CLIENTS[d.c].nom)}</b><small>${esc(CLIENTS[d.c].metier)}</small></span>
-      <span class="res ${d.res}"><span class="pt"></span>${RES[d.res]}</span>
+      <span class="res ${d.res}"><span class="pt"></span>${esc(resLib(d))}</span>
       <span class="mt">${esc(d.mt)}</span>
       <span class="chev">${svg('M9 6l6 6-6 6',2.6)}</span>
     </button>`}).join('')}</section>`).join('')
@@ -509,7 +518,7 @@ function ouvrir(id){
   $('#dt-ic').style.background=bg; $('#dt-ic').style.color=fg; $('#dt-ic').innerHTML=svg(FAM[d.fam][1]);
   $('#dt-fam').textContent=FAM[d.fam][0];
   $('#dt-titre').textContent=d.act;
-  $('#dt-meta').innerHTML=`<span class="res ${d.res}"><span class="pt"></span>${RES[d.res]}</span><span>${esc(cliLib(d.c))}</span><span>${tr('{0} à {1}',jourLib(d.date),heure(d.h))}</span>${d.mt?`<span>${esc(d.mt)}</span>`:''}`;
+  $('#dt-meta').innerHTML=`<span class="res ${d.res}"><span class="pt"></span>${esc(resLib(d))}</span><span>${esc(cliLib(d.c))}</span><span>${tr('{0} à {1}',jourLib(d.date),heure(d.h))}</span>${d.mt?`<span>${esc(d.mt)}</span>`:''}`;
   const rz=$('#dt-resume'); rz.className='dt-resume '+d.res; rz.textContent=d.resume+'.';
   $('#dt-etapes').innerHTML=d.etapes.map(([h,t,c])=>`<li class="${c||''}"><time>${heure(h)}</time>${esc(t)}</li>`).join('');
   $('#dt-donnees').innerHTML=d.don.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')+`<dt>${tr('Client')}</dt><dd>${esc(CLIENTS[d.c].nom)}${CLIENTS[d.c].profil?' · '+esc(CLIENTS[d.c].profil):''}</dd>`+(REEL?'':`<dt>${tr('Qui valide')}</dt><dd>${VALIDE[d.val]}</dd>`)+(d.conf?`<dt>${tr('Confiance de 60')}</dt><dd>${d.conf} %</dd>`:'');
@@ -518,7 +527,7 @@ function ouvrir(id){
   $('#dt-droit').textContent=droit(d);
   $('#dt-regle').textContent=d.regle;
   // Réel : ni droit ni référence affichés (le journal ne les contient pas), ni bouton d'action simulée.
-  $('#dt-droit').hidden=REEL; $('.dt-pourquoi h3').textContent=REEL?tr('Source'):tr('Pourquoi 60 pouvait le faire'); $('#dt-ref').hidden=REEL;
+  if(REEL) $('#dt-quoi').textContent=tr(d.par?'Ce qui a été fait':'Ce que 60 a fait'); $('#dt-droit').hidden=REEL; $('.dt-pourquoi h3').textContent=REEL?tr('Source'):tr('Pourquoi 60 pouvait le faire'); $('#dt-ref').hidden=REEL;
   $('#dt-ref').textContent=tr('Référence au journal : {0} · horodaté et conservé 7 ans · visible par le client dans son application',d.ref);
   const i=liste.findIndex(x=>x.id===id);
   $('#dt-pos').textContent=i>=0?tr('{0} sur {1}',i+1,liste.length):'';

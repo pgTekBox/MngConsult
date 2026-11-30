@@ -1,6 +1,8 @@
 ﻿/* « Ma journée » (wbfCabJournee.aspx) : texte français → [anglais, espagnol].
    Le français est la clé exacte ; {0}, {1}… sont remplacés par les valeurs. */
 window.MJ_I18N={
+"Au journal aujourd'hui":["In the log today","En el diario hoy"],
+"{0} par l'équipe, {1} par 60.":["{0} by the team, {1} by 60.","{0} por el equipo, {1} por 60."],
 /* --- écran --- */
 "Données de démonstration — « Ma journée » n'est pas encore branchée sur vos vraies tâches.":["Demo data — “My day” is not yet connected to your real tasks.","Datos de demostración — « Mi día » aún no está conectado a sus tareas reales."],
 "Ma journée":["My day","Mi día"],
