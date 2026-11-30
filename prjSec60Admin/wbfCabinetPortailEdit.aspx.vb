@@ -20,6 +20,7 @@ Public Class wbfCabinetPortailEdit
     Protected WithEvents btnSupprimer As Button
     Protected WithEvents pnlSuppr As Panel
     Protected WithEvents litSuppr As Literal
+    Protected WithEvents txtSupprNom As TextBox
     Protected WithEvents btnSupprOui As Button
     Protected WithEvents btnSupprNon As Button
     Protected WithEvents pnlMsg As Panel
@@ -88,6 +89,7 @@ Public Class wbfCabinetPortailEdit
             Return
         End If
         Dim r As DataRow = ds.Tables(0).Rows(0)
+        ViewState("NomEnregistre") = S(r("Nom")).Trim()   ' celui à retaper pour supprimer
         If champs Then
             txtNom.Text = S(r("Nom"))
             txtResponsable.Text = S(r("Responsable"))
@@ -186,9 +188,11 @@ Public Class wbfCabinetPortailEdit
             Afficher(MsgClients(), False)
             Return
         End If
-        litSuppr.Text = "Supprimer le cabinet <b>" & Server.HtmlEncode(txtNom.Text.Trim()) & "</b> ? Ses " &
+        litSuppr.Text = "Supprimer le cabinet <b>" & Server.HtmlEncode(S(ViewState("NomEnregistre"))) & "</b> ? Ses " &
             rptMembres.Items.Count.ToString(CultureInfo.InvariantCulture) & " membre(s) perdront leur accès, et les comptes qui ne servent qu'à ce cabinet seront supprimés."
+        txtSupprNom.Text = ""
         pnlSuppr.Visible = True
+        txtSupprNom.Focus()
     End Sub
 
     Private Function MsgClients() As String
@@ -204,6 +208,12 @@ Public Class wbfCabinetPortailEdit
     End Sub
 
     Private Sub btnSupprOui_Click(sender As Object, e As EventArgs) Handles btnSupprOui.Click
+        Dim attendu As String = S(ViewState("NomEnregistre"))
+        If attendu = "" OrElse Not String.Equals(txtSupprNom.Text.Trim(), attendu, StringComparison.Ordinal) Then
+            Afficher("Le nom tapé ne correspond pas. Tapez exactement le nom du cabinet, majuscules comprises.", False)
+            txtSupprNom.Focus()
+            Return
+        End If
         pnlSuppr.Visible = False
         Try
             Dim p As New Collection

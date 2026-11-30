@@ -96,11 +96,6 @@
                     <telerik:AjaxUpdatedControl ControlID="rlvCabinets" />
                 </UpdatedControls>
             </telerik:AjaxSetting>
-            <telerik:AjaxSetting AjaxControlID="Ram1">
-                <UpdatedControls>
-                    <telerik:AjaxUpdatedControl ControlID="rlvCabinets" />
-                </UpdatedControls>
-            </telerik:AjaxSetting>
             <telerik:AjaxSetting AjaxControlID="btnClear">
                 <UpdatedControls>
                     <telerik:AjaxUpdatedControl ControlID="tbSearch" />
@@ -152,6 +147,7 @@
     </div>
 
     <div class="full-grid">
+        <asp:LinkButton ID="lnkRafraichir" runat="server" CausesValidation="false" style="display:none" />
         <div class="list-shell">
 
             <telerik:RadListView ID="rlvCabinets" runat="server"
@@ -231,11 +227,10 @@
             win.setActive(true);
         }
 
+        // À la fermeture de la fiche : vrai rechargement de la liste (recherche et filtre gardés).
+        // rafraichirCabinets est posée par le code-behind.
         function rwCabinet_OnClientClose(sender, args) {
-            var ajaxManager = $find('Ram1');
-            if (ajaxManager) {
-                ajaxManager.ajaxRequest('refreshgrid');
-            }
+            setTimeout(function () { rafraichirCabinets(); }, 0);
         }
 
     </script>

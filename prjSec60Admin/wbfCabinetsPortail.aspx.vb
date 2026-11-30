@@ -12,7 +12,7 @@ Imports Telerik.Web.UI
 Public Class wbfCabinetsPortail
     Inherits clsData
 
-    Protected WithEvents Ram1 As RadAjaxManager
+    Protected WithEvents lnkRafraichir As LinkButton
     Protected WithEvents tbSearch As TextBox
     Protected WithEvents ddlFiltre As DropDownList
     Protected WithEvents btnSearch As Button
@@ -21,6 +21,8 @@ Public Class wbfCabinetsPortail
 
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Not IsPostBack Then rlvCabinets.Rebind()
+        ClientScript.RegisterClientScriptBlock(Me.GetType(), "rafraichirCabinets",
+            "function rafraichirCabinets(){" & ClientScript.GetPostBackEventReference(lnkRafraichir, "") & ";}", True)
     End Sub
 
     Private Sub rlvCabinets_NeedDataSource(sender As Object, e As RadListViewNeedDataSourceEventArgs) Handles rlvCabinets.NeedDataSource
@@ -41,8 +43,8 @@ Public Class wbfCabinetsPortail
         rlvCabinets.Rebind()
     End Sub
 
-    Private Sub Ram1_AjaxRequest(sender As Object, e As AjaxRequestEventArgs) Handles Ram1.AjaxRequest
-        If e.Argument = "refreshgrid" Then rlvCabinets.Rebind()
+    Private Sub lnkRafraichir_Click(sender As Object, e As EventArgs) Handles lnkRafraichir.Click
+        rlvCabinets.Rebind()
     End Sub
 
     ' ---------------------------------------------------------------- rendu

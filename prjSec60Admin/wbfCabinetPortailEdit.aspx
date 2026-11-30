@@ -149,10 +149,14 @@
             </div>
 
             <asp:Panel ID="pnlMsg" runat="server" Visible="false" EnableViewState="false"><asp:Literal ID="litMsg" runat="server" /></asp:Panel>
-            <asp:Panel ID="pnlSuppr" runat="server" Visible="false" CssClass="msg bad">
+            <asp:Panel ID="pnlSuppr" runat="server" Visible="false" CssClass="msg bad" DefaultButton="btnSupprOui">
                 <asp:Literal ID="litSuppr" runat="server" />
+                <div class="field mt12">
+                    <label>Pour confirmer, tapez le nom du cabinet</label>
+                    <asp:TextBox ID="txtSupprNom" runat="server" CssClass="inp" MaxLength="150" autocomplete="off" />
+                </div>
                 <div class="bar mt12">
-                    <asp:Button ID="btnSupprOui" runat="server" Text="Oui, supprimer" CssClass="btn danger" CausesValidation="false" />
+                    <asp:Button ID="btnSupprOui" runat="server" Text="Supprimer ce cabinet" CssClass="btn danger" CausesValidation="false" />
                     <asp:Button ID="btnSupprNon" runat="server" Text="Non, garder" CssClass="btn" CausesValidation="false" />
                 </div>
             </asp:Panel>
