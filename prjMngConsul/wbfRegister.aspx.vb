@@ -36,6 +36,10 @@ Public Class wbfRegister
     ''' <summary>Traductions de la page d'inscription (fr/en/es).</summary>
     Protected Function L(key As String) As String
         Dim lang As String = CurrentLang
+        If EstCabinet Then
+            Dim c As String = TexteCabinet(key)
+            If c <> "" Then Return c
+        End If
         Select Case key
             Case "pageTitle" : Return Choose3(lang, "Inscription — 60Sec-AI", "Sign up — 60Sec-AI", "Registro — 60Sec-AI")
             Case "langLabel" : Return Choose3(lang, "Langue", "Language", "Idioma")
@@ -96,6 +100,68 @@ Public Class wbfRegister
     End Function
 
     ''' <summary>
+    ''' Inscription d'un cabinet comptable (?cab=1, carte « Cabinet comptable » de la page
+    ''' d'accueil) : gratuite, sans forfait ni paiement (s1043RegisterCabinet). Le courriel
+    ''' de vérification est le même ; wbfActivate mène ensuite au portail comptable.
+    ''' </summary>
+    Protected ReadOnly Property EstCabinet As Boolean
+        Get
+            Return Request.QueryString("cab") = "1"
+        End Get
+    End Property
+
+    ''' <summary>Textes propres au cabinet ; vide = texte commun (L).</summary>
+    Private Function TexteCabinet(key As String) As String
+        Dim lang As String = CurrentLang
+        Select Case key
+            Case "pageTitle" : Return Choose3(lang, "Inscription d'un cabinet — 60Sec-AI", "Firm sign-up — 60Sec-AI", "Registro de firma — 60Sec-AI")
+            Case "heading" : Return Choose3(lang, "Inscrire votre cabinet comptable", "Sign up your accounting firm", "Registre su firma contable")
+            Case "subtitle" : Return Choose3(lang, "Gratuit pour les cabinets — aucune carte requise", "Free for firms — no card required", "Gratis para las firmas — sin tarjeta")
+            Case "company" : Return Choose3(lang, "Nom du cabinet *", "Firm name *", "Nombre de la firma *")
+            Case "phCompany" : Return Choose3(lang, "Tremblay CPA inc.", "Smith CPA Inc.", "García Contadores S.A.")
+            Case "companyHint" : Return Choose3(lang, "Vous serez l'administrateur du cabinet.", "You will be the firm's administrator.", "Usted será el administrador de la firma.")
+            Case "errCompanyReq" : Return Choose3(lang, "Le nom du cabinet est obligatoire.", "Firm name is required.", "El nombre de la firma es obligatorio.")
+            Case "createAccount" : Return Choose3(lang, "Inscrire mon cabinet gratuitement", "Sign up my firm for free", "Registrar mi firma gratis")
+            Case "mailSubject" : Return Choose3(lang, "Activez le compte de votre cabinet 60Sec-AI", "Activate your 60Sec-AI firm account", "Active la cuenta de su firma en 60Sec-AI")
+            Case "mailIntro" : Return Choose3(lang, "Merci d'avoir inscrit votre cabinet. Pour vérifier votre adresse et ouvrir votre portail comptable, cliquez sur le bouton ci-dessous :", "Thank you for signing up your firm. To verify your address and open your accountant portal, click the button below:", "Gracias por registrar su firma. Para verificar su dirección y abrir su portal contable, haga clic en el botón de abajo:")
+            Case Else : Return ""
+        End Select
+    End Function
+
+    ''' <summary>Colonne de droite : le forfait choisi, ou ce que comprend l'espace du cabinet.</summary>
+    Protected Function RecapAside() As String
+        If EstCabinet Then Return "<aside class=""reg-recap"">" & CabinetHtml() & "</aside>"
+        If PlanChoisi Is Nothing Then Return ""
+        Return "<aside class=""reg-recap"">" & PlanChoisiHtml() & "</aside>"
+    End Function
+
+    ''' <summary>Encadré « Espace cabinet, gratuit » (mêmes classes que le récapitulatif d'abonnement).</summary>
+    Private Function CabinetHtml() As String
+        Dim lang As String = CurrentLang
+        Dim sb As New System.Text.StringBuilder()
+        sb.Append("<div class=""abo-recap""><div class=""abo-head""><span class=""abo-lbl"">")
+        sb.Append(Choose3(lang, "Votre inscription", "Your sign-up", "Su registro")).Append("</span><div class=""abo-nom"">")
+        sb.Append(Choose3(lang, "Cabinet comptable", "Accounting firm", "Firma contable")).Append("</div></div>")
+        sb.Append("<table class=""abo-tab abo-prix""><tr class=""abo-total""><td>")
+        sb.Append(Choose3(lang, "Prix", "Price", "Precio")).Append("</td><td>")
+        sb.Append(Choose3(lang, "Gratuit", "Free", "Gratis")).Append("</td></tr></table>")
+        sb.Append("<div class=""abo-note"">").Append(Choose3(lang,
+            "Aucun forfait, aucune carte, aucun paiement.",
+            "No plan, no card, no payment.",
+            "Sin plan, sin tarjeta, sin pago.")).Append("</div><div class=""abo-inclus""><span class=""abo-lbl"">")
+        sb.Append(Choose3(lang, "Inclus", "Included", "Incluido")).Append("</span><ul style=""columns:1"">")
+        For Each s As String In New String() {
+            Choose3(lang, "Le portail comptable du cabinet", "The firm's accountant portal", "El portal contable de la firma"),
+            Choose3(lang, "Tous les dossiers de vos clients au même endroit", "All your client files in one place", "Todos los expedientes de sus clientes en un solo lugar"),
+            Choose3(lang, "Vos employés invités, chacun avec son rôle", "Your staff invited, each with their own role", "Sus empleados invitados, cada uno con su rol"),
+            Choose3(lang, "Les tâches et les échéances de chaque dossier", "Tasks and deadlines for each file", "Las tareas y los vencimientos de cada expediente")}
+            sb.Append("<li>").Append(s).Append("</li>")
+        Next
+        sb.Append("</ul></div></div>")
+        Return sb.ToString()
+    End Function
+
+    ''' <summary>
     ''' Forfait choisi sur la page d'accueil (?ab=code), lu une fois par requête dans
     ''' T021Plan (s0631GetPlanByCode, anciens codes acceptés). Nothing si aucun forfait.
     ''' </summary>
@@ -105,6 +171,7 @@ Public Class wbfRegister
         Get
             If Not _planLu Then
                 _planLu = True
+                If EstCabinet Then Return Nothing   ' un cabinet n'a pas de forfait
                 Try
                     _plan = clsAbonnementResume.LirePlan(Me, If(Request.QueryString("ab"), ""), CurrentLang)
                 Catch
@@ -169,6 +236,7 @@ Public Class wbfRegister
     Protected Function LiensLangues() As String
         Dim ab As String = If(Request.QueryString("ab"), "").Trim()
         Dim suite As String = If(ab.Length > 0, "&ab=" & Uri.EscapeDataString(ab), "")
+        If EstCabinet Then suite &= "&cab=1"
         If EnFenetre Then suite &= "&popup=1"
         Dim sb As New System.Text.StringBuilder()
         For Each lg As String In New String() {"fr", "en", "es"}
@@ -237,7 +305,7 @@ Public Class wbfRegister
         btnRegister.Text = L("createAccount")
         ' Avec le récapitulatif de l'abonnement, le champ courriel est plus bas : sans
         ' ce retrait, l'autofocus ferait défiler la page et cacherait le récapitulatif.
-        If PlanChoisi IsNot Nothing Then
+        If EstCabinet OrElse PlanChoisi IsNot Nothing Then
             tbEmail.Attributes.Remove("autofocus")
             ' Carte large : formulaire à gauche, récapitulatif à droite (moins haute).
             pnlForm.CssClass = "card card-large"
@@ -300,9 +368,15 @@ Public Class wbfRegister
             p.Add(New SqlClient.SqlParameter("@LastName", If(String.IsNullOrEmpty(lastName), CObj(DBNull.Value), lastName)))
             ' Nom de l'entreprise : s0220 l'écrit dans LEGAL_NAME et TRADE_NAME (T101) ;
             ' s0712AssignMailbox en tire l'adresse @60sec.ca de la compagnie.
-            p.Add(New SqlClient.SqlParameter("@CompanyName", companyName))
-            p.Add(New SqlClient.SqlParameter("@Abonnement", Abonnement))
-            Dim ds As DataSet = ExecuteSQLds("s0220RegisterUser", p)
+            ' Un cabinet (gratuit) : ni compagnie ni abonnement, seulement le cabinet et son
+            ' administrateur (s1043) ; mêmes colonnes de retour.
+            If EstCabinet Then
+                p.Add(New SqlClient.SqlParameter("@CabinetNom", companyName))
+            Else
+                p.Add(New SqlClient.SqlParameter("@CompanyName", companyName))
+                p.Add(New SqlClient.SqlParameter("@Abonnement", Abonnement))
+            End If
+            Dim ds As DataSet = ExecuteSQLds(If(EstCabinet, "s1043RegisterCabinet", "s0220RegisterUser"), p)
 
 
             ' Erreur retournée par la procédure (ex: email déjà utilisé)
@@ -419,6 +493,7 @@ Public Class wbfRegister
         Dim activationLink As String = baseUrl & "?token=" & token.ToString("D") & "&lang=" & CurrentLang
 
         Dim greeting As String
+        firstName = Server.HtmlEncode(If(firstName, ""))   ' saisi par un inconnu : jamais de HTML dans le courriel
         If String.IsNullOrEmpty(firstName) Then
             greeting = Choose3(CurrentLang, "Bonjour !", "Hello!", "¡Hola!")
         Else
@@ -461,6 +536,13 @@ Public Class wbfRegister
         sb.AppendLine("<p style=""font-size:16px;"">" & greeting & "</p>")
         sb.AppendLine("<p>" & L("mailIntro") & "</p>")
         sb.AppendLine(PlanCourrielHtml())
+        If EstCabinet Then
+            sb.AppendLine("<p style=""margin:20px 0; padding:14px 18px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px;"">" &
+                Choose3(CurrentLang,
+                    "<strong>Cabinet comptable — gratuit.</strong> Aucun forfait, aucune carte, aucun paiement.",
+                    "<strong>Accounting firm — free.</strong> No plan, no card, no payment.",
+                    "<strong>Firma contable — gratis.</strong> Sin plan, sin tarjeta, sin pago.") & "</p>")
+        End If
         sb.AppendLine("<div style=""text-align:center; margin:28px 0;"">")
         sb.AppendLine("<a href=""" & activationLink & """  target=""_blank""   style=""display:inline-block; background: linear-gradient(135deg,#2563eb,#06b6d4); color:#fff; padding:14px 32px; border-radius:12px; text-decoration:none; font-weight:800; font-size:15px;"">" & L("mailButton") & "</a>")
         sb.AppendLine("</div>")

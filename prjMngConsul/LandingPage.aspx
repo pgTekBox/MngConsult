@@ -309,6 +309,23 @@
           <a class="plink" href="#cortex" data-see="c4">Ce que Cortex fait pour moi →</a>
         </div>
       </article>
+      <%-- Cabinet comptable : inscription gratuite (wbfRegister.aspx?cab=1), sans forfait ni paiement --%>
+      <article class="pcard pcard-cab" data-profile="cab">
+        <div class="ptop"><span class="pnum">Cabinet</span><span class="pprice">Gratuit</span></div>
+        <h3>Cabinet comptable</h3>
+        <p class="pwho">Vous tenez les livres de vos clients.</p>
+        <p class="ppain">« Chaque client a sa méthode, ses papiers et ses retards. »</p>
+        <ul class="pdo">
+          <li>Réunit les dossiers de vos clients au même endroit</li>
+          <li>Répartit le travail entre vos employés</li>
+          <li>Suit les tâches et les échéances de chaque dossier</li>
+        </ul>
+        <p class="pinc">Inclus : le portail comptable et l'invitation de vos employés. Aucun paiement.</p>
+        <div class="pact">
+          <a class="btn btn-primary" href="wbfRegister.aspx?cab=1" data-signup="cab">Inscrire mon cabinet</a>
+          <a class="plink" href="#cabinets">Le lien entre le cabinet et ses clients →</a>
+        </div>
+      </article>
     </div>
     <p class="pfine"><span>Les 14 fonctions dans chaque forfait</span><span>Prix en dollars canadiens, par mois, avant TPS et TVQ<sup class="n"><a href="#note-2" aria-label="Note 2">2</a></sup></span><span>Sans engagement : résiliable en tout temps</span><span>Aucun paiement pour réserver votre place</span></p>
     <a class="firm-strip" href="#cabinets">

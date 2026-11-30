@@ -355,15 +355,19 @@ footer .flinks a{color:var(--ink-2)}
 footer .meta{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 
 /* v3: profiles + members */
-.pcards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-@media (max-width:960px){.pcards{grid-template-columns:1fr}}
+.pcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+@media (max-width:1180px){.pcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:720px){.pcards{grid-template-columns:minmax(0,1fr)}}
 .pcard{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:26px;display:flex;flex-direction:column;gap:12px;transition:border-color .15s,box-shadow .15s}
 .pcard.on{border-color:var(--ink);box-shadow:var(--shadow)}
 .ptop{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .pnum{font:500 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
 .pprice{font-family:var(--display);font-weight:800;font-size:22px}
 .pprice small{font:500 12.5px var(--body);color:var(--muted);margin-left:2px}
-.pcard h3{font-size:26px}
+.pcard h3{font-size:24px}
+.pcards .pcard{padding:24px 20px}
+.pcard.pcard-cab:not(.on){border-style:dashed;border-color:var(--teal)}
+.pcards .pact .btn{padding-left:14px;padding-right:14px;white-space:normal}
 .pwho{color:var(--ink-2);font-size:15px}
 .ppain{font-size:14.5px;color:var(--ask);background:var(--ask-soft);border-radius:10px;padding:10px 12px}
 .pdo{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:8px;font-size:14.5px}

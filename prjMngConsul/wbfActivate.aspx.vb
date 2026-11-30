@@ -107,6 +107,18 @@ Public Class wbfActivate
                 Case 1   ' Activation OK
                     UserId = CInt(r("UserId"))
                     UserEmail = If(r("Email") Is DBNull.Value, "", r("Email").ToString())
+
+                    ' Cabinet comptable (inscription gratuite, s1043) : directement dans son
+                    ' portail, sans fenêtre de paiement (même entrée que wbfLogin).
+                    If EstMembreCabinet(UserEmail) Then
+                        Company = Guid.Empty
+                        IsAccountant = True
+                        EnPortailComptable = True
+                        Response.Redirect("~/wbfCabJournee.aspx?lang=" & CurrentLang, False)
+                        Context.ApplicationInstance.CompleteRequest()
+                        Return
+                    End If
+
                     Company = CType(r("CompanyGUID"), Guid)
 
                     LoadUserSession(UserId)
@@ -133,6 +145,18 @@ Public Class wbfActivate
             ShowInvalid()
         End Try
     End Sub
+
+    ''' <summary>Vrai si cet utilisateur (par courriel) est membre actif d'un cabinet (s0919).</summary>
+    Private Function EstMembreCabinet(email As String) As Boolean
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@UserId", email))
+            Dim ds As DataSet = ExecuteSQLds("s0919GetUserCabinet", p)
+            Return ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0
+        Catch
+            Return False
+        End Try
+    End Function
 
     ''' <summary>
     ''' Charge les infos du user dans la session (auto-login après activation).

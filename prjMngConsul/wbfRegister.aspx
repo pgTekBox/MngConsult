@@ -371,7 +371,7 @@
                     Text="Créer mon compte" CssClass="btn-submit" />
 
             </div>
-            <%= If(PlanChoisi Is Nothing, "", "<aside class=""reg-recap"">" & PlanChoisiHtml() & "</aside>") %>
+            <%= RecapAside() %>
             </div>
 
             <div class="card-footer">
@@ -412,7 +412,7 @@
       Text="Vous pouvez fermer cette page." CssClass="btn-submit" CausesValidation="false" />
    </p>
               </div>
-              <%= If(PlanChoisi Is Nothing, "", "<aside class=""reg-recap"">" & PlanChoisiHtml() & "</aside>") %>
+              <%= RecapAside() %>
             </div>
         </asp:Panel>
 
