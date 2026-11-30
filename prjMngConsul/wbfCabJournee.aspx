@@ -253,10 +253,23 @@
   #mj .dt-grille{grid-template-columns:1fr}#mj .dt-tete,#mj .dt-corps{padding-left:16px;padding-right:16px}#mj .d60-pied{flex-wrap:wrap}#mj .dt-total{flex-basis:100%}
 }
 @media (max-width:520px){#mj #equipe{grid-template-columns:1fr}}
+/* Accueil sans tâche (wbfCabJournee.aspx.vb, AfficherVide) */
+#mj .mj-vide{background:#fff;border:1px solid var(--bord);border-radius:20px;padding:34px 32px;max-width:980px}
+#mj .mj-vide h2{font-size:22px;font-weight:800;margin:0 0 6px}
+#mj .mj-vide>p{color:var(--encre2);font-size:16px;line-height:1.5;margin:0}
+#mj .mj-vide ol{list-style:none;counter-reset:e;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#mj .mj-vide li{counter-increment:e;background:var(--fond);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:8px}
+#mj .mj-vide li::before{content:counter(e);width:30px;height:30px;border-radius:50%;background:var(--marine);color:#fff;font-weight:800;display:grid;place-items:center}
+#mj .mj-vide li p{margin:0;color:var(--encre2);font-size:14.5px;line-height:1.45}
+#mj .mj-vide a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#fff;margin-top:auto;white-space:normal;text-align:center;line-height:1.2}
+#mj .mj-vide>a.btn{margin-top:20px}
 </style>
 </asp:Content>
 
 <asp:Content ID="cMain" ContentPlaceHolderID="MainContent" runat="server">
+<%-- Aucune tâche à faire : accueil vide (nouveau cabinet) ou « rien à faire » ; sinon la journée. --%>
+<asp:Literal ID="litVide" runat="server" Visible="false" />
+<asp:PlaceHolder ID="phJournee" runat="server">
 <div id="mj">
   <div class="mj-demo">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/></svg>
@@ -655,4 +668,5 @@ $('#n60fait').textContent=REEL?(SRV.n60!=null?SRV.n60:0):47;
 rendre();
 })();
 </script>
+</asp:PlaceHolder>
 </asp:Content>

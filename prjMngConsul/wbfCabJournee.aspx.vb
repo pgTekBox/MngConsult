@@ -18,13 +18,16 @@ Imports System.Web.Script.Serialization
 ''' Le détail d'une action réelle est simplifié (pas d'étapes/pièces/autorisation,
 ''' absentes des tâches libres) : titre, échéance, responsable, description.
 '''
-''' Si le cabinet n'a aucune tâche à faire, un **repli illustratif** riche
-''' s'affiche (un bandeau le signale). Réservé aux comptables (IsAccountant).
+''' Un membre d'un cabinet qui n'a aucune tâche à faire voit un **accueil vide**
+''' (premiers pas d'un nouveau cabinet, ou « rien à faire »). Le repli illustratif ne
+''' reste que pour un comptable sans cabinet. Réservé aux comptables (IsAccountant).
 ''' </summary>
 Public Class wbfCabJournee
     Inherits clsData
 
     Protected WithEvents litData As System.Web.UI.WebControls.Literal
+    Protected WithEvents litVide As System.Web.UI.WebControls.Literal
+    Protected WithEvents phJournee As System.Web.UI.WebControls.PlaceHolder
 
     Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
         If Not isAuthenticated OrElse Not IsAccountant Then
@@ -133,6 +136,73 @@ Public Class wbfCabJournee
         Return "Autres"
     End Function
 
+    Private Function Txt(fr As String, en As String, es As String) As String
+        Select Case CurrentLang
+            Case "en" : Return en
+            Case "es" : Return es
+            Case Else : Return fr
+        End Select
+    End Function
+
+    ''' <summary>Nombre de dossiers de la personne (s0920) ; -1 si la lecture échoue.</summary>
+    Private Function NombreDossiers() As Integer
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@UserId", UserEmail))
+            Dim ds As DataSet = ExecuteSQLds("s0920ListCabinetDossiers", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then Return ds.Tables(0).Rows.Count
+        Catch
+        End Try
+        Return -1
+    End Function
+
+    ''' <summary>
+    ''' Aucune tâche : jamais de clients fictifs pour un vrai cabinet. Sans dossier, les
+    ''' premiers pas (administrateur) ; avec des dossiers, « rien à faire ».
+    ''' </summary>
+    Private Sub AfficherVide(role As String, echec As Boolean)
+        Dim patron As Boolean = (role = "admin" OrElse role = "solo")
+        Dim n As Integer = NombreDossiers()
+        Dim sb As New StringBuilder()
+        sb.Append("<div id=""mj""><div class=""mj-tete""><div><h1>").Append(Txt("Ma journée", "My day", "Mi día")).Append("</h1></div></div><section class=""mj-vide"">")
+        If echec OrElse n < 0 Then
+            sb.Append("<h2>").Append(Txt("Vos tâches n'ont pas pu être lues", "Your tasks could not be loaded", "No se pudieron cargar sus tareas")).Append("</h2><p>")
+            sb.Append(Txt("Rechargez la page dans quelques instants.", "Reload the page in a moment.", "Recargue la página en unos instantes.")).Append("</p>")
+        ElseIf n = 0 AndAlso patron Then
+            sb.Append("<h2>").Append(Txt("Bienvenue dans votre portail", "Welcome to your portal", "Bienvenido a su portal")).Append("</h2><p>")
+            sb.Append(Txt("Vos tâches apparaîtront ici dès que vous aurez des dossiers clients. Pour commencer :",
+                          "Your tasks will appear here as soon as you have client files. To get started:",
+                          "Sus tareas aparecerán aquí en cuanto tenga expedientes de clientes. Para empezar:")).Append("</p><ol>")
+            Etape(sb, Txt("Complétez votre profil", "Complete your profile", "Complete su perfil"),
+                  Txt("Coordonnées, services offerts et visibilité du cabinet.", "Contact details, services offered and firm visibility.", "Datos de contacto, servicios ofrecidos y visibilidad del despacho."),
+                  "wbfCabProfil.aspx", Txt("Profil du cabinet", "Firm profile", "Perfil del despacho"))
+            Etape(sb, Txt("Invitez vos employés", "Invite your staff", "Invite a sus empleados"),
+                  Txt("Chacun reçoit une invitation et son rôle.", "Each person gets an invitation and a role.", "Cada uno recibe una invitación y su rol."),
+                  "wbfCabTechniciens.aspx", Txt("Inviter", "Invite", "Invitar"))
+            Etape(sb, Txt("Acceptez vos clients", "Accept your clients", "Acepte a sus clientes"),
+                  Txt("Les demandes des entreprises arrivent dans « Clients non associés ».", "Requests from businesses arrive in &ldquo;Unassigned clients&rdquo;.", "Las solicitudes de las empresas llegan a « Clientes sin asignar »."),
+                  "wbfCabDemandes.aspx", Txt("Voir les demandes", "View requests", "Ver las solicitudes"))
+            sb.Append("</ol>")
+        ElseIf n = 0 Then
+            sb.Append("<h2>").Append(Txt("Aucun dossier pour l'instant", "No files yet", "Ningún expediente por ahora")).Append("</h2><p>")
+            sb.Append(Txt("Vos tâches apparaîtront ici dès que l'administrateur du cabinet vous aura confié un dossier.",
+                          "Your tasks will appear here once the firm's administrator assigns you a file.",
+                          "Sus tareas aparecerán aquí cuando el administrador del despacho le asigne un expediente.")).Append("</p>")
+        Else
+            sb.Append("<h2>").Append(Txt("Rien à faire aujourd'hui", "Nothing to do today", "Nada que hacer hoy")).Append("</h2><p>")
+            sb.Append(Txt("Aucune tâche n'est ouverte dans vos dossiers.", "No task is open in your files.", "No hay ninguna tarea abierta en sus expedientes.")).Append("</p>")
+            sb.Append("<a class=""btn"" href=""wbfCabDossiers.aspx"">").Append(Txt("Tous les dossiers", "All files", "Todos los expedientes")).Append("</a>")
+        End If
+        sb.Append("</section></div>")
+        litVide.Text = sb.ToString()
+        litVide.Visible = True
+        phJournee.Visible = False
+    End Sub
+
+    Private Shared Sub Etape(sb As StringBuilder, titre As String, texte As String, url As String, bouton As String)
+        sb.Append("<li><b>").Append(titre).Append("</b><p>").Append(texte).Append("</p><a class=""btn"" href=""").Append(url).Append(""">").Append(bouton).Append("</a></li>")
+    End Sub
+
     Private Sub Charger()
         Dim dt As DataTable = LireTaches()
         Dim aFaire As Integer = 0
@@ -143,6 +213,11 @@ Public Class wbfCabJournee
         End If
 
         If aFaire = 0 Then
+            Dim role As String = RoleCabinet()
+            If role <> "" Then
+                AfficherVide(role, dt Is Nothing)
+                Return
+            End If
             litData.Text = "null"   ' repli illustratif (script)
             Return
         End If
