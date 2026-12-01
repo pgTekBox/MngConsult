@@ -169,6 +169,7 @@ Public Class wbfCabInviterClient
     Public Function Etat(statut As Object, expiree As Object) As String
         Select Case statut.ToString()
             Case "associee" : Return "<span class=""tag actif"">" & T("Associé au cabinet", "Linked to the firm", "Asociado al despacho") & "</span>"
+            Case "dissociee" : Return "<span class=""tag expire"">" & T("Dissocié du cabinet", "Unlinked from the firm", "Desvinculado del despacho") & "</span>"
             Case "inscrite" : Return "<span class=""tag invite"">" & T("Accepté, paiement à faire", "Accepted, payment pending", "Aceptado, pago pendiente") & "</span>"
         End Select
         If CBool(expiree) Then Return "<span class=""tag expire"">" & T("Expirée", "Expired", "Caducada") & "</span>"
