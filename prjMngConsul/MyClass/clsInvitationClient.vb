@@ -123,6 +123,15 @@ Public Class clsInvitationClient
         End Try
     End Sub
 
+    ''' <summary>Confirmation de « Se dissocier » côté cabinet (liste et fiche) ; {nom} = le client.</summary>
+    Public Shared Function QuestionDissocier(lang As String) As String
+        Return Dire(lang, "Dissocier votre cabinet de {nom} ?" & vbLf & vbLf & "Le cabinet n'aura plus accès à ce dossier et le client sera averti par courriel. La compagnie et ses données restent. Si le cabinet paie l'abonnement de ce client, il continue d'être facturé : demandez au soutien 60secondes de l'arrêter.", "Unlink your firm from {nom}?" & vbLf & vbLf & "The firm will no longer have access to this file and the client will be notified by email. The business and its data remain. If the firm pays for this client's subscription, it continues to be billed: ask 60secondes support to stop it.", "¿Desvincular su despacho de {nom}?" & vbLf & vbLf & "El despacho ya no tendrá acceso a este expediente y se avisará al cliente por correo. La empresa y sus datos se conservan. Si el despacho paga la suscripción de este cliente, se seguirá facturando: pida al soporte de 60secondes que la detenga.")
+    End Function
+
+    Public Shared Function EchecDissocier(lang As String) As String
+        Return Dire(lang, "La dissociation n'a pas pu être faite. Rechargez la page et réessayez.", "The unlinking could not be done. Reload the page and try again.", "No se pudo desvincular. Recargue la página e inténtelo de nuevo.")
+    End Function
+
     ''' <summary>Avertit le client que son cabinet a mis fin au lien (s1071). Un échec d'envoi ne bloque rien.</summary>
     Public Shared Sub AvertirRetrait(courriel As String, prenom As String, entreprise As String, cabinet As String, lang As String)
         If String.IsNullOrWhiteSpace(courriel) Then Return

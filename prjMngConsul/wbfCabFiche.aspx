@@ -14,6 +14,9 @@
     .fiche-head .tx { flex: 1; min-width: 0 }
     .fiche-head h1 { font-size: 22px; font-weight: 800; margin: 0; color: #0E1F3D }
     .fiche-head .sub { font-size: 13px; color: #44536E; margin-top: 2px }
+    .fiche-dis { flex: 0 0 auto; height: 40px; padding: 0 16px; border: 1px solid #F0C4BF; border-radius: 999px; background: #fff; color: #A3261C; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer }
+    .fiche-dis:hover, .fiche-dis:focus-visible { background: #FDECEA }
+    .fiche-dis:disabled { opacity: .5; cursor: default }
     .assign { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px }
     .tag { font-size: 12px; font-weight: 800; padding: 4px 11px; border-radius: 999px; white-space: nowrap }
     .tag.m { background: #E3EBF7; color: #143A73 } .tag.t { background: #EDE9FE; color: #5B3FA6 } .tag.none { background: #FBF1DC; color: #7A5200 }
@@ -94,6 +97,7 @@
                 <h1><asp:Literal ID="litNom" runat="server" /></h1>
                 <div class="sub"><asp:Literal ID="litSous" runat="server" /></div>
             </div>
+            <asp:Literal ID="litDissocier" runat="server" EnableViewState="false" />
         </div>
         <div class="assign"><asp:Literal ID="litAssign" runat="server" /></div>
         <div class="onglets"><asp:Literal ID="litOnglets" runat="server" /></div>

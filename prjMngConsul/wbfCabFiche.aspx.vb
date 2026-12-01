@@ -14,6 +14,7 @@ Public Class wbfCabFiche
     Protected WithEvents litInit As System.Web.UI.WebControls.Literal
     Protected WithEvents litNom As System.Web.UI.WebControls.Literal
     Protected WithEvents litSous As System.Web.UI.WebControls.Literal
+    Protected WithEvents litDissocier As System.Web.UI.WebControls.Literal
     Protected WithEvents litAssign As System.Web.UI.WebControls.Literal
     Protected WithEvents litOnglets As System.Web.UI.WebControls.Literal
     Protected WithEvents litMsg As System.Web.UI.WebControls.Literal
@@ -155,6 +156,22 @@ Public Class wbfCabFiche
         End If
         If equipe <> "" Then sb.Append("<span class=""tag t"">").Append(Server.HtmlEncode(equipe)).Append("</span>")
         litAssign.Text = sb.ToString()
+
+        litDissocier.Text = ""
+        If EstGestionnaire() Then RendreDissocier(nom)
+    End Sub
+
+    ''' <summary>Bouton « Se dissocier » (administrateur du cabinet) : le POST de wbfCabDossiers, puis retour à la liste.</summary>
+    Private Sub RendreDissocier(nom As String)
+        Dim sb As New StringBuilder()
+        sb.Append("<button type=""button"" class=""fiche-dis"" id=""ficheDissocier"">").Append(Server.HtmlEncode(T("Se dissocier", "Unlink", "Desvincular"))).Append("</button>")
+        sb.Append("<script>document.getElementById('ficheDissocier').addEventListener('click',function(){var b=this;appConfirm('")
+        sb.Append(HttpUtility.JavaScriptStringEncode(clsInvitationClient.QuestionDissocier(CurrentLang).Replace("{nom}", nom)))
+        sb.Append("',{danger:true}).then(function(ok){if(!ok)return;b.disabled=true;")
+        sb.Append("fetch('").Append(HttpUtility.JavaScriptStringEncode(ResolveUrl("~/wbfCabDossiers"))).Append("',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'op=dissocier&company=").Append(_g.ToString()).Append("'})")
+        sb.Append(".then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw 0;location.href='").Append(HttpUtility.JavaScriptStringEncode(ResolveUrl("~/wbfCabDossiers.aspx"))).Append("';})")
+        sb.Append(".catch(function(){b.disabled=false;showAppMessage('").Append(HttpUtility.JavaScriptStringEncode(clsInvitationClient.EchecDissocier(CurrentLang))).Append("');});});});</script>")
+        litDissocier.Text = sb.ToString()
     End Sub
 
     Private Sub RendreOnglets()
