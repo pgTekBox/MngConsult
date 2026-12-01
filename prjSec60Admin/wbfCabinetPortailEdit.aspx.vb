@@ -186,7 +186,7 @@ Public Class wbfCabinetPortailEdit
     Private Sub DemanderSuppression()
         Dim n As Integer = rptClients.Items.Count
         litSuppr.Text = "Supprimer le cabinet <b>" & Server.HtmlEncode(S(ViewState("NomEnregistre"))) & "</b> ? Ses " &
-            rptMembres.Items.Count.ToString(CultureInfo.InvariantCulture) & " membre(s) perdront leur accès, et les comptes qui ne servent qu'à ce cabinet seront supprimés."
+            rptMembres.Items.Count.ToString(CultureInfo.InvariantCulture) & " membre(s) perdront leur accès, et les comptes qui ne servent qu'à ce cabinet seront supprimés. Ses invitations de clients seront effacées."
         If n > 0 Then
             litSuppr.Text &= "<br/><br/>Ses <b>" & n.ToString(CultureInfo.InvariantCulture) & " client(s)</b> seront retirés du cabinet : leurs compagnies, leurs données et leurs accès restent, mais elles n'auront plus de comptable." &
                 "<br/>Un abonnement payé par le cabinet continue d'être facturé à sa carte : annulez-le dans Stripe au besoin."
