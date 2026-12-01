@@ -257,7 +257,7 @@
 #mj .mj-vide{background:#fff;border:1px solid var(--bord);border-radius:20px;padding:34px 32px;max-width:1240px}
 #mj .mj-vide h2{font-size:22px;font-weight:800;margin:0 0 6px}
 #mj .mj-vide>p{color:var(--encre2);font-size:16px;line-height:1.5;margin:0}
-#mj .mj-vide ol{list-style:none;counter-reset:e;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+#mj .mj-vide ol{list-style:none;counter-reset:e;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
 #mj .mj-vide li{counter-increment:e;background:var(--fond);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:8px}
 #mj .mj-vide li::before{content:counter(e);width:30px;height:30px;border-radius:50%;background:var(--marine);color:#fff;font-weight:800;display:grid;place-items:center}
 #mj .mj-vide li p{margin:0;color:var(--encre2);font-size:14.5px;line-height:1.45}

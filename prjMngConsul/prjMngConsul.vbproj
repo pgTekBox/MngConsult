@@ -679,6 +679,8 @@
     <Content Include="DemandeCabinet.ashx" />
     <Content Include="wbfCabDemandes.aspx" />
     <Content Include="wbfCabInscrireClient.aspx" />
+    <Content Include="wbfCabInviterClient.aspx" />
+    <Content Include="wbfInvitationClient.aspx" />
     <Content Include="AssistantCompte.ashx" />
     <Content Include="wbfAppointmentEdit.aspx" />
     <Content Include="wbfAutoPayAuthorizations.aspx" />
@@ -780,6 +782,7 @@
     <Compile Include="App_Code\clsMime.vb" />
     <Compile Include="MyClass\clsAbonnementResume.vb" />
     <Compile Include="MyClass\clsInscriptionClient.vb" />
+    <Compile Include="MyClass\clsInvitationClient.vb" />
     <Compile Include="MyClass\clsAide.vb" />
     <Compile Include="MyClass\clsExecuteurTaches.vb" />
     <Compile Include="MyClass\clsAssistantIA.vb" />
@@ -1593,6 +1596,14 @@
     </Compile>
     <Compile Include="DemandeCabinet.ashx.vb">
       <DependentUpon>DemandeCabinet.ashx</DependentUpon>
+    </Compile>
+    <Compile Include="wbfCabInviterClient.aspx.vb">
+      <DependentUpon>wbfCabInviterClient.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="wbfInvitationClient.aspx.vb">
+      <DependentUpon>wbfInvitationClient.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="wbfCabInscrireClient.aspx.vb">
       <DependentUpon>wbfCabInscrireClient.aspx</DependentUpon>

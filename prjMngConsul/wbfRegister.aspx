@@ -317,6 +317,7 @@
             <div class="reg-cols">
             <div class="card-body">
 
+                <%= InvitationHtml() %>
                 <asp:Panel ID="pnlError" runat="server" Visible="false" CssClass="alert error">
                     <asp:Literal ID="litError" runat="server" />
                 </asp:Panel>

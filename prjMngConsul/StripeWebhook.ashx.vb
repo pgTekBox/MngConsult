@@ -243,6 +243,9 @@ Public Class StripeWebhook
             })
         End If
 
+        ' Client invité par un cabinet (T428) : payé, il devient un de ses dossiers.
+        If inscription = 0 Then clsInvitationClient.Associer(userId)
+
         ' Courriel « Votre abonnement est activé » (une fois : l'événement n'est traité
         ' qu'une fois, voir s0640). Un échec d'envoi ne doit pas faire rejouer l'événement.
         Try

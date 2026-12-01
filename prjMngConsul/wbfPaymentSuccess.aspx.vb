@@ -128,6 +128,13 @@ Public Class wbfPaymentSuccess
         ' par Checkout, le client n'en a pas encore ; refait si l'usager change de langue ici).
         clsStripe.SetCustomerLocale(session.CustomerId, Choose3(CurrentLang, "fr-CA", "en", "es"))
 
+        ' Client invité par un cabinet (T428) : associé dès le retour, sans attendre le webhook
+        ' (une seule fois). La session Stripe doit être terminée et nommer cet usager.
+        If session.Status = "complete" AndAlso clsInscriptionClient.Lire(session.Metadata, "MngConsul_UserId") = UserId AndAlso
+           clsInscriptionClient.Lire(session.Metadata, clsInscriptionClient.CleInscription) = 0 Then
+            clsInvitationClient.Associer(UserId)
+        End If
+
         ' Verifier le statut de paiement
         ' "paid"               = paiement reussi (cas normal)
         ' "no_payment_required"= essai gratuit (pas de paiement immediat)

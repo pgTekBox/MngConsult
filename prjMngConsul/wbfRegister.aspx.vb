@@ -128,6 +128,32 @@ Public Class wbfRegister
         End Select
     End Function
 
+    ''' <summary>
+    ''' Invitation d'un cabinet (T428, ?i=jeton de wbfInvitationClient) : rappelée au-dessus du
+    ''' formulaire ; le compte créé y est relié, et le paiement l'associe au cabinet.
+    ''' </summary>
+    Private _invLue As Boolean
+    Private _inv As DataRow
+    Private ReadOnly Property Invitation As DataRow
+        Get
+            If Not _invLue Then
+                _invLue = True
+                If Not EstCabinet Then _inv = clsInvitationClient.Lire(Request.QueryString("i"))
+            End If
+            Return _inv
+        End Get
+    End Property
+
+    Protected Function InvitationHtml() As String
+        If Invitation Is Nothing Then Return ""
+        Return "<div style=""background:#E3EBF7;color:#143A73;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-weight:600;line-height:1.4"">" &
+            String.Format(Choose3(CurrentLang,
+                "{0} vous invite. Après le paiement de votre abonnement, votre entreprise sera associée à ce cabinet, qui aura accès à ses données.",
+                "{0} invites you. After you pay for your subscription, your business will be linked to this firm, which will have access to its data.",
+                "{0} le invita. Tras el pago de su suscripción, su empresa quedará asociada a este despacho, que tendrá acceso a sus datos."),
+                Server.HtmlEncode(Invitation("CabinetNom").ToString())) & "</div>"
+    End Function
+
     ''' <summary>Colonne de droite : le forfait choisi, ou ce que comprend l'espace du cabinet.</summary>
     Protected Function RecapAside() As String
         If EstCabinet Then Return "<aside class=""reg-recap"">" & CabinetHtml() & "</aside>"
@@ -240,7 +266,7 @@ Public Class wbfRegister
         If EnFenetre Then suite &= "&popup=1"
         Dim sb As New System.Text.StringBuilder()
         For Each lg As String In New String() {"fr", "en", "es"}
-            sb.Append("<a href=""wbfRegister.aspx?lang=").Append(lg).Append(Server.HtmlEncode(suite)).Append("""")
+            sb.Append("<a href=""wbfRegister.aspx?lang=").Append(lg).Append(Server.HtmlEncode(suite & If(Invitation Is Nothing, "", "&i=" & Invitation("Jeton").ToString()))).Append("""")
             sb.Append(" hreflang=""").Append(lg).Append(""" lang=""").Append(lg).Append("""")
             If lg = CurrentLang Then sb.Append(" class=""on"" aria-current=""true""")
             sb.Append(">").Append(lg.ToUpperInvariant()).Append("</a>")
@@ -311,6 +337,8 @@ Public Class wbfRegister
             pnlForm.CssClass = "card card-large"
             pnlSuccess.CssClass = "card card-large"
         End If
+
+        If Not IsPostBack AndAlso Invitation IsNot Nothing Then tbEmail.Text = Invitation("Email").ToString()
 
         If Not IsPostBack AndAlso UserId <> 0 Then
             Response.Redirect("~/Default.aspx")
@@ -392,6 +420,9 @@ Public Class wbfRegister
 
             Dim userId As Integer = ds.Tables(0).Rows(0)("NewUserId")
             Dim activationToken As Guid = ds.Tables(0).Rows(0)("activationToken")
+
+            ' Invité par un cabinet (T428) : par le jeton, sinon par le courriel.
+            If Not EstCabinet Then clsInvitationClient.Lier(userId, Request.QueryString("i"))
 
             ' === Attribution de l'adresse courriel @60sec.ca de la compagnie (best-effort) ===
             ' Génère un slug du nom commercial, écrit T010Company.Sec60Email et enregistre

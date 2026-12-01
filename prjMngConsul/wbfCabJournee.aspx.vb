@@ -190,6 +190,9 @@ Public Class wbfCabJournee
             Etape(sb, Txt("Inscrivez un client", "Register a client", "Inscriba a un cliente"),
                   Txt("Créez son compte, choisissez son forfait et payez son abonnement.", "Create their account, choose their plan and pay for their subscription.", "Cree su cuenta, elija su plan y pague su suscripción."),
                   "wbfCabInscrireClient.aspx", Txt("Inscrire un client", "Register a client", "Inscribir un cliente"))
+            Etape(sb, Txt("Invitez un client", "Invite a client", "Invite a un cliente"),
+                  Txt("Envoyez-lui une invitation : il s'inscrit et paie lui-même son abonnement.", "Send them an invitation: they sign up and pay for their own subscription.", "Envíele una invitación: se inscribe y paga su propia suscripción."),
+                  "wbfCabInviterClient.aspx", Txt("Inviter un client", "Invite a client", "Invitar a un cliente"))
             sb.Append("</ol>")
         ElseIf n = 0 Then
             sb.Append("<h2>").Append(Txt("Aucun dossier pour l'instant", "No files yet", "Ningún expediente por ahora")).Append("</h2><p>")
