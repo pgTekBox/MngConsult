@@ -42,4 +42,7 @@ Partial Public Class CabinetsCertifies
 
     '''<summary>litAssocie control.</summary>
     Protected WithEvents litAssocie As Global.System.Web.UI.WebControls.Literal
+
+    '''<summary>litOnglet control.</summary>
+    Protected WithEvents litOnglet As Global.System.Web.UI.WebControls.Literal
 End Class

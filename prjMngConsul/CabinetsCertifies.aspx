@@ -2,7 +2,7 @@
     CodeBehind="CabinetsCertifies.aspx.vb" Inherits="MngConsul.CabinetsCertifies" %>
 
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server">
-    Mon cabinet comptable — 60Sec-AI
+    <asp:Literal ID="litOnglet" runat="server" />
 </asp:Content>
 
 <asp:Content ID="cHead" ContentPlaceHolderID="HeadContent" runat="server">
@@ -88,7 +88,7 @@
 </asp:Content>
 
 <asp:Content ID="cMain" ContentPlaceHolderID="MainContent" runat="server">
-<div class="cab-page" data-cie="<%= Company.ToString("N") %>"<%= AttributAssocie() %>>
+<div class="cab-page" data-lang="<%= CurrentLang %>" data-cie="<%= Company.ToString("N") %>"<%= AttributAssocie() %>>
 
     <asp:Literal ID="litAssocie" runat="server" />
 
@@ -140,5 +140,5 @@
         });
     })();
 </script>
-<script src="js/cabinet-60s.js?v=2026120101"></script>
+<script src="js/cabinet-60s.js?v=2026120102"></script>
 </asp:Content>

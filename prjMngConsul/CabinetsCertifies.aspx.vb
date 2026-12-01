@@ -56,6 +56,8 @@ Public Class CabinetsCertifies
     End Function
 
     Private Sub Textes()
+        Page.Title = T("Mon cabinet comptable — 60Sec-AI", "My accounting firm — 60Sec-AI", "Mi despacho contable — 60Sec-AI")
+        litOnglet.Text = Page.Title
         litTitre.Text = Server.HtmlEncode(T("Cabinets certifiés", "Certified firms", "Despachos certificados"))
         litSous.Text = Server.HtmlEncode(T("Des cabinets comptables formés à 60secondes, qui travaillent en direct dans votre dossier.",
                                            "Accounting firms trained on 60secondes, working live in your file.",
