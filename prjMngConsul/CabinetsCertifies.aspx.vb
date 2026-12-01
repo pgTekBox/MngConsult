@@ -165,7 +165,7 @@ Public Class CabinetsCertifies
     Private _associe As DataRow
 
     ''' <summary>Le cabinet (ou le comptable) réellement associé à la compagnie : encadré du haut.</summary>
-    Private Sub LireAssocie()
+    Private Sub LireAssocie(Optional dejaEssaye As Boolean = False)
         litAssocie.Text = ""
         Try
             Dim p As New Collection
@@ -176,7 +176,10 @@ Public Class CabinetsCertifies
         Catch ex As Exception
             System.Diagnostics.Debug.WriteLine("Cabinet associé : " & ex.Message)
         End Try
-        If _associe Is Nothing Then Return
+        If _associe Is Nothing Then
+            If Not dejaEssaye Then LireInvitationAcceptee()
+            Return
+        End If
 
         Dim E As Func(Of String, String) = Function(s) Server.HtmlEncode(s)
         Dim V As Func(Of String, String) = Function(col) Convert.ToString(_associe(col)).Trim()
@@ -210,6 +213,34 @@ Public Class CabinetsCertifies
         litAssocie.Text = sb.ToString()
     End Sub
 
+    Private _enAttente As String = ""
+
+    '<summary>
+    ' Invitation acceptée mais pas encore associée (s1070) : l'association se fait ici si plus rien
+    ' ne la retient (abonnement payé, ou compagnie de démonstration) ; sinon l'encadré dit ce qui manque.
+    '</summary>
+    Private Sub LireInvitationAcceptee()
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            Dim ds As DataSet = ExecuteSQLds("s1070GetInvitationAcceptee", p)
+            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then Return
+            Dim r As DataRow = ds.Tables(0).Rows(0)
+            If CBool(r("PaiementOk")) AndAlso clsInvitationClient.Associer(CInt(r("ClientUserId"))) Then
+                LireAssocie(True)
+                If _associe IsNot Nothing Then Return
+            End If
+            _enAttente = Convert.ToString(r("CabinetNom")).Trim()
+            litAssocie.Text = "<section class=""boite cab-associe""><div class=""rang""><div class=""tx""><small>" &
+                Server.HtmlEncode(T("Invitation acceptée", "Invitation accepted", "Invitación aceptada")) & "</small><h2>" & Server.HtmlEncode(_enAttente) & "</h2><p>" &
+                Server.HtmlEncode(T("Ce cabinet n'est pas encore associé à votre entreprise : il le sera dès que votre abonnement sera payé.",
+                                    "This firm is not linked to your business yet: it will be as soon as your subscription is paid.",
+                                    "Este despacho aún no está asociado a su empresa: lo estará en cuanto se pague su suscripción.")) & "</p></div></div></section>"
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine("Invitation acceptée : " & ex.Message)
+        End Try
+    End Sub
+
     Private Function NomAssocie() As String
         For Each col As String In New String() {"CabinetNom", "ComptableNom", "ComptableCourriel"}
             If Convert.ToString(_associe(col)).Trim() <> "" Then Return Convert.ToString(_associe(col)).Trim()
@@ -219,7 +250,7 @@ Public Class CabinetsCertifies
 
     ''' <summary>Pour js/cabinet-60s.js : la compagnie a un cabinet (l'écran ne dit plus « pas encore de cabinet »).</summary>
     Protected Function AttributAssocie() As String
-        If _associe Is Nothing Then Return ""
+        If _associe Is Nothing Then Return If(_enAttente = "", "", " data-associe=""" & Server.HtmlEncode(_enAttente) & """")
         Return " data-associe=""" & Server.HtmlEncode(NomAssocie()) & """"
     End Function
 
