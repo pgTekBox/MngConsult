@@ -24,6 +24,9 @@ Public Class wbfCabDossiers
         If Not isAuthenticated OrElse Not IsAccountant Then
             Response.Redirect("~/Default.aspx") : Return
         End If
+        If Request.HttpMethod = "POST" AndAlso Request.Form("op") = "dissocier" Then
+            Dissocier() : Return
+        End If
         EnPortailComptable = True
         DirectCast(Master, SiteMaster).FondDePage = True
 
@@ -35,6 +38,47 @@ Public Class wbfCabDossiers
         End If
 
         If Not IsPostBack Then Charger()
+    End Sub
+
+    ''' <summary>
+    ''' POST op=dissocier : l'administrateur du cabinet retire un client (s1071). La compagnie et ses
+    ''' données restent ; le client est averti par courriel. Réponse JSON.
+    ''' </summary>
+    Private Sub Dissocier()
+        Dim code As Integer = -1
+        Dim g As Guid
+        Dim o As Uri = Nothing
+        Dim origine As String = Request.Headers("Origin")
+        Dim memeSite As Boolean = String.IsNullOrEmpty(origine) OrElse
+            (Uri.TryCreate(origine, UriKind.Absolute, o) AndAlso String.Equals(o.Authority, Request.Url.Authority, StringComparison.OrdinalIgnoreCase))
+        If memeSite AndAlso Guid.TryParse(Request.Form("company"), g) Then
+            Try
+                Dim p As New Collection
+                p.Add(New SqlParameter("@UserId", UserEmail))
+                p.Add(New SqlParameter("@CompanyGUID", g))
+                Dim oErr As New SqlParameter("@ErrorCode", SqlDbType.Int) With {.Direction = ParameterDirection.Output}
+                p.Add(oErr)
+                Dim ds As DataSet = ExecuteSQLds("s1071CabinetDissocierClient", p)
+                If Not IsDBNull(oErr.Value) Then code = CInt(oErr.Value)
+                If code = 0 Then
+                    ' Le dossier ouvert dans la session n'est plus accessible.
+                    If Company = g Then Company = Guid.Empty
+                    If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                        Dim r As DataRow = ds.Tables(0).Rows(0)
+                        clsInvitationClient.AvertirRetrait(Convert.ToString(r("ClientEmail")), Convert.ToString(r("ClientPrenom")),
+                                                           Convert.ToString(r("Entreprise")), Convert.ToString(r("CabinetNom")), CurrentLang)
+                    End If
+                End If
+            Catch ex As Exception
+                System.Diagnostics.Debug.WriteLine("Dissocier un client : " & ex.Message)
+            End Try
+        End If
+        Response.Clear()
+        Response.ContentType = "application/json"
+        Response.Cache.SetCacheability(HttpCacheability.NoCache)
+        ' 5 = déjà dissocié : la page le retire aussi de la liste
+        Response.Write(If(code = 0 OrElse code = 5, "{""ok"":true}", "{""ok"":false}"))
+        Response.End()
     End Sub
 
     Private Function T(fr As String, en As String, es As String) As String
@@ -159,7 +203,8 @@ Public Class wbfCabDossiers
 
         Dim data As New Dictionary(Of String, Object) From {
             {"clients", clients},
-            {"admin", admin}
+            {"admin", admin},
+            {"url", ResolveUrl("~/wbfCabDossiers")}
         }
         Dim js As New JavaScriptSerializer() With {.MaxJsonLength = 8 * 1024 * 1024}
         litData.Text = js.Serialize(data)
@@ -183,6 +228,10 @@ Public Class wbfCabDossiers
         Return New Dictionary(Of String, String) From {
             {"titre", If(admin, T("Tous les dossiers", "All files", "Todos los expedientes"), T("Mes dossiers", "My files", "Mis expedientes"))},
             {"sousTitre", T("Vos dossiers, du plus urgent au plus calme. Touchez un dossier pour l'ouvrir.", "Your files, from the most urgent to the calmest. Tap a file to open it.", "Sus expedientes, del más urgente al más tranquilo. Toque uno para abrirlo.")},
+            {"dissocier", T("Se dissocier", "Unlink", "Desvincular")},
+            {"dissocierDe", T("Se dissocier de {nom}", "Unlink from {nom}", "Desvincularse de {nom}")},
+            {"dissocierQ", T("Dissocier votre cabinet de {nom} ?" & vbLf & vbLf & "Le cabinet n'aura plus accès à ce dossier et le client sera averti par courriel. La compagnie et ses données restent. Si le cabinet paie l'abonnement de ce client, il continue d'être facturé : demandez au soutien 60secondes de l'arrêter.", "Unlink your firm from {nom}?" & vbLf & vbLf & "The firm will no longer have access to this file and the client will be notified by email. The business and its data remain. If the firm pays for this client's subscription, it continues to be billed: ask 60secondes support to stop it.", "¿Desvincular su despacho de {nom}?" & vbLf & vbLf & "El despacho ya no tendrá acceso a este expediente y se avisará al cliente por correo. La empresa y sus datos se conservan. Si el despacho paga la suscripción de este cliente, se seguirá facturando: pida al soporte de 60secondes que la detenga.")},
+            {"dissocierKo", T("La dissociation n'a pas pu être faite. Rechargez la page et réessayez.", "The unlinking could not be done. Reload the page and try again.", "No se pudo desvincular. Recargue la página e inténtelo de nuevo.")},
             {"chercher", T("Chercher un dossier…", "Search a file…", "Buscar un expediente…")},
             {"tous", T("Tous", "All", "Todos")},
             {"urgent", T("Urgent", "Urgent", "Urgente")},

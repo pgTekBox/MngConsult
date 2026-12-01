@@ -123,6 +123,25 @@ Public Class clsInvitationClient
         End Try
     End Sub
 
+    ''' <summary>Avertit le client que son cabinet a mis fin au lien (s1071). Un échec d'envoi ne bloque rien.</summary>
+    Public Shared Sub AvertirRetrait(courriel As String, prenom As String, entreprise As String, cabinet As String, lang As String)
+        If String.IsNullOrWhiteSpace(courriel) Then Return
+        Try
+            Dim titre As String = Dire(lang, "Votre cabinet s'est dissocié de votre entreprise", "Your firm has unlinked from your business", "Su despacho se desvinculó de su empresa")
+            Envoyer(courriel, titre, clsCourrielModele.Construire(lang, titre, titre, Bonjour(lang, prenom),
+                New List(Of String) From {
+                    String.Format(Dire(lang, "{0} n'est plus le cabinet de {1} et n'a plus accès à ses données.",
+                                       "{0} is no longer the firm of {1} and no longer has access to its data.",
+                                       "{0} ya no es el despacho de {1} y ya no tiene acceso a sus datos."), cabinet, entreprise),
+                    Dire(lang, "Votre compte et vos données restent dans 60secondes. Si le cabinet payait votre abonnement, voyez avec lui pour la suite.",
+                         "Your account and your data remain in 60secondes. If the firm paid for your subscription, check with them about what comes next.",
+                         "Su cuenta y sus datos permanecen en 60secondes. Si el despacho pagaba su suscripción, consulte con él los siguientes pasos.")},
+                Dire(lang, "Ouvrir 60secondes", "Open 60secondes", "Abrir 60secondes"), Racine() & "wbfLogin.aspx?lang=" & lang, "", ""))
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine("Avis de retrait : " & ex.Message)
+        End Try
+    End Sub
+
     ''' <summary>Envoie (ou renvoie) l'invitation. Faux si elle n'est plus valable.</summary>
     Public Shared Function Inviter(id As Integer) As Boolean
         Dim r As DataRow = Ligne("s1059GetInvitationClient", New SqlParameter("@Id", id))

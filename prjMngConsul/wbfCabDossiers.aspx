@@ -43,6 +43,11 @@
     .cl-next .rien { font-size: 14px; color: #6A7891 }
     .cl-right { flex: 0 0 120px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto }
     .cl-nb { padding: 3px 10px; border-radius: 999px; background: #EEF2F7; color: #44536E; font-size: 13px; font-weight: 800; white-space: nowrap }
+    .cl-lig { display: flex; align-items: center; border-bottom: 1px solid #EEF2F7 }
+    .cl-lig .cl-carte { flex: 1 1 auto; width: auto; min-width: 0; border-bottom: 0 }
+    .cl-dis { flex: 0 0 auto; margin: 0 16px 0 4px; min-height: 36px; padding: 0 14px; border: 1px solid #F0C4BF; border-radius: 10px; background: #fff; color: #A3261C; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer }
+    .cl-dis:hover, .cl-dis:focus-visible { background: #FDECEA }
+    .cl-dis:disabled { opacity: .5; cursor: default }
     .cl-empty { padding: 24px; border-radius: 20px; background: #fff; text-align: center; color: #44536E; font-weight: 700 }
 </style>
 </asp:Content>
@@ -161,15 +166,36 @@
             next = '<span class="rien">' + esc(L.aucuneAction) + '</span>';
         }
         var nb = c.nb ? fmt('{n} ' + L.aFaire, c.nb) : L.rienAFaire;
-        return '<a class="cl-carte" href="wbfCabFiche.aspx?company=' + encodeURIComponent(c.guid) + '" aria-label="' + esc(c.nom) + '">'
+        // le bouton est à côté du lien, pas dedans ; administrateur du cabinet seulement
+        var dis = D.admin ? '<button type="button" class="cl-dis" data-dis="' + esc(c.guid) + '" aria-label="' + esc(L.dissocierDe.replace('{nom}', function () { return c.nom; })) + '">' + esc(L.dissocier) + '</button>' : '';
+        return '<div class="cl-lig"><a class="cl-carte" href="wbfCabFiche.aspx?company=' + encodeURIComponent(c.guid) + '" aria-label="' + esc(c.nom) + '">'
             + '<span class="cl-ident"><span class="cl-av" style="border-color:' + pr.dot + '">' + esc(init(c.nom)) + '</span>'
             + '<span class="cl-nom"><span class="n1">' + esc(c.nom) + badge + '</span><span class="n2">' + esc(c.secteur) + suivi + '</span></span></span>'
             + '<span class="cl-next">' + next + '</span>'
             + '<span class="cl-right"><span class="cl-nb">' + esc(nb) + '</span>'
-            + '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8796AE" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></a>';
+            + '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8796AE" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></a>' + dis + '</div>';
+    }
+
+    function dissocier(b) {
+        var guid = b.getAttribute('data-dis'), c = clients.filter(function (x) { return x.guid === guid; })[0];
+        if (!c) return;
+        appConfirm(L.dissocierQ.replace('{nom}', function () { return c.nom; }), { danger: true }).then(function (ok) {
+            if (!ok) return;
+            b.disabled = true;
+            fetch(D.url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'op=dissocier&company=' + encodeURIComponent(guid) })
+                .then(function (r) { return r.json(); })
+                .then(function (j) {
+                    if (!j || !j.ok) throw 0;
+                    clients = clients.filter(function (x) { return x.guid !== guid; });
+                    render();
+                })
+                .catch(function () { b.disabled = false; showAppMessage(L.dissocierKo); });
+        });
     }
 
     root.addEventListener('click', function (ev) {
+        var d = ev.target.closest ? ev.target.closest('[data-dis]') : null;
+        if (d) { dissocier(d); return; }
         var t = ev.target.closest ? ev.target.closest('[data-prio],[data-secteur],[data-emp]') : null;
         if (!t) return;
         if (t.hasAttribute('data-prio')) { var k = t.getAttribute('data-prio'); st.prio = (st.prio === k ? 'toutes' : k); return render(); }
