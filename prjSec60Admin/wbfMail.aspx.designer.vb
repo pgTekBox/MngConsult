@@ -43,4 +43,6 @@ Partial Public Class wbfMail
     Protected WithEvents pnlSendMsg As Global.System.Web.UI.WebControls.Panel
     Protected WithEvents litSendMsg As Global.System.Web.UI.WebControls.Literal
 
+    Protected WithEvents lbSupprimer As Global.System.Web.UI.WebControls.LinkButton
+    Protected WithEvents litInfo As Global.System.Web.UI.WebControls.Literal
 End Class

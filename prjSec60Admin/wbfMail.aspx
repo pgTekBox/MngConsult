@@ -25,6 +25,11 @@
         .tag-ok { background: rgba(16,185,129,.12); color: #059669; }
         .tag-q { background: rgba(37,99,235,.12); color: #2563eb; }
         .tag-err { background: rgba(239,68,68,.12); color: #dc2626; }
+        .mligne { position: relative; }
+        .mligne .mrow { padding-right: 46px; }
+        .mdel { position: absolute; right: 8px; bottom: 10px; width: 30px; height: 30px; border-radius: 8px; border: 1px solid #fecaca; background: #fff; color: #dc2626; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; }
+        .mdel:hover, .mdel:focus-visible { background: #fee2e2; }
+        .mdel.gros { position: static; width: auto; padding: 0 12px; float: right; font-weight: 800; font-size: 13px; }
         .mail-read { border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; padding: 0; min-height: 320px; }
         .read-head { padding: 14px 16px; border-bottom: 1px solid #eef2f7; }
         .read-subj { font-size: 17px; font-weight: 900; margin: 0 0 8px; }
@@ -65,6 +70,8 @@
             </asp:Panel>
         </div>
 
+        <asp:Literal ID="litInfo" runat="server" EnableViewState="false" />
+
         <!-- ===== Vues liste + lecture ===== -->
         <asp:Panel ID="pnlBrowse" runat="server">
             <div class="mail-cols">
@@ -72,6 +79,7 @@
                     <%-- Réception --%>
                     <asp:Repeater ID="rptInbox" runat="server" OnItemCommand="rptInbox_ItemCommand">
                         <ItemTemplate>
+                          <div class="mligne">
                             <asp:LinkButton runat="server" CssClass="mrow" CommandName="open"
                                 CommandArgument='<%# Eval("Id") %>' CausesValidation="false">
                                 <span class="r1">
@@ -81,6 +89,10 @@
                                 <span class="subj"><%# Server.HtmlEncode(SubjectOr(Eval("SubjectHeader"))) %></span>
                                 <span class="subj" style="color:#94a3b8;font-size:11px;">→ <%# Server.HtmlEncode(If(Eval("RcptTo") Is Nothing, "", Eval("RcptTo").ToString())) %></span>
                             </asp:LinkButton>
+                            <asp:LinkButton runat="server" CssClass="mdel" CommandName="supprimer" CommandArgument='<%# Eval("Id") %>'
+                                CausesValidation="false" ToolTip="Supprimer ce courriel" aria-label="Supprimer ce courriel"
+                                OnClientClick="if (!confirm('Supprimer définitivement ce courriel et ses pièces jointes, pour tous ses destinataires ?')) { return false; }">🗑</asp:LinkButton>
+                          </div>
                         </ItemTemplate>
                     </asp:Repeater>
                     <%-- Envoyés --%>
@@ -109,6 +121,8 @@
                     </asp:Panel>
                     <asp:Panel ID="pnlRead" runat="server" Visible="false">
                         <div class="read-head">
+                            <asp:LinkButton ID="lbSupprimer" runat="server" CssClass="mdel gros" CausesValidation="false"
+                                OnClientClick="if (!confirm('Supprimer définitivement ce courriel et ses pièces jointes, pour tous ses destinataires ?')) { return false; }">🗑&nbsp;Supprimer</asp:LinkButton>
                             <p class="read-subj"><asp:Literal ID="litSubject" runat="server" /></p>
                             <div class="read-meta">
                                 <div><b>De :</b> <asp:Literal ID="litFrom" runat="server" /></div>

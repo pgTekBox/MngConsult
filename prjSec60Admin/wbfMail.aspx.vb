@@ -116,7 +116,41 @@ Public Class wbfMail
     End Sub
 
     ' ------------------------------------------------------------- Ouverture
+    ''' <summary>Courriel reçu ouvert à droite (0 = aucun, ou un envoyé).</summary>
+    Private Property RecuOuvert() As Long
+        Get
+            Return If(ViewState("recuOuvert") Is Nothing, 0L, CLng(ViewState("recuOuvert")))
+        End Get
+        Set(value As Long)
+            ViewState("recuOuvert") = value
+            lbSupprimer.Visible = (value > 0)
+        End Set
+    End Property
+
+    ''' <summary>Efface un courriel reçu (s1069) ; garde l'autre courriel ouvert, s'il y en a un.</summary>
+    Private Sub SupprimerRecu(id As Long)
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@Id", id))
+            Dim ds As DataSet = ExecuteSQLdsMail("s1069AdminDeleteInboundMail", p)
+            Dim n As Integer = CInt(ds.Tables(0).Rows(0)("Deleted"))
+            If RecuOuvert = id Then ClearRead()
+            litInfo.Text = "<div class=""send-msg ok"" style=""margin:0 0 12px"">" & If(n > 0, "Courriel supprimé.", "Ce courriel était déjà supprimé.") & "</div>"
+        Catch ex As Exception
+            litInfo.Text = "<div class=""send-msg err"" style=""margin:0 0 12px"">Suppression impossible : " & Server.HtmlEncode(ex.Message) & "</div>"
+        End Try
+        BindInbox()
+    End Sub
+
+    Private Sub lbSupprimer_Click(sender As Object, e As EventArgs) Handles lbSupprimer.Click
+        If Mode = "inbox" AndAlso RecuOuvert > 0 Then SupprimerRecu(RecuOuvert)
+    End Sub
+
     Protected Sub rptInbox_ItemCommand(source As Object, e As RepeaterCommandEventArgs)
+        If e.CommandName = "supprimer" Then
+            SupprimerRecu(CLng(e.CommandArgument))
+            Return
+        End If
         If e.CommandName <> "open" Then Return
         Dim id As Long = CLng(e.CommandArgument)
         Dim p As New Collection
@@ -154,6 +188,7 @@ Public Class wbfMail
         End If
         ShowAttachLinks(links)
 
+        RecuOuvert = id
         pnlRead.Visible = True
         pnlReadEmpty.Visible = False
     End Sub
@@ -180,6 +215,7 @@ Public Class wbfMail
         End If
         RenderBodyFrame(html)
 
+        RecuOuvert = 0
         pnlRead.Visible = True
         pnlReadEmpty.Visible = False
     End Sub
@@ -200,6 +236,7 @@ Public Class wbfMail
         pnlRead.Visible = False
         pnlReadEmpty.Visible = True
         litBody.Text = ""
+        RecuOuvert = 0
         pnlAttach.Visible = False
     End Sub
 
