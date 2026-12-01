@@ -182,23 +182,19 @@ Public Class wbfCabinetPortailEdit
     End Sub
 
     ' ------------------------------------------------------------- suppression
-    ''' <summary>Confirmation dans la page ; un cabinet qui a des clients n'est pas supprimable (s1049).</summary>
+    ''' <summary>Confirmation dans la page ; s1049 retire les clients du cabinet, sans les supprimer.</summary>
     Private Sub DemanderSuppression()
-        If rptClients.Items.Count > 0 Then
-            Afficher(MsgClients(), False)
-            Return
-        End If
+        Dim n As Integer = rptClients.Items.Count
         litSuppr.Text = "Supprimer le cabinet <b>" & Server.HtmlEncode(S(ViewState("NomEnregistre"))) & "</b> ? Ses " &
             rptMembres.Items.Count.ToString(CultureInfo.InvariantCulture) & " membre(s) perdront leur accès, et les comptes qui ne servent qu'à ce cabinet seront supprimés."
+        If n > 0 Then
+            litSuppr.Text &= "<br/><br/>Ses <b>" & n.ToString(CultureInfo.InvariantCulture) & " client(s)</b> seront retirés du cabinet : leurs compagnies, leurs données et leurs accès restent, mais elles n'auront plus de comptable." &
+                "<br/>Un abonnement payé par le cabinet continue d'être facturé à sa carte : annulez-le dans Stripe au besoin."
+        End If
         txtSupprNom.Text = ""
         pnlSuppr.Visible = True
         txtSupprNom.Focus()
     End Sub
-
-    Private Function MsgClients() As String
-        Return "Ce cabinet a encore des clients : il ne peut pas être supprimé. Retirez d'abord le comptable de ces compagnies, ou décochez « Cabinet actif »."
-    End Function
-
     Private Sub btnSupprimer_Click(sender As Object, e As EventArgs) Handles btnSupprimer.Click
         DemanderSuppression()
     End Sub
@@ -223,7 +219,6 @@ Public Class wbfCabinetPortailEdit
             ExecuteSQL("s1049DeleteCabinetPortail", p)
             Select Case CInt(oErr.Value)
                 Case 0, 5 : ClientScript.RegisterStartupScript(Me.GetType(), "closewin", "closeWin();", True)
-                Case 8 : Afficher(MsgClients(), False)
                 Case Else : Afficher("Le cabinet n'a pas pu être supprimé.", False)
             End Select
         Catch ex As Exception
