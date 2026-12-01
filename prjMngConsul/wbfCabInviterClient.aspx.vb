@@ -62,9 +62,9 @@ Public Class wbfCabInviterClient
         Page.Title = T("Inviter un client", "Invite a client", "Invitar a un cliente")
         litTitre.Text = Page.Title
         litH1.Text = Page.Title
-        litSous.Text = T("Entrez le courriel de votre client : il reçoit une invitation à 60secondes. Quand il s'inscrit et paie son abonnement, il devient automatiquement un de vos dossiers.",
-                         "Enter your client's email: they receive an invitation to 60secondes. When they sign up and pay for their subscription, they automatically become one of your files.",
-                         "Indique el correo de su cliente: recibirá una invitación a 60secondes. Cuando se inscriba y pague su suscripción, pasará automáticamente a ser uno de sus expedientes.")
+        litSous.Text = T("Entrez le courriel de votre client : il reçoit une invitation à 60secondes. Quand il l'accepte et que son abonnement est payé, il devient automatiquement un de vos dossiers. S'il a déjà un compte, il n'a qu'à accepter.",
+                         "Enter your client's email: they receive an invitation to 60secondes. Once they accept it and their subscription is paid, they automatically become one of your files. If they already have an account, they only need to accept.",
+                         "Indique el correo de su cliente: recibirá una invitación a 60secondes. Cuando la acepte y su suscripción esté pagada, pasará automáticamente a ser uno de sus expedientes. Si ya tiene una cuenta, solo debe aceptar.")
         litEmail.Text = T("Courriel du client", "Client's email", "Correo del cliente")
         litNote.Text = T("Le client choisit son forfait et paie lui-même. Pour payer à sa place, utilisez « Inscrire un client ».",
                          "The client chooses their plan and pays for it. To pay on their behalf, use &ldquo;Register a client&rdquo;.",
@@ -91,9 +91,10 @@ Public Class wbfCabInviterClient
                     Case 0
                         txtEmail.Text = ""
                         Expedier(CInt(oId.Value), courriel)
-                    Case 1 : Erreur(T("Ce courriel a déjà un compte 60secondes. Demandez à ce client de choisir votre cabinet depuis son compte.",
-                                      "This email already has a 60secondes account. Ask this client to choose your firm from their account.",
-                                      "Este correo ya tiene una cuenta 60secondes. Pida a este cliente que elija su despacho desde su cuenta."))
+                    Case 1 : Erreur(T("Ce courriel ne peut pas être invité : son compte n'est pas celui d'une entreprise sans comptable.",
+                                      "This email cannot be invited: its account is not that of a business without an accountant.",
+                                      "Este correo no se puede invitar: su cuenta no es la de una empresa sin contador."))
+                    Case 5 : Erreur(T("Ce client est déjà associé à votre cabinet.", "This client is already linked to your firm.", "Este cliente ya está asociado a su despacho."))
                     Case 2 : Erreur(T("Seul un administrateur du cabinet peut inviter un client.", "Only a firm administrator can invite a client.", "Solo un administrador del despacho puede invitar a un cliente."))
                     Case 3 : Erreur(T("Limite de 100 invitations par jour atteinte. Réessayez demain.", "Limit of 100 invitations per day reached. Try again tomorrow.", "Límite de 100 invitaciones al día alcanzado. Inténtelo mañana."))
                     Case Else : Erreur(T("Ce client est déjà invité : voyez la liste ci-dessous.", "This client is already invited: see the list below.", "Este cliente ya está invitado: vea la lista de abajo."))
@@ -168,7 +169,7 @@ Public Class wbfCabInviterClient
     Public Function Etat(statut As Object, expiree As Object) As String
         Select Case statut.ToString()
             Case "associee" : Return "<span class=""tag actif"">" & T("Associé au cabinet", "Linked to the firm", "Asociado al despacho") & "</span>"
-            Case "inscrite" : Return "<span class=""tag invite"">" & T("Inscrit, paiement à faire", "Signed up, payment pending", "Inscrito, pago pendiente") & "</span>"
+            Case "inscrite" : Return "<span class=""tag invite"">" & T("Accepté, paiement à faire", "Accepted, payment pending", "Aceptado, pago pendiente") & "</span>"
         End Select
         If CBool(expiree) Then Return "<span class=""tag expire"">" & T("Expirée", "Expired", "Caducada") & "</span>"
         Return "<span class=""tag attente"">" & T("En attente", "Pending", "Pendiente") & "</span>"

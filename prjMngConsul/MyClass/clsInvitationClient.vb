@@ -40,28 +40,69 @@ Public Class clsInvitationClient
     ''' Au paiement (webhook Stripe et page de retour) : associe la compagnie au cabinet et
     ''' avertit la personne qui a invité. Une seule fois, quel que soit l'ordre des deux.
     ''' </summary>
-    Public Shared Sub Associer(clientUserId As Integer)
+    Public Shared Function Associer(clientUserId As Integer) As Boolean
         Try
             Dim r As DataRow = Ligne("s1063AssocierInvitation", New SqlParameter("@ClientUserId", clientUserId))
-            If r Is Nothing Then Return
+            If r Is Nothing Then Return False
+            Try
+                Envoyer(r("ClientCompte").ToString(),
+                        String.Format(Dire(r("Langue").ToString(), "Votre entreprise est associée à {0}", "Your business is linked to {0}", "Su empresa está asociada a {0}"), Txt(r, "CabinetNom")),
+                        CourrielAssocie(r, Racine()))
+            Catch ex As Exception
+                System.Diagnostics.Debug.WriteLine("Courriel au client associé : " & ex.Message)
+            End Try
             Dim lang As String = r("Langue").ToString()
             Dim entreprise As String = r("Entreprise").ToString()
             Dim prenom As String = Txt(r, "ParPrenom")
-            Dim titre As String = Dire(lang, "Votre client est inscrit", "Your client has signed up", "Su cliente se ha inscrito")
+            Dim titre As String = Dire(lang, "Votre client a accepté", "Your client has accepted", "Su cliente ha aceptado")
             Dim html As String = clsCourrielModele.Construire(lang, titre, titre, Bonjour(lang, prenom),
                 New List(Of String) From {
-                    String.Format(Dire(lang, "{0} ({1}) a accepté votre invitation et payé son abonnement.",
-                                       "{0} ({1}) accepted your invitation and paid for their subscription.",
-                                       "{0} ({1}) aceptó su invitación y pagó su suscripción."), entreprise, r("ClientEmail")),
+                    String.Format(Dire(lang, "{0} ({1}) a accepté votre invitation. Son abonnement est actif.",
+                                       "{0} ({1}) accepted your invitation. Their subscription is active.",
+                                       "{0} ({1}) aceptó su invitación. Su suscripción está activa."), entreprise, r("ClientEmail")),
                     String.Format(Dire(lang, "Cette entreprise est maintenant un dossier de votre cabinet, {0}.",
                                        "This business is now a file of your firm, {0}.",
                                        "Esta empresa es ahora un expediente de su despacho, {0}."), r("CabinetNom"))},
                 Dire(lang, "Voir mes dossiers", "View my files", "Ver mis expedientes"), Racine() & "wbfCabDossiers.aspx?lang=" & lang, "", "")
             Envoyer(r("ParEmail").ToString(), titre & " : " & entreprise, html)
+            Return True
         Catch ex As Exception
             System.Diagnostics.Debug.WriteLine("Association du client invité : " & ex.Message)
+            Return False
         End Try
-    End Sub
+    End Function
+
+    '' <summary>
+    '' Le client qui a déjà un compte accepte. "" = plus valable ; "associe" = fait ;
+    '' "paiement" = accepté, l'association se fera au paiement de son abonnement.
+    '' </summary>
+    Public Shared Function Accepter(jeton As String) As String
+        Dim g As Guid
+        If Not Guid.TryParse(If(jeton, ""), g) Then Return ""
+        Dim r As DataRow = Ligne("s1064AccepterInvitation", New SqlParameter("@Jeton", g))
+        If r Is Nothing Then Return ""
+        If Not CBool(r("PaiementOk")) Then Return "paiement"
+        Associer(CInt(r("ClientUserId")))
+        Return "associe"
+    End Function
+
+    '' <summary>Confirmation au client : son entreprise est associée au cabinet. Ligne de s1063.</summary>
+    Public Shared Function CourrielAssocie(r As DataRow, racine As String) As String
+        Dim lang As String = r("Langue").ToString()
+        Dim cabinet As String = Txt(r, "CabinetNom")
+        Dim coord As String = String.Join(" · ", New String() {Txt(r, "CabinetCourriel"), Txt(r, "CabinetTelephone")}.Where(Function(s) s <> ""))
+        Dim titre As String = Dire(lang, "Invitation acceptée", "Invitation accepted", "Invitación aceptada")
+        Return clsCourrielModele.Construire(lang, titre, titre, Bonjour(lang, Txt(r, "ClientPrenom")),
+            New List(Of String) From {
+                String.Format(Dire(lang, "Vous avez accepté l'invitation de {0}. {1} est maintenant associée à ce cabinet.",
+                                   "You accepted the invitation from {0}. {1} is now linked to this firm.",
+                                   "Aceptó la invitación de {0}. {1} está ahora asociada a este despacho."), cabinet, Txt(r, "Entreprise")),
+                Dire(lang, "Votre cabinet a accès aux données de votre entreprise dans 60secondes pour tenir votre comptabilité. Votre mot de passe reste connu de vous seul.",
+                     "Your firm has access to your business data in 60secondes to do your accounting. Only you know your password.",
+                     "Su despacho tiene acceso a los datos de su empresa en 60secondes para llevar su contabilidad. Solo usted conoce su contraseña."),
+                If(coord = "", "", String.Format(Dire(lang, "Pour joindre votre cabinet : {0}", "To reach your firm: {0}", "Para contactar con su despacho: {0}"), coord))},
+            Dire(lang, "Ouvrir 60secondes", "Open 60secondes", "Abrir 60secondes"), racine & "wbfLogin.aspx?lang=" & lang, "", "")
+    End Function
 
     ''' <summary>Envoie (ou renvoie) l'invitation. Faux si elle n'est plus valable.</summary>
     Public Shared Function Inviter(id As Integer) As Boolean
@@ -103,13 +144,21 @@ Public Class clsInvitationClient
 
         titrer(T("Comment ça marche", "How it works", "Cómo funciona"))
         Dim i As Integer = 0
-        For Each s As String In New String() {
+        Dim existant As Boolean = r.Table.Columns.Contains("ExistantUserId") AndAlso Not IsDBNull(r("ExistantUserId"))
+        Dim etapes As String() = If(existant, New String() {
+            T("Cliquez sur « Accepter l'invitation ».", "Click ""Accept the invitation"".", "Haga clic en «Aceptar la invitación»."),
+            String.Format(T("Confirmez que {0} devient le cabinet de {1}. Votre compte, votre mot de passe et votre abonnement ne changent pas.",
+                            "Confirm that {0} becomes the firm of {1}. Your account, password and subscription do not change.",
+                            "Confirme que {0} pasa a ser el despacho de {1}. Su cuenta, su contraseña y su suscripción no cambian."), cabinet, Txt(r, "Entreprise")),
+            T("Le cabinet aura accès aux données de votre entreprise pour tenir votre comptabilité.", "The firm will have access to your business data to do your accounting.", "El despacho tendrá acceso a los datos de su empresa para llevar su contabilidad.")},
+          New String() {
             T("Cliquez sur le bouton et choisissez votre forfait.", "Click the button and choose your plan.", "Haga clic en el botón y elija su plan."),
             T("Créez votre compte et validez votre courriel.", "Create your account and validate your email.", "Cree su cuenta y valide su correo."),
             T("Payez votre abonnement de façon sécurisée avec Stripe. L'essai gratuit du forfait s'applique.", "Pay for your subscription securely with Stripe. The plan's free trial applies.", "Pague su suscripción de forma segura con Stripe. Se aplica la prueba gratuita del plan."),
             String.Format(T("Votre entreprise est alors associée à {0}, qui aura accès à ses données pour tenir votre comptabilité.",
                             "Your business is then linked to {0}, which will have access to its data to do your accounting.",
-                            "Su empresa queda entonces asociada a {0}, que tendrá acceso a sus datos para llevar su contabilidad."), cabinet)}
+                            "Su empresa queda entonces asociada a {0}, que tendrá acceso a sus datos para llevar su contabilidad."), cabinet)})
+        For Each s As String In etapes
             i += 1
             bloc.Append("<div style=""font:14px/1.5 Arial,Helvetica,sans-serif;color:#33415C;padding:3px 0;""><strong style=""color:#1B4F9C;"">").Append(i).Append(".</strong>&nbsp; ").Append(E(s)).Append("</div>")
         Next
@@ -122,9 +171,9 @@ Public Class clsInvitationClient
                                 "Su despacho contable, {0}, le invita a utilizar 60secondes, el programa de gestión y contabilidad en línea: facturas, gastos, impuestos y documentos en un solo lugar, compartidos con su despacho."), cabinet)},
             T("Accepter l'invitation", "Accept the invitation", "Aceptar la invitación"),
             racine & "wbfInvitationClient.aspx?i=" & r("Jeton").ToString() & "&lang=" & lang,
-            String.Format(T("Cette invitation est valide jusqu'au {0}. Aucun compte n'est créé tant que vous ne vous inscrivez pas.",
-                            "This invitation is valid until {0}. No account is created until you sign up.",
-                            "Esta invitación es válida hasta el {0}. No se crea ninguna cuenta hasta que se inscriba."), clsAbonnementResume.DateLongue(fin, lang)),
+            String.Format(T("Cette invitation est valide jusqu'au {0}. Rien ne change tant que vous ne l'avez pas acceptée.",
+                            "This invitation is valid until {0}. Nothing changes until you accept it.",
+                            "Esta invitación es válida hasta el {0}. Nada cambia hasta que la acepte."), clsAbonnementResume.DateLongue(fin, lang)),
             String.Format(T("Vous ne connaissez pas {0} ? Ignorez ce courriel.", "Don't know {0}? Ignore this email.", "¿No conoce a {0}? Ignore este correo."), cabinet),
             bloc.ToString())
     End Function

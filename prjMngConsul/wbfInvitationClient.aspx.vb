@@ -35,8 +35,25 @@ Public Class wbfInvitationClient
     End Function
 
     Protected Function Corps() As String
-        Dim r As DataRow = clsInvitationClient.Lire(Jeton())
         Dim sb As New StringBuilder()
+        ' Bouton « Accepter » : seulement en POST (un robot qui ouvre le lien n'accepte rien).
+        If Request.HttpMethod = "POST" AndAlso Request.Form("op") = "accepter" Then
+            Dim fait As String = ""
+            Try
+                fait = clsInvitationClient.Accepter(Jeton())
+            Catch ex As Exception
+                System.Diagnostics.Debug.WriteLine("Acceptation : " & ex.Message)
+            End Try
+            If fait <> "" Then
+                sb.Append("<div class=""carte""><h1>").Append(T("Invitation acceptée", "Invitation accepted", "Invitación aceptada")).Append("</h1><p>")
+                sb.Append(If(fait = "associe",
+                    T("Votre entreprise est maintenant associée à ce cabinet. Un courriel de confirmation vous a été envoyé.", "Your business is now linked to this firm. A confirmation email has been sent to you.", "Su empresa está ahora asociada a este despacho. Se le ha enviado un correo de confirmación."),
+                    T("Connectez-vous et payez votre abonnement : votre entreprise sera associée à ce cabinet dès le paiement.", "Sign in and pay for your subscription: your business will be linked to this firm upon payment.", "Inicie sesión y pague su suscripción: su empresa quedará asociada a este despacho al pagar.")))
+                sb.Append("</p><a class=""btn"" style=""max-width:260px"" href=""wbfLogin.aspx?lang=").Append(CurrentLang).Append(""">").Append(T("Se connecter", "Sign in", "Iniciar sesión")).Append("</a></div>")
+                Return sb.ToString()
+            End If
+        End If
+        Dim r As DataRow = clsInvitationClient.Lire(Jeton())
         If r Is Nothing Then
             sb.Append("<div class=""carte""><h1>").Append(T("Invitation non valide", "Invalid invitation", "Invitación no válida")).Append("</h1><p>")
             sb.Append(T("Cette invitation est expirée, annulée ou déjà utilisée. Si vous êtes déjà inscrit, connectez-vous ; sinon, demandez à votre cabinet de vous la renvoyer.",
@@ -47,6 +64,16 @@ Public Class wbfInvitationClient
         End If
 
         Dim cabinet As String = E(r("CabinetNom"))
+        If Not IsDBNull(r("ExistantUserId")) Then
+            sb.Append("<div class=""carte""><h1>").Append(String.Format(T("{0} vous invite sur 60secondes", "{0} invites you to 60secondes", "{0} le invita a 60secondes"), cabinet)).Append("</h1><p>")
+            sb.Append(String.Format(T("En acceptant, {0} devient le cabinet comptable de {1} et aura accès à ses données. Votre compte, votre mot de passe et votre abonnement ne changent pas.",
+                                      "By accepting, {0} becomes the accounting firm of {1} and will have access to its data. Your account, password and subscription do not change.",
+                                      "Al aceptar, {0} pasa a ser el despacho contable de {1} y tendrá acceso a sus datos. Su cuenta, su contraseña y su suscripción no cambian."), cabinet, E(r("Entreprise"))))
+            sb.Append("</p><form method=""post"" action=""").Append(E(ResolveUrl("~/wbfInvitationClient") & "?i=" & Jeton() & "&lang=" & CurrentLang)).Append("""><button class=""btn"" style=""border:0;font:inherit;font-weight:800;cursor:pointer"" name=""op"" value=""accepter"">")
+            sb.Append(T("Accepter l'invitation", "Accept the invitation", "Aceptar la invitación")).Append("</button></form><p class=""note"">")
+            sb.Append(T("Vous ne connaissez pas ce cabinet ? Fermez cette page : rien ne changera.", "Don't know this firm? Close this page: nothing will change.", "¿No conoce este despacho? Cierre esta página: nada cambiará.")).Append("</p></div>")
+            Return sb.ToString()
+        End If
         sb.Append("<div class=""carte""><h1>").Append(String.Format(T("{0} vous invite sur 60secondes", "{0} invites you to 60secondes", "{0} le invita a 60secondes"), cabinet)).Append("</h1><p>")
         sb.Append(T("Choisissez votre forfait, créez votre compte, puis payez votre abonnement. Votre entreprise sera alors associée à votre cabinet, qui aura accès à ses données pour tenir votre comptabilité.",
                     "Choose your plan, create your account, then pay for your subscription. Your business will then be linked to your firm, which will have access to its data to do your accounting.",
