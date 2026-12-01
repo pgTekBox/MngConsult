@@ -39,4 +39,7 @@ Partial Public Class CabinetsCertifies
 
     '''<summary>litVide control.</summary>
     Protected WithEvents litVide As Global.System.Web.UI.WebControls.Literal
+
+    '''<summary>litAssocie control.</summary>
+    Protected WithEvents litAssocie As Global.System.Web.UI.WebControls.Literal
 End Class

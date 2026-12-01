@@ -104,6 +104,25 @@ Public Class clsInvitationClient
             Dire(lang, "Ouvrir 60secondes", "Open 60secondes", "Abrir 60secondes"), racine & "wbfLogin.aspx?lang=" & lang, "", "")
     End Function
 
+    ''' <summary>Avertit le cabinet qu'un client s'est dissocié (T431). Un échec d'envoi ne bloque rien.</summary>
+    Public Shared Sub AvertirDissociation(courriel As String, entreprise As String, parCourriel As String, cabinet As String, lang As String)
+        If String.IsNullOrWhiteSpace(courriel) Then Return
+        Try
+            Dim titre As String = Dire(lang, "Un client s'est dissocié de votre cabinet", "A client has unlinked from your firm", "Un cliente se desvinculó de su despacho")
+            Envoyer(courriel, titre & " : " & entreprise, clsCourrielModele.Construire(lang, titre, titre, Bonjour(lang, ""),
+                New List(Of String) From {
+                    String.Format(Dire(lang, "{0} ({1}) s'est dissociée de {2}. Vous n'avez plus accès à son dossier ; ses données restent chez elle.",
+                                       "{0} ({1}) has unlinked from {2}. You no longer have access to its file; its data stays with the business.",
+                                       "{0} ({1}) se desvinculó de {2}. Ya no tiene acceso a su expediente; sus datos permanecen en la empresa."), entreprise, parCourriel, cabinet),
+                    Dire(lang, "Si votre cabinet paie l'abonnement de ce client, voyez avec le soutien 60secondes pour l'arrêter.",
+                         "If your firm pays for this client's subscription, contact 60secondes support to stop it.",
+                         "Si su despacho paga la suscripción de este cliente, contacte al soporte de 60secondes para detenerla.")},
+                Dire(lang, "Voir mes dossiers", "View my files", "Ver mis expedientes"), Racine() & "wbfCabDossiers.aspx?lang=" & lang, "", ""))
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine("Avis de dissociation : " & ex.Message)
+        End Try
+    End Sub
+
     ''' <summary>Envoie (ou renvoie) l'invitation. Faux si elle n'est plus valable.</summary>
     Public Shared Function Inviter(id As Integer) As Boolean
         Dim r As DataRow = Ligne("s1059GetInvitationClient", New SqlParameter("@Id", id))

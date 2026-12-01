@@ -28,6 +28,9 @@ Public Class CabinetsCertifies
             Response.Redirect("~/Default.aspx")
             Return
         End If
+        If Request.HttpMethod = "POST" AndAlso Request.Form("op") = "dissocier" Then
+            Dissocier() : Return
+        End If
         If EnFenetre Then
             litPopupCss.Text = "<style>" &
                 ".mc-sidebar, .mc-app > *:not(.mc-shell), .ia-flottant { display: none !important }" &
@@ -39,6 +42,7 @@ Public Class CabinetsCertifies
                              Server.HtmlEncode(T("Fermer", "Close", "Cerrar")) & " ✕</button>"
         End If
         Textes()
+        LireAssocie()
         If Not IsPostBack Then Charger()
     End Sub
 
@@ -126,6 +130,8 @@ Public Class CabinetsCertifies
                     Case "EnAttente"
                         txt = T("Demande en attente auprès de ", "Request pending with ", "Solicitud pendiente con ") & cab & "."
                     Case "Acceptee"
+                        ' Déjà montré dans l'encadré du cabinet associé, ou dissocié depuis.
+                        Exit Select
                         cls = "dem-ok"
                         txt = cab & T(" a accepté votre demande. C'est votre cabinet.", " accepted your request. It is your firm.", " aceptó su solicitud. Es su despacho.")
                     Case "Refusee"
@@ -153,7 +159,100 @@ Public Class CabinetsCertifies
         litDemande.Text = sb.ToString()
     End Sub
 
+    ' ---------------------------------------------------------------- cabinet associé (T431)
+    Private _associe As DataRow
+
+    ''' <summary>Le cabinet (ou le comptable) réellement associé à la compagnie : encadré du haut.</summary>
+    Private Sub LireAssocie()
+        litAssocie.Text = ""
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@UserId", UserId))
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            Dim ds As DataSet = ExecuteSQLds("s1065GetCabinetAssocie", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then _associe = ds.Tables(0).Rows(0)
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine("Cabinet associé : " & ex.Message)
+        End Try
+        If _associe Is Nothing Then Return
+
+        Dim E As Func(Of String, String) = Function(s) Server.HtmlEncode(s)
+        Dim V As Func(Of String, String) = Function(col) Convert.ToString(_associe(col)).Trim()
+        Dim nom As String = NomAssocie()
+        Dim sb As New StringBuilder()
+        sb.Append("<section class=""boite cab-associe""><div class=""rang""><div class=""tx""><small>")
+        sb.Append(E(T("Votre entreprise est associée à", "Your business is linked to", "Su empresa está asociada a"))).Append("</small><h2>").Append(E(nom)).Append("</h2>")
+        If V("ComptableNom") <> "" AndAlso V("ComptableNom") <> nom Then sb.Append("<p>").Append(E(T("Comptable : ", "Accountant: ", "Contador: ") & V("ComptableNom"))).Append("</p>")
+        If V("EmployeNom") <> "" AndAlso V("EmployeNom") <> V("ComptableNom") Then sb.Append("<p>").Append(E(T("Responsable de votre dossier : ", "In charge of your file: ", "A cargo de su expediente: ") & V("EmployeNom"))).Append("</p>")
+        Dim courriel As String = If(V("CabinetCourriel") <> "", V("CabinetCourriel"), V("ComptableCourriel"))
+        Dim lieu As String = V("CabinetVille") & If(V("CabinetVille") <> "" AndAlso V("CabinetProvince") <> "", " (" & V("CabinetProvince") & ")", "")
+        Dim infos As New List(Of String)
+        If courriel <> "" Then infos.Add("<a href=""mailto:" & E(courriel) & """>" & E(courriel) & "</a>")
+        If V("CabinetTelephone") <> "" Then infos.Add(E(V("CabinetTelephone")))
+        If lieu <> "" Then infos.Add(E(lieu))
+        If infos.Count > 0 Then sb.Append("<p>").Append(String.Join(" · ", infos)).Append("</p>")
+        sb.Append("<p>").Append(E(T("Ce cabinet a accès aux données de votre entreprise.", "This firm has access to your business data.", "Este despacho tiene acceso a los datos de su empresa."))).Append("</p></div>")
+        If CBool(_associe("PeutDissocier")) Then
+            Dim question As String = String.Format(T(
+                "Dissocier votre entreprise de {0} ?" & vbLf & vbLf & "Ce cabinet n'aura plus accès à vos données. Votre compte, vos données et votre répartition « qui fait quoi » restent. Si c'est le cabinet qui paie votre abonnement, voyez avec lui pour la suite.",
+                "Unlink your business from {0}?" & vbLf & vbLf & "This firm will no longer have access to your data. Your account, your data and your ""who does what"" split remain. If the firm pays for your subscription, check with them about what comes next.",
+                "¿Desvincular su empresa de {0}?" & vbLf & vbLf & "Este despacho ya no tendrá acceso a sus datos. Su cuenta, sus datos y su reparto « quién hace qué » se conservan. Si el despacho paga su suscripción, consulte con él los siguientes pasos."), nom)
+            sb.Append("<button type=""button"" class=""dissocier"" id=""cabDissocier"">").Append(E(T("Dissocier de ce cabinet", "Unlink from this firm", "Desvincular de este despacho"))).Append("</button>")
+            sb.Append("<script>document.getElementById('cabDissocier').addEventListener('click',function(){var b=this;appConfirm('").Append(HttpUtility.JavaScriptStringEncode(question))
+            sb.Append("',{danger:true}).then(function(ok){if(!ok)return;b.disabled=true;")
+            sb.Append("fetch('").Append(HttpUtility.JavaScriptStringEncode(ResolveUrl("~/CabinetsCertifies") & If(EnFenetre, "?popup=1", ""))).Append("',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'op=dissocier'})")
+            sb.Append(".then(function(r){return r.json()}).then(function(j){if(j&&j.ok)location.reload();else throw 0})")
+            sb.Append(".catch(function(){b.disabled=false;showAppMessage('").Append(HttpUtility.JavaScriptStringEncode(T("La dissociation n'a pas pu être faite. Rechargez la page et réessayez.", "The unlinking could not be done. Reload the page and try again.", "No se pudo desvincular. Recargue la página e inténtelo de nuevo."))).Append("');});});});</script>")
+        End If
+        sb.Append("</div></section>")
+        litAssocie.Text = sb.ToString()
+    End Sub
+
+    Private Function NomAssocie() As String
+        For Each col As String In New String() {"CabinetNom", "ComptableNom", "ComptableCourriel"}
+            If Convert.ToString(_associe(col)).Trim() <> "" Then Return Convert.ToString(_associe(col)).Trim()
+        Next
+        Return ""
+    End Function
+
+    ''' <summary>Pour js/cabinet-60s.js : la compagnie a un cabinet (l'écran ne dit plus « pas encore de cabinet »).</summary>
+    Protected Function AttributAssocie() As String
+        If _associe Is Nothing Then Return ""
+        Return " data-associe=""" & Server.HtmlEncode(NomAssocie()) & """"
+    End Function
+
+    ''' <summary>POST op=dissocier : retire le cabinet de la compagnie de la session (s1066), réponse JSON.</summary>
+    Private Sub Dissocier()
+        Dim ok As Boolean = False
+        Dim o As Uri = Nothing
+        Dim origine As String = Request.Headers("Origin")
+        Dim memeSite As Boolean = String.IsNullOrEmpty(origine) OrElse
+            (Uri.TryCreate(origine, UriKind.Absolute, o) AndAlso String.Equals(o.Authority, Request.Url.Authority, StringComparison.OrdinalIgnoreCase))
+        If memeSite Then
+            Try
+                LireAssocie()
+                Dim p As New Collection
+                p.Add(New SqlParameter("@UserId", UserId))
+                p.Add(New SqlParameter("@CompanyGUID", Company))
+                Dim oErr As New SqlParameter("@ErrorCode", SqlDbType.Int) With {.Direction = ParameterDirection.Output}
+                p.Add(oErr)
+                ExecuteSQL("s1066DissocierCabinet", p)
+                ok = (CInt(oErr.Value) = 0)
+                If ok AndAlso _associe IsNot Nothing Then
+                    clsInvitationClient.AvertirDissociation(Convert.ToString(_associe("ComptableCourriel")), CompanyName, UserEmail, NomAssocie(), CurrentLang)
+                End If
+            Catch ex As Exception
+                System.Diagnostics.Debug.WriteLine("Dissocier : " & ex.Message)
+            End Try
+        End If
+        Response.Clear()
+        Response.ContentType = "application/json"
+        Response.Write(If(ok, "{""ok"":true}", "{""ok"":false}"))
+        Response.End()
+    End Sub
+
     Private Function Carte(r As DataRow) As String
+        Dim mien As Boolean = _associe IsNot Nothing AndAlso Not IsDBNull(_associe("CabinetCertifieId")) AndAlso CInt(_associe("CabinetCertifieId")) = CInt(r("Id"))
         Dim nom As String = Convert.ToString(r("Nom"))
         Dim resp As String = Convert.ToString(r("Responsable"))
         Dim ville As String = Convert.ToString(r("Ville"))
@@ -179,7 +278,7 @@ Public Class CabinetsCertifies
         txt.Append(desc)
 
         Dim sb As New StringBuilder()
-        sb.Append("<article class=""cab-carte"" data-cab-id=""").Append(Convert.ToString(r("Id"))).Append(""" data-txt=""").Append(Server.HtmlEncode(txt.ToString())).Append(""">")
+        sb.Append("<article class=""cab-carte").Append(If(mien, " cab-mien", "")).Append(""" data-cab-id=""").Append(Convert.ToString(r("Id"))).Append(""" data-txt=""").Append(Server.HtmlEncode(txt.ToString())).Append(""">")
         sb.Append("<div class=""cab-top""><div class=""cab-av"" aria-hidden=""true"">").Append(Server.HtmlEncode(Initiales(nom))).Append("</div><div>")
         sb.Append("<h2>").Append(Server.HtmlEncode(nom)).Append("</h2>")
         If resp <> "" Then sb.Append("<div class=""cab-resp"">").Append(Server.HtmlEncode(resp)).Append("</div>")
@@ -202,6 +301,7 @@ Public Class CabinetsCertifies
         Next
         sb.Append("</div>")
         sb.Append("<div class=""cab-actions"">")
+        If mien Then sb.Append("<span class=""cab-cert"">").Append(Server.HtmlEncode(T("Votre cabinet", "Your firm", "Su despacho"))).Append("</span>")
         sb.Append("<button type=""button"" class=""cab-demander"" data-cab-id=""").Append(Convert.ToString(r("Id"))).Append(""">").Append(Server.HtmlEncode(T("Demander ce cabinet", "Request this firm", "Solicitar este despacho"))).Append("</button>")
         If courriel <> "" Then sb.Append("<a href=""mailto:").Append(Server.HtmlEncode(courriel)).Append("""><i class=""ic ic-mail"" aria-hidden=""true""></i>").Append(Server.HtmlEncode(T("Écrire", "Write", "Escribir"))).Append("</a>")
         If site <> "" Then sb.Append("<a class=""sec"" href=""").Append(Server.HtmlEncode(site)).Append(""" target=""_blank"" rel=""noopener""><i class=""ic ic-globe"" aria-hidden=""true""></i>").Append(Server.HtmlEncode(T("Site web", "Website", "Sitio web"))).Append("</a>")

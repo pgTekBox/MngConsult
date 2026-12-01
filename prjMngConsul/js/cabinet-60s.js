@@ -61,7 +61,7 @@
   var tAvis; function avis(t) { avisEl.textContent = t; avisEl.hidden = false; clearTimeout(tAvis); tAvis = setTimeout(function () { avisEl.hidden = true; }, 3000); }
 
   /* ---------- Structure : en-tête + onglets ---------- */
-  var tete = $('.boite', page), h1 = $('.cab-head h1', page), sous = $('.cab-head .sub', page);
+  var tete = $('.boite:not(.cab-associe)', page), h1 = $('.cab-head h1', page), sous = $('.cab-head .sub', page);
   var lede = $('.cab-lede', page), outils = $('.cab-outils', page), liste = $('#cabListe', page), videListe = $('#cabVide', page);
   if (h1) h1.textContent = 'Mon cabinet comptable';
   if (sous) sous.textContent = 'Votre cabinet, ce qu\'il fait au nom de votre entreprise et ce que vous gardez.';
@@ -156,7 +156,10 @@
   function rendreMon() {
     var cab = S.cabinet, h = '';
     if (charge && !modifiable) h += '<p class="s60c-lecture">' + ic('lock') + 'Consultation seulement : seul un administrateur de votre compagnie peut choisir ou retirer le cabinet.</p>';
-    if (!cab) {
+    /* Associé au serveur (encadré du haut) : ne pas dire « pas encore de cabinet ». */
+    if (!cab && page.getAttribute('data-associe')) {
+      /* rien : le cabinet est déjà montré */
+    } else if (!cab) {
       h += '<section class="s60c-boite"><div class="s60c-vide"><div class="ill">' + ic('handshake') + '</div><div class="t">' +
         '<h2>Vous n\'avez pas encore de cabinet comptable</h2><p class="aide">Choisissez un cabinet certifié ou invitez votre propre comptable. Vous décidez ensuite, activité par activité, ce qu\'il fait au nom de votre entreprise.</p></div>' +
         '<div class="s60c-actions"><button type="button" class="s60c-btn p" data-s60c="voir-ann">' + ic('search') + 'Voir les cabinets certifiés</button>' +
