@@ -50,6 +50,7 @@ Public Class QuiFaitQuoi
         Dim js As New JavaScriptSerializer()
         Dim params = LireParams()
         Dim ctx As New Dictionary(Of String, Object) From {
+            {"lang", CurrentLang},
             {"entreprise", CompanyName},
             {"profil", ParamEntreprise("PROFIL")},
             {"metier", ParamEntreprise("METIER")},
