@@ -73,6 +73,16 @@ Public Class wbfCabInvitation
                 If(String.IsNullOrEmpty(cab),
                    T("Choisissez un mot de passe pour activer votre compte.", "Choose a password to activate your account.", "Elija una contraseña para activar su cuenta."),
                    T("Vous rejoignez ", "You are joining ", "Se une a ") & cab & T(". Choisissez un mot de passe.", ". Choose a password.", ". Elija una contraseña.")))
+            ' Client inscrit par son cabinet (T427) : il ne rejoint pas le cabinet, il valide son propre compte.
+            Dim inscripteur As String = Convert.ToString(r("CabinetInscripteur"))
+            If cab = "" AndAlso inscripteur <> "" Then
+                litTitre.Text = Server.HtmlEncode(T("Validez votre courriel", "Validate your email", "Valide su correo"))
+                litSous.Text = Server.HtmlEncode(String.Format(
+                    T("Votre cabinet, {0}, a créé ce compte pour {1}. Choisissez votre mot de passe pour valider votre courriel et activer le compte.",
+                      "Your firm, {0}, created this account for {1}. Choose your password to validate your email and activate the account.",
+                      "Su despacho, {0}, creó esta cuenta para {1}. Elija su contraseña para validar su correo y activar la cuenta."), inscripteur, Convert.ToString(r("Entreprise"))))
+                btnActivate.Text = T("Valider et activer mon compte", "Validate and activate my account", "Validar y activar mi cuenta")
+            End If
             litEmail.Text = Server.HtmlEncode(Convert.ToString(r("Email")))
         Catch
             Invalide()
