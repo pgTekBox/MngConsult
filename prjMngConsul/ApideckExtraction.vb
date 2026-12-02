@@ -2110,6 +2110,29 @@ Public Class ApideckExtraction
     End Function
 
     ''' <summary>
+    ''' Inscrit au grand livre les paiements de la source (s1074, T441) : chaque
+    ''' encaissement ou décaissement devient un règlement imputé aux factures
+    ''' comptabilisées qu'il solde, avec son écriture validée (banque / clients ou
+    ''' fournisseurs). Un paiement déjà repris n'est pas refait. Le dernier jeu est
+    ''' le bilan (NbCrees, NbDejaRepris, NbIgnores, NbEchecs, NbRestants),
+    ''' l'avant-dernier les refus (PaiementId, Reference, Motif).
+    ''' </summary>
+    Public Shared Function ReprendreReglementsImport(company As Guid, userId As Integer, Optional compter As Boolean = False) As DataSet
+        Using cn As New SqlConnection(ConfigurationManager.AppSettings("ConnectionString"))
+            Using cmd As New SqlCommand("s1074ReprendreReglementsImport", cn) With {.CommandType = CommandType.StoredProcedure, .CommandTimeout = 600}
+                cmd.Parameters.Add(New SqlParameter("@CompanyGUID", company))
+                cmd.Parameters.Add(New SqlParameter("@UserId", If(userId > 0, CObj(userId), DBNull.Value)))
+                cmd.Parameters.Add(New SqlParameter("@Compter", compter))
+                Dim ds As New DataSet()
+                Using da As New SqlDataAdapter(cmd)
+                    da.Fill(ds)
+                End Using
+                Return ds
+            End Using
+        End Using
+    End Function
+
+    ''' <summary>
     ''' La balance de vérification, par la passerelle.
     '''
     ''' Apideck ne traduit pas ce rapport dans son API unifiée — l'adresse

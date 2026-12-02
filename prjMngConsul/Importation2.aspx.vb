@@ -329,6 +329,7 @@ Public Class Importation2
                 Case "creerTiers" : CreerFiches("Client") : res = CreerFiches("Fournisseur")
                 Case "creerFactures" : res = CreerFactures()
                 Case "comptabiliser" : res = ComptabiliserRestes()
+                Case "reprendreRegl" : res = ReprendreReglements()
                 Case "creerOuverture" : res = CreerOuverture()
                 Case "reinitialiser" : res = Reinitialiser()
                 Case "retour" : Relie = False : ViaPreparation = False : res = New With {.ok = True, .etat = Etat()}
@@ -1078,26 +1079,43 @@ Public Class Importation2
         End If
         nbAnoRegl += nbSansFacture
         Dim nbRegl As Integer = nbEnc + nbDec
+        ' T441 : les paiements inscrits au grand livre, et ceux qui attendent encore.
+        Dim nbInscrits As Integer = 0, nbAInscrire As Integer = 0
+        If nbRegl > 0 Then
+            Try
+                Dim dsBil As DataSet = ApideckExtraction.ReprendreReglementsImport(Company, UserId, True)
+                Dim bil As DataRow = Rang0(Table(dsBil, dsBil.Tables.Count - 1))
+                nbInscrits = Ent(bil, "NbDejaRepris") : nbAInscrire = Ent(bil, "NbRestants")
+            Catch
+            End Try
+        End If
         Dim pR As New List(Of Object)
         If nbEnc > 0 Then pR.Add(Puce(nbEnc & " " & T("encaissements", "receipts", "cobros") & " · " & Montant(totEnc), "ok"))
         If nbDec > 0 Then pR.Add(Puce(nbDec & " " & T("décaissements", "disbursements", "pagos") & " · " & Montant(totDec), "ok"))
         If nbAcomptes > 0 Then pR.Add(Puce(nbAcomptes & " " & T("acomptes", "deposits", "anticipos") & " · " & Montant(totAcomptes), "act"))
         If nbAnoRegl > 0 Then pR.Add(Puce(nbAnoRegl & " " & T("anomalies", "issues", "anomalías"), "bad"))
+        If nbInscrits > 0 Then pR.Add(Puce(nbInscrits & " " & T("au grand livre", "in the ledger", "en el libro mayor"), "ok"))
+        If nbAInscrire > 0 Then pR.Add(Puce(nbAInscrire & " " & T("à inscrire", "to record", "por registrar"), "act"))
         cartes.Add(New With {
             .k = "reglements", .no = 7, .ico = "reglements", .titre = T("Encaissements et décaissements", "Receipts and disbursements", "Cobros y pagos"), .src = nomSrc,
-            .etat = If(nbRegl = 0, "vide", If(nbAnoRegl = 0, "fait", "afaire")),
+            .etat = If(nbRegl = 0, "vide", If(nbAnoRegl = 0 AndAlso nbAInscrire = 0, "fait", "afaire")),
             .liste = New Object() {
                 Point(T("Lire les paiements reçus et les paiements faits", "Read the payments received and made", "Leer los pagos recibidos y hechos"), EtatDe(nbRegl > 0, False)),
                 Point(T("Relier chaque paiement à ses factures", "Link each payment to its invoices", "Vincular cada pago a sus facturas"), EtatDe(nbRegl > 0, False)),
                 Point(T("Repérer les acomptes : l'argent qui ne règle encore aucune facture", "Spot deposits: money that settles no invoice yet", "Detectar los anticipos: dinero que aún no salda ninguna factura"), EtatDe(nbRegl > 0, nbAcomptes > 0)),
-                Point(T("Signaler les paiements vers une facture non reprise", "Flag payments to an invoice not brought in", "Señalar los pagos hacia una factura no importada"), EtatDe(nbRegl > 0 AndAlso nbAnoRegl = 0, nbAnoRegl > 0))},
+                Point(T("Signaler les paiements vers une facture non reprise", "Flag payments to an invoice not brought in", "Señalar los pagos hacia una factura no importada"), EtatDe(nbRegl > 0 AndAlso nbAnoRegl = 0, nbAnoRegl > 0)),
+                Point(T("Inscrire les paiements au grand livre, imputés à leurs factures", "Record the payments in the general ledger, applied to their invoices", "Registrar los pagos en el libro mayor, imputados a sus facturas"), EtatDe(nbInscrits > 0 AndAlso nbAInscrire = 0, nbAInscrire > 0))},
             .puces = pR, .n = nbRegl, .unite = T("paiements", "payments", "pagos"), .extra = "",
-            .bouton = New With {.t = T("Vérifier les paiements", "Check the payments", "Verificar los pagos"), .op = "page", .url = "ValiderReglements.aspx", .actif = nbRegl > 0},
+            .bouton = If(nbAInscrire > 0,
+                         CObj(New With {.t = String.Format(T("Inscrire {0} paiements", "Record {0} payments", "Registrar {0} pagos"), nbAInscrire), .op = "reprendreRegl", .actif = True}),
+                         CObj(New With {.t = T("Vérifier les paiements", "Check the payments", "Verificar los pagos"), .op = "page", .url = "ValiderReglements.aspx", .actif = nbRegl > 0})),
             .voir = "ValiderReglements.aspx",
-            .pct = If(nbRegl = 0, 0, If(nbAnoRegl = 0, 100, 60)),
-            .dit = If(nbAnoRegl > 0,
+            .pct = If(nbRegl = 0, 0, If(nbAnoRegl = 0 AndAlso nbAInscrire = 0, 100, 60)),
+            .dit = If(nbAInscrire > 0,
+                      String.Format(T("{0} paiements attendent d'être inscrits au grand livre ; {1} le sont déjà.", "{0} payments are waiting to be recorded in the general ledger; {1} already are.", "{0} pagos esperan ser registrados en el libro mayor; {1} ya lo están."), nbAInscrire, nbInscrits),
+                   If(nbAnoRegl > 0,
                       String.Format(T("{0} paiements ont une anomalie à vérifier.", "{0} payments have an issue to check.", "{0} pagos tienen una anomalía por verificar."), nbAnoRegl),
-                      String.Format(T("{0} paiements lus, {1} imputations aux factures.", "{0} payments read, {1} applications to invoices.", "{0} pagos leídos, {1} imputaciones a facturas."), nbRegl, nbImput))})
+                      String.Format(T("{0} paiements lus, {1} imputations aux factures, {2} au grand livre.", "{0} payments read, {1} applications to invoices, {2} in the general ledger.", "{0} pagos leídos, {1} imputaciones a facturas, {2} en el libro mayor."), nbRegl, nbImput, nbInscrits)))})
 
         ' ---- 9 : rapprochement bancaire (s0828, lecture) ----------------------
         ' Les opérations pas encore pointées à la bascule : chèques émis et dépôts
@@ -1439,7 +1457,45 @@ Public Class Importation2
         Dim ds As DataSet = ApideckExtraction.ComptabiliserImport(Company, UserId)
         _compta = Rang0(Table(ds, ds.Tables.Count - 1))
         _refus = Table(ds, ds.Tables.Count - 2)
+        ' Les factures au grand livre, leurs paiements suivent (T441) : sans eux,
+        ' les comptes clients et fournisseurs garderaient tout ce qui a été réglé.
+        Try
+            InscrireReglements()
+        Catch
+        End Try
     End Sub
+
+    ''' <summary>Le bilan de la dernière reprise des paiements (s1074) : NbCrees, NbEchecs…</summary>
+    Private _regl As DataRow
+    ''' <summary>Les refus de la dernière reprise des paiements : PaiementId, Reference, Motif.</summary>
+    Private _reglRefus As DataTable
+
+    Private Sub InscrireReglements()
+        Dim ds As DataSet = ApideckExtraction.ReprendreReglementsImport(Company, UserId)
+        _regl = Rang0(Table(ds, ds.Tables.Count - 1))
+        _reglRefus = Table(ds, ds.Tables.Count - 2)
+    End Sub
+
+    ''' <summary>La phrase du bilan des paiements inscrits, avec le premier motif de refus.</summary>
+    Private Function PhraseReglements() As String
+        If _regl Is Nothing Then Return ""
+        Dim faits As Integer = Ent(_regl, "NbCrees"), ko As Integer = Ent(_regl, "NbEchecs")
+        If faits = 0 AndAlso ko = 0 Then Return ""
+        Dim phrase As String = String.Format(T("{0} paiements inscrits au grand livre.", "{0} payments recorded in the general ledger.", "{0} pagos registrados en el libro mayor."), faits)
+        If ko > 0 Then
+            phrase &= " " & String.Format(T("{0} non inscrits", "{0} not recorded", "{0} no registrados"), ko)
+            If _reglRefus IsNot Nothing AndAlso _reglRefus.Rows.Count > 0 Then
+                phrase &= String.Format(T(" — par exemple {0} : {1}", " — for example {0}: {1}", " — por ejemplo {0}: {1}"), Txt(_reglRefus.Rows(0), "Reference"), Txt(_reglRefus.Rows(0), "Motif"))
+            End If
+            phrase &= "."
+        End If
+        Return phrase
+    End Function
+
+    Private Function ReprendreReglements() As Object
+        InscrireReglements()
+        Return New With {.ok = True, .message = PhraseReglements(), .tableau = Tableau()}
+    End Function
 
     ''' <summary>Les factures de la reprise encore non comptabilisées (s1072 @Compter).</summary>
     Private Function NbNonComptabilisees() As Integer
@@ -1468,7 +1524,7 @@ Public Class Importation2
 
     Private Function ComptabiliserRestes() As Object
         Comptabiliser()
-        Return New With {.ok = True, .message = PhraseComptabilisation(), .tableau = Tableau()}
+        Return New With {.ok = True, .message = (PhraseComptabilisation() & " " & PhraseReglements()).Trim(), .tableau = Tableau()}
     End Function
 
     Private Function CreerFactures() As Object

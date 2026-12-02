@@ -687,7 +687,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     var b = c.bouton;
     if (b.op === 'page') return ouvrirPage(b.url);
     if (b.op === 'fenetre') return ouvrirFenetre(b.url);
-    if (b.op !== 'creerFiches' && b.op !== 'creerTiers' && b.op !== 'creerFactures' && b.op !== 'creerOuverture') return;
+    if (b.op !== 'creerFiches' && b.op !== 'creerTiers' && b.op !== 'creerFactures' && b.op !== 'creerOuverture' && b.op !== 'comptabiliser' && b.op !== 'reprendreRegl') return;
     bouton.disabled = true;
     dire('travail', c.no + '. ' + c.titre, L.t3Travail, '', 'run'); flux(true);
     poster(b.op, b.type ? { type: b.type } : {}).then(function (j) {
