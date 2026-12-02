@@ -61,6 +61,7 @@
     .asc-fin p { font-size: 13.5px; color: #44536E; margin: 0 0 12px; line-height: 1.6 }
     .asc-fin .liens { display: flex; gap: 10px; flex-wrap: wrap; align-items: center }
     .asc-fin a.asc-btn { text-decoration: none; display: inline-block }
+    body.cc-attente, body.cc-attente * { cursor: progress !important }
 </style>
 <asp:Literal ID="litPopupCss" runat="server" />
 </asp:Content>
@@ -143,6 +144,7 @@
         var nom = document.getElementById('ccNom');
         if (!sous || !sous.value) { ccMessage('Choisissez la classe, puis la sous-classe du nouveau compte.'); return false; }
         if (!nom || !nom.value.trim()) { ccMessage('Donnez un nom au nouveau compte.'); if (nom) nom.focus(); return false; }
+        document.body.classList.add('cc-attente'); // curseur d'attente pendant l'envoi
         return true;
     }
     function ccFermer() {

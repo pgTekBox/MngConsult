@@ -62,6 +62,14 @@
     .asc-btn.primaire { background: #1B4F9C; color: #fff; border-color: #1B4F9C }
     .asc-btn.primaire:hover { background: #143A73 }
 
+    /* Le message « fait » sous la boîte « Compte dans 60secondes » : 3 secondes, puis il s'efface. */
+    .asc-fait { margin: 10px 0 0; display: flex; gap: 8px; align-items: flex-start; background: #dcfce7; border: 1px solid #86efac; border-radius: 10px; padding: 9px 12px; font-size: 13.5px; color: #166534; line-height: 1.5; transition: opacity .5s ease }
+    .asc-fait.part { opacity: 0 }
+    /* Pendant l'envoi : le curseur d'attente partout, et la boîte cliquée qui pulse. */
+    body.asc-attente, body.asc-attente * { cursor: progress !important }
+    .asc-opt.envoi { animation: ascEnvoi 1s ease-in-out infinite }
+    @keyframes ascEnvoi { 50% { box-shadow: 0 0 0 1px #1B4F9C inset, 0 0 0 5px rgba(27,79,156,.18) } }
+
     .asc-progres { font-size: 12.5px; color: #44536E; margin: 0 0 10px }
     .asc-test { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 8px 12px; border: 2px dashed #f59e0b; border-radius: 12px; background: #fffbeb }
     .asc-test .boutons { display: flex; flex-direction: column; align-items: flex-start; gap: 8px }
@@ -149,7 +157,13 @@
             btn.value = v === 'CREER' ? 'Créer ce compte'
                       : v === 'IGNORER' ? 'Ignorer ce compte'
                       : 'Lier au compte ' + v;
-            if (lancer && v === 'CREER' && !ascLance) { ascLance = true; btn.click(); return; }
+            if (lancer && v === 'CREER' && !ascLance) {
+                ascLance = true;
+                if (opt) opt.classList.add('envoi');
+                ascAttente();
+                btn.click();
+                return;
+            }
         }
         var enjeu = document.getElementById('ascEnjeu');
         if (!enjeu) return;
@@ -164,7 +178,29 @@
             else { showAppMessage('Choisissez un compte de 60secondes, ou « Créer un nouveau compte », avant d\'associer.'); }
             return false;
         }
+        ascAttente();
         return true;
+    }
+    // Le petit délai de l'envoi : curseur d'attente jusqu'au rechargement de la page.
+    function ascAttente() { document.body.classList.add('asc-attente'); }
+    // Le message « fait », sous la boîte « Compte dans 60secondes » (à défaut en haut du bilan de fin) : 3 s.
+    function ascFait(texte) {
+        var poser = function () {
+            var ancre = document.querySelector('.asc-choix');
+            var m = document.createElement('div');
+            m.className = 'asc-fait';
+            m.setAttribute('role', 'status');
+            m.innerHTML = '<span aria-hidden="true">✓</span><div></div>';
+            m.lastChild.textContent = texte;
+            if (ancre) ancre.parentNode.insertBefore(m, ancre.nextSibling);
+            else {
+                var fin = document.querySelector('.asc-fin');
+                if (!fin) return;
+                fin.insertBefore(m, fin.firstChild);
+            }
+            setTimeout(function () { m.classList.add('part'); setTimeout(function () { if (m.parentNode) m.parentNode.removeChild(m); }, 500); }, 3000);
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', poser); else poser();
     }
     function ascFermer() {
         // Dans la fenêtre par-dessus la grille ou le centre d'importation : c'est le parent qui ferme et se rafraîchit.

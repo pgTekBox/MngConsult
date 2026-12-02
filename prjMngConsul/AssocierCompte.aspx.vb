@@ -82,7 +82,7 @@ Public Class AssocierCompte
             Dim msg = TryCast(Session(CleMessageRetour), String)
             If Not String.IsNullOrEmpty(msg) Then
                 Session.Remove(CleMessageRetour)
-                Alerte("Fait", msg)
+                Fait(msg)
                 ClientScript.RegisterStartupScript(Me.GetType(), "fenModifie", "try { if (window.parent && window.parent !== window) window.parent.fenModifie = true; } catch (e) { }", True)
             End If
             Charger()
@@ -467,7 +467,7 @@ Public Class AssocierCompte
                 Return
             End If
             Dim reste As String = If(stats Is Nothing, "", " Il reste " & Convert.ToString(stats("ADecider")) & " compte(s) à décider.")
-            Alerte("Fait", If(ignorer, "« " & nomSrc & " » est ignoré : il ne sera pas repris.",
+            Fait(If(ignorer, "« " & nomSrc & " » est ignoré : il ne sera pas repris.",
                            If(creer, "« " & nomSrc & " » sera créé au plan à l'étape 3.", "« " & nomSrc & " » est lié au compte " & choix & " de 60secondes.")) & reste)
             ClientScript.RegisterStartupScript(Me.GetType(), "fenModifie", "try { if (window.parent && window.parent !== window) window.parent.fenModifie = true; } catch (e) { }", True)
             Charger()
@@ -816,6 +816,15 @@ Public Class AssocierCompte
         Next
         Return h
     End Function
+
+    ''' <summary>
+    ''' Ce qui a été fait : pas de fenêtre à fermer, un message sous la boîte
+    ''' « Compte dans 60secondes », affiché 3 secondes puis effacé (ascFait).
+    ''' </summary>
+    Private Sub Fait(message As String)
+        Dim texte = HttpUtility.HtmlDecode(Regex.Replace(If(message, ""), "<[^>]+>", "")).Trim()
+        ClientScript.RegisterStartupScript(Me.GetType(), "ascFait", "ascFait('" & HttpUtility.JavaScriptStringEncode(texte) & "');", True)
+    End Sub
 
     Private Sub Alerte(titre As String, message As String)
         Dim texte = Regex.Replace(If(message, ""), "<br\s*/?>", vbLf, RegexOptions.IgnoreCase)
