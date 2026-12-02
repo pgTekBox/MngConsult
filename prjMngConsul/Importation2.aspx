@@ -209,6 +209,44 @@
 #imp2 .fen3 .barre .poignee{font-size:12.5px;color:var(--ink-2,#44536E);display:flex;align-items:center;gap:6px}
 #imp2 .fen3.glisse iframe{pointer-events:none}
 #imp2 .fen3 iframe{flex:1;border:0;width:100%}
+
+/* fenêtre de lecture : les ressources de la source, celle en cours mise en évidence */
+#imp2 .fenLec{position:fixed;inset:0;background:rgba(14,31,61,.5);display:flex;align-items:center;justify-content:center;z-index:2000;padding:16px}
+#imp2 .fenLec .boite{background:#fff;border-radius:20px;width:min(720px,100%);max-height:min(880px,100%);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(14,31,61,.4)}
+#imp2 .fenLec .tete{display:flex;gap:14px;align-items:center;padding:18px 22px 12px;background:linear-gradient(135deg,var(--navy),var(--primary));color:#fff}
+#imp2 .fenLec .tete h3{font-size:1.15rem;font-weight:900}
+#imp2 .fenLec .tete p{margin:2px 0 0;font-size:.86rem;opacity:.85}
+#imp2 .fenLec .prog{display:flex;align-items:center;gap:12px;padding:0 22px 16px;background:linear-gradient(135deg,var(--navy),var(--primary));color:#fff}
+#imp2 .fenLec .prog .jauge{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden}
+#imp2 .fenLec .prog .jauge i{display:block;height:100%;width:0;background:var(--cyan);border-radius:99px;transition:width .6s}
+#imp2 .fenLec .prog span{font-size:.82rem;font-weight:800;white-space:nowrap}
+#imp2 .fenLec .courante{margin:14px 18px 4px;padding:12px 14px;border-radius:14px;background:var(--act-soft);border:2px solid #F2C94C;display:flex;gap:12px;align-items:center;box-shadow:0 0 0 0 rgba(242,201,76,.6);animation:imp2lecPulse 1.8s infinite}
+#imp2 .fenLec .courante.fini{background:var(--ok-soft);border-color:var(--ok);animation:none}
+#imp2 .fenLec .courante.fini.avecEchecs{background:var(--bad-soft);border-color:var(--bad)}
+#imp2 .fenLec .courante b{display:block;font-size:1.02rem;font-weight:900}
+#imp2 .fenLec .courante small{display:block;color:var(--muted);font-weight:600;margin-top:2px}
+#imp2 .fenLec .courante .mini{height:5px;border-radius:99px;background:rgba(14,31,61,.1);margin-top:7px;overflow:hidden}
+#imp2 .fenLec .courante .mini i{display:block;height:100%;background:var(--primary);transition:width .5s}
+#imp2 .fenLec .liste{flex:1;overflow:auto;padding:6px 18px 10px}
+#imp2 .fenLec .gr{font-size:.72rem;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 4px 4px}
+#imp2 .fenLec .res{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;font-weight:700;transition:background .3s,color .3s}
+#imp2 .fenLec .res .ic{flex:none;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900}
+#imp2 .fenLec .res .nom{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#imp2 .fenLec .res .nb{flex:none;font-size:.8rem;color:var(--muted);font-weight:700}
+#imp2 .fenLec .res.att{color:#9AA7BA}
+#imp2 .fenLec .res.att .ic{border:2px solid var(--line)}
+#imp2 .fenLec .res.ok .ic{background:var(--ok);color:#fff}
+#imp2 .fenLec .res.ok .ic::before{content:"✓"}
+#imp2 .fenLec .res.ko{color:var(--bad)}
+#imp2 .fenLec .res.ko .ic{background:var(--bad);color:#fff}
+#imp2 .fenLec .res.ko .ic::before{content:"!"}
+#imp2 .fenLec .res.ko .nb{color:var(--bad)}
+#imp2 .fenLec .res.saut{color:#9AA7BA;text-decoration:line-through}
+#imp2 .fenLec .res.saut .ic{border:2px dashed var(--line)}
+#imp2 .fenLec .res.run{background:var(--act-soft);color:var(--text);font-weight:900;box-shadow:inset 4px 0 0 #F2C94C}
+#imp2 .fenLec .res.run .ic{border:3px solid var(--primary);border-top-color:transparent;animation:imp2avs .9s linear infinite}
+#imp2 .fenLec .pied{display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)}
+@keyframes imp2lecPulse{0%{box-shadow:0 0 0 0 rgba(242,201,76,.55)}70%{box-shadow:0 0 0 10px rgba(242,201,76,0)}100%{box-shadow:0 0 0 0 rgba(242,201,76,0)}}
 @media (max-width:1300px){#imp2 .cartes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:700px){#imp2 .cartes{grid-template-columns:minmax(0,1fr)}}
 
@@ -544,26 +582,95 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     var zone = $('i2Vault'); if (zone) { zone.innerHTML = ''; zone.hidden = true; }
     occupe(true); flux(true);
     dire('travail', titre, L.enregistrement, L.connexion, 'run');
+    lecOuvrir(titre);
     poster('extraire', { reinit: S.reinitOk ? '1' : '' }).then(function (j) {
       S.reinitOk = false;
-      if (!j || !j.ok || !j.run) { occupe(false); flux(false); return erreur(j && j.erreur, titre); }
+      if (!j || !j.ok || !j.run) { lecFermer(); occupe(false); flux(false); return erreur(j && j.erreur, titre); }
       suivreExtraction(j.run, titre);
-    }).catch(function () { occupe(false); flux(false); erreur(); });
+    }).catch(function () { lecFermer(); occupe(false); flux(false); erreur(); });
   }
   function suivreExtraction(run, titre) {
     fetch('ApideckEtat.ashx?run=' + encodeURIComponent(run), { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (e) {
-        if (!e || e.erreur) { occupe(false); flux(false); return erreur(e && e.erreur, titre); }
+        if (!e || e.erreur) { lecFermer(); occupe(false); flux(false); return erreur(e && e.erreur, titre); }
         if (e.statut === 'EN_COURS') {
           dire('travail', titre, f(L.extractionProgres, { 0: e.lues, 1: e.demandees, 2: e.progression || '' }), L.connexion, 'run');
+          lecMaj(e, false);
           return setTimeout(function () { suivreExtraction(run, titre); }, 2000);
         }
         occupe(false); flux(false);
         vueSuivante();
-        dire(e.echecs > 0 ? 'info' : 'regle', titre, f(L.extractionFin, { 0: (e.total || 0).toLocaleString(), 1: e.echecs || 0 }) + (e.note ? ' ' + e.note : ''), L.t3Fait, e.echecs > 0 ? '' : 'ok');
+        var fin = f(L.extractionFin, { 0: (e.total || 0).toLocaleString(), 1: e.echecs || 0 }) + (e.note ? ' ' + e.note : '');
+        dire(e.echecs > 0 ? 'info' : 'regle', titre, fin, L.t3Fait, e.echecs > 0 ? '' : 'ok');
+        lecMaj(e, true, fin);
       })
       .catch(function () { setTimeout(function () { suivreExtraction(run, titre); }, 3000); });
+  }
+
+  /* La fenêtre de lecture : par-dessus la page pendant l'extraction, chaque
+     ressource de la source dans l'ordre où elle est lue ; celle en cours est mise
+     en évidence (bandeau pulsé + ligne surlignée), les lues cochées avec leur
+     nombre d'enregistrements, les échecs en rouge avec leur raison au survol. */
+  var LEC = null;
+  function lecOuvrir(titre) {
+    lecFermer();
+    var res = L.lecRessources || [], g = null, h = '';
+    res.forEach(function (r) {
+      if (r.g !== g) { g = r.g; h += '<div class="gr">' + esc(g) + '</div>'; }
+      h += '<div class="res att" data-cle="' + esc(r.cle) + '"><span class="ic"></span><span class="nom">' + esc(r.l) + '</span><span class="nb"></span></div>';
+    });
+    var v = document.createElement('div');
+    v.className = 'fenLec';
+    v.innerHTML = '<div class="boite" role="dialog" aria-modal="true" aria-labelledby="lecTitre">' +
+      '<div class="tete"><span class="av">' + AV('travail', 46) + '</span><div><h3 id="lecTitre">' + esc(titre) + '</h3><p>' + esc(f(L.lecSous, { n: (sysObj() || {}).n || '' })) + '</p></div></div>' +
+      '<div class="prog"><div class="jauge"><i></i></div><span class="compte">' + esc(f(L.lecLues, { 0: 0, 1: res.length })) + '</span></div>' +
+      '<div class="courante" aria-live="polite"><div><b>' + esc(L.lecDemarre) + '</b></div></div>' +
+      '<div class="liste">' + h + '</div>' +
+      '<div class="pied" hidden><button type="button" class="btn">' + esc(L.lecContinuer) + '</button></div></div>';
+    v.querySelector('.pied button').addEventListener('click', lecFermer);
+    $('imp2').appendChild(v);
+    LEC = v;
+  }
+  function lecFermer() { if (LEC) { LEC.remove(); LEC = null; } }
+  function lecMaj(e, fini, texteFin) {
+    if (!LEC) return;
+    var faits = {}, courante = null, nomCourant = '';
+    (e.lignes || []).forEach(function (l) { faits[l.cle] = l; });
+    Array.prototype.forEach.call(LEC.querySelectorAll('.res'), function (row) {
+      var l = faits[row.getAttribute('data-cle')], nb = row.querySelector('.nb'), cls;
+      if (l) {
+        cls = l.reussie ? 'ok' : 'ko';
+        nb.textContent = l.reussie ? f(L.lecEnr, { 0: Number(l.nb || 0).toLocaleString() }) : L.lecEchec;
+        row.title = l.erreur || '';
+      } else if (!fini && !courante) { cls = 'run'; courante = row; nomCourant = row.querySelector('.nom').textContent; nb.textContent = '…'; }
+      else { cls = fini ? 'saut' : 'att'; nb.textContent = fini ? L.lecSaute : ''; }
+      row.className = 'res ' + cls;
+    });
+    var total = e.demandees || (L.lecRessources || []).length, lues = e.lues || 0;
+    LEC.querySelector('.jauge i').style.width = (fini ? 100 : Math.min(100, Math.round(lues * 100 / Math.max(total, 1)))) + '%';
+    LEC.querySelector('.compte').textContent = f(L.lecLues, { 0: lues, 1: total });
+    var c = LEC.querySelector('.courante');
+    if (fini) {
+      c.className = 'courante fini' + (e.echecs > 0 ? ' avecEchecs' : '');
+      c.innerHTML = '<span class="av">' + AV(e.echecs > 0 ? 'info' : 'regle', 36) + '</span><div><b>' + esc(L.t3Fait) + '</b><small>' + esc(texteFin || '') + '</small></div>';
+      LEC.querySelector('.tete .av').innerHTML = AV(e.echecs > 0 ? 'info' : 'regle', 46);
+      LEC.querySelector('.pied').hidden = false;
+      LEC.querySelector('.pied button').focus();
+      return;
+    }
+    // Le signe de vie du moteur est en français et redit le nom de la ressource :
+    // on n'en garde que le détail (pages, documents), en français seulement.
+    var detail = e.progression || '';
+    if (L.lang && L.lang !== 'fr' || /^Lecture de « /.test(detail)) detail = '';
+    var pct = e.sousTotal > 0 ? Math.min(100, Math.round(e.sousFait * 100 / e.sousTotal)) : -1;
+    c.innerHTML = '<span class="av">' + AV('travail', 36) + '</span><div style="flex:1;min-width:0"><b>' + esc(L.lecEnCours + ' · ' + (nomCourant || '…')) + '</b>' +
+      (detail ? '<small>' + esc(detail) + '</small>' : '') +
+      (pct >= 0 ? '<div class="mini"><i style="width:' + pct + '%"></i></div>' : '') + '</div>';
+    if (courante) {
+      var liste = LEC.querySelector('.liste'), haut = courante.offsetTop - liste.offsetTop;
+      if (haut < liste.scrollTop + 30 || haut > liste.scrollTop + liste.clientHeight - 60) liste.scrollTop = Math.max(0, haut - liste.clientHeight / 3);
+    }
   }
   function sonder(debut) {
     if (Date.now() - debut > 300000) { occupe(false); flux(false); return dire('pause', L.etape2Connexion, L.pasRecu, L.enAttente, ''); }

@@ -1617,6 +1617,79 @@ Public Class Importation2
         End Select
     End Function
 
+    ''' <summary>
+    ''' Les ressources que lit l'extraction en direct, dans l'ordre du catalogue,
+    ''' pour la fenêtre de lecture : clé, libellé et groupe dans la langue de
+    ''' l'utilisateur (le catalogue n'a que le français).
+    ''' </summary>
+    Private Function RessourcesLecture() As Object
+        Dim tr As New Dictionary(Of String, String()) From {
+            {"company-info", {"Company information", "Información de la empresa"}},
+            {"ledger-accounts", {"Chart of accounts", "Plan contable"}},
+            {"tax-rates", {"Taxes", "Impuestos"}},
+            {"payment-methods", {"Payment methods", "Formas de pago"}},
+            {"terms", {"Payment terms", "Condiciones de pago"}},
+            {"tracking-categories", {"Tracking categories", "Categorías de seguimiento"}},
+            {"departments", {"Departments", "Departamentos"}},
+            {"locations", {"Locations", "Ubicaciones"}},
+            {"classes", {"Classes", "Clases"}},
+            {"tax-agencies", {"Tax agencies", "Agencias tributarias"}},
+            {"currencies", {"Currencies and exchange rates", "Monedas y tipos de cambio"}},
+            {"employees-native", {"Employees", "Empleados"}},
+            {"recurring-transactions", {"Recurring transactions", "Transacciones recurrentes"}},
+            {"customers", {"Customers", "Clientes"}},
+            {"suppliers", {"Suppliers", "Proveedores"}},
+            {"invoice-items", {"Products and services", "Productos y servicios"}},
+            {"invoices", {"Customer invoices", "Facturas de clientes"}},
+            {"credit-notes", {"Credit notes", "Notas de crédito"}},
+            {"sales-receipts", {"Sales receipts", "Recibos de venta"}},
+            {"quotes", {"Estimates", "Presupuestos"}},
+            {"payments", {"Customer payments", "Cobros"}},
+            {"refunds", {"Refunds", "Reembolsos"}},
+            {"bills", {"Supplier bills", "Facturas de proveedores"}},
+            {"bill-credit-notes", {"Supplier credit notes", "Notas de crédito de proveedores"}},
+            {"bill-payments", {"Bill payments", "Pagos a proveedores"}},
+            {"purchase-orders", {"Purchase orders", "Órdenes de compra"}},
+            {"expenses", {"Expenses", "Gastos"}},
+            {"journal-entries", {"Journal entries", "Asientos de diario"}},
+            {"general-ledger", {"General ledger", "Libro mayor"}},
+            {"balance-sheet", {"Balance sheet", "Balance general"}},
+            {"profit-and-loss", {"Profit and loss", "Estado de resultados"}},
+            {"aged-debtors", {"Aged receivables", "Antigüedad de clientes"}},
+            {"aged-creditors", {"Aged payables", "Antigüedad de proveedores"}},
+            {"trial-balance", {"Trial balance", "Balanza de comprobación"}},
+            {"tax-summary", {"Tax report", "Informe de impuestos"}},
+            {"bank-accounts", {"Bank accounts and balances", "Cuentas y saldos bancarios"}},
+            {"uncleared", {"Uncleared transactions", "Operaciones no conciliadas"}},
+            {"das", {"Source deduction remittances", "Remesas de retenciones"}},
+            {"inventory", {"Inventory", "Inventario"}},
+            {"attachments", {"Attachments", "Archivos adjuntos"}},
+            {"attachments-all", {"Attachments of all entities, with files", "Adjuntos de todas las entidades, con archivos"}},
+            {"bank-movements", {"Bank deposits and transfers", "Depósitos y transferencias bancarias"}},
+            {"budgets", {"Budgets", "Presupuestos anuales"}},
+            {"time-activities", {"Timesheets", "Hojas de horas"}}
+        }
+        Dim grp As New Dictionary(Of String, String()) From {
+            {"Structure", {"Structure", "Estructura"}},
+            {"Tiers et articles", {"Parties and items", "Terceros y artículos"}},
+            {"Ventes", {"Sales", "Ventas"}},
+            {"Achats", {"Purchases", "Compras"}},
+            {"Grand livre", {"General ledger", "Libro mayor"}},
+            {"Contrôle", {"Review", "Control"}}
+        }
+        Dim liste As New List(Of Object)
+        For Each r As ApideckExtraction.Ressource In ApideckExtraction.Catalogue
+            Dim l As String() = Nothing, g As String() = Nothing
+            tr.TryGetValue(r.Cle, l) : grp.TryGetValue(r.Groupe, g)
+            liste.Add(New With {
+                .cle = r.Cle,
+                .l = If(l Is Nothing, r.Libelle, T(r.Libelle, l(0), l(1))),
+                .g = If(g Is Nothing, r.Groupe, T(r.Groupe, g(0), g(1)))
+            })
+        Next
+        Return liste
+    End Function
+
     Private Function Libelles() As Object
         Return New With {
             .titre = T("Importation des données", "Data import", "Importación de datos"),
@@ -1748,6 +1821,15 @@ Public Class Importation2
             .extraction = T("Lecture des données de {n}", "Reading the {n} data", "Lectura de los datos de {n}"),
             .extractionProgres = T("{0} ressources lues sur {1}. {2}", "{0} of {1} resources read. {2}", "{0} recursos leídos de {1}. {2}"),
             .extractionFin = T("Lecture terminée : {0} enregistrements, {1} ressources en échec.", "Reading finished: {0} records, {1} resources failed.", "Lectura terminada: {0} registros, {1} recursos con error."),
+            .lecRessources = RessourcesLecture(),
+            .lecSous = T("Une ressource après l'autre, en lecture seule : rien n'est modifié dans {n}.", "One resource after another, read-only: nothing is changed in {n}.", "Un recurso tras otro, en solo lectura: no se modifica nada en {n}."),
+            .lecLues = T("{0} ressources lues sur {1}", "{0} of {1} resources read", "{0} recursos leídos de {1}"),
+            .lecEnCours = T("Lecture en cours", "Now reading", "Leyendo"),
+            .lecDemarre = T("Connexion à la source…", "Connecting to the source…", "Conectando con la fuente…"),
+            .lecEnr = T("{0} enr.", "{0} rec.", "{0} reg."),
+            .lecEchec = T("échec", "failed", "error"),
+            .lecSaute = T("non lue", "not read", "no leído"),
+            .lecContinuer = T("Continuer", "Continue", "Continuar"),
             .attenteAutorisation = T("En attente de votre autorisation dans la fenêtre {w}…", "Waiting for your authorization in the {w} window…", "Esperando su autorización en la ventana de {w}…"),
             .pasRecu = T("Je n'ai pas reçu l'autorisation. Recommencez quand vous serez prêt.", "I did not receive the authorization. Start again when you are ready.", "No recibí la autorización. Vuelva a empezar cuando esté listo."),
             .connexion = T("Connexion", "Connection", "Conexión"),
