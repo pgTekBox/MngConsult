@@ -53,20 +53,20 @@ Public Class wbfEtatResultats
         sb.AppendLine("<table class=""er-table"">")
 
         ' ══════════════════════════════════════════
-        ' REVENUS (ClasseParentId = 6)
+        ' REVENUS (classe REV)
         ' ══════════════════════════════════════════
         Dim totalRevenus As Decimal = 0
-        totalRevenus = RenderSection(sb, dt, 6, "Revenus", totalRevenus)
+        totalRevenus = RenderSection(sb, dt, "REV", "Revenus", totalRevenus)
 
         ' Total Revenus
         RenderTotalRow(sb, "Total des revenus", totalRevenus)
         RenderSpacer(sb)
 
         ' ══════════════════════════════════════════
-        ' COÛT DES VENTES (ClasseParentId = 7)
+        ' COÛT DES VENTES (classe CDV)
         ' ══════════════════════════════════════════
         Dim totalCDV As Decimal = 0
-        totalCDV = RenderSection(sb, dt, 7, "Coût des ventes", totalCDV)
+        totalCDV = RenderSection(sb, dt, "CDV", "Coût des ventes", totalCDV)
 
         ' Total CDV
         RenderTotalRow(sb, "Total du coût des ventes", totalCDV)
@@ -80,10 +80,10 @@ Public Class wbfEtatResultats
         RenderSpacer(sb)
 
         ' ══════════════════════════════════════════
-        ' CHARGES D'EXPLOITATION (ClasseParentId = 8)
+        ' CHARGES D'EXPLOITATION (classe CHG-EXP)
         ' ══════════════════════════════════════════
         Dim totalCharges As Decimal = 0
-        totalCharges = RenderSection(sb, dt, 8, "Charges d'exploitation", totalCharges)
+        totalCharges = RenderSection(sb, dt, "CHG-EXP", "Charges d'exploitation", totalCharges)
 
         ' Total Charges
         RenderTotalRow(sb, "Total des charges d'exploitation", totalCharges)
@@ -97,10 +97,10 @@ Public Class wbfEtatResultats
         RenderSpacer(sb)
 
         ' ══════════════════════════════════════════
-        ' IMPÔTS ET ÉLÉMENTS EXTRAORDINAIRES (ClasseParentId = 9)
+        ' IMPÔTS ET ÉLÉMENTS EXTRAORDINAIRES (classe IMP-EXT)
         ' ══════════════════════════════════════════
         Dim totalImpots As Decimal = 0
-        totalImpots = RenderSection(sb, dt, 9, "Impôts et éléments extraordinaires", totalImpots)
+        totalImpots = RenderSection(sb, dt, "IMP-EXT", "Impôts et éléments extraordinaires", totalImpots)
 
         ' Total Impôts
         RenderTotalRow(sb, "Total des impôts et éléments extraordinaires", totalImpots)
@@ -120,7 +120,7 @@ Public Class wbfEtatResultats
 
     ' ── Rendu d'une section complète (classe + sous-classes + comptes) ──
 
-    Private Function RenderSection(sb As StringBuilder, dt As DataTable, classeParentId As Integer, sectionTitle As String, runningTotal As Decimal) As Decimal
+    Private Function RenderSection(sb As StringBuilder, dt As DataTable, classeParentCode As String, sectionTitle As String, runningTotal As Decimal) As Decimal
 
         ' En-tête de section
         sb.AppendLine("<tr class=""er-section"">")
@@ -130,7 +130,7 @@ Public Class wbfEtatResultats
 
         ' Grouper par sous-classe
         Dim sousClasses = (From r In dt.AsEnumerable()
-                           Where CInt(r("ClasseParentId")) = classeParentId
+                           Where r("ClasseParentCode").ToString() = classeParentCode
                            Group r By scId = CInt(r("ClasseId")),
                                        scNom = r("SousClasseDescription").ToString()
                            Into grp = Group

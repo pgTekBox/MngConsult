@@ -61,11 +61,11 @@ Public Class wbfBilan
         ' ══════════════════════════════════════════
         RenderSectionHeader(sb, "ACTIF")
 
-        Dim totalActifCT As Decimal = RenderClasse(sb, dt, 1, "Actif à court terme", "1000 – 1499")
+        Dim totalActifCT As Decimal = RenderClasse(sb, dt, "ACT-CT", "Actif à court terme", "1000 – 1499")
         RenderTotalRow(sb, "Total de l'actif à court terme", totalActifCT)
         RenderSpacer(sb)
 
-        Dim totalActifLT As Decimal = RenderClasse(sb, dt, 2, "Actif à long terme", "1500 – 1999")
+        Dim totalActifLT As Decimal = RenderClasse(sb, dt, "ACT-LT", "Actif à long terme", "1500 – 1999")
         RenderTotalRow(sb, "Total de l'actif à long terme", totalActifLT)
         RenderSpacer(sb)
 
@@ -79,11 +79,11 @@ Public Class wbfBilan
         ' ══════════════════════════════════════════
         RenderSectionHeader(sb, "PASSIF")
 
-        Dim totalPassifCT As Decimal = RenderClasse(sb, dt, 3, "Passif à court terme", "2000 – 2499")
+        Dim totalPassifCT As Decimal = RenderClasse(sb, dt, "PAS-CT", "Passif à court terme", "2000 – 2499")
         RenderTotalRow(sb, "Total du passif à court terme", totalPassifCT)
         RenderSpacer(sb)
 
-        Dim totalPassifLT As Decimal = RenderClasse(sb, dt, 4, "Passif à long terme", "2500 – 2999")
+        Dim totalPassifLT As Decimal = RenderClasse(sb, dt, "PAS-LT", "Passif à long terme", "2500 – 2999")
         RenderTotalRow(sb, "Total du passif à long terme", totalPassifLT)
         RenderSpacer(sb)
 
@@ -97,7 +97,7 @@ Public Class wbfBilan
         RenderSectionHeader(sb, "CAPITAUX PROPRES")
 
         ' Comptes de capitaux propres du bilan (3000-3999)
-        Dim totalCP As Decimal = RenderClasse(sb, dt, 5, "Capitaux propres", "3000 – 3999")
+        Dim totalCP As Decimal = RenderClasse(sb, dt, "CP", "Capitaux propres", "3000 – 3999")
 
         ' ── Bénéfice net de l'exercice courant ──
         ' Calculé à partir des comptes de résultats (revenus − charges)
@@ -169,7 +169,7 @@ Public Class wbfBilan
 
     ' ── Rendu d'une classe complète ──
 
-    Private Function RenderClasse(sb As StringBuilder, dt As DataTable, classeParentId As Integer, titre As String, plage As String) As Decimal
+    Private Function RenderClasse(sb As StringBuilder, dt As DataTable, classeParentCode As String, titre As String, plage As String) As Decimal
 
         sb.AppendLine("<tr class=""bi-classe"">")
         sb.AppendFormat("  <td colspan=""2"">{0} <span class=""plage"">({1})</span></td>", titre, plage).AppendLine()
@@ -179,7 +179,7 @@ Public Class wbfBilan
         Dim totalClasse As Decimal = 0
 
         Dim sousClasses = (From r In dt.AsEnumerable()
-                           Where CInt(r("ClasseParentId")) = classeParentId
+                           Where r("ClasseParentCode").ToString() = classeParentCode
                            Group r By scId = CInt(r("ClasseId")),
                                        scNom = r("SousClasseDescription").ToString()
                            Into grp = Group
