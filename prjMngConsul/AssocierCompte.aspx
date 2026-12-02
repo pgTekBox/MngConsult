@@ -134,8 +134,10 @@
 </div>
 
 <script type="text/javascript">
+    var ascLance = false;
     // Le choix se lit dans le groupe de boutons radio « cible » ; l'enjeu suit le choix.
-    function ascChoisir(input) {
+    // lancer = true : la boîte « Créer un nouveau compte » agit comme le bouton « Créer ce compte ».
+    function ascChoisir(input, lancer) {
         var opts = document.querySelectorAll('.asc-opt');
         for (var i = 0; i < opts.length; i++) opts[i].classList.remove('active');
         var opt = input.closest('.asc-opt');
@@ -147,6 +149,7 @@
             btn.value = v === 'CREER' ? 'Créer ce compte'
                       : v === 'IGNORER' ? 'Ignorer ce compte'
                       : 'Lier au compte ' + v;
+            if (lancer && v === 'CREER' && !ascLance) { ascLance = true; btn.click(); return; }
         }
         var enjeu = document.getElementById('ascEnjeu');
         if (!enjeu) return;

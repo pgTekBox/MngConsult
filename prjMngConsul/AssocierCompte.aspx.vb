@@ -370,7 +370,8 @@ Public Class AssocierCompte
         sb.Append("<label class='asc-opt").Append(If(coche, " active", "")).Append("' data-enjeu='").Append(HttpUtility.HtmlAttributeEncode(c.Enjeu)).Append("'>")
         sb.Append("<div class='ligne'><input type='radio' name='cible' value='").Append(HttpUtility.HtmlAttributeEncode(valeur)).Append("'")
         If coche Then sb.Append(" checked='checked'")
-        sb.Append(" onclick='ascChoisir(this)' />")
+        ' « Créer un nouveau compte » : un clic sur la boîte crée le compte, comme le bouton « Créer ce compte ».
+        sb.Append(If(valeur = "CREER", " onclick='ascChoisir(this, true)' />", " onclick='ascChoisir(this)' />"))
         If valeur <> "CREER" AndAlso valeur <> "IGNORER" Then sb.Append("<span class='num'>").Append(HttpUtility.HtmlEncode(c.Compte)).Append("</span>")
         sb.Append("<span class='nom'>").Append(HttpUtility.HtmlEncode(c.Nom)).Append("</span></div>")
         If c.Badge <> "" Then sb.Append("<span class='reco'>").Append(HttpUtility.HtmlEncode(c.Badge)).Append("</span>")
