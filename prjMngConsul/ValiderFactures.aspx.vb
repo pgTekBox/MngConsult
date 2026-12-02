@@ -138,6 +138,17 @@ Public Class ValiderFactures
             p.Add(New SqlParameter("@UserId", CObj(UserId)))
             Dim ds As DataSet = ExecuteSQLds("s0785CreerDocumentsDepuisImport", p)
 
+            ' Une facture reprise n'est pas un brouillon : elle est comptabilisée
+            ' aussitôt (s1072, T439) ; celle qui échoue garde sa raison sur sa ligne.
+            Dim nbCompta As Integer = 0, nbKo As Integer = 0
+            Try
+                Dim dsC As DataSet = ApideckExtraction.ComptabiliserImport(Company, UserId)
+                Dim rc As DataTable = dsC.Tables(dsC.Tables.Count - 1)
+                If rc.Rows.Count > 0 Then nbCompta = Entier(rc.Rows(0), "NbComptabilises") : nbKo = Entier(rc.Rows(0), "NbEchecs")
+            Catch exC As Exception
+                nbKo = -1
+            End Try
+
             Afficher()
 
             Dim crees As Integer = 0, sansTiers As Integer = 0, ecartes As Integer = 0
@@ -151,8 +162,12 @@ Public Class ValiderFactures
             End If
 
             Dim texte As New StringBuilder()
-            texte.Append(crees).Append(" document(s) créés en brouillon. ")
-            texte.Append("Rien n'est encore au grand livre : comptabilisez-les depuis la grille des factures.")
+            texte.Append(crees).Append(" document(s) créés, ").Append(nbCompta).Append(" comptabilisé(s) au grand livre.")
+            If nbKo > 0 Then
+                texte.Append(" ").Append(nbKo).Append(" n'ont pas pu être comptabilisés : la raison est affichée sur leur ligne (« Comptabilisation : … »).")
+            ElseIf nbKo < 0 Then
+                texte.Append(" La comptabilisation n'a pas pu se faire : rechargez la page puis recréez, ou comptabilisez depuis l'assistant d'importation.")
+            End If
             If sansTiers > 0 Then
                 texte.Append(" ").Append(sansTiers).Append(" ont été écartés parce que leur client ou fournisseur n'est pas encore créé.")
             End If

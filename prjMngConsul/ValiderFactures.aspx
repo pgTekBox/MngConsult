@@ -126,9 +126,9 @@
     <p class="val-lede">
         Chaque facture est affichée avec son détail, son tiers et son verdict. Le tiers est reconnu
         parmi vos clients et fournisseurs importés : créez-les d'abord depuis leurs écrans. Corrigez
-        les taxes s'il le faut, cochez ce que vous acceptez, et créez. Les documents sont créés
-        <b>en brouillon</b> : rien n'est écrit au grand livre tant que vous ne les comptabilisez
-        pas depuis les écrans habituels.
+        les taxes s'il le faut, cochez ce que vous acceptez, et créez. Les documents créés sont
+        <b>comptabilisés</b> aussitôt, tels qu'ils sont dans la source : leur écriture entre au grand
+        livre. Un document qui ne peut pas l'être garde sa raison sur sa ligne.
     </p>
 
     <asp:Literal ID="litMsg" runat="server" />

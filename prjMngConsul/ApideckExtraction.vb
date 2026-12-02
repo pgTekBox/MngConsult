@@ -1027,8 +1027,11 @@ Public Class ApideckExtraction
                     ligne("montant") = Valeur(l, "total_amount", "amount")
                     ligne("taxe") = Valeur(l, "tax_rate.code", "tax_rate.id")
                     ligne("taxe_montant") = Valeur(l, "tax_amount")
-                    ligne("compte") = Valeur(l, "ledger_account.code", "ledger_account.nominal_code")
-                    ligne("compte_nom") = Valeur(l, "ledger_account.name")
+                    ' Une dépense porte son compte dans « account » (le compte de la
+                    ' ligne), pas dans « ledger_account » : sans ce repli, ses lignes
+                    ' arrivaient sans compte et ne pouvaient pas être comptabilisées.
+                    ligne("compte") = Valeur(l, "ledger_account.code", "ledger_account.nominal_code", "account.code", "account.nominal_code")
+                    ligne("compte_nom") = Valeur(l, "ledger_account.name", "account.name")
                     lignes.Add(ligne)
                 Next
             End If
@@ -2085,6 +2088,28 @@ Public Class ApideckExtraction
 
 
     ''' <summary>
+    ''' Comptabilise les documents créés par la reprise (s1072, T439) : chacun passe
+    ''' par sp_ComptabiliserDocument, son écriture est validée. Plusieurs centaines
+    ''' de pièces dépassent le délai ordinaire d'une commande : 10 minutes ici.
+    ''' Le dernier jeu est le bilan (NbComptabilises, NbEchecs, NbRestants),
+    ''' l'avant-dernier les refus (DocumentId, Numero, Motif).
+    ''' </summary>
+    Public Shared Function ComptabiliserImport(company As Guid, userId As Integer, Optional compter As Boolean = False) As DataSet
+        Using cn As New SqlConnection(ConfigurationManager.AppSettings("ConnectionString"))
+            Using cmd As New SqlCommand("s1072ComptabiliserDocumentsImport", cn) With {.CommandType = CommandType.StoredProcedure, .CommandTimeout = 600}
+                cmd.Parameters.Add(New SqlParameter("@CompanyGUID", company))
+                cmd.Parameters.Add(New SqlParameter("@UserId", If(userId > 0, CObj(userId), DBNull.Value)))
+                cmd.Parameters.Add(New SqlParameter("@Compter", compter))
+                Dim ds As New DataSet()
+                Using da As New SqlDataAdapter(cmd)
+                    da.Fill(ds)
+                End Using
+                Return ds
+            End Using
+        End Using
+    End Function
+
+    ''' <summary>
     ''' La balance de vérification, par la passerelle.
     '''
     ''' Apideck ne traduit pas ce rapport dans son API unifiée — l'adresse
@@ -2109,6 +2134,25 @@ Public Class ApideckExtraction
             debut = DebutExerciceDe(arrete.Value).ToString("yyyy-MM-dd", Globalization.CultureInfo.InvariantCulture)
         End If
 
+        Dim liste As JArray = LireBalance(api, debut, fin, False)
+
+        ' Importation 2 (DebutExercice posé) : la balance ci-dessus va du début de
+        ' l'exercice à aujourd'hui, c'est un contrôle. Les soldes d'ouverture sont
+        ' ceux de la VEILLE de la date de début : la balance de l'exercice qui se
+        ' termine ce jour-là. Ses lignes voyagent avec les autres, marquées
+        ' « ouverture », et VerserBalanceVerification les dépose à part (s1073).
+        If DebutExercice.HasValue Then
+            Dim veille As Date = DebutExercice.Value.AddDays(-1)
+            Dim inv As Globalization.CultureInfo = Globalization.CultureInfo.InvariantCulture
+            For Each o As JToken In LireBalance(api, DebutExerciceDe(veille).ToString("yyyy-MM-dd", inv), veille.ToString("yyyy-MM-dd", inv), True)
+                liste.Add(o)
+            Next
+        End If
+        Return liste
+    End Function
+
+    ''' <summary>Une balance de vérification de QuickBooks, du <paramref name="debut"/> au <paramref name="fin"/>.</summary>
+    Private Function LireBalance(api As clsApideck, debut As String, fin As String, ouverture As Boolean) As JArray
         Dim url As String = "https://quickbooks.api.intuit.com/v3/company/" & api.RealmId() &
                             "/reports/TrialBalance?start_date=" & debut &
                             "&end_date=" & fin & "&minorversion=70"
@@ -2137,6 +2181,11 @@ Public Class ApideckExtraction
             liste.Add(e)
         End If
 
+        If ouverture Then
+            For Each o As JToken In liste
+                o("ouverture") = "1"
+            Next
+        End If
         Return liste
     End Function
 
@@ -2298,8 +2347,24 @@ Public Class ApideckExtraction
 
         Dim lignes As New JArray()
         Dim periode As String = ""
+        Dim ouv As New JArray()
+        Dim ouvDebut As String = "", ouvFin As String = ""
 
         For Each t As JToken In brut
+            If Valeur(t, "ouverture") <> "" Then
+                If Valeur(t, "entete") <> "" Then
+                    ouvDebut = Valeur(t, "debut") : ouvFin = Valeur(t, "fin")
+                Else
+                    Dim od As Object = Nombre(Valeur(t, "debit"))
+                    Dim oc As Object = Nombre(Valeur(t, "credit"))
+                    Dim l As New JObject()
+                    l("Description") = Valeur(t, "nom")
+                    l("Debit") = If(od Is Nothing, 0D, CDec(od))
+                    l("Credit") = If(oc Is Nothing, 0D, CDec(oc))
+                    ouv.Add(l)
+                End If
+                Continue For
+            End If
             If Valeur(t, "entete") <> "" Then
                 periode = Valeur(t, "debut") & " au " & Valeur(t, "fin")
                 Continue For
@@ -2332,7 +2397,20 @@ Public Class ApideckExtraction
 
         InscrireAuRegistre("BalanceVerification", "balance de vérification", brut)
 
-        Return lignes.Count & " compte(s) — écran « Balance de vérification »"
+        Dim phraseOuv As String = ""
+        If DebutExercice.HasValue Then
+            Dim po As New Collection
+            po.Add(New SqlParameter("@CompanyGUID", hote.Company))
+            po.Add(New SqlParameter("@Lignes", ouv.ToString(Formatting.None)))
+            po.Add(New SqlParameter("@Debut", If(LireDate(ouvDebut).HasValue, CObj(LireDate(ouvDebut).Value), DBNull.Value)))
+            po.Add(New SqlParameter("@DateArret", If(LireDate(ouvFin).HasValue, CObj(LireDate(ouvFin).Value), DBNull.Value)))
+            po.Add(New SqlParameter("@NomFichier", "QuickBooks — balance d'ouverture (Apideck) — " & ouvDebut & " au " & ouvFin))
+            po.Add(New SqlParameter("@Source", "APIDECK"))
+            hote.ExecuteSQLds("s1073ChargerBalanceOuverture", po)
+            phraseOuv = " ; balance d'ouverture au " & ouvFin & " : " & ouv.Count & " compte(s)"
+        End If
+
+        Return lignes.Count & " compte(s) — écran « Balance de vérification »" & phraseOuv
     End Function
 
     ''' <summary>

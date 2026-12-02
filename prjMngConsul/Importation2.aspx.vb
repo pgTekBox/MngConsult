@@ -328,6 +328,7 @@ Public Class Importation2
                 Case "creerFiches" : res = CreerFiches(Convert.ToString(Request.Form("type")))
                 Case "creerTiers" : CreerFiches("Client") : res = CreerFiches("Fournisseur")
                 Case "creerFactures" : res = CreerFactures()
+                Case "comptabiliser" : res = ComptabiliserRestes()
                 Case "creerOuverture" : res = CreerOuverture()
                 Case "reinitialiser" : res = Reinitialiser()
                 Case "retour" : Relie = False : ViaPreparation = False : res = New With {.ok = True, .etat = Etat()}
@@ -743,7 +744,7 @@ Public Class Importation2
             Catch
             End Try
             ' Puis, les produits créés, les factures clients et fournisseurs se créent
-            ' d'elles-mêmes en brouillon : chaque ligne trouve son compte et son produit.
+            ' d'elles-mêmes et se comptabilisent : chaque ligne trouve son compte et son produit.
             Try
                 Dim fid2 As Integer = 0
                 Dim rp2 As DataRow = FichierImport("Produit", fid2)
@@ -811,12 +812,20 @@ Public Class Importation2
         Dim equilibree As Boolean = nbBal > 0 AndAlso Math.Abs(debit - credit) < 0.005D
 
         ' Soldes d'ouverture (s1025, vérification seulement) : VIDE | BLOQUE | PRET | CREE | EXISTE
-        Dim ouv As DataRow = Nothing, ouvStatut As String = "", ouvBloquees As Integer = 0
-        If nbBal > 0 AndAlso Not balControle Then
+        ' Depuis T439, l'extraction lit aussi la balance à la VEILLE de la date de
+        ' début (staging.BalanceOuverture) : s1025 en tire l'ouverture même quand
+        ' la balance de vérification n'est qu'un contrôle (SourceBalance = OUVERTURE).
+        Dim ouv As DataRow = Nothing, ouvStatut As String = "", ouvBloquees As Integer = 0, ouvDispo As Boolean = False
+        If nbBal > 0 Then
             Try
                 Dim dsO As DataSet = SoldesOuverture(False)
                 ouv = Rang0(Table(dsO, dsO.Tables.Count - 1))
-                ouvStatut = Txt(ouv, "Statut") : ouvBloquees = Ent(ouv, "NbBloquees")
+                ouvDispo = Not balControle OrElse Txt(ouv, "SourceBalance") = "OUVERTURE"
+                If ouvDispo Then
+                    ouvStatut = Txt(ouv, "Statut") : ouvBloquees = Ent(ouv, "NbBloquees")
+                Else
+                    ouv = Nothing
+                End If
             Catch
             End Try
         End If
@@ -843,11 +852,12 @@ Public Class Importation2
         If aVerifier > 0 Then p3.Add(Puce(aVerifier & " " & T("à vérifier", "to check", "por verificar"), "act"))
         If nbBal > 0 AndAlso erreurs = 0 Then p3.Add(Puce(T("Concorde avec le plan", "Matches the chart", "Concuerda con el plan"), "ok"))
         If ouvFaite Then p3.Add(Puce(String.Format(T("Ouverture {0}", "Opening {0}", "Apertura {0}"), Txt(ouv, "EcritureStatut").ToLowerInvariant()), "ok"))
+        If ouvDispo AndAlso balControle Then p3.Add(Puce(T("Ouverture lue à la veille", "Opening read at the day before", "Apertura leída la víspera"), "ok"))
         If ouvBloquees > 0 Then p3.Add(Puce(ouvBloquees & " " & T("sans compte", "without account", "sin cuenta"), "dec"))
 
         ' Ce que dit 60 et l'info-bulle du bouton : le message de s1025 quand il bloque.
         Dim dit3 As String
-        If balControle Then
+        If balControle AndAlso Not ouvDispo Then
             p3.Add(Puce(T("Contrôle", "Control", "Control"), ""))
             dit3 = String.Format(T("La balance va du début de l'exercice au {0} : elle sert de contrôle. Les opérations de l'exercice sont reprises une à une (factures, dépenses…), pas en soldes d'ouverture, sinon elles compteraient deux fois.",
                                    "The trial balance runs from the start of the fiscal year to {0}: it serves as a control. The year's transactions are brought over one by one (invoices, expenses…), not as opening balances, otherwise they would count twice.",
@@ -866,7 +876,7 @@ Public Class Importation2
 
         cartes.Add(New With {
             .k = "balance", .no = 5, .ico = "balance", .titre = T("Balance de vérification", "Trial balance", "Balanza de comprobación"), .src = nomSrc,
-            .etat = If(nbBal = 0, "vide", If(ouvFaite OrElse (balControle AndAlso equilibree), "fait", "afaire")),
+            .etat = If(nbBal = 0, "vide", If(ouvFaite OrElse (balControle AndAlso Not ouvDispo AndAlso equilibree), "fait", "afaire")),
             .liste = New Object() {
                 Point(T("Lire l'export, écarter titres, total et pied de page", "Read the export, drop titles, total and footer", "Leer la exportación, descartar títulos, total y pie"), EtatDe(nbBal > 0, False)),
                 Point(T("Contrôler l'équilibre et le total", "Check the balance and the total", "Controlar el equilibrio y el total"), EtatDe(equilibree, nbBal > 0)),
@@ -875,7 +885,7 @@ Public Class Importation2
             .puces = p3, .n = nbBal, .unite = T("lignes", "lines", "líneas"), .extra = If(nbBal > 0, " · " & Montant(debit), ""),
             .bouton = If(ouvFaite,
                 New With {.t = T("Voir l'écriture", "See the entry", "Ver el asiento"), .op = "page", .url = "wbfJournalEntryEdit.aspx?Id=" & Ent(ouv, "EcritureId"), .actif = True, .info = Txt(ouv, "Message")},
-                New With {.t = T("Créer les soldes d'ouverture", "Create opening balances", "Crear los saldos de apertura"), .op = "creerOuverture", .url = "", .actif = ouvPrete, .cache = balControle, .info = If(ouvPrete, "", If(planFait, Txt(ouv, "Message"), msgPlan))}),
+                New With {.t = T("Créer les soldes d'ouverture", "Create opening balances", "Crear los saldos de apertura"), .op = "creerOuverture", .url = "", .actif = ouvPrete, .cache = balControle AndAlso Not ouvDispo, .info = If(ouvPrete, "", If(planFait, Txt(ouv, "Message"), msgPlan))}),
             .voir = "ImportBalanceVerification.aspx",
             .pct = If(nbBal = 0, 0, If(ouvFaite, 100, If(ouvPrete, 75, 40))),
             .dit = dit3})
@@ -975,30 +985,35 @@ Public Class Importation2
             End If
         Catch
         End Try
+        Dim nonCompta As Integer = If(docCrees > 0, NbNonComptabilisees(), 0)
         Dim p7 As New List(Of Object)
         If prets > 0 Then p7.Add(Puce(prets & " " & T("prêtes", "ready", "listas"), "ok"))
-        If docCrees > 0 Then p7.Add(Puce(docCrees & " " & T("en brouillon", "in draft", "en borrador"), "ok"))
+        If docCrees - nonCompta > 0 Then p7.Add(Puce((docCrees - nonCompta) & " " & T("comptabilisées", "posted", "contabilizadas"), "ok"))
+        If nonCompta > 0 Then p7.Add(Puce(nonCompta & " " & T("non comptabilisées : voir la raison dans l'écran", "not posted: see the reason on the screen", "no contabilizadas: vea el motivo en la pantalla"), "act"))
         If ouvertes > 0 Then p7.Add(Puce(ouvertes & " " & T("ouvertes", "open", "abiertas"), ""))
         If aCorriger > 0 Then p7.Add(Puce(aCorriger & " " & T("à corriger", "to fix", "por corregir"), "act"))
         If sansTiers > 0 Then p7.Add(Puce(sansTiers & " " & T("sans tiers : créez les tiers d'abord", "no party: create parties first", "sin tercero: cree los terceros primero"), "act"))
         If sansPayeur > 0 Then p7.Add(Puce(sansPayeur & " " & T("dépenses sans fournisseur dans la source : non reprises en factures", "expenses with no supplier in the source: not brought over as invoices", "gastos sin proveedor en el origen: no se retoman como facturas"), ""))
         cartes.Add(New With {
             .k = "factures", .no = 4, .ico = "factures", .titre = T("Factures clients et fournisseurs", "Customer and supplier invoices", "Facturas de clientes y proveedores"), .src = nomSrc,
-            .etat = If(nbDoc - sansPayeur = 0, "vide", If(prets = 0 AndAlso sansTiers = 0 AndAlso aCorriger = 0, "fait", "afaire")),
+            .etat = If(nbDoc - sansPayeur = 0, "vide", If(prets = 0 AndAlso sansTiers = 0 AndAlso aCorriger = 0 AndAlso nonCompta = 0, "fait", "afaire")),
             .liste = New Object() {
                 Point(T("Un verdict par facture : nouvelle ou à corriger", "One verdict per invoice: new or to fix", "Un veredicto por factura: nueva o por corregir"), EtatDe(nbDoc > 0, False)),
                 Point(T("Trier ouvertes et fermées", "Sort open and closed", "Ordenar abiertas y cerradas"), EtatDe(nbDoc > 0, False)),
                 Point(T("Rapprocher le tiers que la source n'a pas retrouvé", "Match the party the source didn't find", "Conciliar el tercero que el origen no encontró"), EtatDe(nbDoc > 0 AndAlso sansTiers = 0, sansTiers > 0)),
-                Point(T("Répartir TPS et TVQ, puis créer en brouillon", "Split GST and QST, then create as draft", "Repartir TPS y TVQ, luego crear en borrador"), EtatDe(nbDoc > 0 AndAlso prets = 0 AndAlso sansTiers = 0 AndAlso aCorriger = 0, docCrees > 0))},
+                Point(T("Répartir TPS et TVQ, puis créer et comptabiliser", "Split GST and QST, then create and post", "Repartir TPS y TVQ, luego crear y contabilizar"), EtatDe(nbDoc > 0 AndAlso prets = 0 AndAlso sansTiers = 0 AndAlso aCorriger = 0 AndAlso nonCompta = 0, docCrees > 0))},
             .puces = p7, .n = nbDoc, .unite = T("factures lues", "invoices read", "facturas leídas"), .extra = "",
-            .bouton = New With {.t = String.Format(T("Créer {0} en brouillon", "Create {0} as draft", "Crear {0} en borrador"), prets), .op = "creerFactures", .actif = prets > 0 AndAlso planFait AndAlso produitsAFaire = 0},
+            .bouton = If(prets = 0 AndAlso nonCompta > 0,
+                         New With {.t = String.Format(T("Comptabiliser {0}", "Post {0}", "Contabilizar {0}"), nonCompta), .op = "comptabiliser", .actif = True},
+                         New With {.t = String.Format(T("Créer et comptabiliser {0}", "Create and post {0}", "Crear y contabilizar {0}"), prets), .op = "creerFactures", .actif = prets > 0 AndAlso planFait AndAlso produitsAFaire = 0}),
             .voir = "ValiderFactures.aspx",
             .pct = If(nbDoc - sansPayeur <= 0, 0, CInt(100 * (docCrees + deja) / (nbDoc - sansPayeur))),
             .dit = If(prets > 0 AndAlso Not (planFait AndAlso produitsAFaire = 0),
-                      T("Les factures attendent la fin du plan comptable et la création des produits : chaque ligne doit trouver son compte et son produit. Elles se créeront ensuite d'elles-mêmes, en brouillon.", "Invoices wait for the chart of accounts to be finished and the products to be created: each line must find its account and product. They will then be created automatically, as drafts.", "Las facturas esperan a que termine el plan contable y se creen los productos: cada línea debe encontrar su cuenta y su producto. Luego se crearán solas, en borrador."),
-                  If(prets > 0, String.Format(T("{0} factures sont prêtes à créer en brouillon.", "{0} invoices are ready to create as draft.", "{0} facturas están listas para crear en borrador."), prets),
+                      T("Les factures attendent la fin du plan comptable et la création des produits : chaque ligne doit trouver son compte et son produit. Elles se créeront ensuite d'elles-mêmes et seront comptabilisées.", "Invoices wait for the chart of accounts to be finished and the products to be created: each line must find its account and product. They will then be created automatically and posted.", "Las facturas esperan a que termine el plan contable y se creen los productos: cada línea debe encontrar su cuenta y su producto. Luego se crearán solas y se contabilizarán."),
+                  If(prets > 0, String.Format(T("{0} factures sont prêtes à créer et comptabiliser.", "{0} invoices are ready to create and post.", "{0} facturas están listas para crear y contabilizar."), prets),
+                  If(nonCompta > 0, String.Format(T("{0} factures créées ne sont pas encore comptabilisées : la raison est dans l'écran des factures. Corrigez-la, puis cliquez sur « Comptabiliser ».", "{0} created invoices are not posted yet: the reason is on the invoices screen. Fix it, then click ""Post"".", "{0} facturas creadas aún no están contabilizadas: el motivo está en la pantalla de facturas. Corríjalo y luego haga clic en «Contabilizar»."), nonCompta),
                   If(sansTiers = 0, T("Les factures sont créées. Les dépenses que la source donne sans fournisseur ne deviennent pas des factures.", "Invoices are created. Expenses the source gives with no supplier do not become invoices.", "Las facturas están creadas. Los gastos que el origen da sin proveedor no se convierten en facturas."),
-                      T("Créez d'abord les clients et les fournisseurs : certaines factures n'ont pas encore de tiers.", "Create customers and suppliers first: some invoices have no party yet.", "Cree primero los clientes y proveedores: algunas facturas aún no tienen tercero."))))})
+                      T("Créez d'abord les clients et les fournisseurs : certaines factures n'ont pas encore de tiers.", "Create customers and suppliers first: some invoices have no party yet.", "Cree primero los clientes y proveedores: algunas facturas aún no tienen tercero.")))))})
 
         ' ---- 7 : taxes ---------------------------------------------------------
         Dim tx As DataRow = Nothing
@@ -1357,7 +1372,13 @@ Public Class Importation2
             balO = Table(Lire("s0770GetBalanceVerification"), 0)
         Catch
         End Try
-        If balO IsNot Nothing AndAlso balO.Rows.Count > 0 AndAlso Not BalanceDOuverture(balO, finO) Then
+        Dim sourceOuv As Boolean = False
+        Try
+            Dim dsV As DataSet = SoldesOuverture(False)
+            sourceOuv = Txt(Rang0(Table(dsV, dsV.Tables.Count - 1)), "SourceBalance") = "OUVERTURE"
+        Catch
+        End Try
+        If Not sourceOuv AndAlso balO IsNot Nothing AndAlso balO.Rows.Count > 0 AndAlso Not BalanceDOuverture(balO, finO) Then
             Return New With {.ok = False, .erreur = String.Format(T("La balance va jusqu'au {0} : c'est un contrôle, pas une balance d'ouverture. Les opérations de l'exercice sont reprises une à une.", "The trial balance runs to {0}: it is a control, not an opening balance. The year's transactions are brought over one by one.", "La balanza va hasta el {0}: es un control, no una balanza de apertura. Las operaciones del ejercicio se retoman una a una."), finO)}
         End If
         If Not PlanTermine() Then
@@ -1400,9 +1421,54 @@ Public Class Importation2
             Next
         End If
         If ids.Count = 0 Then Return Nothing
-        Return Rang0(Table(Lire("s0785CreerDocumentsDepuisImport",
+        Dim rCrees As DataRow = Rang0(Table(Lire("s0785CreerDocumentsDepuisImport",
                                 New SqlClient.SqlParameter("@Ids", String.Join(",", ids)),
                                 New SqlClient.SqlParameter("@UserId", UserId)), 0))
+        ' Une facture reprise n'est pas un brouillon : elle entre aussitôt au grand
+        ' livre (demande du 2026-12-02). Celles qui échouent gardent leur raison.
+        Comptabiliser()
+        Return rCrees
+    End Function
+
+    ''' <summary>Le bilan de la dernière comptabilisation (s1072) : NbComptabilises, NbEchecs.</summary>
+    Private _compta As DataRow
+    ''' <summary>Les refus de la dernière comptabilisation : DocumentId, Numero, Motif.</summary>
+    Private _refus As DataTable
+
+    Private Sub Comptabiliser()
+        Dim ds As DataSet = ApideckExtraction.ComptabiliserImport(Company, UserId)
+        _compta = Rang0(Table(ds, ds.Tables.Count - 1))
+        _refus = Table(ds, ds.Tables.Count - 2)
+    End Sub
+
+    ''' <summary>Les factures de la reprise encore non comptabilisées (s1072 @Compter).</summary>
+    Private Function NbNonComptabilisees() As Integer
+        Try
+            Dim ds As DataSet = ApideckExtraction.ComptabiliserImport(Company, UserId, True)
+            Return Ent(Rang0(Table(ds, ds.Tables.Count - 1)), "NbRestants")
+        Catch
+            Return 0
+        End Try
+    End Function
+
+    ''' <summary>La phrase du bilan de comptabilisation, avec le premier motif de refus.</summary>
+    Private Function PhraseComptabilisation() As String
+        If _compta Is Nothing Then Return ""
+        Dim phrase As String = String.Format(T("{0} comptabilisées.", "{0} posted.", "{0} contabilizadas."), Ent(_compta, "NbComptabilises"))
+        Dim ko As Integer = Ent(_compta, "NbEchecs")
+        If ko > 0 Then
+            phrase &= " " & String.Format(T("{0} non comptabilisées", "{0} not posted", "{0} no contabilizadas"), ko)
+            If _refus IsNot Nothing AndAlso _refus.Rows.Count > 0 Then
+                phrase &= String.Format(T(" — par exemple {0} : {1}", " — for example {0}: {1}", " — por ejemplo {0}: {1}"), Txt(_refus.Rows(0), "Numero"), Txt(_refus.Rows(0), "Motif"))
+            End If
+            phrase &= "."
+        End If
+        Return phrase
+    End Function
+
+    Private Function ComptabiliserRestes() As Object
+        Comptabiliser()
+        Return New With {.ok = True, .message = PhraseComptabilisation(), .tableau = Tableau()}
     End Function
 
     Private Function CreerFactures() As Object
@@ -1417,10 +1483,10 @@ Public Class Importation2
         End If
         Dim r0 As DataRow = CreerFacturesPretes()
         If r0 Is Nothing Then Return New With {.ok = False, .erreur = T("Aucune facture n'est prête.", "No invoice is ready.", "Ninguna factura está lista.")}
-        Dim msg As String = String.Format(T("{0} factures créées en brouillon. {1} sans tiers, {2} écartées, {3} déséquilibrées.",
-                                            "{0} invoices created as draft. {1} without party, {2} skipped, {3} unbalanced.",
-                                            "{0} facturas creadas en borrador. {1} sin tercero, {2} descartadas, {3} desequilibradas."),
-                                          Ent(r0, "NbCrees"), Ent(r0, "NbSansTiers"), Ent(r0, "NbEcartes"), Ent(r0, "NbDesequilibres"))
+        Dim msg As String = String.Format(T("{0} factures créées, {4} {1} sans tiers, {2} écartées, {3} déséquilibrées.",
+                                            "{0} invoices created, {4} {1} without party, {2} skipped, {3} unbalanced.",
+                                            "{0} facturas creadas, {4} {1} sin tercero, {2} descartadas, {3} desequilibradas."),
+                                          Ent(r0, "NbCrees"), Ent(r0, "NbSansTiers"), Ent(r0, "NbEcartes"), Ent(r0, "NbDesequilibres"), PhraseComptabilisation())
         Return New With {.ok = True, .message = msg, .tableau = Tableau()}
     End Function
 
@@ -1631,11 +1697,11 @@ Public Class Importation2
             .finSous = T("Le bilan se remplit au fil des imports.", "The summary fills in as the imports go.", "El balance se completa con las importaciones."),
             .faComptes = T("comptes décidés", "accounts decided", "cuentas decididas"),
             .faFiches = T("fiches créées", "records created", "fichas creadas"),
-            .faFactures = T("factures en brouillon", "draft invoices", "facturas en borrador"),
+            .faFactures = T("factures comptabilisées", "posted invoices", "facturas contabilizadas"),
             .faBalance = T("balance au {0}", "balance at {0}", "balanza al {0}"),
-            .fine = T("Rien n'entre au grand livre sans votre accord : tout attend en préparation, les comptes ne sont créés qu'à votre demande et les factures le sont en brouillon. Vos fichiers sont lus et contrôlés avant d'être déposés en préparation. * Saisie manuelle estimée à 45 s par enregistrement.",
-                      "Nothing enters the general ledger without your approval: everything waits in preparation, accounts are created only when you ask and invoices are created as drafts. Your files are read and checked before being placed in preparation. * Manual entry estimated at 45 s per record.",
-                      "Nada entra en el libro mayor sin su acuerdo: todo espera en preparación, las cuentas solo se crean cuando usted lo pide y las facturas se crean en borrador. Sus archivos se leen y controlan antes de depositarse en preparación. * Captura manual estimada en 45 s por registro."),
+            .fine = T("Rien n'entre au grand livre sans votre accord : tout attend en préparation, les comptes ne sont créés qu'à votre demande, et les factures reprises sont comptabilisées telles qu'elles sont dans la source. Vos fichiers sont lus et contrôlés avant d'être déposés en préparation. * Saisie manuelle estimée à 45 s par enregistrement.",
+                      "Nothing enters the general ledger without your approval: everything waits in preparation, accounts are created only when you ask, and imported invoices are posted as they are in the source. Your files are read and checked before being placed in preparation. * Manual entry estimated at 45 s per record.",
+                      "Nada entra en el libro mayor sin su acuerdo: todo espera en preparación, las cuentas solo se crean cuando usted lo pide, y las facturas retomadas se contabilizan tal como están en el origen. Sus archivos se leen y controlan antes de depositarse en preparación. * Captura manual estimada en 45 s por registro."),
             .lang = CurrentLang
         }
     End Function
