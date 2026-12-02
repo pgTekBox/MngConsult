@@ -992,6 +992,7 @@ Public Class Importation2
         If docCrees - nonCompta > 0 Then p7.Add(Puce((docCrees - nonCompta) & " " & T("comptabilisées", "posted", "contabilizadas"), "ok"))
         If nonCompta > 0 Then p7.Add(Puce(nonCompta & " " & T("non comptabilisées : voir la raison dans l'écran", "not posted: see the reason on the screen", "no contabilizadas: vea el motivo en la pantalla"), "act"))
         If ouvertes > 0 Then p7.Add(Puce(ouvertes & " " & T("ouvertes", "open", "abiertas"), ""))
+        If _apresFin > 0 Then p7.Add(Puce(_apresFin & " " & String.Format(T("après la fin d'exercice ({0}) : laissées en brouillon", "after the fiscal year end ({0}): left as drafts", "posteriores al cierre del ejercicio ({0}): dejadas en borrador"), FinExerciceLisible()), ""))
         If aCorriger > 0 Then p7.Add(Puce(aCorriger & " " & T("à corriger", "to fix", "por corregir"), "act"))
         If sansTiers > 0 Then p7.Add(Puce(sansTiers & " " & T("sans tiers : créez les tiers d'abord", "no party: create parties first", "sin tercero: cree los terceros primero"), "act"))
         If sansPayeur > 0 Then p7.Add(Puce(sansPayeur & " " & T("dépenses sans fournisseur dans la source : non reprises en factures", "expenses with no supplier in the source: not brought over as invoices", "gastos sin proveedor en el origen: no se retoman como facturas"), ""))
@@ -1013,7 +1014,8 @@ Public Class Importation2
                       T("Les factures attendent la fin du plan comptable et la création des produits : chaque ligne doit trouver son compte et son produit. Elles se créeront ensuite d'elles-mêmes et seront comptabilisées.", "Invoices wait for the chart of accounts to be finished and the products to be created: each line must find its account and product. They will then be created automatically and posted.", "Las facturas esperan a que termine el plan contable y se creen los productos: cada línea debe encontrar su cuenta y su producto. Luego se crearán solas y se contabilizarán."),
                   If(prets > 0, String.Format(T("{0} factures sont prêtes à créer et comptabiliser.", "{0} invoices are ready to create and post.", "{0} facturas están listas para crear y contabilizar."), prets),
                   If(nonCompta > 0, String.Format(T("{0} factures créées ne sont pas encore comptabilisées : la raison est dans l'écran des factures. Corrigez-la, puis cliquez sur « Comptabiliser ».", "{0} created invoices are not posted yet: the reason is on the invoices screen. Fix it, then click ""Post"".", "{0} facturas creadas aún no están contabilizadas: el motivo está en la pantalla de facturas. Corríjalo y luego haga clic en «Contabilizar»."), nonCompta),
-                  If(sansTiers = 0, T("Les factures sont créées. Les dépenses que la source donne sans fournisseur ne deviennent pas des factures.", "Invoices are created. Expenses the source gives with no supplier do not become invoices.", "Las facturas están creadas. Los gastos que el origen da sin proveedor no se convierten en facturas."),
+                  If(sansTiers = 0, T("Les factures sont créées. Les dépenses que la source donne sans fournisseur ne deviennent pas des factures.", "Invoices are created. Expenses the source gives with no supplier do not become invoices.", "Las facturas están creadas. Los gastos que el origen da sin proveedor no se convierten en facturas.") &
+                                        If(_apresFin > 0, " " & String.Format(T("{0} factures datées après la fin d'exercice ({1}) restent en brouillon : elles seront comptabilisées dans l'exercice suivant.", "{0} invoices dated after the fiscal year end ({1}) stay as drafts: they will be posted in the next fiscal year.", "{0} facturas con fecha posterior al cierre del ejercicio ({1}) quedan en borrador: se contabilizarán en el ejercicio siguiente."), _apresFin, FinExerciceLisible()), ""),
                       T("Créez d'abord les clients et les fournisseurs : certaines factures n'ont pas encore de tiers.", "Create customers and suppliers first: some invoices have no party yet.", "Cree primero los clientes y proveedores: algunas facturas aún no tienen tercero.")))))})
 
         ' ---- 7 : taxes ---------------------------------------------------------
@@ -1555,13 +1557,32 @@ Public Class Importation2
     End Function
 
     ''' <summary>Les factures de la reprise encore non comptabilisées (s1072 @Compter).</summary>
+    ''' <summary>
+    ''' Les documents laissés en brouillon parce qu'ils sont datés après la fin de
+    ''' l'exercice (T446), et cette fin ; lus avec <see cref="NbNonComptabilisees"/>.
+    ''' </summary>
+    Private _apresFin As Integer
+    Private _finExercice As Date?
+
     Private Function NbNonComptabilisees() As Integer
         Try
             Dim ds As DataSet = ApideckExtraction.ComptabiliserImport(Company, UserId, True)
-            Return Ent(Rang0(Table(ds, ds.Tables.Count - 1)), "NbRestants")
+            Dim r As DataRow = Rang0(Table(ds, ds.Tables.Count - 1))
+            If r IsNot Nothing AndAlso r.Table.Columns.Contains("NbApresFin") Then
+                _apresFin = Ent(r, "NbApresFin")
+                _finExercice = If(IsDBNull(r("FinExercice")), CType(Nothing, Date?), Convert.ToDateTime(r("FinExercice")))
+            End If
+            Return Ent(r, "NbRestants")
         Catch
             Return 0
         End Try
+    End Function
+
+    ''' <summary>La fin d'exercice en toutes lettres, dans la langue de l'utilisateur.</summary>
+    Private Function FinExerciceLisible() As String
+        If Not _finExercice.HasValue Then Return ""
+        Dim cult As String = If(CurrentLang = "en", "en-CA", If(CurrentLang = "es", "es-ES", "fr-CA"))
+        Return _finExercice.Value.ToString("d MMMM yyyy", Globalization.CultureInfo.GetCultureInfo(cult))
     End Function
 
     ''' <summary>La phrase du bilan de comptabilisation, avec le premier motif de refus.</summary>
