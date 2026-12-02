@@ -1089,6 +1089,17 @@ Public Class Importation2
             Catch
             End Try
         End If
+        ' T442 : les autres opérations du grand livre de la source, et les dépenses
+        ' dont le compte payeur reste à reporter.
+        Dim nbOpsInscrites As Integer = 0, nbOpsAInscrire As Integer = 0
+        Try
+            Dim dsOps As DataSet = ApideckExtraction.ReprendreOperationsImport(Company, UserId, True)
+            Dim bilO As DataRow = Rang0(Table(dsOps, dsOps.Tables.Count - 1))
+            nbOpsInscrites = Ent(bilO, "NbDejaReprises")
+            nbOpsAInscrire = Ent(bilO, "NbRestants") + Ent(bilO, "NbDepensesACorriger")
+        Catch
+        End Try
+        Dim nbTout As Integer = nbAInscrire + nbOpsAInscrire
         Dim pR As New List(Of Object)
         If nbEnc > 0 Then pR.Add(Puce(nbEnc & " " & T("encaissements", "receipts", "cobros") & " · " & Montant(totEnc), "ok"))
         If nbDec > 0 Then pR.Add(Puce(nbDec & " " & T("décaissements", "disbursements", "pagos") & " · " & Montant(totDec), "ok"))
@@ -1096,23 +1107,29 @@ Public Class Importation2
         If nbAnoRegl > 0 Then pR.Add(Puce(nbAnoRegl & " " & T("anomalies", "issues", "anomalías"), "bad"))
         If nbInscrits > 0 Then pR.Add(Puce(nbInscrits & " " & T("au grand livre", "in the ledger", "en el libro mayor"), "ok"))
         If nbAInscrire > 0 Then pR.Add(Puce(nbAInscrire & " " & T("à inscrire", "to record", "por registrar"), "act"))
+        If nbOpsInscrites > 0 Then pR.Add(Puce(nbOpsInscrites & " " & T("autres opérations", "other operations", "otras operaciones"), "ok"))
+        If nbOpsAInscrire > 0 Then pR.Add(Puce(nbOpsAInscrire & " " & T("opérations à inscrire", "operations to record", "operaciones por registrar"), "act"))
         cartes.Add(New With {
             .k = "reglements", .no = 7, .ico = "reglements", .titre = T("Encaissements et décaissements", "Receipts and disbursements", "Cobros y pagos"), .src = nomSrc,
-            .etat = If(nbRegl = 0, "vide", If(nbAnoRegl = 0 AndAlso nbAInscrire = 0, "fait", "afaire")),
+            .etat = If(nbRegl = 0 AndAlso nbOpsInscrites + nbOpsAInscrire = 0, "vide", If(nbAnoRegl = 0 AndAlso nbTout = 0, "fait", "afaire")),
             .liste = New Object() {
                 Point(T("Lire les paiements reçus et les paiements faits", "Read the payments received and made", "Leer los pagos recibidos y hechos"), EtatDe(nbRegl > 0, False)),
                 Point(T("Relier chaque paiement à ses factures", "Link each payment to its invoices", "Vincular cada pago a sus facturas"), EtatDe(nbRegl > 0, False)),
                 Point(T("Repérer les acomptes : l'argent qui ne règle encore aucune facture", "Spot deposits: money that settles no invoice yet", "Detectar los anticipos: dinero que aún no salda ninguna factura"), EtatDe(nbRegl > 0, nbAcomptes > 0)),
                 Point(T("Signaler les paiements vers une facture non reprise", "Flag payments to an invoice not brought in", "Señalar los pagos hacia una factura no importada"), EtatDe(nbRegl > 0 AndAlso nbAnoRegl = 0, nbAnoRegl > 0)),
-                Point(T("Inscrire les paiements au grand livre, imputés à leurs factures", "Record the payments in the general ledger, applied to their invoices", "Registrar los pagos en el libro mayor, imputados a sus facturas"), EtatDe(nbInscrits > 0 AndAlso nbAInscrire = 0, nbAInscrire > 0))},
+                Point(T("Inscrire les paiements au grand livre, imputés à leurs factures", "Record the payments in the general ledger, applied to their invoices", "Registrar los pagos en el libro mayor, imputados a sus facturas"), EtatDe(nbInscrits > 0 AndAlso nbAInscrire = 0, nbAInscrire > 0)),
+                Point(T("Inscrire les dépôts, virements, écritures de journal et paiements de cartes et de taxes", "Record the deposits, transfers, journal entries and card and tax payments", "Registrar los depósitos, transferencias, asientos de diario y pagos de tarjetas e impuestos"), EtatDe(nbOpsInscrites > 0 AndAlso nbOpsAInscrire = 0, nbOpsAInscrire > 0))},
             .puces = pR, .n = nbRegl, .unite = T("paiements", "payments", "pagos"), .extra = "",
-            .bouton = If(nbAInscrire > 0,
-                         CObj(New With {.t = String.Format(T("Inscrire {0} paiements", "Record {0} payments", "Registrar {0} pagos"), nbAInscrire), .op = "reprendreRegl", .actif = True}),
+            .bouton = If(nbTout > 0,
+                         CObj(New With {.t = If(nbAInscrire > 0,
+                                                String.Format(T("Inscrire {0} paiements", "Record {0} payments", "Registrar {0} pagos"), nbAInscrire),
+                                                String.Format(T("Inscrire {0} opérations", "Record {0} operations", "Registrar {0} operaciones"), nbOpsAInscrire)),
+                                        .op = "reprendreRegl", .actif = True}),
                          CObj(New With {.t = T("Vérifier les paiements", "Check the payments", "Verificar los pagos"), .op = "page", .url = "ValiderReglements.aspx", .actif = nbRegl > 0})),
             .voir = "ValiderReglements.aspx",
-            .pct = If(nbRegl = 0, 0, If(nbAnoRegl = 0 AndAlso nbAInscrire = 0, 100, 60)),
-            .dit = If(nbAInscrire > 0,
-                      String.Format(T("{0} paiements attendent d'être inscrits au grand livre ; {1} le sont déjà.", "{0} payments are waiting to be recorded in the general ledger; {1} already are.", "{0} pagos esperan ser registrados en el libro mayor; {1} ya lo están."), nbAInscrire, nbInscrits),
+            .pct = If(nbRegl = 0 AndAlso nbOpsInscrites + nbOpsAInscrire = 0, 0, If(nbAnoRegl = 0 AndAlso nbTout = 0, 100, 60)),
+            .dit = If(nbTout > 0,
+                      String.Format(T("{0} paiements et {1} autres opérations attendent d'être inscrits au grand livre.", "{0} payments and {1} other operations are waiting to be recorded in the general ledger.", "{0} pagos y {1} otras operaciones esperan ser registrados en el libro mayor."), nbAInscrire, nbOpsAInscrire),
                    If(nbAnoRegl > 0,
                       String.Format(T("{0} paiements ont une anomalie à vérifier.", "{0} payments have an issue to check.", "{0} pagos tienen una anomalía por verificar."), nbAnoRegl),
                       String.Format(T("{0} paiements lus, {1} imputations aux factures, {2} au grand livre.", "{0} payments read, {1} applications to invoices, {2} in the general ledger.", "{0} pagos leídos, {1} imputaciones a facturas, {2} en el libro mayor."), nbRegl, nbImput, nbInscrits)))})
@@ -1420,6 +1437,12 @@ Public Class Importation2
     Private Function CreerFacturesPretes() As DataRow
         ' TPS et TVQ d'abord (s0794, où le total de taxes de la source fait foi
         ' quand elle est cohérente — T409), puis tiers, comptes et produits.
+        ' Les pièces écartées comme doublons sur leur seul numéro (avant T439) : une
+        ' dépense QuickBooks porte souvent le libellé d'une autre (T442).
+        Try
+            Lire("s1076RouvrirFauxDoublonsImport")
+        Catch
+        End Try
         Try
             Lire("s0794RepartirTaxesImport")
         Catch
@@ -1470,14 +1493,48 @@ Public Class Importation2
     ''' <summary>Les refus de la dernière reprise des paiements : PaiementId, Reference, Motif.</summary>
     Private _reglRefus As DataTable
 
+    ''' <summary>Le bilan de la dernière reprise des autres opérations (s1075).</summary>
+    Private _ops As DataRow
+    ''' <summary>Les refus de la dernière reprise des opérations : Operation, Motif.</summary>
+    Private _opsRefus As DataTable
+
+    ''' <summary>
+    ''' Les paiements (s1074), puis les autres opérations du grand livre de la
+    ''' source et le compte payeur des dépenses (s1075, T442).
+    ''' </summary>
     Private Sub InscrireReglements()
         Dim ds As DataSet = ApideckExtraction.ReprendreReglementsImport(Company, UserId)
         _regl = Rang0(Table(ds, ds.Tables.Count - 1))
         _reglRefus = Table(ds, ds.Tables.Count - 2)
+        Dim dsO As DataSet = ApideckExtraction.ReprendreOperationsImport(Company, UserId)
+        _ops = Rang0(Table(dsO, dsO.Tables.Count - 1))
+        _opsRefus = Table(dsO, dsO.Tables.Count - 2)
     End Sub
 
     ''' <summary>La phrase du bilan des paiements inscrits, avec le premier motif de refus.</summary>
     Private Function PhraseReglements() As String
+        Return (PhrasePaiements() & " " & PhraseOperations()).Trim()
+    End Function
+
+    ''' <summary>La phrase du bilan des autres opérations, avec le premier motif de refus.</summary>
+    Private Function PhraseOperations() As String
+        If _ops Is Nothing Then Return ""
+        Dim faits As Integer = Ent(_ops, "NbCrees"), ko As Integer = Ent(_ops, "NbEchecs"), dep As Integer = Ent(_ops, "NbDepensesCorrigees")
+        Dim phrase As String = ""
+        If faits > 0 Then phrase = String.Format(T("{0} autres opérations inscrites (dépôts, virements, écritures de journal…).", "{0} other operations recorded (deposits, transfers, journal entries…).", "{0} otras operaciones registradas (depósitos, transferencias, asientos de diario…)."), faits)
+        If dep > 0 Then phrase &= " " & String.Format(T("{0} dépenses portées à leur compte payeur.", "{0} expenses moved to their paying account.", "{0} gastos llevados a su cuenta pagadora."), dep)
+        If ko > 0 Then
+            phrase &= " " & String.Format(T("{0} opérations non inscrites", "{0} operations not recorded", "{0} operaciones no registradas"), ko)
+            If _opsRefus IsNot Nothing AndAlso _opsRefus.Rows.Count > 0 Then
+                phrase &= String.Format(T(" — par exemple {0} : {1}", " — for example {0}: {1}", " — por ejemplo {0}: {1}"), Txt(_opsRefus.Rows(0), "Operation"), Txt(_opsRefus.Rows(0), "Motif"))
+            End If
+            phrase &= "."
+        End If
+        Return phrase.Trim()
+    End Function
+
+    ''' <summary>La phrase du bilan des paiements inscrits, avec le premier motif de refus.</summary>
+    Private Function PhrasePaiements() As String
         If _regl Is Nothing Then Return ""
         Dim faits As Integer = Ent(_regl, "NbCrees"), ko As Integer = Ent(_regl, "NbEchecs")
         If faits = 0 AndAlso ko = 0 Then Return ""

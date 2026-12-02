@@ -2133,6 +2133,29 @@ Public Class ApideckExtraction
     End Function
 
     ''' <summary>
+    ''' Inscrit au grand livre les autres opérations de la source (s1075, T442) :
+    ''' dépôts, virements, écritures de journal, paiements de cartes de crédit et de
+    ''' taxes, lus dans le grand livre détaillé ; et reporte au compte payeur réel
+    ''' les dépenses que la comptabilisation paie par 1010. Le dernier jeu est le
+    ''' bilan (NbDepensesCorrigees ou NbDepensesACorriger, NbCrees, NbDejaReprises,
+    ''' NbEchecs, NbRestants), l'avant-dernier les refus (Operation, Motif).
+    ''' </summary>
+    Public Shared Function ReprendreOperationsImport(company As Guid, userId As Integer, Optional compter As Boolean = False) As DataSet
+        Using cn As New SqlConnection(ConfigurationManager.AppSettings("ConnectionString"))
+            Using cmd As New SqlCommand("s1075ReprendreOperationsImport", cn) With {.CommandType = CommandType.StoredProcedure, .CommandTimeout = 600}
+                cmd.Parameters.Add(New SqlParameter("@CompanyGUID", company))
+                cmd.Parameters.Add(New SqlParameter("@UserId", If(userId > 0, CObj(userId), DBNull.Value)))
+                cmd.Parameters.Add(New SqlParameter("@Compter", compter))
+                Dim ds As New DataSet()
+                Using da As New SqlDataAdapter(cmd)
+                    da.Fill(ds)
+                End Using
+                Return ds
+            End Using
+        End Using
+    End Function
+
+    ''' <summary>
     ''' La balance de vérification, par la passerelle.
     '''
     ''' Apideck ne traduit pas ce rapport dans son API unifiée — l'adresse
