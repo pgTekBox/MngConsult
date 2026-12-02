@@ -36,6 +36,7 @@
         .badge.active   { background: rgba(22,163,74,.10);  color: #16a34a; border: 1px solid rgba(22,163,74,.25); }
         .badge.inactive { background: rgba(217,119,6,.10);  color: #d97706; border: 1px solid rgba(217,119,6,.25); }
         .badge.none     { background: rgba(100,116,139,.10);color: #64748b; border: 1px solid rgba(100,116,139,.25); }
+        .badge.blocked  { background: rgba(220,38,38,.10);  color: #dc2626; border: 1px solid rgba(220,38,38,.25); margin-left: 4px; }
         .listview-actions { display: flex; gap: 8px; flex-wrap: wrap; }
         .pw-key { margin-left: 6px; font-size: 13px; }
         .btn-mini {
@@ -189,6 +190,7 @@
                         </div>
                         <div>
                             <span class='<%# "badge " & StateClass(Eval("HasMailbox"), Eval("IsActive")) %>'><%# StateLabel(Eval("HasMailbox"), Eval("IsActive")) %></span>
+                            <%# IIf(CBool(Eval("HasMailbox")) AndAlso Not CBool(Eval("CanSendExternal")), "<span class=""badge blocked"">Envoi bloqué</span>", "") %>
                             <%# IIf(CBool(Eval("HasPassword")), "<span class=""pw-key"" title=""Mot de passe défini"">🔑</span>", "") %>
                         </div>
                         <div class="col-users co-meta"><%# Eval("UserCount") %></div>
@@ -212,6 +214,14 @@
                             <asp:Button ID="btnAct" runat="server" CssClass="btn-mini ok" Text="Activer"
                                 CommandName="activate" CommandArgument='<%# Eval("Sec60Email") %>'
                                 Visible='<%# CBool(Eval("HasMailbox")) AndAlso Not CBool(Eval("IsActive")) %>' CausesValidation="false" />
+
+                            <asp:Button ID="btnBlockSend" runat="server" CssClass="btn-mini warn" Text="Bloquer l'envoi"
+                                CommandName="blocksend" CommandArgument='<%# Eval("Sec60Email") %>'
+                                Visible='<%# CBool(Eval("HasMailbox")) AndAlso CBool(Eval("CanSendExternal")) %>' CausesValidation="false" />
+
+                            <asp:Button ID="btnAllowSend" runat="server" CssClass="btn-mini ok" Text="Autoriser l'envoi"
+                                CommandName="allowsend" CommandArgument='<%# Eval("Sec60Email") %>'
+                                Visible='<%# CBool(Eval("HasMailbox")) AndAlso Not CBool(Eval("CanSendExternal")) %>' CausesValidation="false" />
                         </div>
                     </div>
                 </ItemTemplate>
@@ -246,6 +256,7 @@
                         <div class="col-created co-meta"><%# FormatDate(Eval("CreatedAtUtc")) %></div>
                         <div>
                             <span class='<%# "badge " & IIf(CBool(Eval("IsActive")), "active", "inactive") %>'><%# IIf(CBool(Eval("IsActive")), "Actif", "Inactif") %></span>
+                            <%# IIf(Not CBool(Eval("CanSendExternal")), "<span class=""badge blocked"">Envoi bloqué</span>", "") %>
                             <%# IIf(CBool(Eval("HasPassword")), "<span class=""pw-key"" title=""Mot de passe défini"">🔑</span>", "") %>
                         </div>
                         <div class="listview-actions">
@@ -257,6 +268,12 @@
                             <asp:Button ID="btnSysAct" runat="server" CssClass="btn-mini ok" Text="Activer"
                                 CommandName="activate" CommandArgument='<%# Eval("Email") %>'
                                 Visible='<%# Not CBool(Eval("IsActive")) %>' CausesValidation="false" />
+                            <asp:Button ID="btnSysBlockSend" runat="server" CssClass="btn-mini warn" Text="Bloquer l'envoi"
+                                CommandName="blocksend" CommandArgument='<%# Eval("Email") %>'
+                                Visible='<%# CBool(Eval("CanSendExternal")) %>' CausesValidation="false" />
+                            <asp:Button ID="btnSysAllowSend" runat="server" CssClass="btn-mini ok" Text="Autoriser l'envoi"
+                                CommandName="allowsend" CommandArgument='<%# Eval("Email") %>'
+                                Visible='<%# Not CBool(Eval("CanSendExternal")) %>' CausesValidation="false" />
                         </div>
                     </div>
                 </ItemTemplate>

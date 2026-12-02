@@ -4,6 +4,9 @@
 --   s0716LocalRecipientsList     : adresses locales système (non rattachées à une compagnie)
 --   s0717MailAccountRename        : renomme/attribue l'adresse @60sec.ca d'une compagnie (unicité)
 --   s0718MailRecipientSetActive   : active/désactive une adresse locale (SmtpLocalRecipient)
+--   s0719MailRecipientSetCanSend  : autorise / bloque l'envoi vers l'extérieur (SmtpLocalRecipient.CanSendExternal,
+--                                   vérifié par MailService.dbo.s0610InsertOutboundMail ; prérequis :
+--                                   SmtpLocalRecipient_CanSendExternal.sql)
 -- L'attribution initiale reste s0712AssignMailbox.
 -- =============================================================================
 SET QUOTED_IDENTIFIER ON;
@@ -23,6 +26,7 @@ BEGIN
         CASE WHEN c.Sec60Email IS NOT NULL AND c.Sec60Email <> '' THEN 1 ELSE 0 END AS HasMailbox,
         CAST(ISNULL(r.IsActive, 0) AS BIT) AS IsActive,
         CAST(CASE WHEN r.PasswordHash IS NOT NULL AND r.PasswordHash <> '' THEN 1 ELSE 0 END AS BIT) AS HasPassword,
+        CAST(ISNULL(r.CanSendExternal, 0) AS BIT) AS CanSendExternal,
         (SELECT COUNT(*) FROM dbo.T015User u
            WHERE u.CompanyGUID = c.CompanyGUID
              AND u.IsActive = 1 AND ISNULL(u.IsDeleted, 0) = 0
@@ -42,6 +46,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SELECT r.Id, r.Email, r.IsActive, r.CreatedAtUtc,
+           CAST(ISNULL(r.CanSendExternal, 0) AS BIT) AS CanSendExternal,
            CAST(CASE WHEN r.PasswordHash IS NOT NULL AND r.PasswordHash <> '' THEN 1 ELSE 0 END AS BIT) AS HasPassword
     FROM MailService.dbo.SmtpLocalRecipient r
     WHERE NOT EXISTS (SELECT 1 FROM dbo.T010Company c WHERE c.Sec60Email = r.Email)
@@ -110,5 +115,17 @@ BEGIN
     ELSE IF @Active = 1
         INSERT INTO MailService.dbo.SmtpLocalRecipient(Email, IsActive, CreatedAtUtc)
         VALUES(@Email, 1, SYSUTCDATETIME());
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.s0719MailRecipientSetCanSend
+    @Email   NVARCHAR(320),
+    @CanSend BIT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE MailService.dbo.SmtpLocalRecipient
+    SET CanSendExternal = @CanSend
+    WHERE LTRIM(RTRIM(Email)) = LTRIM(RTRIM(@Email));
 END
 GO

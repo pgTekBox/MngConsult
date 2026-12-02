@@ -62,6 +62,10 @@ Public Class wbfMailAccounts
                 SetRecipientActive(arg, True)
             Case "deactivate"
                 SetRecipientActive(arg, False)
+            Case "allowsend"
+                SetRecipientCanSend(arg, True)
+            Case "blocksend"
+                SetRecipientCanSend(arg, False)
         End Select
         BindAll()
     End Sub
@@ -73,6 +77,8 @@ Public Class wbfMailAccounts
         Select Case e.CommandName
             Case "activate" : SetRecipientActive(email, True)
             Case "deactivate" : SetRecipientActive(email, False)
+            Case "allowsend" : SetRecipientCanSend(email, True)
+            Case "blocksend" : SetRecipientCanSend(email, False)
         End Select
         rlvSystem.Rebind()
     End Sub
@@ -83,6 +89,15 @@ Public Class wbfMailAccounts
         p.Add(New SqlParameter("@Email", email))
         p.Add(New SqlParameter("@Active", active))
         ExecuteSQL("s0718MailRecipientSetActive", p)
+    End Sub
+
+    ' Envoi vers l'extérieur (SmtpLocalRecipient.CanSendExternal, vérifié par MailService.dbo.s0610InsertOutboundMail)
+    Private Sub SetRecipientCanSend(email As String, canSend As Boolean)
+        If email = "" Then Return
+        Dim p As New Collection
+        p.Add(New SqlParameter("@Email", email))
+        p.Add(New SqlParameter("@CanSend", canSend))
+        ExecuteSQL("s0719MailRecipientSetCanSend", p)
     End Sub
 
     ' ---- Renommer / attribuer une adresse -----------------------------------
