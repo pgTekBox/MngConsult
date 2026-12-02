@@ -210,43 +210,82 @@
 #imp2 .fen3.glisse iframe{pointer-events:none}
 #imp2 .fen3 iframe{flex:1;border:0;width:100%}
 
-/* fenêtre de lecture : les ressources de la source, celle en cours mise en évidence */
-#imp2 .fenLec{position:fixed;inset:0;background:rgba(14,31,61,.5);display:flex;align-items:center;justify-content:center;z-index:2000;padding:16px}
-#imp2 .fenLec .boite{background:#fff;border-radius:20px;width:min(720px,100%);max-height:min(880px,100%);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(14,31,61,.4)}
-#imp2 .fenLec .tete{display:flex;gap:14px;align-items:center;padding:18px 22px 12px;background:linear-gradient(135deg,var(--navy),var(--primary));color:#fff}
-#imp2 .fenLec .tete h3{font-size:1.15rem;font-weight:900}
-#imp2 .fenLec .tete p{margin:2px 0 0;font-size:.86rem;opacity:.85}
-#imp2 .fenLec .prog{display:flex;align-items:center;gap:12px;padding:0 22px 16px;background:linear-gradient(135deg,var(--navy),var(--primary));color:#fff}
-#imp2 .fenLec .prog .jauge{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden}
-#imp2 .fenLec .prog .jauge i{display:block;height:100%;width:0;background:var(--cyan);border-radius:99px;transition:width .6s}
-#imp2 .fenLec .prog span{font-size:.82rem;font-weight:800;white-space:nowrap}
-#imp2 .fenLec .courante{margin:14px 18px 4px;padding:12px 14px;border-radius:14px;background:var(--act-soft);border:2px solid #F2C94C;display:flex;gap:12px;align-items:center;box-shadow:0 0 0 0 rgba(242,201,76,.6);animation:imp2lecPulse 1.8s infinite}
-#imp2 .fenLec .courante.fini{background:var(--ok-soft);border-color:var(--ok);animation:none}
-#imp2 .fenLec .courante.fini.avecEchecs{background:var(--bad-soft);border-color:var(--bad)}
-#imp2 .fenLec .courante b{display:block;font-size:1.02rem;font-weight:900}
-#imp2 .fenLec .courante small{display:block;color:var(--muted);font-weight:600;margin-top:2px}
-#imp2 .fenLec .courante .mini{height:5px;border-radius:99px;background:rgba(14,31,61,.1);margin-top:7px;overflow:hidden}
-#imp2 .fenLec .courante .mini i{display:block;height:100%;background:var(--primary);transition:width .5s}
-#imp2 .fenLec .liste{flex:1;overflow:auto;padding:6px 18px 10px}
-#imp2 .fenLec .gr{font-size:.72rem;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 4px 4px}
-#imp2 .fenLec .res{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;font-weight:700;transition:background .3s,color .3s}
-#imp2 .fenLec .res .ic{flex:none;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900}
-#imp2 .fenLec .res .nom{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#imp2 .fenLec .res .nb{flex:none;font-size:.8rem;color:var(--muted);font-weight:700}
-#imp2 .fenLec .res.att{color:#9AA7BA}
-#imp2 .fenLec .res.att .ic{border:2px solid var(--line)}
-#imp2 .fenLec .res.ok .ic{background:var(--ok);color:#fff}
-#imp2 .fenLec .res.ok .ic::before{content:"✓"}
-#imp2 .fenLec .res.ko{color:var(--bad)}
-#imp2 .fenLec .res.ko .ic{background:var(--bad);color:#fff}
-#imp2 .fenLec .res.ko .ic::before{content:"!"}
-#imp2 .fenLec .res.ko .nb{color:var(--bad)}
-#imp2 .fenLec .res.saut{color:#9AA7BA;text-decoration:line-through}
-#imp2 .fenLec .res.saut .ic{border:2px dashed var(--line)}
-#imp2 .fenLec .res.run{background:var(--act-soft);color:var(--text);font-weight:900;box-shadow:inset 4px 0 0 #F2C94C}
-#imp2 .fenLec .res.run .ic{border:3px solid var(--primary);border-top-color:transparent;animation:imp2avs .9s linear infinite}
-#imp2 .fenLec .pied{display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)}
-@keyframes imp2lecPulse{0%{box-shadow:0 0 0 0 rgba(242,201,76,.55)}70%{box-shadow:0 0 0 10px rgba(242,201,76,0)}100%{box-shadow:0 0 0 0 rgba(242,201,76,0)}}
+/* fenêtre de lecture (version B) : anneau, fil des étapes, projecteur sur la
+   ressource en cours, grille de toutes les ressources, compteurs en direct */
+#imp2 .fenLec{position:fixed;inset:0;background:rgba(14,31,61,.55);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:2000}
+#imp2 .fenLec .fen{width:min(780px,100%);max-height:min(900px,100%);background:#fff;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(14,31,61,.45)}
+#imp2 .fenLec .tete,#imp2 .fenLec .projecteur,#imp2 .fenLec .pied{flex-shrink:0}
+#imp2 .fenLec .tete{background:radial-gradient(120% 140% at 0% 0%,#24589f 0%,var(--navy) 60%);color:#fff;padding:20px 24px 18px}
+#imp2 .fenLec .haut{display:flex;align-items:center;gap:18px}
+#imp2 .fenLec .anneau{position:relative;width:84px;height:84px;flex:none}
+#imp2 .fenLec .anneau svg{transform:rotate(-90deg);display:block}
+#imp2 .fenLec .anneau .fondA{stroke:rgba(255,255,255,.16)}
+#imp2 .fenLec .anneau .arc{stroke:var(--cyan);stroke-linecap:round;transition:stroke-dashoffset .7s ease,stroke .4s}
+#imp2 .fenLec .anneau.fini .arc{stroke:#4ADE80}
+#imp2 .fenLec .anneau .chiffre{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#imp2 .fenLec .anneau .chiffre b{font-size:1.45rem;font-weight:900}
+#imp2 .fenLec .anneau .chiffre small{font-size:.68rem;opacity:.75;margin-top:3px;font-weight:700}
+#imp2 .fenLec .titre h2{font-size:1.25rem;font-weight:900;color:#fff}
+#imp2 .fenLec .titre p{margin:4px 0 0;font-size:.86rem;opacity:.8}
+#imp2 .fenLec .titre .cadenas{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:.74rem;font-weight:800;background:rgba(255,255,255,.12);padding:4px 10px;border-radius:99px}
+#imp2 .fenLec .fil{display:flex;align-items:center;margin-top:18px}
+#imp2 .fenLec .etape{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;min-width:0}
+#imp2 .fenLec .etape::before{content:"";position:absolute;top:13px;left:-50%;right:50%;height:3px;background:rgba(255,255,255,.18)}
+#imp2 .fenLec .etape:first-child::before{display:none}
+#imp2 .fenLec .etape.fait::before,#imp2 .fenLec .etape.encours::before{background:var(--cyan)}
+#imp2 .fenLec .pastille{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:900;background:rgba(255,255,255,.14);color:rgba(255,255,255,.7);border:2px solid rgba(255,255,255,.25)}
+#imp2 .fenLec .etape.fait .pastille{background:var(--cyan);border-color:var(--cyan);color:var(--navy)}
+#imp2 .fenLec .etape.encours .pastille{background:#F2C94C;border-color:#F2C94C;color:var(--navy);animation:imp2lecPouls 1.6s infinite}
+#imp2 .fenLec .etape.ko .pastille{background:#fff;border-color:#fff;color:var(--bad)}
+#imp2 .fenLec .etape span{font-size:.72rem;font-weight:800;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#imp2 .fenLec .etape.fait span,#imp2 .fenLec .etape.encours span{opacity:1}
+#imp2 .fenLec .etape small{font-size:.66rem;opacity:.6;font-weight:700}
+#imp2 .fenLec .projecteur{margin:18px 22px 6px;border-radius:18px;padding:16px 18px;display:flex;gap:16px;align-items:center;background:linear-gradient(135deg,#FFFBEA,var(--act-soft));border:2px solid #F2C94C;position:relative;overflow:hidden}
+#imp2 .fenLec .projecteur::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:imp2lecBalaye 2.2s infinite;pointer-events:none}
+#imp2 .fenLec .projecteur.fini{background:linear-gradient(135deg,#F2FBF5,var(--ok-soft));border-color:var(--ok)}
+#imp2 .fenLec .projecteur.fini.ko{background:linear-gradient(135deg,#FFF7F7,var(--bad-soft));border-color:var(--bad)}
+#imp2 .fenLec .projecteur.fini::after{display:none}
+#imp2 .fenLec .projecteur .av{flex:none}
+#imp2 .fenLec .projecteur .quoi{flex:1;min-width:0;position:relative;z-index:1}
+#imp2 .fenLec .projecteur .etiq{font-size:.7rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#8A6A00}
+#imp2 .fenLec .projecteur.fini .etiq{color:var(--ok)}
+#imp2 .fenLec .projecteur.fini.ko .etiq{color:var(--bad)}
+#imp2 .fenLec .projecteur .nom{font-size:1.45rem;font-weight:900;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#imp2 .fenLec .projecteur .ou{font-size:.84rem;color:var(--muted);font-weight:700}
+#imp2 .fenLec .projecteur .jauge{margin-top:10px;height:6px;border-radius:99px;background:rgba(14,31,61,.1);overflow:hidden;position:relative}
+#imp2 .fenLec .projecteur .jauge i{position:absolute;top:0;bottom:0;left:0;width:0;background:var(--primary);border-radius:99px;transition:width .4s}
+#imp2 .fenLec .projecteur .jauge.indet i{width:30%!important;animation:imp2lecIndet 1.3s ease-in-out infinite}
+#imp2 .fenLec .projecteur .doc{font-size:.78rem;font-weight:800;color:var(--primary);margin-top:5px}
+#imp2 .fenLec .corps{flex:1;min-height:160px;overflow:auto;padding:8px 22px 12px}
+#imp2 .fenLec .bloc{margin-top:12px;transition:opacity .4s}
+#imp2 .fenLec .bloc.loin{opacity:.55}
+#imp2 .fenLec .bloc h4{margin:0 0 6px;font-size:.7rem;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);display:flex;gap:8px;align-items:center}
+#imp2 .fenLec .bloc h4 em{font-style:normal;font-weight:800;opacity:.8;letter-spacing:0;text-transform:none}
+#imp2 .fenLec .tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+#imp2 .fenLec .tuile{border-radius:10px;padding:7px 9px;border:1px solid var(--line);background:#fff;min-width:0;min-height:52px;display:flex;flex-direction:column;justify-content:space-between;position:relative;transition:background-color .15s,border-color .15s,transform .2s,box-shadow .2s}
+#imp2 .fenLec .tuile .n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.78rem;font-weight:800;line-height:1.2}
+#imp2 .fenLec .tuile .c{display:block;font-size:.7rem;font-weight:700;color:var(--muted);margin-top:1px}
+#imp2 .fenLec .tuile.att{color:#9AA7BA;background:#FAFBFD;border-style:dashed}
+#imp2 .fenLec .tuile.att .c{color:#B7C1D0}
+#imp2 .fenLec .tuile.ok{background:var(--ok-soft);border-color:#BFE8CF}
+#imp2 .fenLec .tuile.ok .c{color:var(--ok)}
+#imp2 .fenLec .tuile.ok .c::before{content:"✓ ";font-weight:900}
+#imp2 .fenLec .tuile.ko{background:var(--bad-soft);border-color:#F3B9B9;color:var(--bad)}
+#imp2 .fenLec .tuile.ko .c{color:var(--bad)}
+#imp2 .fenLec .tuile.ko .c::before{content:"! ";font-weight:900}
+#imp2 .fenLec .tuile.run{background:var(--act-soft);border:2px solid #F2C94C;transform:scale(1.04);box-shadow:0 6px 18px rgba(242,201,76,.45);z-index:1}
+#imp2 .fenLec .tuile.run .c{color:#8A6A00}
+#imp2 .fenLec .tuile.saut{opacity:.5;text-decoration:line-through}
+#imp2 .fenLec .pied{display:flex;align-items:center;gap:18px;padding:12px 22px;border-top:1px solid var(--line);background:#FBFCFE}
+#imp2 .fenLec .compteur{display:flex;flex-direction:column;line-height:1.1}
+#imp2 .fenLec .compteur b{font-size:1.05rem;font-weight:900}
+#imp2 .fenLec .compteur span{font-size:.7rem;color:var(--muted);font-weight:700}
+#imp2 .fenLec .compteur.ko b{color:var(--bad)}
+#imp2 .fenLec .pied .espace{flex:1}
+#imp2 .fenLec .pied .note{font-size:.78rem;color:var(--muted);font-weight:700}
+@keyframes imp2lecPouls{0%{box-shadow:0 0 0 0 rgba(242,201,76,.7)}70%{box-shadow:0 0 0 10px rgba(242,201,76,0)}100%{box-shadow:0 0 0 0 rgba(242,201,76,0)}}
+@keyframes imp2lecBalaye{to{left:110%}}
+@keyframes imp2lecIndet{0%{left:-30%}100%{left:100%}}
 @media (max-width:1300px){#imp2 .cartes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:700px){#imp2 .cartes{grid-template-columns:minmax(0,1fr)}}
 
@@ -608,69 +647,119 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       .catch(function () { setTimeout(function () { suivreExtraction(run, titre); }, 3000); });
   }
 
-  /* La fenêtre de lecture : par-dessus la page pendant l'extraction, chaque
-     ressource de la source dans l'ordre où elle est lue ; celle en cours est mise
-     en évidence (bandeau pulsé + ligne surlignée), les lues cochées avec leur
-     nombre d'enregistrements, les échecs en rouge avec leur raison au survol. */
+  /* La fenêtre de lecture (version B) : par-dessus la page pendant l'extraction.
+     En tête, l'anneau des ressources lues et le fil des six groupes ; au centre,
+     le projecteur sur la ressource en cours (avec ses documents quand elle se lit
+     document par document) ; dessous, une tuile par ressource : en cours (jaune,
+     agrandie), lue (verte, avec son nombre d'enregistrements), en échec (rouge,
+     raison au survol), à lire (pointillés) ; au pied, les compteurs en direct. */
   var LEC = null;
+  function lecGroupes() {
+    var g = [];
+    (L.lecRessources || []).forEach(function (r) { if (!g.some(function (x) { return x.g === r.g; })) g.push({ g: r.g, c: r.c || r.g }); });
+    return g;
+  }
+  function lecDuGroupe(g) { return (L.lecRessources || []).filter(function (r) { return r.g === g; }); }
   function lecOuvrir(titre) {
     lecFermer();
-    var res = L.lecRessources || [], g = null, h = '';
-    res.forEach(function (r) {
-      if (r.g !== g) { g = r.g; h += '<div class="gr">' + esc(g) + '</div>'; }
-      h += '<div class="res att" data-cle="' + esc(r.cle) + '"><span class="ic"></span><span class="nom">' + esc(r.l) + '</span><span class="nb"></span></div>';
-    });
+    var res = L.lecRessources || [], grs = lecGroupes(), n = (sysObj() || {}).n || '';
+    var fil = grs.map(function (g, i) {
+      return '<div class="etape" data-i="' + i + '"><div class="pastille">' + (i + 1) + '</div><span>' + esc(g.c) + '</span><small>0/' + lecDuGroupe(g.g).length + '</small></div>';
+    }).join('');
+    var corps = grs.map(function (g, i) {
+      return '<div class="bloc" data-i="' + i + '"><h4>' + esc(g.g) + ' <em></em></h4><div class="tuiles">' +
+        lecDuGroupe(g.g).map(function (r) {
+          return '<div class="tuile att" data-cle="' + esc(r.cle) + '" title="' + esc(r.l) + '"><span class="n">' + esc(r.l) + '</span><span class="c">' + esc(L.lecALire) + '</span></div>';
+        }).join('') + '</div></div>';
+    }).join('');
     var v = document.createElement('div');
     v.className = 'fenLec';
-    v.innerHTML = '<div class="boite" role="dialog" aria-modal="true" aria-labelledby="lecTitre">' +
-      '<div class="tete"><span class="av">' + AV('travail', 46) + '</span><div><h3 id="lecTitre">' + esc(titre) + '</h3><p>' + esc(f(L.lecSous, { n: (sysObj() || {}).n || '' })) + '</p></div></div>' +
-      '<div class="prog"><div class="jauge"><i></i></div><span class="compte">' + esc(f(L.lecLues, { 0: 0, 1: res.length })) + '</span></div>' +
-      '<div class="courante" aria-live="polite"><div><b>' + esc(L.lecDemarre) + '</b></div></div>' +
-      '<div class="liste">' + h + '</div>' +
-      '<div class="pied" hidden><button type="button" class="btn">' + esc(L.lecContinuer) + '</button></div></div>';
-    v.querySelector('.pied button').addEventListener('click', lecFermer);
+    v.innerHTML = '<div class="fen" role="dialog" aria-modal="true" aria-labelledby="lecTitre">' +
+      '<div class="tete"><div class="haut">' +
+        '<div class="anneau"><svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true"><circle class="fondA" cx="42" cy="42" r="36" fill="none" stroke-width="8"/><circle class="arc" cx="42" cy="42" r="36" fill="none" stroke-width="8"/></svg>' +
+        '<div class="chiffre"><b>0</b><small>' + esc(f(L.lecSur, { 0: res.length })) + '</small></div></div>' +
+        '<div class="titre"><h2 id="lecTitre">' + esc(titre) + '</h2><p>' + esc(L.lecSous) + '</p><span class="cadenas">🔒 ' + esc(f(L.lecCadenas, { n: n })) + '</span></div>' +
+      '</div><div class="fil">' + fil + '</div></div>' +
+      '<div class="projecteur" aria-live="polite"><span class="av">' + AV('travail', 56) + '</span><div class="quoi">' +
+        '<div class="etiq">' + esc(L.lecEnCours) + '</div><div class="nom">' + esc(L.lecDemarre) + '</div><div class="ou"></div>' +
+        '<div class="jauge indet"><i></i></div><div class="doc"></div></div></div>' +
+      '<div class="corps">' + corps + '</div>' +
+      '<div class="pied">' +
+        '<div class="compteur"><b class="kEnr">0</b><span>' + esc(L.lecEnrLus) + '</span></div>' +
+        '<div class="compteur ko"><b class="kKo">0</b><span>' + esc(L.lecEchecs) + '</span></div>' +
+        '<div class="compteur"><b class="kTemps">0 s</b><span>' + esc(L.lecEcoule) + '</span></div>' +
+        '<div class="espace"></div><span class="note">' + esc(L.lecNote) + '</span>' +
+        '<button type="button" class="btn" hidden>' + esc(L.lecContinuer) + '</button></div></div>';
+    var circ = 2 * Math.PI * 36, arc = v.querySelector('.arc');
+    arc.style.strokeDasharray = circ; arc.style.strokeDashoffset = circ;
+    v.querySelector('.pied .btn').addEventListener('click', lecFermer);
     $('imp2').appendChild(v);
-    LEC = v;
+    LEC = { el: v, debut: Date.now(), circ: circ, fini: false };
+    LEC.horloge = setInterval(lecTemps, 1000);
   }
-  function lecFermer() { if (LEC) { LEC.remove(); LEC = null; } }
+  function lecTemps() {
+    if (!LEC || LEC.fini) return;
+    var s = Math.round((Date.now() - LEC.debut) / 1000);
+    LEC.el.querySelector('.kTemps').textContent = s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s';
+  }
+  function lecFermer() { if (LEC) { clearInterval(LEC.horloge); LEC.el.remove(); LEC = null; } }
   function lecMaj(e, fini, texteFin) {
     if (!LEC) return;
-    var faits = {}, courante = null, nomCourant = '';
-    (e.lignes || []).forEach(function (l) { faits[l.cle] = l; });
-    Array.prototype.forEach.call(LEC.querySelectorAll('.res'), function (row) {
-      var l = faits[row.getAttribute('data-cle')], nb = row.querySelector('.nb'), cls;
+    var v = LEC.el, res = L.lecRessources || [], faits = {}, cour = null, iCour = -1, enr = 0;
+    (e.lignes || []).forEach(function (l) { faits[l.cle] = l; if (l.reussie) enr += Number(l.nb || 0); });
+    Array.prototype.forEach.call(v.querySelectorAll('.tuile'), function (t) {
+      var cle = t.getAttribute('data-cle'), l = faits[cle], c = t.querySelector('.c'), nom = t.querySelector('.n').textContent;
       if (l) {
-        cls = l.reussie ? 'ok' : 'ko';
-        nb.textContent = l.reussie ? f(L.lecEnr, { 0: Number(l.nb || 0).toLocaleString() }) : L.lecEchec;
-        row.title = l.erreur || '';
-      } else if (!fini && !courante) { cls = 'run'; courante = row; nomCourant = row.querySelector('.nom').textContent; nb.textContent = '…'; }
-      else { cls = fini ? 'saut' : 'att'; nb.textContent = fini ? L.lecSaute : ''; }
-      row.className = 'res ' + cls;
+        t.className = 'tuile ' + (l.reussie ? 'ok' : 'ko');
+        c.textContent = l.reussie ? f(L.lecEnr, { 0: Number(l.nb || 0).toLocaleString() }) : L.lecEchec;
+        t.title = nom + (l.erreur ? ' : ' + l.erreur : '');
+      } else if (!fini && !cour) {
+        res.forEach(function (r, i) { if (r.cle === cle) { cour = r; iCour = i; } });
+        t.className = 'tuile run'; c.textContent = L.lecLecture;
+      } else {
+        t.className = 'tuile ' + (fini ? 'saut' : 'att'); c.textContent = fini ? L.lecSaute : L.lecALire;
+      }
     });
-    var total = e.demandees || (L.lecRessources || []).length, lues = e.lues || 0;
-    LEC.querySelector('.jauge i').style.width = (fini ? 100 : Math.min(100, Math.round(lues * 100 / Math.max(total, 1)))) + '%';
-    LEC.querySelector('.compte').textContent = f(L.lecLues, { 0: lues, 1: total });
-    var c = LEC.querySelector('.courante');
+    var lues = Object.keys(faits).length, total = res.length;
+    v.querySelector('.anneau b').textContent = lues;
+    v.querySelector('.arc').style.strokeDashoffset = LEC.circ * (1 - (fini ? 1 : lues / Math.max(total, 1)));
+    v.querySelector('.kEnr').textContent = Number(fini && e.total ? e.total : enr).toLocaleString();
+    v.querySelector('.kKo').textContent = e.echecs || 0;
+    lecGroupes().forEach(function (g, i) {
+      var liste = lecDuGroupe(g.g), lus = liste.filter(function (r) { return faits[r.cle]; });
+      var ko = lus.some(function (r) { return !faits[r.cle].reussie; });
+      var enCours = !!cour && cour.g === g.g, fait = lus.length === liste.length;
+      var et = v.querySelector('.etape[data-i="' + i + '"]'), b = v.querySelector('.bloc[data-i="' + i + '"]');
+      et.className = 'etape' + (fait ? ' fait' : '') + (enCours ? ' encours' : '') + (fait && ko ? ' ko' : '');
+      et.querySelector('.pastille').textContent = fait ? (ko ? '!' : '✓') : (i + 1);
+      et.querySelector('small').textContent = lus.length + '/' + liste.length;
+      b.querySelector('h4 em').textContent = f(L.lecSurN, { 0: lus.length, 1: liste.length });
+      b.className = 'bloc' + (!fini && cour && !enCours && !fait ? ' loin' : '');
+    });
+    var p = v.querySelector('.projecteur'), j = p.querySelector('.jauge');
     if (fini) {
-      c.className = 'courante fini' + (e.echecs > 0 ? ' avecEchecs' : '');
-      c.innerHTML = '<span class="av">' + AV(e.echecs > 0 ? 'info' : 'regle', 36) + '</span><div><b>' + esc(L.t3Fait) + '</b><small>' + esc(texteFin || '') + '</small></div>';
-      LEC.querySelector('.tete .av').innerHTML = AV(e.echecs > 0 ? 'info' : 'regle', 46);
-      LEC.querySelector('.pied').hidden = false;
-      LEC.querySelector('.pied button').focus();
+      lecTemps(); LEC.fini = true;
+      v.querySelector('.anneau').classList.add('fini');
+      p.className = 'projecteur fini' + (e.echecs > 0 ? ' ko' : '');
+      p.querySelector('.av').innerHTML = AV(e.echecs > 0 ? 'info' : 'regle', 56);
+      p.querySelector('.etiq').textContent = L.lecTerminee;
+      p.querySelector('.nom').textContent = f(L.lecTotal, { 0: Number(e.total || 0).toLocaleString() });
+      p.querySelector('.ou').textContent = texteFin || '';
+      j.className = 'jauge'; j.firstChild.style.width = '100%';
+      p.querySelector('.doc').textContent = '';
+      v.querySelector('.pied .note').hidden = true;
+      var bt = v.querySelector('.pied .btn'); bt.hidden = false; bt.focus();
       return;
     }
-    // Le signe de vie du moteur est en français et redit le nom de la ressource :
-    // on n'en garde que le détail (pages, documents), en français seulement.
-    var detail = e.progression || '';
-    if (L.lang && L.lang !== 'fr' || /^Lecture de « /.test(detail)) detail = '';
-    var pct = e.sousTotal > 0 ? Math.min(100, Math.round(e.sousFait * 100 / e.sousTotal)) : -1;
-    c.innerHTML = '<span class="av">' + AV('travail', 36) + '</span><div style="flex:1;min-width:0"><b>' + esc(L.lecEnCours + ' · ' + (nomCourant || '…')) + '</b>' +
-      (detail ? '<small>' + esc(detail) + '</small>' : '') +
-      (pct >= 0 ? '<div class="mini"><i style="width:' + pct + '%"></i></div>' : '') + '</div>';
-    if (courante) {
-      var liste = LEC.querySelector('.liste'), haut = courante.offsetTop - liste.offsetTop;
-      if (haut < liste.scrollTop + 30 || haut > liste.scrollTop + liste.clientHeight - 60) liste.scrollTop = Math.max(0, haut - liste.clientHeight / 3);
-    }
+    if (!cour) return;
+    p.querySelector('.nom').textContent = cour.l;
+    p.querySelector('.ou').textContent = f(L.lecOu, { g: cour.g, 0: iCour + 1, 1: total });
+    var st = e.sousTotal > 0;
+    j.className = 'jauge' + (st ? '' : ' indet');
+    j.firstChild.style.width = st ? Math.min(100, Math.round(e.sousFait * 100 / e.sousTotal)) + '%' : '';
+    p.querySelector('.doc').textContent = st ? f(L.lecDocs, { 0: e.sousFait, 1: e.sousTotal }) : '';
+    var tu = v.querySelector('.tuile.run'), corps = v.querySelector('.corps'), y = tu.offsetTop - corps.offsetTop;
+    if (y < corps.scrollTop || y > corps.scrollTop + corps.clientHeight - 70) corps.scrollTo({ top: Math.max(0, y - corps.clientHeight / 3), behavior: 'smooth' });
   }
   function sonder(debut) {
     if (Date.now() - debut > 300000) { occupe(false); flux(false); return dire('pause', L.etape2Connexion, L.pasRecu, L.enAttente, ''); }

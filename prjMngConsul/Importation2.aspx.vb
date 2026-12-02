@@ -1669,6 +1669,14 @@ Public Class Importation2
             {"budgets", {"Budgets", "Presupuestos anuales"}},
             {"time-activities", {"Timesheets", "Hojas de horas"}}
         }
+        Dim court As New Dictionary(Of String, String()) From {
+            {"Structure", {"Structure", "Structure", "Estructura"}},
+            {"Tiers et articles", {"Tiers", "Parties", "Terceros"}},
+            {"Ventes", {"Ventes", "Sales", "Ventas"}},
+            {"Achats", {"Achats", "Purchases", "Compras"}},
+            {"Grand livre", {"Grand livre", "Ledger", "Libro mayor"}},
+            {"Contrôle", {"Contrôle", "Review", "Control"}}
+        }
         Dim grp As New Dictionary(Of String, String()) From {
             {"Structure", {"Structure", "Estructura"}},
             {"Tiers et articles", {"Parties and items", "Terceros y artículos"}},
@@ -1679,12 +1687,13 @@ Public Class Importation2
         }
         Dim liste As New List(Of Object)
         For Each r As ApideckExtraction.Ressource In ApideckExtraction.Catalogue
-            Dim l As String() = Nothing, g As String() = Nothing
-            tr.TryGetValue(r.Cle, l) : grp.TryGetValue(r.Groupe, g)
+            Dim l As String() = Nothing, g As String() = Nothing, c As String() = Nothing
+            tr.TryGetValue(r.Cle, l) : grp.TryGetValue(r.Groupe, g) : court.TryGetValue(r.Groupe, c)
             liste.Add(New With {
                 .cle = r.Cle,
                 .l = If(l Is Nothing, r.Libelle, T(r.Libelle, l(0), l(1))),
-                .g = If(g Is Nothing, r.Groupe, T(r.Groupe, g(0), g(1)))
+                .g = If(g Is Nothing, r.Groupe, T(r.Groupe, g(0), g(1))),
+                .c = If(c Is Nothing, r.Groupe, T(c(0), c(1), c(2)))
             })
         Next
         Return liste
@@ -1822,13 +1831,25 @@ Public Class Importation2
             .extractionProgres = T("{0} ressources lues sur {1}. {2}", "{0} of {1} resources read. {2}", "{0} recursos leídos de {1}. {2}"),
             .extractionFin = T("Lecture terminée : {0} enregistrements, {1} ressources en échec.", "Reading finished: {0} records, {1} resources failed.", "Lectura terminada: {0} registros, {1} recursos con error."),
             .lecRessources = RessourcesLecture(),
-            .lecSous = T("Une ressource après l'autre, en lecture seule : rien n'est modifié dans {n}.", "One resource after another, read-only: nothing is changed in {n}.", "Un recurso tras otro, en solo lectura: no se modifica nada en {n}."),
-            .lecLues = T("{0} ressources lues sur {1}", "{0} of {1} resources read", "{0} recursos leídos de {1}"),
+            .lecSous = T("60 lit votre comptabilité, une ressource après l'autre.", "60 reads your books, one resource after another.", "60 lee su contabilidad, un recurso tras otro."),
+            .lecCadenas = T("Lecture seule — rien n'est modifié dans {n}", "Read-only — nothing is changed in {n}", "Solo lectura — no se modifica nada en {n}"),
+            .lecSur = T("sur {0}", "of {0}", "de {0}"),
+            .lecOu = T("{g} · ressource {0} sur {1}", "{g} · resource {0} of {1}", "{g} · recurso {0} de {1}"),
+            .lecSurN = T("{0} sur {1}", "{0} of {1}", "{0} de {1}"),
+            .lecDocs = T("document {0} sur {1}", "document {0} of {1}", "documento {0} de {1}"),
             .lecEnCours = T("Lecture en cours", "Now reading", "Leyendo"),
             .lecDemarre = T("Connexion à la source…", "Connecting to the source…", "Conectando con la fuente…"),
+            .lecALire = T("à lire", "to read", "por leer"),
+            .lecLecture = T("lecture…", "reading…", "leyendo…"),
             .lecEnr = T("{0} enr.", "{0} rec.", "{0} reg."),
-            .lecEchec = T("échec", "failed", "error"),
+            .lecEchec = T("échec — survolez", "failed — hover", "error — pase el ratón"),
             .lecSaute = T("non lue", "not read", "no leído"),
+            .lecEnrLus = T("enregistrements lus", "records read", "registros leídos"),
+            .lecEchecs = T("échec(s)", "failure(s)", "error(es)"),
+            .lecEcoule = T("écoulé", "elapsed", "transcurrido"),
+            .lecNote = T("Vous pouvez laisser la fenêtre ouverte : 60 continue seul.", "You can leave the window open: 60 carries on by itself.", "Puede dejar la ventana abierta: 60 continúa solo."),
+            .lecTerminee = T("Lecture terminée", "Reading finished", "Lectura terminada"),
+            .lecTotal = T("{0} enregistrements lus", "{0} records read", "{0} registros leídos"),
             .lecContinuer = T("Continuer", "Continue", "Continuar"),
             .attenteAutorisation = T("En attente de votre autorisation dans la fenêtre {w}…", "Waiting for your authorization in the {w} window…", "Esperando su autorización en la ventana de {w}…"),
             .pasRecu = T("Je n'ai pas reçu l'autorisation. Recommencez quand vous serez prêt.", "I did not receive the authorization. Start again when you are ready.", "No recibí la autorización. Vuelva a empezar cuando esté listo."),
