@@ -858,7 +858,8 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   function rendreTableau() {
     var t = TAB, cartes = t.cartes || [], parK = {};
     cartes.forEach(function (c) { parK[c.k] = c; });
-    var faites = cartes.filter(function (c) { return c.etat === 'fait'; }).length;
+    // Une carte vide (rien dans la source, ex. aucune paie) n'a rien à faire : elle compte comme faite.
+    var faites = cartes.filter(function (c) { return c.etat === 'fait' || c.etat === 'vide'; }).length;
     var suivante = null;
     for (var i = 0; i < cartes.length; i++) if (cartes[i].etat !== 'fait' && cartes[i].etat !== 'vide') { suivante = cartes[i]; break; }
 
@@ -880,7 +881,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     var sous = {}, courante = 7;
     for (var n = 3; n <= 6; n++) {
       var g = GROUPES[n].map(function (k) { return parK[k]; }).filter(Boolean);
-      var ok = g.filter(function (c) { return c.etat === 'fait'; }).length;
+      var ok = g.filter(function (c) { return c.etat === 'fait' || c.etat === 'vide'; }).length;
       sous[n] = ok + '/' + g.length;
       if (ok < g.length && courante === 7) courante = n;
     }
@@ -963,6 +964,27 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
         v.dataset.glisse = '1'; setTimeout(function () { delete v.dataset.glisse; }, 0);
       };
       barre.addEventListener('pointerup', fin); barre.addEventListener('pointercancel', fin);
+    })();
+    // La fenêtre prend la hauteur de la page qu'elle montre (sans blanc en bas),
+    // bornée à l'écran ; elle suit les changements (message, enjeu, page suivante).
+    (function () {
+      var boite = v.querySelector('.boite'), fr = v.querySelector('iframe'), barre = v.querySelector('.barre'), obs = null;
+      var ajuster = function () {
+        try {
+          var d = fr.contentDocument; if (!d || !d.body) return;
+          var p = d.querySelector('.asc-page');
+          var h = p ? Math.ceil(p.getBoundingClientRect().bottom + (d.defaultView.pageYOffset || 0)) : d.documentElement.scrollHeight;
+          var max = window.innerHeight - 32;
+          boite.style.height = Math.min(max, h + barre.offsetHeight + 2) + 'px';
+        } catch (e) { }
+      };
+      fr.addEventListener('load', function () {
+        if (obs) obs.disconnect();
+        ajuster();
+        try { var d = fr.contentDocument; var p = d.querySelector('.asc-page') || d.body;
+              if (window.ResizeObserver) { obs = new ResizeObserver(ajuster); obs.observe(p); } } catch (e) { }
+      });
+      window.addEventListener('resize', ajuster);
     })();
     $('imp2').appendChild(v);
     document.body.style.overflow = 'hidden';
