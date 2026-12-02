@@ -135,7 +135,7 @@ Public Class CreerCompte
             ' ferme et le tableau se recharge (les produits suivent le plan terminé).
             If EnFenetre Then
                 ClientScript.RegisterStartupScript(Me.GetType(), "fermer",
-                    "try { if (window.parent && window.parent !== window && window.parent.fermerFenetre) { window.parent.fermerFenetre(); } } catch (e) { }", True)
+                    "try { if (window.parent && window.parent !== window && window.parent.fermerFenetre) { window.parent.fenFini = true; window.parent.fermerFenetre(); } } catch (e) { }", True)
             End If
         Else
             litFin.Text = "<h2>" & reportes.ToString() & " compte(s) reporté(s) à plus tard</h2><p>Il ne reste que les comptes que vous avez " &

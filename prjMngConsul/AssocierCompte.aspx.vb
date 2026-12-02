@@ -156,7 +156,7 @@ Public Class AssocierCompte
                 ' créer, elle se ferme et le tableau se recharge.
                 If EnFenetre Then
                     ClientScript.RegisterStartupScript(Me.GetType(), "fermer",
-                        "try { if (window.parent && window.parent !== window) { window.parent.fenModifie = true; if (window.parent.fermerFenetre) window.parent.fermerFenetre(); } } catch (e) { }", True)
+                        "try { if (window.parent && window.parent !== window) { window.parent.fenModifie = true; window.parent.fenFini = true; if (window.parent.fermerFenetre) window.parent.fermerFenetre(); } } catch (e) { }", True)
                 End If
             End If
         Else

@@ -212,6 +212,16 @@
 
 /* fenêtre de lecture (version B) : anneau, fil des étapes, projecteur sur la
    ressource en cours, grille de toutes les ressources, compteurs en direct */
+/* Popup « 60 comptabilise vos données » : après le plan comptable, pendant que le tableau se relit (création + comptabilisation). */
+#imp2 .fenCompta{position:fixed;inset:0;background:rgba(14,31,61,.55);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:2000;cursor:progress}
+#imp2 .fenCompta .fen{width:min(460px,100%);background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(14,31,61,.45);text-align:center}
+#imp2 .fenCompta .tete{background:radial-gradient(120% 140% at 0% 0%,#24589f 0%,var(--navy) 60%);color:#fff;padding:26px 24px 20px}
+#imp2 .fenCompta .roue{width:58px;height:58px;margin:0 auto 14px;border-radius:50%;border:5px solid rgba(255,255,255,.25);border-top-color:#FACC15;animation:imp2comptaTourne 1s linear infinite}
+#imp2 .fenCompta h2{margin:0;font-size:19px;font-weight:800}
+#imp2 .fenCompta .corps{padding:18px 24px 20px;font-size:13.5px;color:#44536E;line-height:1.6}
+#imp2 .fenCompta .corps b{display:block;margin-top:10px;color:#0E1F3D;font-size:12.5px}
+#imp2 .fenCompta .temps{margin-top:4px;font-size:12px;color:#64748b;font-variant-numeric:tabular-nums}
+@keyframes imp2comptaTourne{to{transform:rotate(360deg)}}
 #imp2 .fenLec{position:fixed;inset:0;background:rgba(14,31,61,.55);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:2000}
 #imp2 .fenLec .fen{width:min(780px,100%);max-height:min(900px,100%);background:#fff;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(14,31,61,.45)}
 #imp2 .fenLec .tete,#imp2 .fenLec .projecteur,#imp2 .fenLec .pied{flex-shrink:0}
@@ -792,15 +802,38 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   var GROUPES = { 3: ['tiers'], 4: ['plan'], 5: ['produits', 'factures'], 6: ['balance', 'comptesbanque', 'reglements', 'rapprochement', 'taxes', 'rapportstaxes', 'paie'] };
   var TAB = null;
 
-  function vueSuivante() {
+  /* Popup « 60 comptabilise vos données » : ouvert pendant que le tableau se relit
+     après le plan comptable terminé (le serveur crée produits et factures et les
+     comptabilise), fermé dès la réponse — au moins 0,8 s pour ne pas clignoter. */
+  var COMPTA = null;
+  function comptaOuvrir() {
+    comptaFermer();
+    var v = document.createElement('div');
+    v.className = 'fenCompta';
+    v.innerHTML = '<div class="fen" role="dialog" aria-modal="true" aria-labelledby="comptaTitre" aria-busy="true">' +
+      '<div class="tete"><div class="roue" aria-hidden="true"></div><h2 id="comptaTitre">' + esc(L.comptaTitre) + '</h2></div>' +
+      '<div class="corps">' + esc(L.comptaSous) + '<b>' + esc(L.comptaNePas) + '</b><div class="temps">0 s</div></div></div>';
+    $('imp2').appendChild(v);
+    var t0 = Date.now();
+    COMPTA = { el: v, t0: t0, horloge: setInterval(function () { var s = Math.round((Date.now() - t0) / 1000); v.querySelector('.temps').textContent = (s >= 60 ? Math.floor(s / 60) + ' min ' : '') + (s % 60) + ' s'; }, 1000) };
+  }
+  function comptaFermer() {
+    if (!COMPTA) return;
+    var c = COMPTA; COMPTA = null;
+    setTimeout(function () { clearInterval(c.horloge); if (c.el.parentNode) c.el.parentNode.removeChild(c.el); }, Math.max(0, 800 - (Date.now() - c.t0)));
+  }
+
+  function vueSuivante(compta) {
     var s = sysObj(); if (!s) return vueChoix();
     S.relie = true; origine(); flux(false); bilan();
     $('i2Main').className = 'panel board';
     if (!TAB) { etapes(3); dire('travail', etapeN(3), L.t3Charge, '', 'run'); }
+    if (compta === true) comptaOuvrir();
     poster('tableau').then(function (j) {
+      comptaFermer();
       if (!j || !j.ok) return erreur(j && j.erreur, etapeN(3));
       TAB = j.tableau; rendreTableau();
-    }).catch(function () { erreur(null, etapeN(3)); });
+    }).catch(function () { comptaFermer(); erreur(null, etapeN(3)); });
   }
 
   function carteHtml(c, suivante) {
@@ -935,11 +968,13 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     document.body.style.overflow = 'hidden';
   }
   window.fenModifie = false;
+  window.fenFini = false;   // posé par AssocierCompte / CreerCompte quand tout est décidé et créé
   window.fermerFenetre = function () {
     var v = document.querySelector('#imp2 .fen3'); if (v) v.parentNode.removeChild(v);
     document.body.style.overflow = '';
     window.fenModifie = false;
-    vueSuivante();
+    var fini = window.fenFini; window.fenFini = false;
+    vueSuivante(fini);
   };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.querySelector('#imp2 .fen3')) window.fermerFenetre(); });
 
