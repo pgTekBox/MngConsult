@@ -227,6 +227,27 @@
 #imp2 .fenLec .lecFin .carteFin{width:min(440px,100%);background:#fff;border-radius:22px;padding:26px 26px 22px;text-align:center;box-shadow:0 30px 80px rgba(14,31,61,.45);animation:imp2lecFinCarte .35s cubic-bezier(.2,.9,.3,1.2)}
 #imp2 .fenLec .lecFin .coche{width:66px;height:66px;margin:0 auto 12px;border-radius:50%;background:#dcfce7;color:#16a34a;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900}
 #imp2 .fenLec .lecFin.ko .coche{background:#fef3c7;color:#d97706}
+#imp2 .fenOu{position:fixed;inset:0;z-index:9000;background:rgba(14,31,61,.35);display:flex;align-items:center;justify-content:center;padding:16px;animation:imp2lecFinVoile .25s ease;cursor:pointer}
+#imp2 .fenOu.part{opacity:0;transition:opacity .35s ease}
+#imp2 .fenOu .carteOu{width:min(460px,100%);background:#fff;border-radius:22px;padding:22px 24px 0;box-shadow:0 30px 80px rgba(14,31,61,.45);overflow:hidden;animation:imp2lecFinCarte .35s cubic-bezier(.2,.9,.3,1.2);cursor:default}
+#imp2 .fenOu .teteOu{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+#imp2 .fenOu .teteOu .av{flex:none}
+#imp2 .fenOu .teteOu small{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7c3aed}
+#imp2 .fenOu .teteOu h3{margin:2px 0 0;font-size:18px;font-weight:800;color:#0E1F3D}
+#imp2 .fenOu ol{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:4px}
+#imp2 .fenOu li{display:flex;align-items:center;gap:10px;font-size:13px;color:#94a3b8;padding:5px 8px;border-radius:10px}
+#imp2 .fenOu li .b{width:22px;height:22px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;background:#f1f5f9;color:#94a3b8}
+#imp2 .fenOu li.fait{color:#334155}
+#imp2 .fenOu li.fait .b{background:#dcfce7;color:#16a34a}
+#imp2 .fenOu li.ici{background:#f5f3ff;color:#0E1F3D;font-weight:800;box-shadow:inset 0 0 0 1.5px #c4b5fd}
+#imp2 .fenOu li.ici .b{background:#7c3aed;color:#fff}
+#imp2 .fenOu li.ici em{margin-left:auto;font-style:normal;font-size:11px;font-weight:800;color:#7c3aed}
+#imp2 .fenOu .etatOu{font-size:13px;color:#334155;line-height:1.5;margin:0 0 6px}
+#imp2 .fenOu .etatOu b{color:#0E1F3D}
+#imp2 .fenOu .suiteOu{font-size:13px;font-weight:700;color:#7c3aed;margin:0 0 16px}
+#imp2 .fenOu .minuterie{height:4px;margin:0 -24px;background:#ede9fe}
+#imp2 .fenOu .minuterie i{display:block;height:100%;background:#7c3aed;animation:imp2ouMinuterie 3s linear forwards}
+@keyframes imp2ouMinuterie{from{width:100%}to{width:0}}
 #imp2 .fenLec .lecFin h3{margin:0 0 6px;font-size:19px;font-weight:800;color:#0E1F3D}
 #imp2 .fenLec .lecFin p{margin:0 0 16px;font-size:13px;color:#44536E;line-height:1.55}
 #imp2 .fenLec .lecFin .chiffresFin{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
@@ -1319,9 +1340,40 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   function flux(on) { coule = on; }
   requestAnimationFrame(function (t) { taille(); image(t); });
 
+  /* Au retour dans Importation 2, si l'étape en cours est « Décider un par un »,
+     un popup dit pendant 3 secondes où l'usager est rendu dans les étapes. */
+  function ouEnEtes() {
+    var c = TAB && (TAB.cartes || []).filter(function (x) { return x.k === 'plan'; })[0];
+    if (!c || c.etat !== 'decider' || document.querySelector('#imp2 .fen3, #imp2 .fenOu')) return;
+    var ch = c.chiffres || [], total = ch[1] ? ch[1].n || 0 : 0, reste = ch[2] ? ch[2].n || 0 : 0;
+    var noms = [L.e1, how() === 'file' ? L.e2Fichiers : L.e2, L.e3, L.e4, L.e5, L.e6, L.e7];
+    var v = document.createElement('div');
+    v.className = 'fenOu';
+    v.innerHTML = '<div class="carteOu" role="status" aria-live="polite">' +
+      '<div class="teteOu"><span class="av">' + AV('action', 44) + '</span><div><small>' + esc(f(L.etapeNsur7, { 0: 4 })) + '</small><h3>' + esc(L.ouTitre) + '</h3></div></div>' +
+      '<ol>' + noms.map(function (n, i) {
+        var cls = i < 3 ? 'fait' : (i === 3 ? 'ici' : '');
+        return '<li class="' + cls + '"><span class="b">' + (i < 3 ? '✓' : (i + 1)) + '</span>' + esc(n) + (i === 3 ? '<em>' + esc(L.ouIci) + '</em>' : '') + '</li>';
+      }).join('') + '</ol>' +
+      '<p class="etatOu">' + f(L.ouEtat, { 0: '<b>' + (c.n || 0).toLocaleString() + '</b>', 1: '<b>' + total.toLocaleString() + '</b>', 2: '<b>' + reste.toLocaleString() + '</b>' }) + '</p>' +
+      '<p class="suiteOu">' + esc(L.ouSuite) + '</p>' +
+      '<div class="minuterie"><i></i></div></div>';
+    var fini = false;
+    function fermer() {
+      if (fini) return; fini = true; clearTimeout(minuterie);
+      document.removeEventListener('keydown', echap, true);
+      v.classList.add('part'); setTimeout(function () { if (v.parentNode) v.parentNode.removeChild(v); }, 350);
+    }
+    function echap(e) { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } }
+    v.addEventListener('click', fermer);
+    document.addEventListener('keydown', echap, true);
+    $('imp2').appendChild(v);
+    var minuterie = setTimeout(fermer, 3000);
+  }
+
   /* démarrage : reprendre là où l'usager s'est arrêté */
   if (!sysObj()) vueChoix();
-  else if (S.relie) vueSuivante();
+  else if (S.relie) { vueSuivante(); CHARGE.then(ouEnEtes); }
   else vueConnexion();
 })();
 </script>
