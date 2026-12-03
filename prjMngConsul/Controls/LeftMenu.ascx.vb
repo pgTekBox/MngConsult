@@ -237,9 +237,6 @@ Namespace Controls
             sb.Append(Section("secAdmin"))
             sb.Append(Item("~/wbfsetting.aspx", Ico("settings"), "settings"))
             sb.Append(Item("~/wbfUsers.aspx", Ico("user-cog"), "users"))
-            ' Une seule porte pour l'importation : la page d'accueil des importations,
-            ' qui dit aussi où chacun en est.
-            sb.Append(Item("~/Importations.aspx", Ico("import"), "importations"))
             sb.Append(Item("~/Importation2.aspx", Ico("import"), "importation2"))
             sb.Append(Item("~/wbfLogout.aspx", Ico("logout"), "logout"))
 

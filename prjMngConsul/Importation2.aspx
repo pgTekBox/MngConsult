@@ -160,9 +160,7 @@
 #imp2 .carte .hd{display:flex;align-items:center;gap:8px}
 #imp2 .carte .ico{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--soft2);color:var(--primary);flex:none}
 #imp2 .carte .no{font-weight:800;font-size:.82rem;color:var(--muted)}
-#imp2 .carte .oeil{margin-left:auto;background:none;border:0;padding:4px;color:var(--muted);cursor:pointer;border-radius:8px;display:grid}
-#imp2 .carte .oeil:hover{background:var(--soft)}
-#imp2 .carte .rond{width:22px;height:22px;border-radius:50%;border:2px solid var(--primary);display:grid;place-items:center;font-size:.72rem;font-weight:900;flex:none}
+#imp2 .carte .rond{margin-left:auto;width:22px;height:22px;border-radius:50%;border:2px solid var(--primary);display:grid;place-items:center;font-size:.72rem;font-weight:900;flex:none}
 #imp2 .carte .rond.fait{background:var(--ok);border-color:var(--ok);color:#fff}
 #imp2 .carte .rond.decider{background:#6d5bd0;border-color:#6d5bd0;color:#fff}
 #imp2 .carte h3{font-size:1rem;margin:8px 0 1px}
@@ -1076,7 +1074,6 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     tiers: '<path d="M4 21V5l8-3v19M12 9h8v12M7 8h2M7 12h2M7 16h2M2 21h20"/><circle cx="17" cy="13" r="2"/><path d="M14 19a3 3 0 0 1 6 0"/>',
     societe: '<path d="M4 21V5l8-3v19M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2M2 21h20"/>'
   };
-  var OEIL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   var GROUPES = { 3: ['tiers'], 4: ['plan'], 5: ['produits', 'factures'], 6: ['balance', 'comptesbanque', 'reglements', 'rapprochement', 'taxes', 'rapportstaxes', 'paie'] };
   var TAB = null;
 
@@ -1159,7 +1156,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<button class="btn' + (b.op === 'fenetre' ? ' dec' : '') + '" type="button" data-k="' + esc(c.k) + '"' + (b.actif ? '' : ' disabled') + (b.info ? ' title="' + esc(b.info) + '"' : '') + ' data-lecture="1">' + esc(b.t) + '</button>';
     return '<article class="carte ' + esc(c.etat) + (suivante ? ' suivante' : '') + '">' +
       '<div class="hd"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICO[c.ico] || '') + '</svg></span>' +
-      '<span class="no">' + c.no + '.</span><button class="oeil" type="button" data-voir="' + esc(c.voir) + '" title="' + esc(L.t3Voir) + '" aria-label="' + esc(L.t3Voir) + '">' + OEIL + '</button>' + rond + '</div>' +
+      '<span class="no">' + c.no + '.</span>' + rond + '</div>' +
       '<h3>' + esc(c.titre) + '</h3><div class="src">' + esc(c.src) + '</div>' +
       '<ul>' + (c.liste || []).map(function (p) { return '<li class="' + esc(p.e) + '">' + esc(p.t) + '</li>'; }).join('') + '</ul>' +
       '<div class="sp"></div>' +
@@ -1187,7 +1184,6 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<div class="t3note"><p class="note" style="margin:0">' + esc(L.t3Ordre) + ' <button class="link" type="button" id="i2Retour" data-lecture="1">' + esc(L.modifierReglages) + '</button></p>' +
       '<button class="btn ghost" type="button" id="i2Recharger">' + esc(L.t3Recharger) + '</button></div>';
     Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .btn[data-k]'), function (b) { b.addEventListener('click', function () { agir(parK[b.getAttribute('data-k')], b); }); });
-    Array.prototype.forEach.call($('i2Main').querySelectorAll('[data-voir]'), function (b) { b.addEventListener('click', function () { ouvrirPage(b.getAttribute('data-voir')); }); });
     $('i2Recharger').addEventListener('click', vueSuivante);
     $('i2Retour').addEventListener('click', function () {
       poster('retour').then(function (j) { if (j && j.ok) { TAB = null; $('i2Main').className = 'panel'; prendreEtat(j.etat); vueConnexion(); } else erreur(j && j.erreur); }).catch(function () { erreur(); });
