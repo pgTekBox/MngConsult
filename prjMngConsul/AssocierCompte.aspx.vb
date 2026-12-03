@@ -491,14 +491,21 @@ Public Class AssocierCompte
         pnlLier.Visible = (lot.Count > 0)
         litNbLier.Text = lot.Count.ToString()
         Dim sb As New StringBuilder()
-        sb.Append("<template id=""ascLotLier""><table><thead><tr><th></th><th>Compte de QuickBooks</th><th class=""mt"">Solde</th><th>Sera lié à</th><th>Pourquoi</th></tr></thead><tbody>")
+        sb.Append("<template id=""ascLotLier""><table><thead><tr><th></th><th>Compte de QuickBooks</th><th class=""mt"">Solde</th><th>Sera lié à</th><th>Pourquoi</th><th class=""cf"">Confiance</th></tr></thead><tbody>")
         For Each kv In lot
             Dim r As DataRow = kv.Key, c As Cible = kv.Value
             sb.Append("<tr class=""ligne""><td class=""cc""><input type=""checkbox"" checked value=""").Append(HttpUtility.HtmlAttributeEncode(Convert.ToString(r("CleSource")))).Append(""" aria-label=""Choisir ce compte""></td>")
             sb.Append("<td><span class=""no"">").Append(HttpUtility.HtmlEncode(Texte(r("CompteSource")))).Append("</span>").Append(HttpUtility.HtmlEncode(Texte(r("NomSource")))).Append("</td>")
             sb.Append("<td class=""mt"">").Append(If(IsDBNull(r("Solde")), "—", HttpUtility.HtmlEncode(Argent(Convert.ToDecimal(r("Solde")))))).Append("</td>")
             sb.Append("<td><span class=""fl"">→ </span><span class=""no"">").Append(HttpUtility.HtmlEncode(c.Compte)).Append("</span>").Append(HttpUtility.HtmlEncode(c.Nom)).Append("</td>")
-            sb.Append("<td class=""pq"">").Append(HttpUtility.HtmlEncode(RaisonLot(r, c))).Append("</td></tr>")
+            sb.Append("<td class=""pq"">").Append(HttpUtility.HtmlEncode(RaisonLot(r, c))).Append("</td>")
+            Dim pct As Integer? = ConfianceLot(r, c)
+            If pct.HasValue Then
+                Dim niveau As String = If(pct.Value >= 80, "haut", If(pct.Value >= 50, "moyen", "bas"))
+                sb.Append("<td class=""cf""><span class=""pct ").Append(niveau).Append(""" title=""").Append(HttpUtility.HtmlAttributeEncode(TitreConfiance(r, c))).Append(""">").Append(pct.Value.ToString()).Append(" %</span></td></tr>")
+            Else
+                sb.Append("<td class=""cf""><span class=""pct nd"" title=""Pas de mesure de confiance pour cette proposition"">—</span></td></tr>")
+            End If
         Next
         sb.Append("</tbody></table></template>")
         litLotLier.Text = sb.ToString()
@@ -522,7 +529,7 @@ Public Class AssocierCompte
     ''' <summary>Pourquoi ce compte de 60secondes : l'IA, la proposition (numéro, nom, alias), ou le plus proche.</summary>
     Private Shared Function RaisonLot(r As DataRow, c As Cible) As String
         If c.Compte = Texte(r("IACompte")) Then
-            Return "Recommandation de l'IA" & If(IsDBNull(r("IAConfiance")), "", " · " & Convert.ToInt32(r("IAConfiance")).ToString() & " %")
+            Return "Recommandation de l'IA"
         End If
         If c.Compte = Texte(r("ProposeCompte")) Then
             Dim origine As String = Texte(r("Origine")).ToUpperInvariant()
@@ -532,6 +539,30 @@ Public Class AssocierCompte
             Return "Proposé par 60secondes"
         End If
         Return "Le plus proche de même nature (nom ressemblant)"
+    End Function
+
+    ''' <summary>
+    ''' La confiance de la proposition, en % : celle de l'IA ; 100 pour un même
+    ''' numéro, un même nom ou un alias QuickBooks (correspondance exacte) ; la
+    ''' ressemblance des noms pour le plus proche. Nothing si rien ne la mesure.
+    ''' </summary>
+    Private Shared Function ConfianceLot(r As DataRow, c As Cible) As Integer?
+        If c.Compte = Texte(r("IACompte")) Then
+            If IsDBNull(r("IAConfiance")) Then Return Nothing
+            Return Convert.ToInt32(r("IAConfiance"))
+        End If
+        If c.Compte = Texte(r("ProposeCompte")) Then
+            Dim origine As String = Texte(r("Origine")).ToUpperInvariant()
+            If origine.Contains("QBO") OrElse origine.Contains("NUM") OrElse origine.Contains("NOM") Then Return 100
+            Return Nothing
+        End If
+        Return CInt(Math.Round(c.Score * 100))
+    End Function
+
+    Private Shared Function TitreConfiance(r As DataRow, c As Cible) As String
+        If c.Compte = Texte(r("IACompte")) Then Return "Confiance donnée par l'IA"
+        If c.Compte = Texte(r("ProposeCompte")) Then Return "Correspondance exacte (numéro, nom ou alias QuickBooks)"
+        Return "Ressemblance des noms (mots en commun), même nature"
     End Function
 
     ''' <summary>Les clés cochées dans la fenêtre de choix (hfLotCles, JSON) ; vide si rien n'a été envoyé.</summary>
@@ -578,7 +609,8 @@ Public Class AssocierCompte
                     .CompteCible = c.Compte,
                     .NomCible = Texte(r("NomSource")),
                     .TypeCible = Texte(r("TypeSource")),
-                    .Note = "Lié automatiquement : " & RaisonLot(r, c)})
+                    .Note = "Lié automatiquement : " & RaisonLot(r, c) &
+                            If(ConfianceLot(r, c).HasValue, " · confiance " & ConfianceLot(r, c).Value.ToString() & " %", "")})
             Next
             If decisions.Count > 0 Then
                 Try
@@ -625,7 +657,8 @@ Public Class AssocierCompte
                     Select(Function(c) New With {.C = c, .S = Similarite(nomSrc, c.Nom)}).
                     Where(Function(x) x.S >= 0.34).
                     OrderByDescending(Function(x) x.S).
-                    Select(Function(x) x.C).FirstOrDefault()
+                    Select(Function(x) New Cible With {.Id = x.C.Id, .Compte = x.C.Compte, .Nom = x.C.Nom, .TypeBilan = x.C.TypeBilan, .Score = x.S}).
+                    FirstOrDefault()
     End Function
 
     ''' <summary>

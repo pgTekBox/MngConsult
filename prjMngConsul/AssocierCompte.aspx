@@ -116,6 +116,13 @@
     .asc-lotfen .fl { color: #1B4F9C; font-weight: 800 }
     .asc-lotfen .pq { font-size: 12px; color: #44536E }
     .asc-lotfen .mt { white-space: nowrap; text-align: right }
+    .asc-lotfen .cf { text-align: center; white-space: nowrap; padding-right: 22px }
+    .asc-lotfen .pct { display: inline-block; min-width: 50px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 800 }
+    .asc-lotfen .pct.haut { background: #dcfce7; color: #15803d }
+    .asc-lotfen .pct.moyen { background: #fef3c7; color: #b45309 }
+    .asc-lotfen .pct.bas { background: #fee2e2; color: #b91c1c }
+    .asc-lotfen .pct.nd { background: #f1f5f9; color: #64748b }
+    .asc-lotfen tr.ligne.non .pct { opacity: .5 }
     .asc-lotfen .pied { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 22px; border-top: 1px solid #e2e8f0; background: #fff; box-shadow: 0 -6px 16px rgba(14,31,61,.06) }
     .asc-lotfen .pied .go { border: 0; color: #fff; background: linear-gradient(135deg, #3b82f6, #1B4F9C) }
     .asc-lotfen.zero .pied .go { background: linear-gradient(135deg, #10b981, #0d9488) }
@@ -277,7 +284,7 @@
        du pied envoie les comptes cochés (hfLotCles, JSON) au bouton serveur du lot. */
     var ASC_LOT = {
         lier: { tpl: 'ascLotLier', btn: 'lier', titre: 'Lier automatiquement les comptes qui ont une proposition',
-                sous: 'Chaque compte coché est lié au compte de 60secondes indiqué. Décochez ceux que vous voulez décider vous-même ; chaque liaison se change ensuite dans la grille.',
+                sous: 'Chaque compte coché est lié au compte de 60secondes indiqué. La confiance : vert 80 % et plus, jaune 50 à 79 %, rouge sous 50 %. Décochez ceux que vous voulez décider vous-même ; chaque liaison se change ensuite dans la grille.',
                 go: function (n) { return n ? 'Lier ' + n + ' compte' + (n > 1 ? 's' : '') : 'Aucun compte coché'; },
                 ico: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>' },
         zero: { tpl: 'ascLotZero', btn: 'zero', titre: 'Ignorer automatiquement les comptes à 0 $',
