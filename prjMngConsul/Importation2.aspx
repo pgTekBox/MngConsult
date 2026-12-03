@@ -2,7 +2,7 @@
     CodeBehind="Importation2.aspx.vb" Inherits="MngConsul.Importation2" %>
 
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server">
-    Importation 2 — 60Sec-AI
+    Importation des données — 60Sec-AI
 </asp:Content>
 
 <asp:Content ID="cHead" ContentPlaceHolderID="HeadContent" runat="server">
