@@ -233,7 +233,13 @@
 #imp2 .fenLec .lecFin .chiffresFin div{background:#f1f5f9;border-radius:12px;padding:10px 6px}
 #imp2 .fenLec .lecFin .chiffresFin b{display:block;font-size:20px;font-weight:800;color:#0E1F3D;font-variant-numeric:tabular-nums}
 #imp2 .fenLec .lecFin .chiffresFin span{font-size:11.5px;color:#44536E}
-#imp2 .fenLec .lecFin .boutons{display:flex;gap:10px;justify-content:center}
+#imp2 .fenLec .lecFin .boutons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#imp2 .fenLec .lecFin .suite{display:flex;gap:12px;align-items:flex-start;text-align:left;background:#E8EDF5;border:1px solid #c7d4e8;border-radius:14px;padding:12px 14px;margin:0 0 16px}
+#imp2 .fenLec .lecFin .suite .num{flex-shrink:0;width:30px;height:30px;border-radius:50%;background:#1B4F9C;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900}
+#imp2 .fenLec .lecFin .suite b{display:block;font-size:14px;color:#0E1F3D;margin-bottom:2px}
+#imp2 .fenLec .lecFin .suite span{font-size:12.5px;color:#44536E;line-height:1.5}
+#imp2 .fenLec .lecFin .lien{background:none;border:0;color:#1B4F9C;font-weight:700;cursor:pointer;font-size:12.5px;margin-top:10px;text-decoration:underline}
+#imp2 .fenLec .lecFin .carteFin{width:min(560px,100%)}
 @keyframes imp2lecFinVoile{from{opacity:0}}
 @keyframes imp2lecFinCarte{from{opacity:0;transform:scale(.9) translateY(10px)}}
 #imp2 .fenLec{position:fixed;inset:0;background:rgba(14,31,61,.55);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:2000}
@@ -745,9 +751,12 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
         '<div><b>' + esc(duree) + '</b><span>' + esc(L.lecEcoule) + '</span></div>' +
         '<div><b>' + lues + '/' + total + '</b><span>' + esc(L.lecRessLues) + '</span></div>' +
       '</div>' +
-      '<div class="boutons"><button type="button" class="btn ghost voir">' + esc(L.lecVoirDetail) + '</button>' +
-      '<button type="button" class="btn continuer">' + esc(L.lecContinuer) + '</button></div></div>';
-    d.querySelector('.continuer').addEventListener('click', lecFermer);
+      '<div class="suite"><span class="num">2</span><div><b>' + esc(L.lecSuite) + '</b><span>' + esc(L.lecSuiteTexte) + '</span></div></div>' +
+      '<div class="boutons"><button type="button" class="btn ghost tableau">' + esc(L.lecAuTableau) + '</button>' +
+      '<button type="button" class="btn continuer">' + esc(L.lecDecider) + ' →</button></div>' +
+      '<button type="button" class="lien voir">' + esc(L.lecVoirDetail) + '</button></div>';
+    d.querySelector('.tableau').addEventListener('click', lecFermer);
+    d.querySelector('.continuer').addEventListener('click', function () { lecFermer(); ouvrirPlanApresChargement(); });
     d.querySelector('.voir').addEventListener('click', function () { d.remove(); var b = LEC && LEC.el.querySelector('.pied .btn'); if (b) b.focus(); });
     LEC.el.querySelector('.fen').appendChild(d);
     d.querySelector('.continuer').focus();
@@ -863,13 +872,25 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     setTimeout(function () { clearInterval(c.horloge); if (c.el.parentNode) c.el.parentNode.removeChild(c.el); }, Math.max(0, 800 - (Date.now() - c.t0)));
   }
 
+  /* La lecture finie, « Continuer : décider les comptes » : une fois le tableau
+     relu (l'arrivée au tableau lie d'abord les comptes sûrs), ouvre l'écran de la
+     carte « Plan comptable » — Décider un par un, ou Créer les comptes marqués. */
+  var CHARGE = Promise.resolve();
+  function ouvrirPlanApresChargement() {
+    CHARGE.then(function () {
+      var c = TAB && (TAB.cartes || []).filter(function (x) { return x.k === 'plan'; })[0];
+      var b = c && c.bouton;
+      if (b && b.op === 'fenetre' && b.actif && b.url) ouvrirFenetre(b.url);
+    });
+  }
+
   function vueSuivante(compta) {
     var s = sysObj(); if (!s) return vueChoix();
     S.relie = true; origine(); flux(false); bilan();
     $('i2Main').className = 'panel board';
     if (!TAB) { etapes(3); dire('travail', etapeN(3), L.t3Charge, '', 'run'); }
     if (compta === true) comptaOuvrir();
-    poster('tableau').then(function (j) {
+    CHARGE = poster('tableau').then(function (j) {
       comptaFermer();
       if (!j || !j.ok) return erreur(j && j.erreur, etapeN(3));
       TAB = j.tableau; rendreTableau();
