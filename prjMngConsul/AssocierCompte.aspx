@@ -23,7 +23,6 @@
     .asc-head .sub a { color: #143A73; text-decoration: none }
     .asc-head .sub a:hover { text-decoration: underline }
 
-    .asc-lede { font-size: 13.5px; color: #44536E; margin: 10px 0 0; line-height: 1.6 }
 
     /* La carte : les deux colonnes, puis l'enjeu (le bloc « Le 60, votre assistant » a été retiré le 2026-10-15). */
     .asc-carte { background: #fff; border: 0; border-radius: 24px; overflow: hidden; margin-bottom: 16px }
@@ -71,6 +70,7 @@
     .asc-progres { display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 0; padding: 6px 12px; border-radius: 999px; background: #E8EDF5; font-size: 12.5px; color: #143A73 }
     .asc-progres b { font-size: 14px; font-weight: 900 }
     /* Le petit « ? » qui ouvre l'explication d'une boîte */
+    .asc-head h1 .asc-q { vertical-align: 4px; margin-left: 8px }
     .asc-q { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-left: 6px; vertical-align: 2px; border-radius: 50%; border: 0; background: #dbeafe; color: #1B4F9C; font: 800 12px/1 inherit; cursor: pointer }
     .asc-q:hover, .asc-q:focus-visible { background: #1B4F9C; color: #fff; outline: none }
     .asc-q.zero { background: #ccfbf1; color: #0d9488 }
@@ -154,17 +154,12 @@
     <div class="asc-head">
         <div class="ico"><i class="ic ic-handshake" aria-hidden="true"></i></div>
         <div>
-            <h1>Décider d'un compte du plan comptable</h1>
+            <h1>Décider d'un compte du plan comptable<button type="button" class="asc-q" aria-label="Comment fonctionne cette fenêtre" title="Comment fonctionne cette fenêtre"
+                onclick="showAppMessage('Chaque compte de l’ancien logiciel encore « à décider » se présente ici avec son solde, les comptes de 60secondes qui lui ressemblent et ce que changerait une mauvaise association. Rien n’est écrit dans votre comptabilité : la décision se range en préparation, comme dans la grille.', 'Décider un par un')">?</button></h1>
             <div class="sub">Étape 2, un compte à la fois : l'assistant propose, vous décidez.
                 <a href="CorrespondanceComptes.aspx" target="_top">Voir la grille complète</a></div>
         </div>
     </div>
-
-    <p class="asc-lede">
-        Chaque compte de l'ancien logiciel encore « à décider » se présente ici avec son solde, les comptes de 60secondes qui lui
-        ressemblent et ce que changerait une mauvaise association. Rien n'est écrit dans votre comptabilité : la décision se range
-        en préparation, comme dans la grille.
-    </p>
     <asp:Literal ID="litProgres" runat="server" />
     </section>
 
