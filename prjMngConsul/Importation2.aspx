@@ -244,7 +244,7 @@
 @keyframes imp2lecFinCarte{from{opacity:0;transform:scale(.9) translateY(10px)}}
 /* Confirmation « L'import remplace toute la comptabilité » : source → compagnie, puis Effacé / Remplacé / Conservé. */
 #imp2 .fenEf{position:fixed;inset:0;background:rgba(14,31,61,.55);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:2100;animation:imp2lecFinVoile .2s ease}
-#imp2 .fenEf .fen{width:min(760px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:22px;box-shadow:0 30px 80px rgba(14,31,61,.45);animation:imp2lecFinCarte .3s cubic-bezier(.2,.9,.3,1.2)}
+#imp2 .fenEf .fen{width:min(760px,100%);max-height:calc(100vh - 32px);overflow:hidden;display:flex;flex-direction:column;background:#fff;border-radius:22px;box-shadow:0 30px 80px rgba(14,31,61,.45);animation:imp2lecFinCarte .3s cubic-bezier(.2,.9,.3,1.2)}
 #imp2 .fenEf .tete{position:relative;padding:24px 26px 20px;background:linear-gradient(135deg,#fff5f5 0%,#fff 60%);border-bottom:1px solid #f3d4d4}
 #imp2 .fenEf .tete .alerte{width:48px;height:48px;border-radius:14px;background:#C62E2E;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;box-shadow:0 8px 20px rgba(198,46,46,.3);margin-bottom:12px}
 #imp2 .fenEf h2{margin:0 0 4px;font-size:21px;font-weight:800;color:#0E1F3D}
@@ -271,34 +271,48 @@
 #imp2 .fenEf .col.garde h3 i{background:#1E9E5A}
 #imp2 .fenEf .col li{color:#0E1F3D}
 #imp2 .fenEf .col .sous{margin:10px 0 0;padding-top:8px;border-top:1px dashed #b5e5c7;font-size:11.5px;line-height:1.45;color:#44536E;font-style:italic}
-#imp2 .fenEf .bas{padding:16px 26px 22px}
+/* Le contenu défile ; le pied (case « Je comprends » et boutons) reste toujours visible. */
+#imp2 .fenEf .defile{flex:1;min-height:0;overflow:auto;padding-bottom:16px}
+#imp2 .fenEf .bas{flex-shrink:0;padding:14px 26px 18px;border-top:1px solid #D5DDE8;background:#fff;box-shadow:0 -8px 20px rgba(14,31,61,.06)}
+#imp2 .fenEf .bas .note{margin:8px 0 0}
+#imp2 .fenEf .actions{margin-top:12px}
 /* Aide « Conservé » : bouton dans la colonne verte, panneau détaillé sous les colonnes. */
-#imp2 .fenEf .col .plus{margin-top:10px;display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #b5e5c7;color:#1E9E5A;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
-#imp2 .fenEf .col .plus:hover{background:#f3fbf6;border-color:#1E9E5A}
-#imp2 .fenEf .col .plus[aria-expanded="true"]{background:#1E9E5A;color:#fff;border-color:#1E9E5A}
-#imp2 .fenEf .efDet{margin:12px 26px 0;border:1px solid #b5e5c7;border-radius:16px;background:#f7fcf9;padding:16px 18px;animation:imp2lecFinVoile .25s ease}
-#imp2 .fenEf .efDet[hidden]{display:none}
-#imp2 .fenEf .efDet > h3{margin:0 0 12px;font-size:15px;font-weight:800;color:#0E1F3D;display:flex;align-items:center;gap:8px}
-#imp2 .fenEf .efDet .charge{font-size:13px;color:#44536E}
-#imp2 .fenEf .efDet .sec{background:#fff;border:1px solid #D5DDE8;border-radius:12px;padding:12px 14px;margin-top:10px}
-#imp2 .fenEf .efDet .sec h4{margin:0 0 4px;font-size:13.5px;font-weight:800;color:#0E1F3D;display:flex;align-items:center;gap:8px}
-#imp2 .fenEf .efDet .sec h4 .n{width:22px;height:22px;border-radius:50%;background:#1E9E5A;color:#fff;font-size:11.5px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-#imp2 .fenEf .efDet .quoi{margin:0 0 8px;font-size:12.5px;color:#44536E;line-height:1.5}
-#imp2 .fenEf .efDet .pourquoi{margin:8px 0 0;padding:8px 10px;border-left:3px solid #1E9E5A;background:#f3fbf6;border-radius:0 8px 8px 0;font-size:12.5px;color:#0E1F3D;line-height:1.5}
-#imp2 .fenEf .efDet .pourquoi b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#1E9E5A;margin-bottom:2px}
-#imp2 .fenEf .efDet table{width:100%;border-collapse:collapse;font-size:12.5px}
-#imp2 .fenEf .efDet th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:#44536E;font-weight:800;padding:5px 8px;border-bottom:1px solid #D5DDE8}
-#imp2 .fenEf .efDet td{padding:6px 8px;border-bottom:1px solid #eef2f7;color:#0E1F3D;vertical-align:top}
-#imp2 .fenEf .efDet tr:last-child td{border-bottom:0}
-#imp2 .fenEf .efDet td.code{font-weight:900;font-family:ui-monospace,Consolas,monospace;color:#1B4F9C;white-space:nowrap}
-#imp2 .fenEf .efDet td.nb{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-#imp2 .fenEf .efDet td.nb.rouge{color:#C62E2E;font-weight:800}
-#imp2 .fenEf .efDet td.val{font-weight:700}
-#imp2 .fenEf .efDet td.val i{font-weight:400;color:#8592a6}
-#imp2 .fenEf .efDet .etat{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#E1F6E9;color:#1E9E5A}
-#imp2 .fenEf .efDet .etat.ferme{background:#eef2f7;color:#44536E}
-#imp2 .fenEf .efDet .exemple{display:inline-block;font-family:ui-monospace,Consolas,monospace;font-weight:900;font-size:14px;background:#E8EDF5;color:#1B4F9C;padding:3px 10px;border-radius:8px}
-#imp2 .fenEf .efDet .muet{color:#8592a6;font-style:italic}
+/* « En savoir plus » en évidence : bouton vert plein, sur toute la largeur de la colonne. */
+#imp2 .fenEf .col .plus{margin:0 0 12px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:#1E9E5A;border:0;color:#fff;border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:800;cursor:pointer;font-family:inherit;box-shadow:0 6px 16px rgba(30,158,90,.32);animation:imp2cfAppel 2.4s ease-in-out 3}
+#imp2 .fenEf .col .plus:hover{background:#178049;transform:translateY(-1px)}
+#imp2 .fenEf .col .plus .i{width:22px;height:22px;border-radius:50%;background:#fff;color:#1E9E5A;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;font-style:normal}
+@keyframes imp2cfAppel{50%{box-shadow:0 6px 16px rgba(30,158,90,.32),0 0 0 6px rgba(30,158,90,.18)}}
+/* Popup « Ce qui est conservé, en détail » : en-tête, corps qui défile, pied fixe. */
+#imp2 .fenCf{position:fixed;inset:0;background:rgba(14,31,61,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:2200;animation:imp2lecFinVoile .2s ease}
+#imp2 .fenCf .fen{width:min(820px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(14,31,61,.5);animation:imp2lecFinCarte .3s cubic-bezier(.2,.9,.3,1.2)}
+#imp2 .fenCf .tete{flex-shrink:0;display:flex;align-items:center;gap:14px;padding:18px 22px;background:linear-gradient(135deg,#E1F6E9 0%,#fff 70%);border-bottom:1px solid #b5e5c7}
+#imp2 .fenCf .tete .ico{width:44px;height:44px;border-radius:13px;background:#1E9E5A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;flex-shrink:0;box-shadow:0 8px 18px rgba(30,158,90,.3)}
+#imp2 .fenCf .tete h2{margin:0;font-size:19px;font-weight:800;color:#0E1F3D}
+#imp2 .fenCf .tete p{margin:2px 0 0;font-size:12.5px;color:#44536E}
+#imp2 .fenCf .tete .x{margin-left:auto;align-self:flex-start;width:34px;height:34px;border-radius:50%;border:1px solid #D5DDE8;background:#fff;color:#44536E;font-size:18px;cursor:pointer;flex-shrink:0}
+#imp2 .fenCf .tete .x:hover{background:#f1f5f9}
+#imp2 .fenCf .efDet{flex:1;min-height:0;overflow:auto;margin:0;border:0;border-radius:0;background:#f7fcf9;padding:6px 22px 18px}
+#imp2 .fenCf .pied{flex-shrink:0;display:flex;justify-content:flex-end;gap:10px;padding:12px 22px;border-top:1px solid #D5DDE8;background:#fff;box-shadow:0 -8px 20px rgba(14,31,61,.06)}
+#imp2 .efDet .charge{font-size:13px;color:#44536E}
+#imp2 .efDet .sec{background:#fff;border:1px solid #D5DDE8;border-radius:12px;padding:12px 14px;margin-top:10px}
+#imp2 .efDet .sec h4{margin:0 0 4px;font-size:13.5px;font-weight:800;color:#0E1F3D;display:flex;align-items:center;gap:8px}
+#imp2 .efDet .sec h4 .n{width:22px;height:22px;border-radius:50%;background:#1E9E5A;color:#fff;font-size:11.5px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#imp2 .efDet .quoi{margin:0 0 8px;font-size:12.5px;color:#44536E;line-height:1.5}
+#imp2 .efDet .pourquoi{margin:8px 0 0;padding:8px 10px;border-left:3px solid #1E9E5A;background:#f3fbf6;border-radius:0 8px 8px 0;font-size:12.5px;color:#0E1F3D;line-height:1.5}
+#imp2 .efDet .pourquoi b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#1E9E5A;margin-bottom:2px}
+#imp2 .efDet table{width:100%;border-collapse:collapse;font-size:12.5px}
+#imp2 .efDet th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:#44536E;font-weight:800;padding:5px 8px;border-bottom:1px solid #D5DDE8}
+#imp2 .efDet td{padding:6px 8px;border-bottom:1px solid #eef2f7;color:#0E1F3D;vertical-align:top}
+#imp2 .efDet tr:last-child td{border-bottom:0}
+#imp2 .efDet td.code{font-weight:900;font-family:ui-monospace,Consolas,monospace;color:#1B4F9C;white-space:nowrap}
+#imp2 .efDet td.nb{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#imp2 .efDet td.nb.rouge{color:#C62E2E;font-weight:800}
+#imp2 .efDet td.val{font-weight:700}
+#imp2 .efDet td.val i{font-weight:400;color:#8592a6}
+#imp2 .efDet .etat{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#E1F6E9;color:#1E9E5A}
+#imp2 .efDet .etat.ferme{background:#eef2f7;color:#44536E}
+#imp2 .efDet .exemple{display:inline-block;font-family:ui-monospace,Consolas,monospace;font-weight:900;font-size:14px;background:#E8EDF5;color:#1B4F9C;padding:3px 10px;border-radius:8px}
+#imp2 .efDet .muet{color:#8592a6;font-style:italic}
 #imp2 .fenEf .compris{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid #D5DDE8;border-radius:12px;cursor:pointer;font-size:13.5px;color:#0E1F3D;font-weight:700;line-height:1.45;transition:border-color .15s,background .15s}
 #imp2 .fenEf .compris:hover{border-color:#AEBBCD}
 #imp2 .fenEf .compris.coche{border-color:#C62E2E;background:#fff8f8}
@@ -477,15 +491,36 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   /* L'aide « Conservé » : les vraies valeurs de la compagnie (op=conserve, s1077),
      chaque élément expliqué — ce que c'est, ce qui reste, et pourquoi l'import n'y
      touche pas. */
+  /* Le popup du détail, par-dessus la fenêtre de confirmation ; son pied garde le
+     bouton de retour toujours visible. Échap, ✕, clic à côté ou le bouton le ferment. */
+  function ouvrirConserve(nomC, retour) {
+    var v = document.createElement('div');
+    v.className = 'fenCf';
+    v.innerHTML = '<div class="fen" role="dialog" aria-modal="true" aria-labelledby="cfTitre">' +
+      '<div class="tete"><div class="ico" aria-hidden="true">i</div><div><h2 id="cfTitre">' + esc(L.cfTitre) + '</h2><p>' + esc(f(L.cfSousTitre, { 0: nomC })) + '</p></div>' +
+      '<button type="button" class="x" aria-label="' + esc(L.cfFermer) + '">✕</button></div>' +
+      '<div class="efDet"></div>' +
+      '<div class="pied"><button type="button" class="btn retour">' + esc(L.cfRetour) + '</button></div></div>';
+    var fermer = function () { document.removeEventListener('keydown', clavier, true); v.remove(); if (retour) retour.focus(); };
+    var clavier = function (e) { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } };
+    v.querySelector('.x').addEventListener('click', fermer);
+    v.querySelector('.retour').addEventListener('click', fermer);
+    v.addEventListener('click', function (e) { if (e.target === v) fermer(); });
+    document.addEventListener('keydown', clavier, true);
+    $('imp2').appendChild(v);
+    detailConserve(v.querySelector('.efDet'));
+    v.querySelector('.retour').focus();
+  }
+
   function detailConserve(det) {
-    det.innerHTML = '<h3><span aria-hidden="true">ⓘ</span>' + esc(L.cfTitre) + '</h3><p class="charge">' + esc(L.cfChargement) + '</p>';
+    det.innerHTML = '<p class="charge">' + esc(L.cfChargement) + '</p>';
     var pq = function (t) { return '<p class="pourquoi"><b>' + esc(L.cfPourquoi) + '</b>' + esc(t) + '</p>'; };
     var val = function (v) { return v ? esc(v) : '<i>' + esc(L.cfNonDefini) + '</i>'; };
     var ouiNon = function (b) { return esc(b ? L.cfOui : L.cfNon); };
     var ligne = function (l, v) { return '<tr><td>' + esc(l) + '</td><td class="val">' + v + '</td></tr>'; };
     poster('conserve').then(function (j) {
       if (!j || !j.ok) { det.querySelector('.charge').textContent = L.cfErreur; return; }
-      var h = '<h3><span aria-hidden="true">ⓘ</span>' + esc(L.cfTitre) + '</h3>';
+      var h = '';
       // 1. Les exercices
       h += '<div class="sec"><h4><span class="n">1</span>' + esc(L.cfExTitre) + '</h4><p class="quoi">' + esc(L.cfExQuoi) + '</p>';
       h += (j.exercices || []).length
@@ -532,7 +567,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       var liste = function (a) { return '<ul>' + (a || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; };
       var d = document.createElement('div');
       d.className = 'fenEf';
-      d.innerHTML = '<div class="fen" role="alertdialog" aria-modal="true" aria-labelledby="efTitre">' +
+      d.innerHTML = '<div class="fen" role="alertdialog" aria-modal="true" aria-labelledby="efTitre"><div class="defile">' +
         '<div class="tete"><div class="alerte" aria-hidden="true">!</div>' +
           '<h2 id="efTitre">' + esc(L.importEffaceTitre) + '</h2><p>' + esc(f(L.efSous, { 0: nomC, n: s.n })) + '</p>' +
           '<div class="flux"><div class="bout"><span class="g" style="background:' + esc(s.col || '#1B4F9C') + '">' + esc(s.g || '?') + '</span><div><small>' + esc(L.efSource) + '</small><b>' + esc(s.n) + '</b></div></div>' +
@@ -541,26 +576,20 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
         '<div class="cols">' +
           '<div class="col efface"><h3><i>✕</i>' + esc(L.efEfface) + '</h3>' + liste(L.efEffaceListe) + '</div>' +
           '<div class="col remplace"><h3><i>⇄</i>' + esc(f(L.efRemplace, { n: s.n })) + '</h3>' + liste(L.efRemplaceListe) + '</div>' +
-          '<div class="col garde"><h3><i>✓</i>' + esc(L.efGarde) + '</h3>' + liste(L.efGardeListe) + '<p class="sous">' + esc(L.efGardeSous) + '</p>' +
-            '<button type="button" class="plus" aria-expanded="false" aria-controls="efDet"><span aria-hidden="true">ⓘ</span><span class="t">' + esc(L.cfOuvrir) + '</span></button></div></div>' +
-          '<div class="efDet" id="efDet" hidden></div>' +
+          '<div class="col garde"><h3><i>✓</i>' + esc(L.efGarde) + '</h3>' +
+            '<button type="button" class="plus" aria-haspopup="dialog"><i class="i" aria-hidden="true">i</i>' + esc(L.cfOuvrir) + '</button>' +
+            liste(L.efGardeListe) + '<p class="sous">' + esc(L.efGardeSous) + '</p></div></div></div>' +
         '<div class="bas"><label class="compris"><input type="checkbox" /><span>' + esc(f(L.efCompris, { 0: nomC })) + '</span></label>' +
           '<p class="note"><span aria-hidden="true">🔒</span>' + esc(f(L.efNote, { n: s.n })) + '</p>' +
           '<div class="actions"><button type="button" class="btn ghost non">' + esc(L.efAnnuler) + '</button>' +
           '<button type="button" class="btn danger oui" disabled>' + esc(L.importEffaceOk) + '</button></div></div></div>';
       var cb = d.querySelector('.compris input'), oui = d.querySelector('.oui');
       var fermer = function (r) { document.removeEventListener('keydown', clavier); d.remove(); document.body.style.overflow = ''; fin(r); };
-      var clavier = function (e) { if (e.key === 'Escape') fermer(false); };
+      // Échap ferme le popup du détail s'il est ouvert, sinon cette fenêtre.
+      var clavier = function (e) { if (e.key === 'Escape' && !document.querySelector('#imp2 .fenCf')) fermer(false); };
       cb.addEventListener('change', function () { oui.disabled = !cb.checked; d.querySelector('.compris').classList.toggle('coche', cb.checked); });
-      var plus = d.querySelector('.col .plus'), det = d.querySelector('.efDet'), charge = false;
-      plus.addEventListener('click', function () {
-        var ouvrir = det.hidden;
-        det.hidden = !ouvrir;
-        plus.setAttribute('aria-expanded', ouvrir ? 'true' : 'false');
-        plus.querySelector('.t').textContent = ouvrir ? L.cfFermer : L.cfOuvrir;
-        if (ouvrir && !charge) { charge = true; detailConserve(det); }
-        if (ouvrir) det.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      });
+      var plus = d.querySelector('.col .plus');
+      plus.addEventListener('click', function () { ouvrirConserve(nomC, plus); });
       oui.addEventListener('click', function () { if (cb.checked) fermer(true); });
       d.querySelector('.non').addEventListener('click', function () { fermer(false); });
       d.addEventListener('click', function (e) { if (e.target === d) fermer(false); });
