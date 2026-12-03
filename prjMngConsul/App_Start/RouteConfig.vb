@@ -6,9 +6,10 @@ Public Module RouteConfig
         Dim settings As FriendlyUrlSettings = New FriendlyUrlSettings() With {
             .AutoRedirectMode = RedirectMode.Permanent
         }
-        ' L'adresse publique de la page de reprise (le fichier reste Importation2.aspx) ;
-        ' l'ancienne adresse /Importation2 y redirige (Importation2.Page_Load).
-        routes.MapPageRoute("ImportationDonnees", "ImportationDonnees", "~/Importation2.aspx")
+        ' Anciennes adresses de la page de reprise (avant son renommage en ImportationDonnees.aspx) :
+        ' elles l'ouvrent, et ImportationDonnees.Page_Load redirige vers /ImportationDonnees.
+        routes.MapPageRoute("Importation2", "Importation2", "~/ImportationDonnees.aspx")
+        routes.MapPageRoute("Importation2Aspx", "Importation2.aspx", "~/ImportationDonnees.aspx")
         routes.EnableFriendlyUrls(settings)
     End Sub
 End Module

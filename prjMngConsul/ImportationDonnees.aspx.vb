@@ -18,7 +18,7 @@ Imports System.Web.Script.Serialization
 ''' Rendu côté client : les données et les libellés (fr/en/es) sont injectés en
 ''' JSON ; les actions passent par un POST léger op=… qui répond en JSON.
 ''' </summary>
-Public Class Importation2
+Public Class ImportationDonnees
     Inherits clsData
 
     Protected WithEvents litData As System.Web.UI.WebControls.Literal
@@ -35,7 +35,7 @@ Public Class Importation2
         {"fresh", "freshbooks"}, {"wave", "wave"}, {"zoho", "zoho-books"}}
 
     Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
-        ' L'adresse de la page est /ImportationDonnees : l'ancienne (/Importation2, /Importation2.aspx) y redirige.
+        ' L'adresse de la page est /ImportationDonnees : l'ancienne (/Importation2, /Importation2.aspx, voir RouteConfig) y redirige.
         If String.Equals(Request.HttpMethod, "GET", StringComparison.OrdinalIgnoreCase) AndAlso
            Not Request.Path.EndsWith("/ImportationDonnees", StringComparison.OrdinalIgnoreCase) Then
             Response.RedirectPermanent("~/ImportationDonnees" & Request.Url.Query, False)
