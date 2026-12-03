@@ -15,7 +15,7 @@ Imports System.Text
 ''' Un écran qui lit et prépare sans jamais rien appliquer plafonne : les données
 ''' restent en attente, et la reprise n'avance pas.
 ''' </summary>
-Public Class Importations
+Public Class ImportationsAncienne
     Inherits clsData
 
 #Region "Le catalogue"

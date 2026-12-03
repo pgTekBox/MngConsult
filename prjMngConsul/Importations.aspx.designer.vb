@@ -7,7 +7,7 @@
 Option Strict On
 Option Explicit On
 
-Partial Public Class Importations
+Partial Public Class ImportationsAncienne
 
     '''<summary>litConnexion</summary>
     Protected WithEvents litConnexion As Global.System.Web.UI.WebControls.Literal
