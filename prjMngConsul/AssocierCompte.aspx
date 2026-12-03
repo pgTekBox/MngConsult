@@ -317,7 +317,7 @@
         });
         v.querySelector('.x').addEventListener('click', fermer);
         v.querySelector('.annuler').addEventListener('click', fermer);
-        v.addEventListener('click', function (e) { if (e.target === v) fermer(); });
+        // Un clic à côté ne ferme pas la fenêtre : Annuler, ✕ ou Échap.
         go.addEventListener('click', function () {
             var cles = [];
             for (var i = 0; i < cases.length; i++) if (cases[i].checked) cles.push(cases[i].value);
