@@ -114,6 +114,7 @@ Public Class AssocierCompte
             End If
             pnlCarte.Visible = True
             pnlTest.Visible = True
+            AfficherZero(lignes)
             pnlFin.Visible = False
             hfCle.Value = Convert.ToString(courant("CleSource"))
             litProgres.Text = "<p class='asc-progres'>" & total.ToString() & " compte(s) encore à décider" &
@@ -129,6 +130,7 @@ Public Class AssocierCompte
     Private Sub Fin(total As Integer, reportes As Integer, Optional message As String = Nothing)
         pnlCarte.Visible = False
         pnlTest.Visible = False
+        pnlZero.Visible = False
         pnlFin.Visible = True
         btnReprendre.Visible = (reportes > 0)
         If message IsNot Nothing Then
@@ -573,47 +575,64 @@ Public Class AssocierCompte
     End Function
 
     ''' <summary>
-    ''' POUR FIN DE TEST : ignore d'un coup chaque compte encore à décider dont le
-    ''' solde est 0 et dont aucune donnée importée ne se sert (lignes de facture,
-    ''' produits : s0885). Les autres restent à décider.
+    ''' Les comptes encore à décider dont le solde est 0 et dont aucune donnée
+    ''' importée ne se sert (lignes de facture, produits : s0885 ; écritures,
+    ''' dépenses… : « Inutilisé » de T317), sous forme de décisions « IGNORER ».
     ''' </summary>
+    Private Function DecisionsZero(lignes As DataTable) As List(Of Object)
+        Dim decisions As New List(Of Object)()
+        If lignes Is Nothing OrElse lignes.Rows.Count = 0 Then Return decisions
+        ' Les comptes source dont se servent des données importées.
+        Dim utilises As New HashSet(Of String)(StringComparer.Ordinal)
+        Dim pu As New Collection
+        pu.Add(New SqlParameter("@CompanyGUID", Company))
+        Dim dsU As DataSet = ExecuteSQLds("s0885GetComptesSourceUtilises", pu)
+        If dsU IsNot Nothing AndAlso dsU.Tables.Count > 0 Then
+            For Each u As DataRow In dsU.Tables(0).Rows
+                utilises.Add(Convert.ToString(u("CleSource")))
+            Next
+        End If
+        For Each r As DataRow In lignes.Rows
+            If IsDBNull(r("Solde")) OrElse Convert.ToDecimal(r("Solde")) <> 0D Then Continue For
+            Dim cle As String = Convert.ToString(r("CleSource"))
+            If utilises.Contains(cle) Then Continue For
+            ' QuickBooks rend 0 pour tout compte de revenus ou de dépenses, même
+            ' utilisé : on s'appuie aussi sur « Inutilisé » (T317 : solde 0 ET
+            ' aucune donnée importée ne s'en sert — écritures, dépenses, etc.).
+            If r.Table.Columns.Contains("Inutilise") AndAlso (IsDBNull(r("Inutilise")) OrElse Convert.ToInt32(r("Inutilise")) <> 1) Then Continue For
+            decisions.Add(New With {
+                .CleSource = cle,
+                .TypeCle = Texte(r("TypeCle")),
+                .CompteSource = Texte(r("CompteSource")),
+                .NomSource = Texte(r("NomSource")),
+                .Action = "IGNORER",
+                .CompteCible = "",
+                .NomCible = Texte(r("NomSource")),
+                .TypeCible = Texte(r("TypeSource")),
+                .Note = "Ignoré automatiquement : solde 0, inutilisé"})
+        Next
+        Return decisions
+    End Function
+
+    ''' <summary>La boîte « Faire le ménage des comptes à 0 $ » : seulement s'il y en a.</summary>
+    Private Sub AfficherZero(lignes As DataTable)
+        Dim n As Integer = 0
+        Try
+            n = DecisionsZero(lignes).Count
+        Catch
+            n = 0
+        End Try
+        pnlZero.Visible = (n > 0)
+        litNbZero.Text = n.ToString()
+        btnIgnorerZero.OnClientClick = "if (!appConfirmClic(this, 'Ignorer d’un coup les " & n.ToString() &
+            " compte(s) encore à décider dont le solde est 0 $ et dont aucune donnée importée ne se sert ? Vous pourrez revenir sur cette décision dans la grille.')) { return false; }"
+    End Sub
+
+    ''' <summary>Ignore d'un coup les comptes à 0 $ inutilisés ; les autres restent à décider.</summary>
     Protected Sub btnIgnorerZero_Click(sender As Object, e As EventArgs) Handles btnIgnorerZero.Click
         Try
             Dim avant As Integer = ADecider()
-            ' Les comptes source dont se servent des données importées.
-            Dim utilises As New HashSet(Of String)(StringComparer.Ordinal)
-            Dim pu As New Collection
-            pu.Add(New SqlParameter("@CompanyGUID", Company))
-            Dim dsU As DataSet = ExecuteSQLds("s0885GetComptesSourceUtilises", pu)
-            If dsU IsNot Nothing AndAlso dsU.Tables.Count > 0 Then
-                For Each u As DataRow In dsU.Tables(0).Rows
-                    utilises.Add(Convert.ToString(u("CleSource")))
-                Next
-            End If
-
-            Dim decisions As New List(Of Object)()
-            Dim lignes As DataTable = LignesADecider()
-            If lignes IsNot Nothing Then
-                For Each r As DataRow In lignes.Rows
-                    If IsDBNull(r("Solde")) OrElse Convert.ToDecimal(r("Solde")) <> 0D Then Continue For
-                    Dim cle As String = Convert.ToString(r("CleSource"))
-                    If utilises.Contains(cle) Then Continue For
-                    ' QuickBooks rend 0 pour tout compte de revenus ou de dépenses, même
-                    ' utilisé : on s'appuie aussi sur « Inutilisé » (T317 : solde 0 ET
-                    ' aucune donnée importée ne s'en sert — écritures, dépenses, etc.).
-                    If r.Table.Columns.Contains("Inutilise") AndAlso (IsDBNull(r("Inutilise")) OrElse Convert.ToInt32(r("Inutilise")) <> 1) Then Continue For
-                    decisions.Add(New With {
-                        .CleSource = cle,
-                        .TypeCle = Texte(r("TypeCle")),
-                        .CompteSource = Texte(r("CompteSource")),
-                        .NomSource = Texte(r("NomSource")),
-                        .Action = "IGNORER",
-                        .CompteCible = "",
-                        .NomCible = Texte(r("NomSource")),
-                        .TypeCible = Texte(r("TypeSource")),
-                        .Note = "Ignoré automatiquement (test) : solde 0, inutilisé"})
-                Next
-            End If
+            Dim decisions As List(Of Object) = DecisionsZero(LignesADecider())
             If decisions.Count > 0 Then
                 Dim p As New Collection
                 p.Add(New SqlParameter("@CompanyGUID", Company))

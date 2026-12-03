@@ -33,6 +33,10 @@ Partial Public Class AssocierCompte
 
     Protected WithEvents hlCreer As Global.System.Web.UI.WebControls.HyperLink
 
+    Protected WithEvents pnlZero As Global.System.Web.UI.WebControls.Panel
+
+    Protected WithEvents litNbZero As Global.System.Web.UI.WebControls.Literal
+
     Protected WithEvents pnlTest As Global.System.Web.UI.WebControls.Panel
 
     Protected WithEvents btnLierTout As Global.System.Web.UI.WebControls.Button
