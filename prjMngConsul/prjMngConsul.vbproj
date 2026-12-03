@@ -532,7 +532,7 @@
     <Content Include="css\abo-recap.css" />
     <Content Include="LandingPagesNEW.html" />
     <Content Include="AppliquerPlanComptable.aspx" />
-    <Content Include="Importations.aspx" />
+    <Content Include="ImportationsAncienne.aspx" />
     <Content Include="ImportationDonnees.aspx" />
     <Content Include="CorrespondanceComptes.aspx" />
     <Content Include="AssocierCompte.aspx" />
@@ -926,12 +926,12 @@
     <Compile Include="CorrespondanceComptes.aspx.designer.vb">
       <DependentUpon>CorrespondanceComptes.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Importations.aspx.vb">
-      <DependentUpon>Importations.aspx</DependentUpon>
+    <Compile Include="ImportationsAncienne.aspx.vb">
+      <DependentUpon>ImportationsAncienne.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Importations.aspx.designer.vb">
-      <DependentUpon>Importations.aspx</DependentUpon>
+    <Compile Include="ImportationsAncienne.aspx.designer.vb">
+      <DependentUpon>ImportationsAncienne.aspx</DependentUpon>
     </Compile>
     <Compile Include="ImportationDonnees.aspx.vb">
       <DependentUpon>ImportationDonnees.aspx</DependentUpon>

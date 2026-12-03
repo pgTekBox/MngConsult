@@ -4,7 +4,7 @@ Imports System.Web.Script.Serialization
 ''' <summary>
 ''' Importation 2 — nouvelle page de reprise d'une comptabilité tenue ailleurs,
 ''' en étapes (maquette « Importation des données » du 16 nov. 2026). La page
-''' d'origine, Importations.aspx, reste intacte.
+''' d'origine, ImportationsAncienne.aspx (ex-Importations.aspx), reste intacte.
 '''
 ''' Étape 1 : choisir le logiciel comptable source.
 ''' Étape 2 : relier la source — connexion Apideck (Vault) en lecture seule pour

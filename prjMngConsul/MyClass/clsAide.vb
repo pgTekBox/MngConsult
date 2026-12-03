@@ -72,7 +72,7 @@ Public NotInheritable Class clsAide
             Case "wbfrapportplancomptable", "wbfetatresultats", "wbfbilan", "wbffluxtresorerie", "wbfbeneficesnonrepartis",
                  "wbfbalanceverification", "wbfaipaiement", "wbfaisale" : Return "rapports"
             Case "correspondancecomptes" : Return "correspondance-comptes"
-            Case "importations", "importation2", "importationdonnees", "importapideck", "importplancomptable", "appliquerplancomptable",
+            Case "importations", "importationsancienne", "importation2", "importationdonnees", "importapideck", "importplancomptable", "appliquerplancomptable",
                  "importclients", "importfournisseurs", "importproduits", "importbalanceverification", "wbfimport", "wbfimportview" : Return "importation"
             Case "wbfagenda", "wbfappointmentedit" : Return "agenda"
             Case "wbfemployees", "wbfemployeeedit", "wbfmailboxreset" : Return "employes"

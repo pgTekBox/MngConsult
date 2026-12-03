@@ -1,5 +1,5 @@
 ﻿<%@ Page Language="VB" AutoEventWireup="false" MasterPageFile="~/Site.Master"
-    CodeBehind="Importations.aspx.vb" Inherits="MngConsul.ImportationsAncienne" %>
+    CodeBehind="ImportationsAncienne.aspx.vb" Inherits="MngConsul.ImportationsAncienne" %>
 
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server">
     Importation des données — 60Sec-AI
