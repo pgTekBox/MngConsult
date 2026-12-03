@@ -941,7 +941,7 @@ Public Class wbfCustomerEdit
             Case "upChoose" : Return Choose3(lang, "Veuillez d'abord choisir un fichier.", "Please choose a file first.", "Elija un archivo primero.")
             Case "pjTitle" : Return Choose3(lang, "Pièces jointes", "Attachments", "Archivos adjuntos")
             Case "pjNew" : Return Choose3(lang, "Enregistrez d'abord la fiche.", "Save the record first.", "Guarde primero la ficha.")
-            Case "pjNone" : Return Choose3(lang, "Aucune pièce jointe. Celles de QuickBooks arrivent par Importations ▸ Pièces jointes ▸ Rattacher aux fiches.", "No attachments. QuickBooks files come in through Imports ▸ Attachments ▸ Attach to records.", "Sin archivos adjuntos. Los de QuickBooks llegan por Importaciones ▸ Archivos adjuntos ▸ Vincular a las fichas.")
+            Case "pjNone" : Return Choose3(lang, "Aucune pièce jointe. Celles de QuickBooks arrivent par ImportationsAncienne ▸ Pièces jointes ▸ Rattacher aux fiches.", "No attachments. QuickBooks files come in through ImportationsAncienne ▸ Attachments ▸ Attach to records.", "Sin archivos adjuntos. Los de QuickBooks llegan por ImportationsAncienne ▸ Archivos adjuntos ▸ Vincular a las fichas.")
             Case "pjFile" : Return Choose3(lang, "Fichier", "File", "Archivo")
             Case "pjType" : Return Choose3(lang, "Type", "Type", "Tipo")
             Case "pjSize" : Return Choose3(lang, "Taille", "Size", "Tamaño")
