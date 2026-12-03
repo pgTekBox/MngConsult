@@ -230,7 +230,10 @@
 #imp2 .fenOu{position:fixed;inset:0;z-index:9000;background:rgba(14,31,61,.35);display:flex;align-items:center;justify-content:center;padding:16px;animation:imp2lecFinVoile .25s ease;cursor:pointer}
 #imp2 .fenOu.part{opacity:0;transition:opacity .35s ease}
 #imp2 .fenOu .carteOu{width:min(460px,100%);background:#fff;border-radius:22px;padding:22px 24px 0;box-shadow:0 30px 80px rgba(14,31,61,.45);overflow:hidden;animation:imp2lecFinCarte .35s cubic-bezier(.2,.9,.3,1.2);cursor:default}
-#imp2 .fenOu .teteOu{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+#imp2 .fenOu .teteOu{position:relative;display:flex;align-items:center;gap:12px;margin:-22px -24px 12px;padding:18px 24px 10px;cursor:move;user-select:none;touch-action:none}
+#imp2 .fenOu .teteOu .poigneeOu{position:absolute;top:8px;right:14px;font-size:16px;color:#c4b5fd;line-height:1}
+#imp2 .fenOu .teteOu:hover .poigneeOu{color:#7c3aed}
+#imp2 .fenOu.glisse{cursor:move}
 #imp2 .fenOu .teteOu .av{flex:none}
 #imp2 .fenOu .teteOu small{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7c3aed}
 #imp2 .fenOu .teteOu h3{margin:2px 0 0;font-size:18px;font-weight:800;color:#0E1F3D}
@@ -1207,6 +1210,32 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
 
   /* « Décider un par un » : AssocierCompte.aspx?popup=1 dans une fenêtre par-dessus.
      La page appelle window.parent.fermerFenetre() et pose window.parent.fenModifie. */
+  /* Rend une fenêtre déplaçable en la tenant par sa barre (boutons exclus) ;
+     elle reste à l'écran. Pendant le glissement, le voile porte .glisse, et
+     juste après, data-glisse (le relâchement n'est pas un clic à côté). */
+  function deplacable(v, boite, barre) {
+    var dx = 0, dy = 0, x0 = 0, y0 = 0, actif = false;
+    barre.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || e.target.closest('button')) return;
+      actif = true; x0 = e.clientX - dx; y0 = e.clientY - dy;
+      v.classList.add('glisse'); barre.setPointerCapture(e.pointerId); e.preventDefault();
+    });
+    barre.addEventListener('pointermove', function (e) {
+      if (!actif) return;
+      var r = boite.getBoundingClientRect(), nx = e.clientX - x0, ny = e.clientY - y0;
+      var bx = r.left - dx, by = r.top - dy;  // position sans déplacement
+      nx = Math.min(Math.max(nx, -bx - r.width + 80), window.innerWidth - bx - 80);
+      ny = Math.min(Math.max(ny, -by), window.innerHeight - by - 40);
+      dx = nx; dy = ny; boite.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    });
+    var fin = function (e) {
+      if (!actif) return; actif = false; v.classList.remove('glisse');
+      try { barre.releasePointerCapture(e.pointerId); } catch (x) { }
+      v.dataset.glisse = '1'; setTimeout(function () { delete v.dataset.glisse; }, 0);
+    };
+    barre.addEventListener('pointerup', fin); barre.addEventListener('pointercancel', fin);
+  }
+
   function ouvrirFenetre(url) {
     var v = document.createElement('div');
     v.className = 'fen3';
@@ -1215,29 +1244,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     v.querySelector('.barre button').addEventListener('click', function () { window.fermerFenetre(); });
     // La fenêtre se déplace en la tenant par sa barre ; l'iframe ne capte pas
     // la souris pendant le glissement (.glisse), et la fenêtre reste à l'écran.
-    (function () {
-      var boite = v.querySelector('.boite'), barre = v.querySelector('.barre');
-      var dx = 0, dy = 0, x0 = 0, y0 = 0, actif = false;
-      barre.addEventListener('pointerdown', function (e) {
-        if (e.button !== 0 || e.target.closest('button')) return;
-        actif = true; x0 = e.clientX - dx; y0 = e.clientY - dy;
-        v.classList.add('glisse'); barre.setPointerCapture(e.pointerId); e.preventDefault();
-      });
-      barre.addEventListener('pointermove', function (e) {
-        if (!actif) return;
-        var r = boite.getBoundingClientRect(), nx = e.clientX - x0, ny = e.clientY - y0;
-        var bx = r.left - dx, by = r.top - dy;  // position sans déplacement
-        nx = Math.min(Math.max(nx, -bx - r.width + 80), window.innerWidth - bx - 80);
-        ny = Math.min(Math.max(ny, -by), window.innerHeight - by - 40);
-        dx = nx; dy = ny; boite.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-      });
-      var fin = function (e) {
-        if (!actif) return; actif = false; v.classList.remove('glisse');
-        try { barre.releasePointerCapture(e.pointerId); } catch (x) { }
-        v.dataset.glisse = '1'; setTimeout(function () { delete v.dataset.glisse; }, 0);
-      };
-      barre.addEventListener('pointerup', fin); barre.addEventListener('pointercancel', fin);
-    })();
+    deplacable(v, v.querySelector('.boite'), v.querySelector('.barre'));
     // La fenêtre prend la hauteur de la page qu'elle montre (sans blanc en bas),
     // bornée à l'écran ; elle suit les changements (message, enjeu, page suivante).
     (function () {
@@ -1353,7 +1360,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     var v = document.createElement('div');
     v.className = 'fenOu';
     v.innerHTML = '<div class="carteOu" role="dialog" aria-modal="true" aria-labelledby="i2OuTitre">' +
-      '<div class="teteOu"><span class="av">' + AV('action', 44) + '</span><div><small>' + esc(f(L.etapeNsur7, { 0: 4 })) + '</small><h3 id="i2OuTitre">' + esc(L.ouTitre) + '</h3></div></div>' +
+      '<div class="teteOu" title="' + esc(L.t3Deplacer) + '"><span class="poigneeOu" aria-hidden="true">⠿</span><span class="av">' + AV('action', 44) + '</span><div><small>' + esc(f(L.etapeNsur7, { 0: 4 })) + '</small><h3 id="i2OuTitre">' + esc(L.ouTitre) + '</h3></div></div>' +
       '<ol>' + noms.map(function (n, i) {
         var cls = i < 3 ? 'fait' : (i === 3 ? 'ici' : '');
         return '<li class="' + cls + '"><span class="b">' + (i < 3 ? '✓' : (i + 1)) + '</span>' + esc(n) + (i === 3 ? '<em>' + esc(L.ouIci) + '</em>' : '') + '</li>';
@@ -1369,8 +1376,9 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       v.classList.add('part'); setTimeout(function () { if (v.parentNode) v.parentNode.removeChild(v); }, 350);
     }
     function echap(e) { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } }
-    v.addEventListener('click', function (e) { if (e.target === v) fermer(); });
+    v.addEventListener('click', function (e) { if (e.target === v && !v.dataset.glisse) fermer(); });
     v.querySelector('.fermer').addEventListener('click', fermer);
+    deplacable(v, v.querySelector('.carteOu'), v.querySelector('.teteOu'));
     var dec = v.querySelector('.decider');
     if (dec) dec.addEventListener('click', function () { fermer(); ouvrirFenetre(b.url); });
     document.addEventListener('keydown', echap, true);
