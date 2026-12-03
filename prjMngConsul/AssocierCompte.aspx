@@ -71,21 +71,25 @@
     @keyframes ascEnvoi { 50% { box-shadow: 0 0 0 1px #1B4F9C inset, 0 0 0 5px rgba(27,79,156,.18) } }
 
     .asc-progres { font-size: 12.5px; color: #44536E; margin: 0 0 10px }
-    /* Ignorer d'un coup les comptes à 0 $ dont rien ne se sert : sa propre boîte. */
-    .asc-zero { display: flex; align-items: center; gap: 16px; margin: 0 0 14px; padding: 16px 18px; background: #fff; border-radius: 20px; box-shadow: 0 0 0 1px #d1fae5 inset; position: relative; overflow: hidden }
-    .asc-zero::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: linear-gradient(#34d399, #0d9488) }
-    .asc-zero .ico { width: 46px; height: 46px; flex: none; border-radius: 14px; background: linear-gradient(135deg, #ecfdf5, #ccfbf1); color: #0d9488; display: flex; align-items: center; justify-content: center }
-    .asc-zero .txt { flex: 1; min-width: 0 }
-    .asc-zero .txt b { display: block; font-size: 14.5px; font-weight: 800; color: #0E1F3D; margin-bottom: 2px }
-    .asc-zero .txt span { font-size: 12.5px; color: #44536E; line-height: 1.5 }
-    .asc-zero .nb { flex: none; text-align: center; padding: 0 6px }
-    .asc-zero .nb strong { display: block; font-size: 24px; font-weight: 900; color: #0d9488; line-height: 1 }
-    .asc-zero .nb small { font-size: 11px; color: #44536E }
-    .asc-zero .asc-btn { flex: none; background: linear-gradient(135deg, #10b981, #0d9488); color: #fff; border: 0; border-radius: 12px; padding: 11px 18px; box-shadow: 0 6px 16px rgba(13,148,136,.28); transition: transform .15s, box-shadow .15s }
-    .asc-zero .asc-btn:hover { background: linear-gradient(135deg, #059669, #0f766e); transform: translateY(-1px); box-shadow: 0 9px 20px rgba(13,148,136,.34) }
-    .asc-test { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 8px 12px; border: 2px dashed #f59e0b; border-radius: 12px; background: #fffbeb }
-    .asc-test .boutons { display: flex; flex-direction: column; align-items: flex-start; gap: 8px }
-    .asc-test .etiq { font-size: 11px; font-weight: 900; letter-spacing: .08em; color: #fff; background: #d97706; border-radius: 6px; padding: 3px 8px }
+    /* Les actions en lot (lier les comptes proposés, ignorer ceux à 0 $) : chacune sa boîte.
+       Vert par défaut (.zero) ; .lier les passe en bleu. */
+    .asc-lot { display: flex; align-items: center; gap: 16px; margin: 0 0 14px; padding: 16px 18px; background: #fff; border-radius: 20px; box-shadow: 0 0 0 1px #d1fae5 inset; position: relative; overflow: hidden }
+    .asc-lot::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: linear-gradient(#34d399, #0d9488) }
+    .asc-lot .ico { width: 46px; height: 46px; flex: none; border-radius: 14px; background: linear-gradient(135deg, #ecfdf5, #ccfbf1); color: #0d9488; display: flex; align-items: center; justify-content: center }
+    .asc-lot .txt { flex: 1; min-width: 0 }
+    .asc-lot .txt b { display: block; font-size: 14.5px; font-weight: 800; color: #0E1F3D; margin-bottom: 2px }
+    .asc-lot .txt span { font-size: 12.5px; color: #44536E; line-height: 1.5 }
+    .asc-lot .nb { flex: none; text-align: center; padding: 0 6px }
+    .asc-lot .nb strong { display: block; font-size: 24px; font-weight: 900; color: #0d9488; line-height: 1 }
+    .asc-lot .nb small { font-size: 11px; color: #44536E }
+    .asc-lot .asc-btn { flex: none; background: linear-gradient(135deg, #10b981, #0d9488); color: #fff; border: 0; border-radius: 12px; padding: 11px 18px; box-shadow: 0 6px 16px rgba(13,148,136,.28); transition: transform .15s, box-shadow .15s }
+    .asc-lot .asc-btn:hover { background: linear-gradient(135deg, #059669, #0f766e); transform: translateY(-1px); box-shadow: 0 9px 20px rgba(13,148,136,.34) }
+    .asc-lot.lier { box-shadow: 0 0 0 1px #dbeafe inset }
+    .asc-lot.lier::before { background: linear-gradient(#60a5fa, #1B4F9C) }
+    .asc-lot.lier .ico { background: linear-gradient(135deg, #eff6ff, #dbeafe); color: #1B4F9C }
+    .asc-lot.lier .nb strong { color: #1B4F9C }
+    .asc-lot.lier .asc-btn { background: linear-gradient(135deg, #3b82f6, #1B4F9C); box-shadow: 0 6px 16px rgba(27,79,156,.28) }
+    .asc-lot.lier .asc-btn:hover { background: linear-gradient(135deg, #2563eb, #143A73); box-shadow: 0 9px 20px rgba(27,79,156,.34) }
     .asc-fin { background: #fff; border: 0; border-radius: 24px; padding: 22px 24px }
     .asc-fin h2 { font-size: 18px; font-weight: 800; margin: 0 0 8px; color: #0E1F3D }
     .asc-fin p { font-size: 13.5px; color: #44536E; margin: 0 0 12px; line-height: 1.6 }
@@ -119,9 +123,22 @@
     <asp:HiddenField ID="hfCle" runat="server" />
     <asp:Literal ID="litProgres" runat="server" />
 
+    <%-- Lier d'un coup chaque compte qui a une proposition (même numéro, même nom,
+         alias QuickBooks, recommandation de l'IA, ou compte le plus proche de même
+         nature). Visible seulement s'il y en a. --%>
+    <asp:Panel ID="pnlLier" runat="server" CssClass="asc-lot lier" Visible="false">
+        <span class="ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+        <div class="txt">
+            <b>Lier d'un coup les comptes qui ont une proposition</b>
+            <span>Chacun est lié au compte que 60 met en tête : même numéro, même nom, alias QuickBooks, recommandation de l'IA, ou compte le plus proche de même nature. Ceux sans proposition restent à décider, et chaque liaison se change dans la grille.</span>
+        </div>
+        <div class="nb"><strong><asp:Literal ID="litNbLier" runat="server" /></strong><small>compte(s)</small></div>
+        <asp:Button ID="btnLierTout" runat="server" CssClass="asc-btn" Text="Lier automatiquement" CausesValidation="false" />
+    </asp:Panel>
+
     <%-- Ignorer d'un coup les comptes encore à décider dont le solde est 0 $ et dont
          aucune donnée importée ne se sert. Visible seulement s'il y en a. --%>
-    <asp:Panel ID="pnlZero" runat="server" CssClass="asc-zero" Visible="false">
+    <asp:Panel ID="pnlZero" runat="server" CssClass="asc-lot zero" Visible="false">
         <span class="ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></span>
         <div class="txt">
             <b>Faire le ménage des comptes à 0 $</b>
@@ -129,16 +146,6 @@
         </div>
         <div class="nb"><strong><asp:Literal ID="litNbZero" runat="server" /></strong><small>compte(s)</small></div>
         <asp:Button ID="btnIgnorerZero" runat="server" CssClass="asc-btn" Text="Ignorer automatiquement" CausesValidation="false" />
-    </asp:Panel>
-
-    <%-- POUR FIN DE TEST : lie d'un coup tous les comptes admissibles (propositions
-         sûres + propositions de l'IA d'au moins 70 %). À retirer avant la production. --%>
-    <asp:Panel ID="pnlTest" runat="server" CssClass="asc-test">
-        <span class="etiq">TEST</span>
-        <div class="boutons">
-            <asp:Button ID="btnLierTout" runat="server" CssClass="asc-btn" Text="Lier automatiquement tous les comptes admissibles" CausesValidation="false"
-                OnClientClick="if (!appConfirmClic(this, 'Pour fin de test : lier d’un coup chaque compte qui a une proposition (même numéro, même nom, alias QuickBooks, recommandation de l’IA, ou compte le plus proche de même nature) ? Ceux sans proposition restent à décider.')) { return false; }" />
-        </div>
     </asp:Panel>
 
     <asp:Panel ID="pnlCarte" runat="server" CssClass="asc-carte">

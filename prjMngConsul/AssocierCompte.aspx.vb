@@ -113,7 +113,7 @@ Public Class AssocierCompte
                 Return
             End If
             pnlCarte.Visible = True
-            pnlTest.Visible = True
+            AfficherLier(lignes)
             AfficherZero(lignes)
             pnlFin.Visible = False
             hfCle.Value = Convert.ToString(courant("CleSource"))
@@ -129,7 +129,7 @@ Public Class AssocierCompte
 
     Private Sub Fin(total As Integer, reportes As Integer, Optional message As String = Nothing)
         pnlCarte.Visible = False
-        pnlTest.Visible = False
+        pnlLier.Visible = False
         pnlZero.Visible = False
         pnlFin.Visible = True
         btnReprendre.Visible = (reportes > 0)
@@ -480,8 +480,31 @@ Public Class AssocierCompte
         End Try
     End Sub
 
+    ''' <summary>La boîte « Lier d'un coup » : le nombre de comptes qui ont une proposition, seulement s'il y en a.</summary>
+    Private Sub AfficherLier(lignes As DataTable)
+        Dim n As Integer = 0
+        Try
+            If lignes IsNot Nothing AndAlso lignes.Rows.Count > 0 Then
+                Dim plan As List(Of Cible) = PlanCompagnie()
+                Dim pris As New HashSet(Of Integer)()
+                For Each r As DataRow In lignes.Rows
+                    Dim c As Cible = CibleProposee(r, plan, pris)
+                    If c Is Nothing Then Continue For
+                    pris.Add(c.Id)
+                    n += 1
+                Next
+            End If
+        Catch
+            n = 0
+        End Try
+        pnlLier.Visible = (n > 0)
+        litNbLier.Text = n.ToString()
+        btnLierTout.OnClientClick = "if (!appConfirmClic(this, 'Lier d’un coup les " & n.ToString() &
+            " compte(s) qui ont une proposition (même numéro, même nom, alias QuickBooks, recommandation de l’IA, ou compte le plus proche de même nature) ? Ceux sans proposition restent à décider ; chaque liaison se change dans la grille.')) { return false; }"
+    End Sub
+
     ''' <summary>
-    ''' POUR FIN DE TEST : lie d'un coup tous les comptes admissibles — les propositions
+    ''' Lie d'un coup tous les comptes admissibles — les propositions
     ''' sûres (même numéro, même nom, alias QuickBooks : s0760) puis celles de l'IA
     ''' d'au moins 70 % (s0899). Mêmes garde-fous que la grille ; le reste reste à décider.
     ''' </summary>
@@ -522,7 +545,7 @@ Public Class AssocierCompte
                         .CompteCible = c.Compte,
                         .NomCible = Texte(r("NomSource")),
                         .TypeCible = Texte(r("TypeSource")),
-                        .Note = "Lié automatiquement (test) : proposition de la fenêtre"})
+                        .Note = "Lié automatiquement : proposition de la fenêtre"})
                 Next
                 If decisions.Count > 0 Then
                     Try

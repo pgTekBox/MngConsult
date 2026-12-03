@@ -37,7 +37,9 @@ Partial Public Class AssocierCompte
 
     Protected WithEvents litNbZero As Global.System.Web.UI.WebControls.Literal
 
-    Protected WithEvents pnlTest As Global.System.Web.UI.WebControls.Panel
+    Protected WithEvents pnlLier As Global.System.Web.UI.WebControls.Panel
+
+    Protected WithEvents litNbLier As Global.System.Web.UI.WebControls.Literal
 
     Protected WithEvents btnLierTout As Global.System.Web.UI.WebControls.Button
 
