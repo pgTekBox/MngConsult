@@ -13,6 +13,12 @@ Partial Public Class AssocierCompte
 
     Protected WithEvents hfCle As Global.System.Web.UI.WebControls.HiddenField
 
+    Protected WithEvents hfLotCles As Global.System.Web.UI.WebControls.HiddenField
+
+    Protected WithEvents litLotLier As Global.System.Web.UI.WebControls.Literal
+
+    Protected WithEvents litLotZero As Global.System.Web.UI.WebControls.Literal
+
     Protected WithEvents litProgres As Global.System.Web.UI.WebControls.Literal
 
     Protected WithEvents pnlCarte As Global.System.Web.UI.WebControls.Panel

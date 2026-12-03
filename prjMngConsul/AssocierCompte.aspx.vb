@@ -482,88 +482,119 @@ Public Class AssocierCompte
 
     ''' <summary>La boîte « Lier d'un coup » : le nombre de comptes qui ont une proposition, seulement s'il y en a.</summary>
     Private Sub AfficherLier(lignes As DataTable)
-        Dim n As Integer = 0
+        Dim lot As New List(Of KeyValuePair(Of DataRow, Cible))()
         Try
-            If lignes IsNot Nothing AndAlso lignes.Rows.Count > 0 Then
-                Dim plan As List(Of Cible) = PlanCompagnie()
-                Dim pris As New HashSet(Of Integer)()
-                For Each r As DataRow In lignes.Rows
-                    Dim c As Cible = CibleProposee(r, plan, pris)
-                    If c Is Nothing Then Continue For
-                    pris.Add(c.Id)
-                    n += 1
+            lot = LotLier(lignes)
+        Catch
+            lot.Clear()
+        End Try
+        pnlLier.Visible = (lot.Count > 0)
+        litNbLier.Text = lot.Count.ToString()
+        Dim sb As New StringBuilder()
+        sb.Append("<template id=""ascLotLier""><table><thead><tr><th></th><th>Compte de QuickBooks</th><th class=""mt"">Solde</th><th>Sera lié à</th><th>Pourquoi</th></tr></thead><tbody>")
+        For Each kv In lot
+            Dim r As DataRow = kv.Key, c As Cible = kv.Value
+            sb.Append("<tr class=""ligne""><td class=""cc""><input type=""checkbox"" checked value=""").Append(HttpUtility.HtmlAttributeEncode(Convert.ToString(r("CleSource")))).Append(""" aria-label=""Choisir ce compte""></td>")
+            sb.Append("<td><span class=""no"">").Append(HttpUtility.HtmlEncode(Texte(r("CompteSource")))).Append("</span>").Append(HttpUtility.HtmlEncode(Texte(r("NomSource")))).Append("</td>")
+            sb.Append("<td class=""mt"">").Append(If(IsDBNull(r("Solde")), "—", HttpUtility.HtmlEncode(Argent(Convert.ToDecimal(r("Solde")))))).Append("</td>")
+            sb.Append("<td><span class=""fl"">→ </span><span class=""no"">").Append(HttpUtility.HtmlEncode(c.Compte)).Append("</span>").Append(HttpUtility.HtmlEncode(c.Nom)).Append("</td>")
+            sb.Append("<td class=""pq"">").Append(HttpUtility.HtmlEncode(RaisonLot(r, c))).Append("</td></tr>")
+        Next
+        sb.Append("</tbody></table></template>")
+        litLotLier.Text = sb.ToString()
+    End Sub
+
+    ''' <summary>Chaque compte à décider qui a une proposition, avec le compte de 60secondes visé ; un compte d'ici n'est jamais pris deux fois.</summary>
+    Private Function LotLier(lignes As DataTable) As List(Of KeyValuePair(Of DataRow, Cible))
+        Dim lot As New List(Of KeyValuePair(Of DataRow, Cible))()
+        If lignes Is Nothing OrElse lignes.Rows.Count = 0 Then Return lot
+        Dim plan As List(Of Cible) = PlanCompagnie()
+        Dim pris As New HashSet(Of Integer)()
+        For Each r As DataRow In lignes.Rows
+            Dim c As Cible = CibleProposee(r, plan, pris)
+            If c Is Nothing Then Continue For
+            pris.Add(c.Id)
+            lot.Add(New KeyValuePair(Of DataRow, Cible)(r, c))
+        Next
+        Return lot
+    End Function
+
+    ''' <summary>Pourquoi ce compte de 60secondes : l'IA, la proposition (numéro, nom, alias), ou le plus proche.</summary>
+    Private Shared Function RaisonLot(r As DataRow, c As Cible) As String
+        If c.Compte = Texte(r("IACompte")) Then
+            Return "Recommandation de l'IA" & If(IsDBNull(r("IAConfiance")), "", " · " & Convert.ToInt32(r("IAConfiance")).ToString() & " %")
+        End If
+        If c.Compte = Texte(r("ProposeCompte")) Then
+            Dim origine As String = Texte(r("Origine")).ToUpperInvariant()
+            If origine.Contains("QBO") Then Return "Alias QuickBooks du plan standard"
+            If origine.Contains("NUM") Then Return "Même numéro"
+            If origine.Contains("NOM") Then Return "Même nom"
+            Return "Proposé par 60secondes"
+        End If
+        Return "Le plus proche de même nature (nom ressemblant)"
+    End Function
+
+    ''' <summary>Les clés cochées dans la fenêtre de choix (hfLotCles, JSON) ; vide si rien n'a été envoyé.</summary>
+    Private Function ClesChoisies() As HashSet(Of String)
+        Dim cles As New HashSet(Of String)(StringComparer.Ordinal)
+        Try
+            If hfLotCles.Value <> "" Then
+                For Each k In Newtonsoft.Json.JsonConvert.DeserializeObject(Of List(Of String))(hfLotCles.Value)
+                    cles.Add(k)
                 Next
             End If
         Catch
-            n = 0
         End Try
-        pnlLier.Visible = (n > 0)
-        litNbLier.Text = n.ToString()
-        btnLierTout.OnClientClick = "if (!appConfirmClic(this, 'Lier d’un coup les " & n.ToString() &
-            " compte(s) qui ont une proposition (même numéro, même nom, alias QuickBooks, recommandation de l’IA, ou compte le plus proche de même nature) ? Ceux sans proposition restent à décider ; chaque liaison se change dans la grille.')) { return false; }"
-    End Sub
+        hfLotCles.Value = ""
+        Return cles
+    End Function
 
     ''' <summary>
-    ''' Lie d'un coup tous les comptes admissibles — les propositions
-    ''' sûres (même numéro, même nom, alias QuickBooks : s0760) puis celles de l'IA
-    ''' d'au moins 70 % (s0899). Mêmes garde-fous que la grille ; le reste reste à décider.
+    ''' Lie d'un coup les comptes cochés dans la fenêtre de choix, chacun à la
+    ''' proposition affichée (recommandation de l'IA, proposition, sinon le plus
+    ''' proche de même nature). Mêmes garde-fous que la grille (s0757) ; les autres
+    ''' restent à décider.
     ''' </summary>
     Protected Sub btnLierTout_Click(sender As Object, e As EventArgs) Handles btnLierTout.Click
         Dim refus As New List(Of String)()
         Try
-            Dim avant As Integer = ADecider()
-            Dim p As New Collection
-            p.Add(New SqlParameter("@CompanyGUID", Company))
-            p.Add(New SqlParameter("@UserId", UserId))
-            ExecuteSQLds("s0760AccepterPropositions", p)
-
-            Dim p2 As New Collection
-            p2.Add(New SqlParameter("@CompanyGUID", Company))
-            p2.Add(New SqlParameter("@UserId", UserId))
-            p2.Add(New SqlParameter("@Seuil", CByte(70)))
-            ExecuteSQLds("s0899LierParConfianceIA", p2)
-
-            ' Puis chaque compte encore à décider qui a une proposition dans cette
-            ' fenêtre — la recommandation de l'IA, le compte proposé, sinon le plus
-            ' proche de même nature — est lié à cette proposition. Un compte d'ici
-            ' n'est jamais pris deux fois.
-            Dim lignes As DataTable = LignesADecider()
-            If lignes IsNot Nothing AndAlso lignes.Rows.Count > 0 Then
-                Dim plan As List(Of Cible) = PlanCompagnie()
-                Dim pris As New HashSet(Of Integer)()
-                Dim decisions As New List(Of Object)()
-                For Each r As DataRow In lignes.Rows
-                    Dim c As Cible = CibleProposee(r, plan, pris)
-                    If c Is Nothing Then Continue For
-                    pris.Add(c.Id)
-                    decisions.Add(New With {
-                        .CleSource = Convert.ToString(r("CleSource")),
-                        .TypeCle = Texte(r("TypeCle")),
-                        .CompteSource = Texte(r("CompteSource")),
-                        .NomSource = Texte(r("NomSource")),
-                        .Action = "LIER",
-                        .CompteCible = c.Compte,
-                        .NomCible = Texte(r("NomSource")),
-                        .TypeCible = Texte(r("TypeSource")),
-                        .Note = "Lié automatiquement : proposition de la fenêtre"})
-                Next
-                If decisions.Count > 0 Then
-                    Try
-                        EnregistrerDecisions(decisions)
-                    Catch ex As SqlException
-                        ' Un seul refus de s0757 annule tout le lot : on reprend alors
-                        ' compte par compte, et seuls les refusés restent à décider.
-                        For Each d In decisions
-                            Try
-                                EnregistrerDecisions(New List(Of Object) From {d})
-                            Catch ex2 As SqlException
-                                refus.Add(ex2.Message)
-                            End Try
-                        Next
-                    End Try
-                End If
+            Dim choisis As HashSet(Of String) = ClesChoisies()
+            If choisis.Count = 0 Then
+                Alerte("Attention", "Aucun compte n'a été coché : rien n'a été lié.")
+                Charger()
+                Return
             End If
-
+            Dim avant As Integer = ADecider()
+            Dim decisions As New List(Of Object)()
+            For Each kv In LotLier(LignesADecider())
+                Dim r As DataRow = kv.Key, c As Cible = kv.Value
+                If Not choisis.Contains(Convert.ToString(r("CleSource"))) Then Continue For
+                decisions.Add(New With {
+                    .CleSource = Convert.ToString(r("CleSource")),
+                    .TypeCle = Texte(r("TypeCle")),
+                    .CompteSource = Texte(r("CompteSource")),
+                    .NomSource = Texte(r("NomSource")),
+                    .Action = "LIER",
+                    .CompteCible = c.Compte,
+                    .NomCible = Texte(r("NomSource")),
+                    .TypeCible = Texte(r("TypeSource")),
+                    .Note = "Lié automatiquement : " & RaisonLot(r, c)})
+            Next
+            If decisions.Count > 0 Then
+                Try
+                    EnregistrerDecisions(decisions)
+                Catch ex As SqlException
+                    ' Un seul refus de s0757 annule tout le lot : on reprend alors
+                    ' compte par compte, et seuls les refusés restent à décider.
+                    For Each d In decisions
+                        Try
+                            EnregistrerDecisions(New List(Of Object) From {d})
+                        Catch ex2 As SqlException
+                            refus.Add(ex2.Message)
+                        End Try
+                    Next
+                End Try
+            End If
             Dim apres As Integer = ADecider()
             Alerte("Fait", (avant - apres).ToString() & " compte(s) lié(s) automatiquement. Il reste " & apres.ToString() & " compte(s) à décider." &
                    If(refus.Count > 0, " " & refus.Count.ToString() & " liaison(s) refusée(s) : " & String.Join(" ", refus), ""))
@@ -647,15 +678,32 @@ Public Class AssocierCompte
         End Try
         pnlZero.Visible = (n > 0)
         litNbZero.Text = n.ToString()
-        btnIgnorerZero.OnClientClick = "if (!appConfirmClic(this, 'Ignorer d’un coup les " & n.ToString() &
-            " compte(s) encore à décider dont le solde est 0 $ et dont aucune donnée importée ne se sert ? Vous pourrez revenir sur cette décision dans la grille.')) { return false; }"
+        Dim sb As New StringBuilder()
+        sb.Append("<template id=""ascLotZero""><table><thead><tr><th></th><th>Compte de QuickBooks</th><th>Type</th><th class=""mt"">Solde</th></tr></thead><tbody>")
+        If n > 0 Then
+            For Each d In DecisionsZero(lignes)
+                sb.Append("<tr class=""ligne""><td class=""cc""><input type=""checkbox"" checked value=""").Append(HttpUtility.HtmlAttributeEncode(CStr(d.CleSource))).Append(""" aria-label=""Choisir ce compte""></td>")
+                sb.Append("<td><span class=""no"">").Append(HttpUtility.HtmlEncode(CStr(d.CompteSource))).Append("</span>").Append(HttpUtility.HtmlEncode(CStr(d.NomSource))).Append("</td>")
+                sb.Append("<td class=""pq"">").Append(HttpUtility.HtmlEncode(CStr(d.TypeCible))).Append("</td>")
+                sb.Append("<td class=""mt"">").Append(HttpUtility.HtmlEncode(Argent(0D))).Append("</td></tr>")
+            Next
+        End If
+        sb.Append("</tbody></table></template>")
+        litLotZero.Text = sb.ToString()
     End Sub
 
     ''' <summary>Ignore d'un coup les comptes à 0 $ inutilisés ; les autres restent à décider.</summary>
     Protected Sub btnIgnorerZero_Click(sender As Object, e As EventArgs) Handles btnIgnorerZero.Click
         Try
+            Dim choisis As HashSet(Of String) = ClesChoisies()
+            If choisis.Count = 0 Then
+                Alerte("Attention", "Aucun compte n'a été coché : rien n'a été ignoré.")
+                Charger()
+                Return
+            End If
             Dim avant As Integer = ADecider()
-            Dim decisions As List(Of Object) = DecisionsZero(LignesADecider())
+            Dim decisions As List(Of Object) = DecisionsZero(LignesADecider()).
+                Where(Function(d) choisis.Contains(CStr(CObj(d).CleSource))).ToList()
             If decisions.Count > 0 Then
                 Dim p As New Collection
                 p.Add(New SqlParameter("@CompanyGUID", Company))

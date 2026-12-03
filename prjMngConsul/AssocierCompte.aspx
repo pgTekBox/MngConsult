@@ -84,6 +84,42 @@
     .asc-lot .nb small { font-size: 11px; color: #44536E }
     .asc-lot .asc-btn { flex: none; background: linear-gradient(135deg, #10b981, #0d9488); color: #fff; border: 0; border-radius: 12px; padding: 11px 18px; box-shadow: 0 6px 16px rgba(13,148,136,.28); transition: transform .15s, box-shadow .15s }
     .asc-lot .asc-btn:hover { background: linear-gradient(135deg, #059669, #0f766e); transform: translateY(-1px); box-shadow: 0 9px 20px rgba(13,148,136,.34) }
+    /* Le bouton serveur de chaque lot reste caché : la fenêtre de choix l'actionne. */
+    .asc-cache { display: none !important }
+    /* Fenêtre de choix des comptes d'un lot : en-tête, liste qui défile, pied fixe. */
+    .asc-lotfen { position: fixed; inset: 0; z-index: 9000; background: rgba(14,31,61,.45); display: flex; align-items: center; justify-content: center; padding: 16px; animation: ascLotVoile .2s ease }
+    @keyframes ascLotVoile { from { opacity: 0 } }
+    @keyframes ascLotBoite { from { opacity: 0; transform: translateY(12px) scale(.98) } }
+    .asc-lotfen .fen { width: min(860px, 100%); max-height: calc(100vh - 32px); background: #fff; border-radius: 22px; box-shadow: 0 30px 80px rgba(14,31,61,.45); display: flex; flex-direction: column; overflow: hidden; animation: ascLotBoite .3s cubic-bezier(.2,.9,.3,1.2) }
+    .asc-lotfen .tete { display: flex; align-items: flex-start; gap: 14px; padding: 18px 22px 12px; border-bottom: 1px solid #e2e8f0 }
+    .asc-lotfen .tete .ico { width: 42px; height: 42px; flex: none; border-radius: 13px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #eff6ff, #dbeafe); color: #1B4F9C }
+    .asc-lotfen.zero .tete .ico { background: linear-gradient(135deg, #ecfdf5, #ccfbf1); color: #0d9488 }
+    .asc-lotfen .tete h2 { margin: 0; font-size: 17px; font-weight: 800; color: #0E1F3D }
+    .asc-lotfen .tete p { margin: 3px 0 0; font-size: 12.5px; color: #44536E; line-height: 1.5 }
+    .asc-lotfen .tete .x { margin-left: auto; flex: none; width: 32px; height: 32px; border-radius: 50%; border: 0; background: #f1f5f9; color: #44536E; font-size: 15px; cursor: pointer }
+    .asc-lotfen .tete .x:hover { background: #e2e8f0 }
+    .asc-lotfen .outils { display: flex; align-items: center; gap: 8px; padding: 10px 22px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-size: 12.5px; color: #44536E }
+    .asc-lotfen .outils button { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 5px 10px; font: inherit; font-weight: 700; color: #0E1F3D; cursor: pointer }
+    .asc-lotfen .outils button:hover { background: #f1f5f9 }
+    .asc-lotfen .outils .compte { margin-left: auto; font-weight: 700 }
+    .asc-lotfen .corps { flex: 1; min-height: 0; overflow: auto }
+    .asc-lotfen table { width: 100%; border-collapse: collapse; font-size: 13px }
+    .asc-lotfen th { position: sticky; top: 0; z-index: 1; background: #fff; text-align: left; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #64748b; padding: 9px 10px; border-bottom: 1px solid #e2e8f0 }
+    .asc-lotfen td { padding: 9px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top; color: #0E1F3D }
+    .asc-lotfen tr.ligne { cursor: pointer }
+    .asc-lotfen tr.ligne:hover td { background: #f8fafc }
+    .asc-lotfen tr.ligne.non td { color: #94a3b8 }
+    .asc-lotfen td.cc { width: 34px; padding-left: 22px }
+    .asc-lotfen td.cc input { width: 17px; height: 17px; accent-color: #1B4F9C; cursor: pointer }
+    .asc-lotfen.zero td.cc input { accent-color: #0d9488 }
+    .asc-lotfen .no { font-weight: 800; margin-right: 6px }
+    .asc-lotfen .fl { color: #1B4F9C; font-weight: 800 }
+    .asc-lotfen .pq { font-size: 12px; color: #44536E }
+    .asc-lotfen .mt { white-space: nowrap; text-align: right }
+    .asc-lotfen .pied { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 22px; border-top: 1px solid #e2e8f0; background: #fff; box-shadow: 0 -6px 16px rgba(14,31,61,.06) }
+    .asc-lotfen .pied .go { border: 0; color: #fff; background: linear-gradient(135deg, #3b82f6, #1B4F9C) }
+    .asc-lotfen.zero .pied .go { background: linear-gradient(135deg, #10b981, #0d9488) }
+    .asc-lotfen .pied .go:disabled { opacity: .45; cursor: not-allowed }
     .asc-lot.lier { box-shadow: 0 0 0 1px #dbeafe inset }
     .asc-lot.lier::before { background: linear-gradient(#60a5fa, #1B4F9C) }
     .asc-lot.lier .ico { background: linear-gradient(135deg, #eff6ff, #dbeafe); color: #1B4F9C }
@@ -121,6 +157,7 @@
     </section>
 
     <asp:HiddenField ID="hfCle" runat="server" />
+    <asp:HiddenField ID="hfLotCles" runat="server" ClientIDMode="Static" />
     <asp:Literal ID="litProgres" runat="server" />
 
     <%-- Lier d'un coup chaque compte qui a une proposition (même numéro, même nom,
@@ -133,7 +170,9 @@
             <span>Chacun est lié au compte que 60 met en tête : même numéro, même nom, alias QuickBooks, recommandation de l'IA, ou compte le plus proche de même nature. Ceux sans proposition restent à décider, et chaque liaison se change dans la grille.</span>
         </div>
         <div class="nb"><strong><asp:Literal ID="litNbLier" runat="server" /></strong><small>compte(s)</small></div>
-        <asp:Button ID="btnLierTout" runat="server" CssClass="asc-btn" Text="Lier automatiquement" CausesValidation="false" />
+        <button type="button" class="asc-btn" onclick="ascLot('lier')">Lier automatiquement…</button>
+        <asp:Button ID="btnLierTout" runat="server" data-lot="lier" CssClass="asc-cache" Text="Lier" CausesValidation="false" />
+        <asp:Literal ID="litLotLier" runat="server" />
     </asp:Panel>
 
     <%-- Ignorer d'un coup les comptes encore à décider dont le solde est 0 $ et dont
@@ -145,7 +184,9 @@
             <span>Ces comptes n'ont aucun solde et aucune donnée importée (écriture, facture, produit) ne s'en sert : les ignorer ne change rien à votre comptabilité. Ils restent visibles dans la grille et vous pouvez revenir sur la décision.</span>
         </div>
         <div class="nb"><strong><asp:Literal ID="litNbZero" runat="server" /></strong><small>compte(s)</small></div>
-        <asp:Button ID="btnIgnorerZero" runat="server" CssClass="asc-btn" Text="Ignorer automatiquement" CausesValidation="false" />
+        <button type="button" class="asc-btn" onclick="ascLot('zero')">Ignorer automatiquement…</button>
+        <asp:Button ID="btnIgnorerZero" runat="server" data-lot="zero" CssClass="asc-cache" Text="Ignorer" CausesValidation="false" />
+        <asp:Literal ID="litLotZero" runat="server" />
     </asp:Panel>
 
     <asp:Panel ID="pnlCarte" runat="server" CssClass="asc-carte">
@@ -230,6 +271,67 @@
             setTimeout(function () { m.classList.add('part'); setTimeout(function () { if (m.parentNode) m.parentNode.removeChild(m); }, 500); }, 3000);
         };
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', poser); else poser();
+    }
+    /* « Lier automatiquement » / « Ignorer automatiquement » : une fenêtre liste les
+       comptes visés, chacun avec sa case à cocher (tous cochés au départ). Le bouton
+       du pied envoie les comptes cochés (hfLotCles, JSON) au bouton serveur du lot. */
+    var ASC_LOT = {
+        lier: { tpl: 'ascLotLier', btn: 'lier', titre: 'Lier automatiquement les comptes qui ont une proposition',
+                sous: 'Chaque compte coché est lié au compte de 60secondes indiqué. Décochez ceux que vous voulez décider vous-même ; chaque liaison se change ensuite dans la grille.',
+                go: function (n) { return n ? 'Lier ' + n + ' compte' + (n > 1 ? 's' : '') : 'Aucun compte coché'; },
+                ico: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>' },
+        zero: { tpl: 'ascLotZero', btn: 'zero', titre: 'Ignorer automatiquement les comptes à 0 $',
+                sous: 'Ces comptes n\'ont aucun solde et aucune donnée importée ne s\'en sert. Chaque compte coché sera ignoré (pas créé dans 60secondes) ; décochez ceux que vous voulez garder.',
+                go: function (n) { return n ? 'Ignorer ' + n + ' compte' + (n > 1 ? 's' : '') : 'Aucun compte coché'; },
+                ico: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>' }
+    };
+    function ascLot(k) {
+        var cfg = ASC_LOT[k], tpl = document.getElementById(cfg.tpl);
+        if (!tpl || document.querySelector('.asc-lotfen')) return;
+        var v = document.createElement('div');
+        v.className = 'asc-lotfen ' + k;
+        v.innerHTML = '<div class="fen" role="dialog" aria-modal="true" aria-labelledby="ascLotTitre">' +
+            '<div class="tete"><span class="ico" aria-hidden="true">' + cfg.ico + '</span><div><h2 id="ascLotTitre"></h2><p></p></div>' +
+            '<button type="button" class="x" aria-label="Fermer">✕</button></div>' +
+            '<div class="outils"><button type="button" data-tout="1">Tout cocher</button><button type="button" data-tout="0">Tout décocher</button><span class="compte"></span></div>' +
+            '<div class="corps"></div>' +
+            '<div class="pied"><button type="button" class="asc-btn annuler">Annuler</button><button type="button" class="asc-btn go"></button></div></div>';
+        v.querySelector('h2').textContent = cfg.titre;
+        v.querySelector('.tete p').textContent = cfg.sous;
+        v.querySelector('.corps').appendChild(tpl.content.cloneNode(true));
+        var cases = v.querySelectorAll('.corps input[type=checkbox]'), go = v.querySelector('.go');
+        function compter() {
+            var n = 0;
+            for (var i = 0; i < cases.length; i++) { var c = cases[i]; if (c.checked) n++; c.closest('tr').classList.toggle('non', !c.checked); }
+            v.querySelector('.outils .compte').textContent = n + ' sur ' + cases.length + ' coché' + (n > 1 ? 's' : '');
+            go.textContent = cfg.go(n); go.disabled = n === 0;
+        }
+        function fermer() { document.removeEventListener('keydown', echap, true); if (v.parentNode) v.parentNode.removeChild(v); }
+        function echap(e) { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } }
+        v.addEventListener('change', compter);
+        v.querySelector('.corps').addEventListener('click', function (e) {
+            if (e.target.tagName === 'INPUT') return;
+            var tr = e.target.closest('tr.ligne'); if (!tr) return;
+            var c = tr.querySelector('input[type=checkbox]'); c.checked = !c.checked; compter();
+        });
+        Array.prototype.forEach.call(v.querySelectorAll('[data-tout]'), function (b) {
+            b.addEventListener('click', function () { for (var i = 0; i < cases.length; i++) cases[i].checked = b.getAttribute('data-tout') === '1'; compter(); });
+        });
+        v.querySelector('.x').addEventListener('click', fermer);
+        v.querySelector('.annuler').addEventListener('click', fermer);
+        v.addEventListener('click', function (e) { if (e.target === v) fermer(); });
+        go.addEventListener('click', function () {
+            var cles = [];
+            for (var i = 0; i < cases.length; i++) if (cases[i].checked) cles.push(cases[i].value);
+            if (!cles.length) return;
+            document.getElementById('hfLotCles').value = JSON.stringify(cles);
+            go.disabled = true; ascAttente();
+            document.querySelector('[data-lot="' + cfg.btn + '"]').click();
+        });
+        document.addEventListener('keydown', echap, true);
+        document.body.appendChild(v);
+        compter();
+        go.focus();
     }
     function ascFermer() {
         // Dans la fenêtre par-dessus la grille ou le centre d'importation : c'est le parent qui ferme et se rafraîchit.
