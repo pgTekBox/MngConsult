@@ -814,7 +814,7 @@ Public Class AssocierCompte
                 Alerte("Attention", "Aucun utilisateur comptable n'est rattaché à cette compagnie : ajoutez votre cabinet dans Administration › Utilisateurs (case « Comptable »), puis réessayez.")
                 Return
             End If
-            Dim sujet As String = "Question sur l'association du compte « " & Texte(r("NomSource")) & " » — " & CompanyName
+            Dim sujet As String = "Votre avis : le compte « " & Texte(r("NomSource")) & " » de " & CompanyName
             Dim corps As String = CourrielCabinet(r)
             Dim envoyes As New List(Of String)()
             For Each u As DataRow In ds.Tables(0).Rows
@@ -831,18 +831,85 @@ Public Class AssocierCompte
         End Try
     End Sub
 
+    ''' <summary>
+    ''' Le courriel au cabinet, sur le gabarit commun (clsCourrielModele) : le compte
+    ''' en fiche (numéro, nom, nature, solde, usage), ce que 60 propose (IA avec sa
+    ''' confiance et sa raison, proposition par numéro / nom / alias), la question,
+    ''' et un bouton vers la correspondance des comptes.
+    ''' </summary>
     Private Function CourrielCabinet(r As DataRow) As String
-        Dim sb As New StringBuilder()
-        sb.Append("<p>Bonjour,</p><p>Dans la reprise du plan comptable de <b>").Append(HttpUtility.HtmlEncode(CompanyName)).Append("</b>, ce compte de ")
-        sb.Append(HttpUtility.HtmlEncode(NomLogiciel())).Append(" attend votre avis :</p><ul>")
-        sb.Append("<li>Compte : ").Append(HttpUtility.HtmlEncode(If(Texte(r("CompteSource")) <> "", Texte(r("CompteSource")) & " · ", "") & Texte(r("NomSource")))).Append("</li>")
-        sb.Append("<li>Nature : ").Append(HttpUtility.HtmlEncode(NatureLibelle(Texte(r("TypeNormalise")), True))).Append("</li>")
-        If Not IsDBNull(r("Solde")) Then sb.Append("<li>Solde au chargement : ").Append(HttpUtility.HtmlEncode(Argent(Convert.ToDecimal(r("Solde"))))).Append("</li>")
-        If Texte(r("IACompte")) <> "" Then sb.Append("<li>Proposition de l'assistant : ").Append(HttpUtility.HtmlEncode(Texte(r("IACompte")) & " " & Texte(r("IANom")))).Append("</li>")
-        If Texte(r("ProposeCompte")) <> "" Then sb.Append("<li>Compte proposé : ").Append(HttpUtility.HtmlEncode(Texte(r("ProposeCompte")) & " " & Texte(r("ProposeNom")))).Append("</li>")
-        sb.Append("</ul><p>À quel compte de 60secondes le lier, ou faut-il le créer ? La décision se prend dans 60Sec-AI, Importation › Correspondance des comptes.</p>")
-        sb.Append("<p>— envoyé par 60Sec-AI au nom de ").Append(HttpUtility.HtmlEncode(CompanyName)).Append("</p>")
-        Return sb.ToString()
+        ' Ce que 60 propose : { pourquoi, compte, raison }
+        Dim props As New List(Of String())()
+        If Texte(r("IACompte")) <> "" Then
+            Dim conf As String = If(IsDBNull(r("IAConfiance")), "", Convert.ToInt32(r("IAConfiance")).ToString() & " %")
+            props.Add(New String() {"Recommandation de l'IA" & If(conf <> "", " · confiance " & conf, ""), Texte(r("IACompte")) & "  " & Texte(r("IANom")), Texte(r("IARaison"))})
+        End If
+        If Texte(r("ProposeCompte")) <> "" AndAlso Texte(r("ProposeCompte")) <> Texte(r("IACompte")) Then
+            Dim origine As String = Texte(r("Origine")).ToUpperInvariant()
+            Dim pourquoi As String = If(origine.Contains("QBO"), "Alias QuickBooks du plan standard", If(origine.Contains("NUM"), "Même numéro", If(origine.Contains("NOM"), "Même nom", "Proposé par 60secondes")))
+            props.Add(New String() {pourquoi, Texte(r("ProposeCompte")) & "  " & Texte(r("ProposeNom")), ""})
+        End If
+        Dim solde As Decimal? = If(IsDBNull(r("Solde")), CType(Nothing, Decimal?), Convert.ToDecimal(r("Solde")))
+        Dim racine As String = HttpContext.Current.Request.Url.GetLeftPart(UriPartial.Authority) & VirtualPathUtility.ToAbsolute("~/")
+        Return CorpsCourrielCabinet(CompanyName, NomLogiciel(), Texte(r("CompteSource")), Texte(r("NomSource")),
+                                    NatureLibelle(Texte(r("TypeNormalise")), True), solde, NbUsages(r), props, racine)
+    End Function
+
+    ''' <summary>Le HTML du courriel au cabinet, à partir de valeurs simples (sans base ni requête : prévisualisable).</summary>
+    Public Shared Function CorpsCourrielCabinet(compagnie As String, logiciel As String, numero As String, nom As String,
+                                                nature As String, solde As Decimal?, usages As Integer,
+                                                props As List(Of String()), racine As String) As String
+        Dim E = Function(s As String) HttpUtility.HtmlEncode(If(s, ""))
+        Dim b As New StringBuilder()
+        ' Fiche du compte
+        b.Append("<table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" border=""0"" style=""margin:6px 0 18px;border:1px solid #DCE3EE;border-radius:16px;border-collapse:separate;"">")
+        b.Append("<tr><td style=""padding:16px 18px 12px;border-bottom:1px solid #EEF2F8;font-family:Arial,Helvetica,sans-serif;"">")
+        b.Append("<div style=""font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6B7A90;margin-bottom:4px;"">").Append(E("Compte de " & logiciel)).Append("</div>")
+        b.Append("<div style=""font-size:19px;font-weight:800;color:#0E1F3D;"">")
+        If numero <> "" Then b.Append("<span style=""color:#1B4F9C;"">").Append(E(numero)).Append("</span>&nbsp;&nbsp;")
+        b.Append(E(nom)).Append("</div></td></tr>")
+        Dim ligne = Sub(libelle As String, valeur As String)
+                        b.Append("<tr><td style=""padding:9px 18px;font:14px Arial,Helvetica,sans-serif;color:#33415C;border-bottom:1px solid #F2F5FB;"">")
+                        b.Append("<table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" border=""0""><tr>")
+                        b.Append("<td style=""color:#6B7A90;"">").Append(E(libelle)).Append("</td>")
+                        b.Append("<td align=""right"" style=""font-weight:700;color:#0E1F3D;"">").Append(E(valeur)).Append("</td></tr></table></td></tr>")
+                    End Sub
+        ligne("Nature", nature)
+        ligne("Solde au chargement", If(solde.HasValue, Argent(solde.Value), "non fourni"))
+        ligne("Utilisé dans les données importées", If(usages > 0, usages.ToString() & " fois", "non"))
+        b.Append("</table>")
+
+        ' Ce que 60 propose
+        b.Append("<div style=""font:800 13px Arial,Helvetica,sans-serif;color:#0E1F3D;margin:0 0 8px;"">Ce que 60secondes propose</div>")
+        If props.Count = 0 Then
+            b.Append("<p style=""margin:0 0 18px;font:14px/1.55 Arial,Helvetica,sans-serif;color:#6B7A90;"">Aucune proposition : aucun compte de 60secondes ne ressemble assez à celui-ci.</p>")
+        Else
+            For Each pr In props
+                b.Append("<table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" border=""0"" style=""margin:0 0 10px;""><tr>")
+                b.Append("<td style=""background:#F2F5FB;border-left:4px solid #1B4F9C;border-radius:12px;padding:12px 16px;font-family:Arial,Helvetica,sans-serif;"">")
+                b.Append("<div style=""font-size:12px;font-weight:800;color:#1B4F9C;margin-bottom:3px;"">").Append(E(pr(0))).Append("</div>")
+                b.Append("<div style=""font-size:15px;font-weight:700;color:#0E1F3D;"">&rarr; ").Append(E(pr(1).Trim())).Append("</div>")
+                If pr(2) <> "" Then b.Append("<div style=""font-size:13px;line-height:1.5;color:#33415C;margin-top:5px;"">").Append(E(pr(2))).Append("</div>")
+                b.Append("</td></tr></table>")
+            Next
+            b.Append("<div style=""height:8px;line-height:8px;font-size:0;"">&nbsp;</div>")
+        End If
+
+        ' La question
+        b.Append("<table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" border=""0"" style=""margin:0 0 8px;""><tr>")
+        b.Append("<td style=""background:#FFF8E1;border:1px solid #FDE68A;border-radius:14px;padding:14px 16px;font:15px/1.55 Arial,Helvetica,sans-serif;color:#0E1F3D;"">")
+        b.Append("<strong>La question&nbsp;:</strong> à quel compte de 60secondes faut-il lier ce compte, ou faut-il le créer&nbsp;?")
+        b.Append("</td></tr></table>")
+
+        Return clsCourrielModele.Construire("fr",
+            compagnie & " vous demande votre avis sur le compte « " & nom & " »",
+            "Votre avis sur un compte du plan comptable",
+            "Bonjour,",
+            New String() {compagnie & " reprend sa comptabilité de " & logiciel & " dans 60secondes. Un compte de son plan comptable attend votre avis avant d'être associé."},
+            "Décider dans 60Sec-AI", racine & "CorrespondanceComptes.aspx",
+            "Rien n'est encore décidé : le compte reste « à décider » chez " & compagnie & " jusqu'à ce qu'il soit lié, créé ou ignoré. Dans 60Sec-AI, choisissez d'abord la compagnie " & compagnie & ", puis Importation › Correspondance des comptes.",
+            "Envoyé par 60Sec-AI à la demande de " & compagnie.TrimEnd("."c) & ".",
+            b.ToString())
     End Function
 
     ''' <summary>Dépose le courriel dans la file du service (T400Mails) ; le From reste celui du service, l'adresse de la compagnie va en Reply-To.</summary>
