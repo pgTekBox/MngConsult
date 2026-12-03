@@ -242,6 +242,44 @@
 #imp2 .fenLec .lecFin .carteFin{width:min(560px,100%)}
 @keyframes imp2lecFinVoile{from{opacity:0}}
 @keyframes imp2lecFinCarte{from{opacity:0;transform:scale(.9) translateY(10px)}}
+/* Confirmation « L'import remplace toute la comptabilité » : source → compagnie, puis Effacé / Remplacé / Conservé. */
+#imp2 .fenEf{position:fixed;inset:0;background:rgba(14,31,61,.55);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:2100;animation:imp2lecFinVoile .2s ease}
+#imp2 .fenEf .fen{width:min(760px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:22px;box-shadow:0 30px 80px rgba(14,31,61,.45);animation:imp2lecFinCarte .3s cubic-bezier(.2,.9,.3,1.2)}
+#imp2 .fenEf .tete{position:relative;padding:24px 26px 20px;background:linear-gradient(135deg,#fff5f5 0%,#fff 60%);border-bottom:1px solid #f3d4d4}
+#imp2 .fenEf .tete .alerte{width:48px;height:48px;border-radius:14px;background:#C62E2E;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;box-shadow:0 8px 20px rgba(198,46,46,.3);margin-bottom:12px}
+#imp2 .fenEf h2{margin:0 0 4px;font-size:21px;font-weight:800;color:#0E1F3D}
+#imp2 .fenEf .tete p{margin:0;font-size:13.5px;color:#44536E;line-height:1.5}
+#imp2 .fenEf .flux{display:flex;align-items:center;justify-content:center;gap:14px;margin:18px 0 0}
+#imp2 .fenEf .bout{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #D5DDE8;border-radius:14px;padding:9px 14px;min-width:0;box-shadow:0 1px 3px rgba(14,31,61,.06)}
+#imp2 .fenEf .bout .g{width:32px;height:32px;border-radius:9px;color:#fff;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;text-transform:uppercase}
+#imp2 .fenEf .bout b{display:block;font-size:13.5px;color:#0E1F3D;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+#imp2 .fenEf .bout small{font-size:11px;color:#44536E;text-transform:uppercase;letter-spacing:.05em;font-weight:800}
+#imp2 .fenEf .fleche{font-size:22px;color:#C62E2E;font-weight:900;animation:imp2efFleche 1.4s ease-in-out infinite}
+@keyframes imp2efFleche{50%{transform:translateX(5px)}}
+#imp2 .fenEf .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:20px 26px 4px}
+#imp2 .fenEf .col{border-radius:16px;padding:14px 14px 12px;border:1px solid}
+#imp2 .fenEf .col h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.05em}
+#imp2 .fenEf .col h3 i{font-style:normal;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px}
+#imp2 .fenEf .col ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+#imp2 .fenEf .col li{font-size:12.5px;line-height:1.35;color:#0E1F3D;display:flex;gap:7px}
+#imp2 .fenEf .col li:before{content:'';flex-shrink:0;width:6px;height:6px;border-radius:50%;margin-top:6px;background:currentColor;opacity:.55}
+#imp2 .fenEf .col.efface{background:#FDE8E8;border-color:#f5c2c2;color:#C62E2E}
+#imp2 .fenEf .col.efface h3 i{background:#C62E2E}
+#imp2 .fenEf .col.remplace{background:#FFF6C2;border-color:#f3e08a;color:#92600a}
+#imp2 .fenEf .col.remplace h3 i{background:#d97706}
+#imp2 .fenEf .col.garde{background:#E1F6E9;border-color:#b5e5c7;color:#1E9E5A}
+#imp2 .fenEf .col.garde h3 i{background:#1E9E5A}
+#imp2 .fenEf .col li{color:#0E1F3D}
+#imp2 .fenEf .bas{padding:16px 26px 22px}
+#imp2 .fenEf .compris{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid #D5DDE8;border-radius:12px;cursor:pointer;font-size:13.5px;color:#0E1F3D;font-weight:700;line-height:1.45;transition:border-color .15s,background .15s}
+#imp2 .fenEf .compris:hover{border-color:#AEBBCD}
+#imp2 .fenEf .compris.coche{border-color:#C62E2E;background:#fff8f8}
+#imp2 .fenEf .compris input{width:18px;height:18px;margin:1px 0 0;accent-color:#C62E2E;flex-shrink:0;cursor:pointer}
+#imp2 .fenEf .note{margin:10px 0 0;font-size:12px;color:#44536E;display:flex;gap:6px;align-items:center}
+#imp2 .fenEf .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+#imp2 .fenEf .btn.danger{background:#C62E2E}
+#imp2 .fenEf .btn.danger:hover:not(:disabled){background:#a32222}
+#imp2 .fenEf .btn.danger:disabled{background:#e5b3b3;cursor:not-allowed}
 #imp2 .fenLec{position:fixed;inset:0;background:rgba(14,31,61,.55);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:2000}
 #imp2 .fenLec .fen{width:min(780px,100%);max-height:min(900px,100%);background:#fff;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(14,31,61,.45);position:relative}
 #imp2 .fenLec .tete,#imp2 .fenLec .projecteur,#imp2 .fenLec .pied{flex-shrink:0}
@@ -408,6 +446,42 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     { k: 'autre', n: L.autre, g: '…', col: '#44536E', how: 'file' }
   ];
   SYS.forEach(function (s) { s.line = L['ligne_' + s.k]; s.live = s.how !== 'file'; });
+  /* « L'import remplace toute la comptabilité » : la source → la compagnie, ce qui
+     est effacé, remplacé et conservé ; le bouton rouge ne s'active qu'une fois
+     « Je comprends » coché. Résout true (Effacer et importer) ou false. */
+  function confirmerEffacement(nomC, s) {
+    return new Promise(function (fin) {
+      var liste = function (a) { return '<ul>' + (a || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; };
+      var d = document.createElement('div');
+      d.className = 'fenEf';
+      d.innerHTML = '<div class="fen" role="alertdialog" aria-modal="true" aria-labelledby="efTitre">' +
+        '<div class="tete"><div class="alerte" aria-hidden="true">!</div>' +
+          '<h2 id="efTitre">' + esc(L.importEffaceTitre) + '</h2><p>' + esc(f(L.efSous, { 0: nomC, n: s.n })) + '</p>' +
+          '<div class="flux"><div class="bout"><span class="g" style="background:' + esc(s.col || '#1B4F9C') + '">' + esc(s.g || '?') + '</span><div><small>' + esc(L.efSource) + '</small><b>' + esc(s.n) + '</b></div></div>' +
+          '<span class="fleche" aria-hidden="true">→</span>' +
+          '<div class="bout"><span class="g" style="background:#0E1F3D">60</span><div><small>' + esc(L.efCible) + '</small><b>' + esc(nomC) + '</b></div></div></div></div>' +
+        '<div class="cols">' +
+          '<div class="col efface"><h3><i>✕</i>' + esc(L.efEfface) + '</h3>' + liste(L.efEffaceListe) + '</div>' +
+          '<div class="col remplace"><h3><i>⇄</i>' + esc(f(L.efRemplace, { n: s.n })) + '</h3>' + liste(L.efRemplaceListe) + '</div>' +
+          '<div class="col garde"><h3><i>✓</i>' + esc(L.efGarde) + '</h3>' + liste(L.efGardeListe) + '</div></div>' +
+        '<div class="bas"><label class="compris"><input type="checkbox" /><span>' + esc(f(L.efCompris, { 0: nomC })) + '</span></label>' +
+          '<p class="note"><span aria-hidden="true">🔒</span>' + esc(f(L.efNote, { n: s.n })) + '</p>' +
+          '<div class="actions"><button type="button" class="btn ghost non">' + esc(L.efAnnuler) + '</button>' +
+          '<button type="button" class="btn danger oui" disabled>' + esc(L.importEffaceOk) + '</button></div></div></div>';
+      var cb = d.querySelector('.compris input'), oui = d.querySelector('.oui');
+      var fermer = function (r) { document.removeEventListener('keydown', clavier); d.remove(); document.body.style.overflow = ''; fin(r); };
+      var clavier = function (e) { if (e.key === 'Escape') fermer(false); };
+      cb.addEventListener('change', function () { oui.disabled = !cb.checked; d.querySelector('.compris').classList.toggle('coche', cb.checked); });
+      oui.addEventListener('click', function () { if (cb.checked) fermer(true); });
+      d.querySelector('.non').addEventListener('click', function () { fermer(false); });
+      d.addEventListener('click', function (e) { if (e.target === d) fermer(false); });
+      document.addEventListener('keydown', clavier);
+      $('imp2').appendChild(d);
+      document.body.style.overflow = 'hidden';
+      d.querySelector('.non').focus();
+    });
+  }
+
   function sysObj() { for (var i = 0; i < SYS.length; i++) if (SYS[i].k === S.sys) return SYS[i]; return null; }
   function how() { var s = sysObj(); return !s ? null : (S.mode === 'fichier' ? 'file' : s.how); }
 
@@ -627,8 +701,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     // demande l'accord AVANT d'aller chez la source. Sans accord, rien ne part.
     if (!S.reinitOk) {
       var nomC = IMP2.compagnie || '';
-      if (window.appConfirm) appConfirm(f(L.importEfface, { 0: nomC, n: v.n }), { titre: L.importEffaceTitre, ok: L.importEffaceOk, danger: true })
-        .then(function (oui) { if (oui) { S.reinitOk = true; aller(); } });
+      confirmerEffacement(nomC, v).then(function (oui) { if (oui) { S.reinitOk = true; aller(); } });
       return;
     }
     // OAuth : plus de fenêtre à part. La page de connexion s'ouvre DANS la boîte
