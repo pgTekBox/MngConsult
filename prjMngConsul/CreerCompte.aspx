@@ -149,7 +149,7 @@
     }
     function ccFermer() {
         try { if (window.parent && window.parent !== window && window.parent.fermerFenetre) { window.parent.fermerFenetre(); return; } } catch (e) { }
-        window.location.href = 'Importation2.aspx';
+        window.location.href = 'ImportationDonnees';
     }
     document.addEventListener('DOMContentLoaded', function () {
         var classe = document.getElementById('ccClasse');

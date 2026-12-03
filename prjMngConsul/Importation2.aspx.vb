@@ -35,6 +35,13 @@ Public Class Importation2
         {"fresh", "freshbooks"}, {"wave", "wave"}, {"zoho", "zoho-books"}}
 
     Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
+        ' L'adresse de la page est /ImportationDonnees : l'ancienne (/Importation2, /Importation2.aspx) y redirige.
+        If String.Equals(Request.HttpMethod, "GET", StringComparison.OrdinalIgnoreCase) AndAlso
+           Not Request.Path.EndsWith("/ImportationDonnees", StringComparison.OrdinalIgnoreCase) Then
+            Response.RedirectPermanent("~/ImportationDonnees" & Request.Url.Query, False)
+            Context.ApplicationInstance.CompleteRequest()
+            Return
+        End If
         If Not isAuthenticated Then
             Response.Redirect("~/Default.aspx") : Return
         End If

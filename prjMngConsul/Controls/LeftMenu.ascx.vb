@@ -77,7 +77,8 @@ Namespace Controls
                 If q >= 0 Then cible = cible.Substring(0, q)
                 cible = IO.Path.GetFileNameWithoutExtension(cible)
                 Dim ici As String = IO.Path.GetFileNameWithoutExtension(Request.AppRelativeCurrentExecutionFilePath)
-                Return cible <> "" AndAlso String.Equals(cible, ici, StringComparison.OrdinalIgnoreCase)
+                Dim adresse As String = IO.Path.GetFileNameWithoutExtension(Request.Path)   ' page servie par une route (ImportationDonnees)
+                Return cible <> "" AndAlso (String.Equals(cible, ici, StringComparison.OrdinalIgnoreCase) OrElse String.Equals(cible, adresse, StringComparison.OrdinalIgnoreCase))
             Catch
                 Return False
             End Try
@@ -237,7 +238,7 @@ Namespace Controls
             sb.Append(Section("secAdmin"))
             sb.Append(Item("~/wbfsetting.aspx", Ico("settings"), "settings"))
             sb.Append(Item("~/wbfUsers.aspx", Ico("user-cog"), "users"))
-            sb.Append(Item("~/Importation2.aspx", Ico("import"), "importation2"))
+            sb.Append(Item("~/ImportationDonnees", Ico("import"), "importation2"))
             sb.Append(Item("~/wbfLogout.aspx", Ico("logout"), "logout"))
 
             ' T393 : un groupe dont aucune entrée n'est permise disparaît
