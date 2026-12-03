@@ -246,7 +246,7 @@
 #imp2 .fenOu .etatOu b{color:#0E1F3D}
 #imp2 .fenOu .suiteOu{font-size:13px;font-weight:700;color:#7c3aed;margin:0 0 16px}
 #imp2 .fenOu .minuterie{height:4px;margin:0 -24px;background:#ede9fe}
-#imp2 .fenOu .minuterie i{display:block;height:100%;background:#7c3aed;animation:imp2ouMinuterie 3s linear forwards}
+#imp2 .fenOu .minuterie i{display:block;height:100%;background:#7c3aed;animation:imp2ouMinuterie 5s linear forwards}
 @keyframes imp2ouMinuterie{from{width:100%}to{width:0}}
 #imp2 .fenLec .lecFin h3{margin:0 0 6px;font-size:19px;font-weight:800;color:#0E1F3D}
 #imp2 .fenLec .lecFin p{margin:0 0 16px;font-size:13px;color:#44536E;line-height:1.55}
@@ -1341,7 +1341,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   requestAnimationFrame(function (t) { taille(); image(t); });
 
   /* Au retour dans Importation 2, si l'étape en cours est « Décider un par un »,
-     un popup dit pendant 3 secondes où l'usager est rendu dans les étapes. */
+     un popup dit pendant 5 secondes où l'usager est rendu dans les étapes. */
   function ouEnEtes() {
     var c = TAB && (TAB.cartes || []).filter(function (x) { return x.k === 'plan'; })[0];
     if (!c || c.etat !== 'decider' || document.querySelector('#imp2 .fen3, #imp2 .fenOu')) return;
@@ -1368,7 +1368,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     v.addEventListener('click', fermer);
     document.addEventListener('keydown', echap, true);
     $('imp2').appendChild(v);
-    var minuterie = setTimeout(fermer, 3000);
+    var minuterie = setTimeout(fermer, 5000);
   }
 
   /* démarrage : reprendre là où l'usager s'est arrêté */
