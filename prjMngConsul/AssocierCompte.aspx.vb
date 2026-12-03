@@ -940,7 +940,7 @@ Public Class AssocierCompte
             "Bonjour,",
             New String() {compagnie & " reprend sa comptabilité de " & logiciel & " dans 60secondes. Un compte de son plan comptable attend votre avis avant d'être associé."},
             "", "",
-            "Rien n'est encore décidé : le compte reste « à décider » chez " & compagnie & " jusqu'à ce qu'il soit lié, créé ou ignoré. Dans 60Sec-AI, choisissez d'abord la compagnie " & compagnie & ", puis Importation › Correspondance des comptes.",
+            "",
             "Envoyé par 60Sec-AI à la demande de " & compagnie.TrimEnd("."c) & ".",
             b.ToString())
     End Function
