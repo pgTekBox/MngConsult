@@ -270,6 +270,7 @@
 #imp2 .fenEf .col.garde{background:#E1F6E9;border-color:#b5e5c7;color:#1E9E5A}
 #imp2 .fenEf .col.garde h3 i{background:#1E9E5A}
 #imp2 .fenEf .col li{color:#0E1F3D}
+#imp2 .fenEf .col .sous{margin:10px 0 0;padding-top:8px;border-top:1px dashed #b5e5c7;font-size:11.5px;line-height:1.45;color:#44536E;font-style:italic}
 #imp2 .fenEf .bas{padding:16px 26px 22px}
 #imp2 .fenEf .compris{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid #D5DDE8;border-radius:12px;cursor:pointer;font-size:13.5px;color:#0E1F3D;font-weight:700;line-height:1.45;transition:border-color .15s,background .15s}
 #imp2 .fenEf .compris:hover{border-color:#AEBBCD}
@@ -463,7 +464,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
         '<div class="cols">' +
           '<div class="col efface"><h3><i>✕</i>' + esc(L.efEfface) + '</h3>' + liste(L.efEffaceListe) + '</div>' +
           '<div class="col remplace"><h3><i>⇄</i>' + esc(f(L.efRemplace, { n: s.n })) + '</h3>' + liste(L.efRemplaceListe) + '</div>' +
-          '<div class="col garde"><h3><i>✓</i>' + esc(L.efGarde) + '</h3>' + liste(L.efGardeListe) + '</div></div>' +
+          '<div class="col garde"><h3><i>✓</i>' + esc(L.efGarde) + '</h3>' + liste(L.efGardeListe) + '<p class="sous">' + esc(L.efGardeSous) + '</p></div></div>' +
         '<div class="bas"><label class="compris"><input type="checkbox" /><span>' + esc(f(L.efCompris, { 0: nomC })) + '</span></label>' +
           '<p class="note"><span aria-hidden="true">🔒</span>' + esc(f(L.efNote, { n: s.n })) + '</p>' +
           '<div class="actions"><button type="button" class="btn ghost non">' + esc(L.efAnnuler) + '</button>' +
