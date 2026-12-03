@@ -119,6 +119,28 @@ Public NotInheritable Class clsCourrielModele
         sb.Append("</td></tr>")
 
         sb.Append("</table></td></tr></table></body></html>")
+        Return EnEntites(sb.ToString())
+    End Function
+
+    ''' <summary>
+    ''' Tout caractère non ASCII devient une entité numérique (é → &#233;, › → &#8250;) : la file
+    ''' des courriels ne garde pas toujours l'UTF-8, et un accent brut arrive en « ?? ».
+    ''' </summary>
+    Public Shared Function EnEntites(html As String) As String
+        If String.IsNullOrEmpty(html) Then Return ""
+        Dim sb As New StringBuilder(html.Length + 64)
+        Dim i As Integer = 0
+        While i < html.Length
+            Dim c As Char = html(i)
+            If Char.IsHighSurrogate(c) AndAlso i + 1 < html.Length AndAlso Char.IsLowSurrogate(html(i + 1)) Then
+                sb.Append("&#").Append(Char.ConvertToUtf32(c, html(i + 1))).Append(";"c)
+                i += 2
+                Continue While
+            End If
+            Dim n As Integer = Convert.ToInt32(c)
+            If n > 127 Then sb.Append("&#").Append(n).Append(";"c) Else sb.Append(c)
+            i += 1
+        End While
         Return sb.ToString()
     End Function
 End Class
