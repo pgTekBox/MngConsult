@@ -798,6 +798,39 @@ Public Class AssocierCompte
     ''' utilisateurs comptables de la compagnie, au nom de la compagnie ; le compte
     ''' reste à décider et passe à plus tard.
     ''' </summary>
+    ''' <summary>
+    ''' La confirmation de « Demander à mon cabinet certifié » nomme les destinataires
+    ''' (les utilisateurs comptables de la compagnie, s0897), pour savoir à qui part le courriel.
+    ''' </summary>
+    Protected Sub Page_PreRender(sender As Object, e As EventArgs) Handles Me.PreRender
+        If Not btnCabinet.Visible Then Return
+        Dim msg As String
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            Dim ds As DataSet = ExecuteSQLds("s0897GetComptablesCompagnie", p)
+            Dim lignes As New List(Of String)()
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then
+                For Each u As DataRow In ds.Tables(0).Rows
+                    Dim courriel As String = Texte(u("Email"))
+                    If courriel = "" Then Continue For
+                    Dim nomComplet As String = (Texte(u("FirstName")) & " " & Texte(u("LastName"))).Trim()
+                    lignes.Add("• " & If(nomComplet = "", courriel, nomComplet & " — " & courriel))
+                Next
+            End If
+            If lignes.Count = 0 Then
+                msg = "Aucun utilisateur comptable n'est rattaché à cette compagnie : le courriel ne peut être envoyé à personne." & vbLf & vbLf &
+                      "Ajoutez votre cabinet dans Administration › Utilisateurs (case « Comptable »), puis réessayez."
+            Else
+                msg = "Envoyer ce compte à votre cabinet certifié par courriel, avec le solde et les comptes proposés ?" & vbLf & vbLf &
+                      "Le courriel sera envoyé à :" & vbLf & String.Join(vbLf, lignes) & vbLf & vbLf &
+                      "Le compte reste à décider ici."
+            End If
+        Catch ex As Exception
+            msg = "Envoyer ce compte à votre cabinet certifié par courriel, avec le solde et les comptes proposés ? Le compte reste à décider ici."
+        End Try
+        btnCabinet.OnClientClick = "if (!appConfirmClic(this, '" & HttpUtility.JavaScriptStringEncode(msg) & "')) { return false; }"
+    End Sub
     Protected Sub btnCabinet_Click(sender As Object, e As EventArgs) Handles btnCabinet.Click
         Dim cle As String = hfCle.Value
         Try
