@@ -244,10 +244,10 @@
 #imp2 .fenOu li.ici em{margin-left:auto;font-style:normal;font-size:11px;font-weight:800;color:#7c3aed}
 #imp2 .fenOu .etatOu{font-size:13px;color:#334155;line-height:1.5;margin:0 0 6px}
 #imp2 .fenOu .etatOu b{color:#0E1F3D}
-#imp2 .fenOu .suiteOu{font-size:13px;font-weight:700;color:#7c3aed;margin:0 0 16px}
-#imp2 .fenOu .minuterie{height:4px;margin:0 -24px;background:#ede9fe}
-#imp2 .fenOu .minuterie i{display:block;height:100%;background:#7c3aed;animation:imp2ouMinuterie 5s linear forwards}
-@keyframes imp2ouMinuterie{from{width:100%}to{width:0}}
+#imp2 .fenOu .suiteOu{font-size:13px;font-weight:700;color:#7c3aed;margin:0 0 4px}
+#imp2 .fenOu .piedOu{display:flex;justify-content:flex-end;gap:10px;margin:14px -24px 0;padding:14px 24px;border-top:1px solid #ede9fe;background:#faf9ff}
+#imp2 .fenOu .piedOu .decider{background:#7c3aed}
+#imp2 .fenOu .piedOu .decider:hover{background:#6d28d9}
 #imp2 .fenLec .lecFin h3{margin:0 0 6px;font-size:19px;font-weight:800;color:#0E1F3D}
 #imp2 .fenLec .lecFin p{margin:0 0 16px;font-size:13px;color:#44536E;line-height:1.55}
 #imp2 .fenLec .lecFin .chiffresFin{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
@@ -1341,34 +1341,41 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   requestAnimationFrame(function (t) { taille(); image(t); });
 
   /* Au retour dans Importation 2, si l'étape en cours est « Décider un par un »,
-     un popup dit pendant 5 secondes où l'usager est rendu dans les étapes. */
+     un popup dit où l'usager est rendu dans les étapes. Il reste ouvert jusqu'à ce
+     qu'on le ferme ; « Décider un par un » n'y paraît que si le bouton de la carte
+     est actif (des comptes attendent une décision). */
   function ouEnEtes() {
     var c = TAB && (TAB.cartes || []).filter(function (x) { return x.k === 'plan'; })[0];
     if (!c || c.etat !== 'decider' || document.querySelector('#imp2 .fen3, #imp2 .fenOu')) return;
     var ch = c.chiffres || [], total = ch[1] ? ch[1].n || 0 : 0, reste = ch[2] ? ch[2].n || 0 : 0;
     var noms = [L.e1, how() === 'file' ? L.e2Fichiers : L.e2, L.e3, L.e4, L.e5, L.e6, L.e7];
+    var b = c.bouton || {}, peutDecider = b.op === 'fenetre' && b.actif && !!b.url;
     var v = document.createElement('div');
     v.className = 'fenOu';
-    v.innerHTML = '<div class="carteOu" role="status" aria-live="polite">' +
-      '<div class="teteOu"><span class="av">' + AV('action', 44) + '</span><div><small>' + esc(f(L.etapeNsur7, { 0: 4 })) + '</small><h3>' + esc(L.ouTitre) + '</h3></div></div>' +
+    v.innerHTML = '<div class="carteOu" role="dialog" aria-modal="true" aria-labelledby="i2OuTitre">' +
+      '<div class="teteOu"><span class="av">' + AV('action', 44) + '</span><div><small>' + esc(f(L.etapeNsur7, { 0: 4 })) + '</small><h3 id="i2OuTitre">' + esc(L.ouTitre) + '</h3></div></div>' +
       '<ol>' + noms.map(function (n, i) {
         var cls = i < 3 ? 'fait' : (i === 3 ? 'ici' : '');
         return '<li class="' + cls + '"><span class="b">' + (i < 3 ? '✓' : (i + 1)) + '</span>' + esc(n) + (i === 3 ? '<em>' + esc(L.ouIci) + '</em>' : '') + '</li>';
       }).join('') + '</ol>' +
       '<p class="etatOu">' + f(L.ouEtat, { 0: '<b>' + (c.n || 0).toLocaleString() + '</b>', 1: '<b>' + total.toLocaleString() + '</b>', 2: '<b>' + reste.toLocaleString() + '</b>' }) + '</p>' +
-      '<p class="suiteOu">' + esc(L.ouSuite) + '</p>' +
-      '<div class="minuterie"><i></i></div></div>';
+      (peutDecider ? '' : '<p class="suiteOu">' + esc(L.ouSuite) + '</p>') +
+      '<div class="piedOu"><button type="button" class="btn ghost fermer">' + esc(peutDecider ? L.ouPlusTard : L.ouFermer) + '</button>' +
+      (peutDecider ? '<button type="button" class="btn decider">' + esc(b.t || L.ouDecider) + '</button>' : '') + '</div></div>';
     var fini = false;
     function fermer() {
-      if (fini) return; fini = true; clearTimeout(minuterie);
+      if (fini) return; fini = true;
       document.removeEventListener('keydown', echap, true);
       v.classList.add('part'); setTimeout(function () { if (v.parentNode) v.parentNode.removeChild(v); }, 350);
     }
     function echap(e) { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } }
-    v.addEventListener('click', fermer);
+    v.addEventListener('click', function (e) { if (e.target === v) fermer(); });
+    v.querySelector('.fermer').addEventListener('click', fermer);
+    var dec = v.querySelector('.decider');
+    if (dec) dec.addEventListener('click', function () { fermer(); ouvrirFenetre(b.url); });
     document.addEventListener('keydown', echap, true);
     $('imp2').appendChild(v);
-    var minuterie = setTimeout(fermer, 5000);
+    (dec || v.querySelector('.fermer')).focus();
   }
 
   /* démarrage : reprendre là où l'usager s'est arrêté */
