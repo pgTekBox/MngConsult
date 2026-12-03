@@ -251,6 +251,20 @@
 #imp2 .fenOu .piedOu{display:flex;justify-content:flex-end;gap:10px;margin:14px -24px 0;padding:14px 24px;border-top:1px solid #ede9fe;background:#faf9ff}
 #imp2 .fenOu .piedOu .decider{background:#7c3aed}
 #imp2 .fenOu .piedOu .decider:hover{background:#6d28d9}
+#imp2 .fenPret{position:fixed;inset:0;z-index:9000;background:rgba(14,31,61,.45);display:flex;align-items:center;justify-content:center;padding:16px;animation:imp2lecFinVoile .25s ease}
+#imp2 .fenPret .cartePret{width:min(460px,100%);background:#fff;border-radius:22px;padding:0 26px 22px;text-align:center;box-shadow:0 30px 80px rgba(14,31,61,.45);animation:imp2lecFinCarte .35s cubic-bezier(.2,.9,.3,1.2)}
+#imp2 .fenPret .tetePret{position:relative;margin:0 -26px;padding:24px 26px 4px;cursor:move;user-select:none;touch-action:none}
+#imp2 .fenPret .tetePret .poigneePret{position:absolute;top:10px;right:14px;font-size:16px;color:#bbf7d0;line-height:1}
+#imp2 .fenPret .tetePret:hover .poigneePret{color:#16a34a}
+#imp2 .fenPret .coche{width:72px;height:72px;margin:0 auto 12px;border-radius:50%;background:#dcfce7;color:#16a34a;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:900;box-shadow:0 0 0 8px #f0fdf4}
+#imp2 .fenPret h3{margin:0 0 8px;font-size:21px;font-weight:800;color:#0E1F3D}
+#imp2 .fenPret p{margin:0 0 14px;font-size:14px;line-height:1.55;color:#334155}
+#imp2 .fenPret .chiffresPret{display:flex;justify-content:center;gap:10px;margin:0 0 18px}
+#imp2 .fenPret .chiffresPret div{flex:1;background:#f0fdf4;border-radius:14px;padding:10px 8px}
+#imp2 .fenPret .chiffresPret b{display:block;font-size:20px;font-weight:900;color:#16a34a}
+#imp2 .fenPret .chiffresPret span{font-size:12px;color:#44536E}
+#imp2 .fenPret .commencons{width:100%;justify-content:center;padding:13px 16px;font-size:16px;background:#16a34a}
+#imp2 .fenPret .commencons:hover{background:#15803d}
 #imp2 .fenLec .lecFin h3{margin:0 0 6px;font-size:19px;font-weight:800;color:#0E1F3D}
 #imp2 .fenLec .lecFin p{margin:0 0 16px;font-size:13px;color:#44536E;line-height:1.55}
 #imp2 .fenLec .lecFin .chiffresFin{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
@@ -1109,7 +1123,33 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       comptaFermer();
       if (!j || !j.ok) return erreur(j && j.erreur, etapeN(3));
       TAB = j.tableau; rendreTableau();
+      if (compta === true) toutPret();
     }).catch(function () { comptaFermer(); erreur(null, etapeN(3)); });
+  }
+
+  /* Après « 60 comptabilise vos données » : si toutes les cartes sont faites
+     (ou n'ont rien à faire), un popup dit que tout est prêt ; « Commençons »
+     mène au tableau de bord de l'application. */
+  function toutPret() {
+    var cartes = (TAB && TAB.cartes) || [];
+    if (!cartes.length || cartes.some(function (c) { return c.etat !== 'fait' && c.etat !== 'vide'; })) return;
+    if (document.querySelector('#imp2 .fenPret')) return;
+    var v = document.createElement('div');
+    v.className = 'fenPret';
+    v.innerHTML = '<div class="cartePret" role="dialog" aria-modal="true" aria-labelledby="i2PretTitre">' +
+      '<div class="tetePret" title="' + esc(L.t3Deplacer) + '"><span class="poigneePret" aria-hidden="true">⠿</span><div class="coche" aria-hidden="true">✓</div>' +
+      '<h3 id="i2PretTitre">' + esc(L.pretTitre) + '</h3></div>' +
+      '<p>' + esc(f(L.pretTexte, { 0: IMP2.compagnie || '' })) + '</p>' +
+      '<div class="chiffresPret"><div><b>' + cartes.length + '/' + cartes.length + '</b><span>' + esc(L.pretImports) + '</span></div>' +
+      '<div><b>' + (TAB.enregistrements || 0).toLocaleString() + '</b><span>' + esc(L.pretEnreg) + '</span></div></div>' +
+      '<button type="button" class="btn commencons">' + esc(L.pretBouton) + ' →</button></div>';
+    function echap(e) { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } }
+    function fermer() { document.removeEventListener('keydown', echap, true); if (v.parentNode) v.parentNode.removeChild(v); }
+    v.querySelector('.commencons').addEventListener('click', function () { fermer(); location.href = 'Default.aspx'; });
+    document.addEventListener('keydown', echap, true);
+    $('imp2').appendChild(v);
+    deplacable(v, v.querySelector('.cartePret'), v.querySelector('.tetePret'));
+    v.querySelector('.commencons').focus();
   }
 
   function carteHtml(c, suivante) {
