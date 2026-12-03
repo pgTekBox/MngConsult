@@ -1280,7 +1280,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     var v = document.createElement('div');
     v.className = 'fen3';
     v.innerHTML = '<div class="boite" role="dialog" aria-modal="true"><div class="barre"><span class="poignee" aria-hidden="true">⠿ ' + esc(L.t3Deplacer) + '</span><button class="btn ghost" type="button">' + esc(L.t3Fermer) + '</button></div><iframe src="' + esc(url) + '" title="' + esc(url) + '"></iframe></div>';
-    v.addEventListener('click', function (e) { if (e.target === v && !v.dataset.glisse) window.fermerFenetre(); });
+    // Un clic à côté ne ferme pas la fenêtre (on perdrait le fil) : Fermer ou Échap.
     v.querySelector('.barre button').addEventListener('click', function () { window.fermerFenetre(); });
     // La fenêtre se déplace en la tenant par sa barre ; l'iframe ne capte pas
     // la souris pendant le glissement (.glisse), et la fenêtre reste à l'écran.

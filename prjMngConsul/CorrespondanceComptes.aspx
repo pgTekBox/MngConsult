@@ -650,7 +650,7 @@
         .fen-boite .barre button { font-size: 12.5px; font-family: inherit; cursor: pointer; border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 6px 11px; color: #0E1F3D; font-weight: 700 }
         .fen-boite iframe { flex: 1; border: 0; width: 100% }
     </style>
-    <div class="fen-voile" id="fenVoile" onclick="if (event.target === this) fermerFenetre();">
+    <div class="fen-voile" id="fenVoile"><%-- un clic à côté ne ferme pas : Fermer ou Échap --%>
         <div class="fen-boite" role="dialog" aria-modal="true" aria-labelledby="fenTitre">
             <div class="barre"><b id="fenTitre"></b><button type="button" onclick="fermerFenetre()">Fermer ✕</button></div>
             <iframe id="fenCadre" title="Fenêtre"></iframe>
