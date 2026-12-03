@@ -403,7 +403,7 @@ Public Class tkbService
                                 SMTPStatus.SMTPStep = "4"
                             End SyncLock
 
-                            data = Encoding.ASCII.GetString(bytes, 0, bytesRec)
+                            data = Encoding.GetEncoding(28591).GetString(bytes, 0, bytesRec) ' Latin-1 : garde chaque octet (accents UTF-8 / 8 bits) au lieu de « ? »
                             EtapeSMTP = "13"
                             ' Show the data on the console. 
                             clsTaskMail.EventWritelog("Étape: " & EtapeSMTP & ". Text received, TreadId: " & thread.ManagedThreadId.ToString & ", Data: " & data & vbCrLf)
@@ -463,7 +463,7 @@ Public Class tkbService
                                             handler.SendTimeout = TimeOutREC_SEN
                                             'sStep = " step 9 "
                                             bytesRec = handler.Receive(bytes)
-                                            data = Encoding.ASCII.GetString(bytes, 0, bytesRec)
+                                            data = Encoding.GetEncoding(28591).GetString(bytes, 0, bytesRec) ' Latin-1 : garde chaque octet (accents UTF-8 / 8 bits) au lieu de « ? »
                                         End If
                                         If Message.Contains(vbCrLf & "." & vbCrLf) Then Exit While
 

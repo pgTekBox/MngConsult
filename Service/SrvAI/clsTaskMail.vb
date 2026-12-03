@@ -270,7 +270,7 @@ Public Class clsTaskMail
         Try
 
             'Prepare le message mail pour la creation dans le MimeKit
-            byteArray = Encoding.UTF8.GetBytes(Message)
+            byteArray = Encoding.GetEncoding(28591).GetBytes(Message) ' octets d origine (le message est lu en Latin-1 par tkbService)
             stream = New System.IO.MemoryStream(byteArray)
             MyMessage = MimeKit.MimeMessage.Load(stream)
             clsTaskMail.EventWritelog("To avant traitement: " & MyMessage.Headers("To"))
