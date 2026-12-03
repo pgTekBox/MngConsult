@@ -272,6 +272,33 @@
 #imp2 .fenEf .col li{color:#0E1F3D}
 #imp2 .fenEf .col .sous{margin:10px 0 0;padding-top:8px;border-top:1px dashed #b5e5c7;font-size:11.5px;line-height:1.45;color:#44536E;font-style:italic}
 #imp2 .fenEf .bas{padding:16px 26px 22px}
+/* Aide « Conservé » : bouton dans la colonne verte, panneau détaillé sous les colonnes. */
+#imp2 .fenEf .col .plus{margin-top:10px;display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #b5e5c7;color:#1E9E5A;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
+#imp2 .fenEf .col .plus:hover{background:#f3fbf6;border-color:#1E9E5A}
+#imp2 .fenEf .col .plus[aria-expanded="true"]{background:#1E9E5A;color:#fff;border-color:#1E9E5A}
+#imp2 .fenEf .efDet{margin:12px 26px 0;border:1px solid #b5e5c7;border-radius:16px;background:#f7fcf9;padding:16px 18px;animation:imp2lecFinVoile .25s ease}
+#imp2 .fenEf .efDet[hidden]{display:none}
+#imp2 .fenEf .efDet > h3{margin:0 0 12px;font-size:15px;font-weight:800;color:#0E1F3D;display:flex;align-items:center;gap:8px}
+#imp2 .fenEf .efDet .charge{font-size:13px;color:#44536E}
+#imp2 .fenEf .efDet .sec{background:#fff;border:1px solid #D5DDE8;border-radius:12px;padding:12px 14px;margin-top:10px}
+#imp2 .fenEf .efDet .sec h4{margin:0 0 4px;font-size:13.5px;font-weight:800;color:#0E1F3D;display:flex;align-items:center;gap:8px}
+#imp2 .fenEf .efDet .sec h4 .n{width:22px;height:22px;border-radius:50%;background:#1E9E5A;color:#fff;font-size:11.5px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#imp2 .fenEf .efDet .quoi{margin:0 0 8px;font-size:12.5px;color:#44536E;line-height:1.5}
+#imp2 .fenEf .efDet .pourquoi{margin:8px 0 0;padding:8px 10px;border-left:3px solid #1E9E5A;background:#f3fbf6;border-radius:0 8px 8px 0;font-size:12.5px;color:#0E1F3D;line-height:1.5}
+#imp2 .fenEf .efDet .pourquoi b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#1E9E5A;margin-bottom:2px}
+#imp2 .fenEf .efDet table{width:100%;border-collapse:collapse;font-size:12.5px}
+#imp2 .fenEf .efDet th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:#44536E;font-weight:800;padding:5px 8px;border-bottom:1px solid #D5DDE8}
+#imp2 .fenEf .efDet td{padding:6px 8px;border-bottom:1px solid #eef2f7;color:#0E1F3D;vertical-align:top}
+#imp2 .fenEf .efDet tr:last-child td{border-bottom:0}
+#imp2 .fenEf .efDet td.code{font-weight:900;font-family:ui-monospace,Consolas,monospace;color:#1B4F9C;white-space:nowrap}
+#imp2 .fenEf .efDet td.nb{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#imp2 .fenEf .efDet td.nb.rouge{color:#C62E2E;font-weight:800}
+#imp2 .fenEf .efDet td.val{font-weight:700}
+#imp2 .fenEf .efDet td.val i{font-weight:400;color:#8592a6}
+#imp2 .fenEf .efDet .etat{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#E1F6E9;color:#1E9E5A}
+#imp2 .fenEf .efDet .etat.ferme{background:#eef2f7;color:#44536E}
+#imp2 .fenEf .efDet .exemple{display:inline-block;font-family:ui-monospace,Consolas,monospace;font-weight:900;font-size:14px;background:#E8EDF5;color:#1B4F9C;padding:3px 10px;border-radius:8px}
+#imp2 .fenEf .efDet .muet{color:#8592a6;font-style:italic}
 #imp2 .fenEf .compris{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid #D5DDE8;border-radius:12px;cursor:pointer;font-size:13.5px;color:#0E1F3D;font-weight:700;line-height:1.45;transition:border-color .15s,background .15s}
 #imp2 .fenEf .compris:hover{border-color:#AEBBCD}
 #imp2 .fenEf .compris.coche{border-color:#C62E2E;background:#fff8f8}
@@ -447,6 +474,56 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     { k: 'autre', n: L.autre, g: '…', col: '#44536E', how: 'file' }
   ];
   SYS.forEach(function (s) { s.line = L['ligne_' + s.k]; s.live = s.how !== 'file'; });
+  /* L'aide « Conservé » : les vraies valeurs de la compagnie (op=conserve, s1077),
+     chaque élément expliqué — ce que c'est, ce qui reste, et pourquoi l'import n'y
+     touche pas. */
+  function detailConserve(det) {
+    det.innerHTML = '<h3><span aria-hidden="true">ⓘ</span>' + esc(L.cfTitre) + '</h3><p class="charge">' + esc(L.cfChargement) + '</p>';
+    var pq = function (t) { return '<p class="pourquoi"><b>' + esc(L.cfPourquoi) + '</b>' + esc(t) + '</p>'; };
+    var val = function (v) { return v ? esc(v) : '<i>' + esc(L.cfNonDefini) + '</i>'; };
+    var ouiNon = function (b) { return esc(b ? L.cfOui : L.cfNon); };
+    var ligne = function (l, v) { return '<tr><td>' + esc(l) + '</td><td class="val">' + v + '</td></tr>'; };
+    poster('conserve').then(function (j) {
+      if (!j || !j.ok) { det.querySelector('.charge').textContent = L.cfErreur; return; }
+      var h = '<h3><span aria-hidden="true">ⓘ</span>' + esc(L.cfTitre) + '</h3>';
+      // 1. Les exercices
+      h += '<div class="sec"><h4><span class="n">1</span>' + esc(L.cfExTitre) + '</h4><p class="quoi">' + esc(L.cfExQuoi) + '</p>';
+      h += (j.exercices || []).length
+        ? '<table><tbody>' + j.exercices.map(function (e) {
+            var ferme = e.statut !== 'OUVERT';
+            return '<tr><td class="code">' + esc(e.annee) + '</td><td>' + esc(f(L.cfExDu, { 0: e.debut, 1: e.fin })) + '</td><td class="nb"><span class="etat' + (ferme ? ' ferme' : '') + '">' + esc(ferme ? L.cfFerme : L.cfOuvert) + '</span></td></tr>';
+          }).join('') + '</tbody></table>'
+        : '<p class="muet">' + esc(L.cfExVide) + '</p>';
+      h += pq(L.cfExPourquoi) + '</div>';
+      // 2. Les journaux
+      h += '<div class="sec"><h4><span class="n">2</span>' + esc(L.cfJoTitre) + '</h4><p class="quoi">' + esc(L.cfJoQuoi) + '</p>';
+      h += (j.journaux || []).length
+        ? '<table><thead><tr><th>' + esc(L.cfJoCode) + '</th><th>' + esc(L.cfJoNom) + '</th><th>' + esc(L.cfJoSert) + '</th><th style="text-align:right">' + esc(L.cfJoEffacees) + '</th></tr></thead><tbody>' +
+          j.journaux.map(function (x) {
+            var usage = (L.cfJoUsage || {})[x.type] || '';
+            return '<tr><td class="code">' + esc(x.code) + '</td><td>' + esc(x.libelle) + (x.actif ? '' : ' <span class="muet">(' + esc(L.cfJoInactif) + ')</span>') + '</td><td>' + (usage ? esc(usage) : '<span class="muet">—</span>') + '</td>' +
+              '<td class="nb' + (x.nb > 0 ? ' rouge' : '') + '">' + Number(x.nb || 0).toLocaleString() + '</td></tr>';
+          }).join('') + '</tbody></table>'
+        : '<p class="muet">' + esc(L.cfJoVide) + '</p>';
+      h += pq(L.cfJoPourquoi) + '</div>';
+      // 3. Courriel et PDF
+      var c = j.courriel || {}, p = j.pdf || {};
+      h += '<div class="sec"><h4><span class="n">3</span>' + esc(L.cfCoTitre) + '</h4><p class="quoi">' + esc(L.cfCoQuoi) + '</p><table><tbody>' +
+        ligne(L.cfCoDe, val(c.de)) + ligne(L.cfCoSignature, val(c.signature)) + ligne(L.cfCoModele, val(p.modele)) +
+        ligne(L.cfCoConditions, val(p.conditions)) + ligne(L.cfCoNotes, val(p.notes)) +
+        ligne(L.cfCoTampon, ouiNon(p.tampon)) + ligne(L.cfCoEnvoi, ouiNon(p.envoi)) + '</tbody></table>' + pq(L.cfCoPourquoi) + '</div>';
+      // 4. La numérotation
+      var n = j.num || {};
+      h += '<div class="sec"><h4><span class="n">4</span>' + esc(L.cfNuTitre) + '</h4><p class="quoi">' + esc(L.cfNuQuoi) + '</p><table><tbody>' +
+        ligne(L.cfNuFormat, '<code>' + esc(n.format) + '</code>') + ligne(L.cfNuPrefixe, val(n.prefixe)) +
+        ligne(L.cfNuChiffres, esc(n.chiffres)) + ligne(L.cfNuDebut, esc(n.debut)) + ligne(L.cfNuReset, ouiNon(n.reset)) +
+        ligne(L.cfNuBrouillon, val(n.brouillon)) +
+        ligne(L.cfNuDernier, n.dernier >= 0 ? esc(n.dernier) : '<i>' + esc(L.cfNuAucun) + '</i>') +
+        ligne(L.cfNuProchain, '<span class="exemple">' + esc(n.exemple) + '</span>') + '</tbody></table>' + pq(L.cfNuPourquoi) + '</div>';
+      det.innerHTML = h;
+    }).catch(function () { det.querySelector('.charge').textContent = L.cfErreur; });
+  }
+
   /* « L'import remplace toute la comptabilité » : la source → la compagnie, ce qui
      est effacé, remplacé et conservé ; le bouton rouge ne s'active qu'une fois
      « Je comprends » coché. Résout true (Effacer et importer) ou false. */
@@ -464,7 +541,9 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
         '<div class="cols">' +
           '<div class="col efface"><h3><i>✕</i>' + esc(L.efEfface) + '</h3>' + liste(L.efEffaceListe) + '</div>' +
           '<div class="col remplace"><h3><i>⇄</i>' + esc(f(L.efRemplace, { n: s.n })) + '</h3>' + liste(L.efRemplaceListe) + '</div>' +
-          '<div class="col garde"><h3><i>✓</i>' + esc(L.efGarde) + '</h3>' + liste(L.efGardeListe) + '<p class="sous">' + esc(L.efGardeSous) + '</p></div></div>' +
+          '<div class="col garde"><h3><i>✓</i>' + esc(L.efGarde) + '</h3>' + liste(L.efGardeListe) + '<p class="sous">' + esc(L.efGardeSous) + '</p>' +
+            '<button type="button" class="plus" aria-expanded="false" aria-controls="efDet"><span aria-hidden="true">ⓘ</span><span class="t">' + esc(L.cfOuvrir) + '</span></button></div></div>' +
+          '<div class="efDet" id="efDet" hidden></div>' +
         '<div class="bas"><label class="compris"><input type="checkbox" /><span>' + esc(f(L.efCompris, { 0: nomC })) + '</span></label>' +
           '<p class="note"><span aria-hidden="true">🔒</span>' + esc(f(L.efNote, { n: s.n })) + '</p>' +
           '<div class="actions"><button type="button" class="btn ghost non">' + esc(L.efAnnuler) + '</button>' +
@@ -473,6 +552,15 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       var fermer = function (r) { document.removeEventListener('keydown', clavier); d.remove(); document.body.style.overflow = ''; fin(r); };
       var clavier = function (e) { if (e.key === 'Escape') fermer(false); };
       cb.addEventListener('change', function () { oui.disabled = !cb.checked; d.querySelector('.compris').classList.toggle('coche', cb.checked); });
+      var plus = d.querySelector('.col .plus'), det = d.querySelector('.efDet'), charge = false;
+      plus.addEventListener('click', function () {
+        var ouvrir = det.hidden;
+        det.hidden = !ouvrir;
+        plus.setAttribute('aria-expanded', ouvrir ? 'true' : 'false');
+        plus.querySelector('.t').textContent = ouvrir ? L.cfFermer : L.cfOuvrir;
+        if (ouvrir && !charge) { charge = true; detailConserve(det); }
+        if (ouvrir) det.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
       oui.addEventListener('click', function () { if (cb.checked) fermer(true); });
       d.querySelector('.non').addEventListener('click', function () { fermer(false); });
       d.addEventListener('click', function (e) { if (e.target === d) fermer(false); });

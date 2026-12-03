@@ -325,6 +325,7 @@ Public Class Importation2
                 Case "fichiers" : res = PasserAuxFichiers()
                 Case "continuerPrep" : res = ContinuerAvecPreparation()
                 Case "tableau" : res = New With {.ok = True, .tableau = Tableau()}
+                Case "conserve" : res = Conserve()
                 Case "creerFiches" : res = CreerFiches(Convert.ToString(Request.Form("type")))
                 Case "creerTiers" : CreerFiches("Client") : res = CreerFiches("Fournisseur")
                 Case "creerFactures" : res = CreerFactures()
@@ -1578,6 +1579,81 @@ Public Class Importation2
         End Try
     End Function
 
+    ''' <summary>
+    ''' Ce que l'import ne touche pas, avec les vraies valeurs de la compagnie (s1077,
+    ''' T448) : exercices, journaux (et leurs écritures qui seront effacées),
+    ''' paramètres de courriel et de PDF, numérotation des factures et son compteur.
+    ''' Pour l'aide « Conservé » de la fenêtre « L'import remplace toute la comptabilité ».
+    ''' </summary>
+    Private Function Conserve() As Object
+        Dim ds As DataSet = Lire("s1077GetConserveImport")
+        Dim cult = Globalization.CultureInfo.GetCultureInfo(If(CurrentLang = "en", "en-CA", If(CurrentLang = "es", "es-ES", "fr-CA")))
+        Dim jour = Function(r As DataRow, col As String) As String
+                       If r Is Nothing OrElse IsDBNull(r(col)) Then Return ""
+                       Return Convert.ToDateTime(r(col)).ToString("d MMMM yyyy", cult)
+                   End Function
+        Dim exercices As New List(Of Object)
+        Dim tEx As DataTable = Table(ds, 0)
+        If tEx IsNot Nothing Then
+            For Each r As DataRow In tEx.Rows
+                exercices.Add(New With {.annee = Txt(r, "Annee"), .debut = jour(r, "Debut"), .fin = jour(r, "Fin"), .statut = Txt(r, "Statut").ToUpperInvariant()})
+            Next
+        End If
+        Dim journaux As New List(Of Object)
+        Dim tJo As DataTable = Table(ds, 1)
+        If tJo IsNot Nothing Then
+            For Each r As DataRow In tJo.Rows
+                journaux.Add(New With {.code = Txt(r, "Code"), .libelle = Txt(r, "Libelle"), .type = Txt(r, "Type").ToUpperInvariant(),
+                                       .actif = Not IsDBNull(r("Actif")) AndAlso Convert.ToBoolean(r("Actif")), .nb = Ent(r, "NbEcritures")})
+            Next
+        End If
+        Dim prm As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+        Dim tPa As DataTable = Table(ds, 2)
+        If tPa IsNot Nothing Then
+            For Each r As DataRow In tPa.Rows
+                Dim v As String = Txt(r, "sVal")
+                If v = "" AndAlso Not IsDBNull(r("iVal")) Then v = Convert.ToString(r("iVal"))
+                prm(Txt(r, "ShortName")) = v
+            Next
+        End If
+        Dim P = Function(k As String, defaut As String) As String
+                    Dim v As String = Nothing
+                    If prm.TryGetValue(k, v) AndAlso v <> "" Then Return v
+                    Return defaut
+                End Function
+        Dim oui = Function(k As String) As Boolean
+                      Return P(k, "0") = "1" OrElse P(k, "").Equals("true", StringComparison.OrdinalIgnoreCase)
+                  End Function
+
+        ' La numérotation : gabarit à jetons {PREFIXE} {AAAA} {MM} {NUMERO} (s0695).
+        Dim fmt As String = P("INV_NUM_FORMAT", "{PREFIXE}-{AAAA}-{NUMERO}")
+        Dim prefixe As String = P("INV_NUM_PREFIX", "")
+        Dim chiffres As Integer = 4, debut As Integer = 1
+        Integer.TryParse(P("INV_NUM_DIGITS", "4"), chiffres)
+        Integer.TryParse(P("INV_NUM_START", "1"), debut)
+        Dim reset As Boolean = oui("INV_NUM_RESET_YEARLY")
+        Dim dernier As Integer = -1
+        Dim tCp As DataTable = Table(ds, 3)
+        If tCp IsNot Nothing Then
+            For Each r As DataRow In tCp.Rows
+                Dim annee As Integer = Ent(r, "Annee")
+                If (reset AndAlso annee = Date.Today.Year) OrElse (Not reset AndAlso annee = 0) Then dernier = Ent(r, "DernierNumero")
+            Next
+        End If
+        Dim prochain As Integer = If(dernier >= 0, Math.Max(dernier + 1, debut), debut)
+        Dim ex As String = fmt
+        If prefixe = "" Then ex = ex.Replace("{PREFIXE}-", "").Replace("{PREFIXE} ", "")
+        ex = ex.Replace("{PREFIXE}", prefixe).Replace("{AAAA}", Date.Today.ToString("yyyy")).Replace("{MM}", Date.Today.ToString("MM")) _
+               .Replace("{NUMERO}", prochain.ToString().PadLeft(Math.Max(1, chiffres), "0"c))
+
+        Return New With {.ok = True, .exercices = exercices, .journaux = journaux,
+            .courriel = New With {.de = P("MAIL_FROM_EMAIL", ""), .signature = P("MAIL_SIGNATURE", "")},
+            .pdf = New With {.modele = P("PDF_TEMPLATE", ""), .conditions = P("PDF_PAYMENT_TERMS", ""), .notes = P("PDF_NOTES", ""),
+                             .tampon = oui("PDF_PAID_STAMP"), .envoi = oui("PDF_EMAIL_AFTER_PAY")},
+            .num = New With {.format = fmt, .prefixe = prefixe, .chiffres = chiffres, .debut = debut, .reset = reset,
+                             .brouillon = P("INV_DRAFT_PREFIX", ""), .dernier = dernier, .exemple = ex}}
+    End Function
+
     ''' <summary>La fin d'exercice en toutes lettres, dans la langue de l'utilisateur.</summary>
     Private Function FinExerciceLisible() As String
         If Not _finExercice.HasValue Then Return ""
@@ -1826,6 +1902,61 @@ Public Class Importation2
             .efNote = T("Rien n'est effacé tant que vous n'avez pas confirmé. Votre accès à {n} reste en lecture seule.", "Nothing is erased until you confirm. Your access to {n} stays read-only.", "No se borra nada hasta que confirme. Su acceso a {n} sigue siendo de solo lectura."),
             .efAnnuler = T("Annuler", "Cancel", "Cancelar"),
             .efSource = T("La source", "The source", "El origen"),
+            .cfOuvrir = T("En savoir plus", "Learn more", "Saber más"),
+            .cfFermer = T("Masquer le détail", "Hide the detail", "Ocultar el detalle"),
+            .cfTitre = T("Ce qui est conservé, en détail", "What is kept, in detail", "Lo que se conserva, en detalle"),
+            .cfChargement = T("Lecture des réglages de la compagnie…", "Reading the company's settings…", "Leyendo la configuración de la compañía…"),
+            .cfErreur = T("Les réglages de la compagnie n'ont pas pu être lus.", "The company's settings could not be read.", "No se pudo leer la configuración de la compañía."),
+            .cfPourquoi = T("Pourquoi c'est conservé", "Why it is kept", "Por qué se conserva"),
+            .cfExTitre = T("Les exercices", "The fiscal years", "Los ejercicios"),
+            .cfExQuoi = T("Un exercice est l'année financière de la compagnie : sa date de début, sa date de fin et son statut (ouvert ou fermé). 60secondes range chaque écriture dans un exercice et une période.", "A fiscal year is the company's financial year: its start date, end date and status (open or closed). 60secondes files every entry in a fiscal year and a period.", "Un ejercicio es el año financiero de la compañía: su fecha de inicio, su fecha de fin y su estado (abierto o cerrado). 60secondes coloca cada asiento en un ejercicio y un período."),
+            .cfExPourquoi = T("QuickBooks n'a pas d'exercices : on n'y choisit que le premier mois de l'année financière. Il n'a donc rien à mettre à leur place. Et les données importées ont besoin d'un exercice ouvert pour être comptabilisées : l'effacer bloquerait l'import. Un exercice fermé reste fermé. Seules les écritures qu'il contient sont effacées.", "QuickBooks has no fiscal years: you only pick the first month of the financial year there. So it has nothing to put in their place. And the imported data needs an open fiscal year to be posted: erasing it would block the import. A closed fiscal year stays closed. Only the entries it holds are erased.", "QuickBooks no tiene ejercicios: allí solo se elige el primer mes del año financiero. No tiene pues nada que poner en su lugar. Y los datos importados necesitan un ejercicio abierto para contabilizarse: borrarlo bloquearía la importación. Un ejercicio cerrado sigue cerrado. Solo se borran los asientos que contiene."),
+            .cfExVide = T("Aucun exercice pour cette compagnie : il faudra en ouvrir un pour comptabiliser les données importées.", "No fiscal year for this company: one will have to be opened to post the imported data.", "Ningún ejercicio para esta compañía: habrá que abrir uno para contabilizar los datos importados."),
+            .cfExDu = T("du {0} au {1}", "from {0} to {1}", "del {0} al {1}"),
+            .cfOuvert = T("Ouvert", "Open", "Abierto"),
+            .cfFerme = T("Fermé", "Closed", "Cerrado"),
+            .cfJoTitre = T("La liste des journaux", "The list of journals", "La lista de diarios"),
+            .cfJoQuoi = T("Un journal regroupe les écritures d'une même nature. Chaque document comptabilisé y inscrit son écriture.", "A journal groups entries of the same kind. Every posted document writes its entry in one.", "Un diario agrupa los asientos de la misma naturaleza. Cada documento contabilizado inscribe allí su asiento."),
+            .cfJoPourquoi = T("QuickBooks n'a pas de journaux : chaque pièce importée est inscrite dans le journal de son type (une facture client dans le journal des ventes, par exemple). Les journaux doivent donc exister avant l'import pour recevoir ces écritures. On garde leur liste (code, nom, type) ; toutes les écritures qu'ils contiennent aujourd'hui sont effacées.", "QuickBooks has no journals: each imported document is written in the journal of its type (a customer invoice in the sales journal, for example). The journals must therefore exist before the import to receive these entries. Their list (code, name, type) is kept; all the entries they hold today are erased.", "QuickBooks no tiene diarios: cada documento importado se inscribe en el diario de su tipo (una factura de cliente en el diario de ventas, por ejemplo). Los diarios deben pues existir antes de la importación para recibir esos asientos. Se conserva su lista (código, nombre, tipo); todos los asientos que contienen hoy se borran."),
+            .cfJoCode = T("Code", "Code", "Código"),
+            .cfJoNom = T("Journal", "Journal", "Diario"),
+            .cfJoSert = T("Reçoit", "Receives", "Recibe"),
+            .cfJoEffacees = T("Écritures effacées", "Entries erased", "Asientos borrados"),
+            .cfJoInactif = T("inactif", "inactive", "inactivo"),
+            .cfJoVide = T("Aucun journal pour cette compagnie.", "No journal for this company.", "Ningún diario para esta compañía."),
+            .cfJoUsage = New With {
+                .VENTE = T("Factures clients et notes de crédit clients", "Customer invoices and credit notes", "Facturas y notas de crédito de clientes"),
+                .ACHAT = T("Factures fournisseurs, dépenses et notes de crédit fournisseurs", "Supplier bills, expenses and supplier credit notes", "Facturas de proveedores, gastos y notas de crédito de proveedores"),
+                .BANQUE = T("Encaissements, décaissements et mouvements bancaires", "Receipts, disbursements and bank movements", "Cobros, pagos y movimientos bancarios"),
+                .CAISSE = T("Mouvements d'argent comptant", "Cash movements", "Movimientos de efectivo"),
+                .OD = T("Écriture d'ouverture de la reprise et écritures de journal", "The migration's opening entry and journal entries", "Asiento de apertura de la migración y asientos de diario"),
+                .PAIE = T("Paies et retenues", "Pays and deductions", "Nóminas y retenciones"),
+                .INV = T("Ajustements d'inventaire", "Inventory adjustments", "Ajustes de inventario")},
+            .cfCoTitre = T("Paramètres de courriel et de PDF", "Email and PDF settings", "Parámetros de correo y PDF"),
+            .cfCoQuoi = T("Les réglages de vos envois et de la présentation de vos factures en PDF dans 60secondes.", "The settings of your emails and of how your PDF invoices look in 60secondes.", "La configuración de sus envíos y de la presentación de sus facturas en PDF en 60secondes."),
+            .cfCoPourquoi = T("QuickBooks ne fournit aucun de ces réglages : les effacer les viderait sans rien mettre à la place, et vos prochains envois partiraient sans adresse ni mise en page. Ils ne contiennent aucune donnée comptable.", "QuickBooks provides none of these settings: erasing them would empty them with nothing in their place, and your next emails would go out with no address or layout. They hold no accounting data.", "QuickBooks no proporciona ninguno de estos parámetros: borrarlos los vaciaría sin nada en su lugar, y sus próximos envíos saldrían sin dirección ni diseño. No contienen ningún dato contable."),
+            .cfCoDe = T("Adresse d'expédition", "Sender address", "Dirección de envío"),
+            .cfCoSignature = T("Signature des courriels", "Email signature", "Firma de los correos"),
+            .cfCoModele = T("Modèle PDF", "PDF template", "Plantilla PDF"),
+            .cfCoConditions = T("Conditions de paiement (bas de facture)", "Payment terms (invoice footer)", "Condiciones de pago (pie de factura)"),
+            .cfCoNotes = T("Mentions et notes (bas de facture)", "Notes (invoice footer)", "Menciones y notas (pie de factura)"),
+            .cfCoTampon = T("Tampon « PAYÉ » sur une facture payée", """PAID"" stamp on a paid invoice", "Sello «PAGADO» en una factura pagada"),
+            .cfCoEnvoi = T("Envoi du PDF après paiement", "Send the PDF after payment", "Envío del PDF tras el pago"),
+            .cfNonDefini = T("non défini", "not set", "no definido"),
+            .cfOui = T("Oui", "Yes", "Sí"),
+            .cfNon = T("Non", "No", "No"),
+            .cfNuTitre = T("Format de numérotation des documents", "Document numbering format", "Formato de numeración de documentos"),
+            .cfNuQuoi = T("La façon dont 60secondes numérote vos nouvelles factures clients : un gabarit (préfixe, année, mois, numéro) et un compteur.", "How 60secondes numbers your new customer invoices: a template (prefix, year, month, number) and a counter.", "La forma en que 60secondes numera sus nuevas facturas de clientes: una plantilla (prefijo, año, mes, número) y un contador."),
+            .cfNuPourquoi = T("Les factures importées gardent leur numéro de QuickBooks : le format ne s'applique qu'aux factures que vous créerez ensuite dans 60secondes. Leur numéro officiel est donné à la comptabilisation (un brouillon porte un numéro provisoire). Le compteur n'est pas remis à zéro, pour ne jamais redonner un numéro déjà utilisé.", "Imported invoices keep their QuickBooks number: the format only applies to the invoices you create afterwards in 60secondes. Their official number is given when posted (a draft has a temporary number). The counter is not reset, so a number already used is never given again.", "Las facturas importadas conservan su número de QuickBooks: el formato solo se aplica a las facturas que cree después en 60secondes. Su número oficial se da al contabilizar (un borrador tiene un número provisional). El contador no se reinicia, para no volver a dar nunca un número ya usado."),
+            .cfNuFormat = T("Gabarit", "Template", "Plantilla"),
+            .cfNuPrefixe = T("Préfixe", "Prefix", "Prefijo"),
+            .cfNuChiffres = T("Nombre de chiffres", "Number of digits", "Número de cifras"),
+            .cfNuDebut = T("Premier numéro", "First number", "Primer número"),
+            .cfNuReset = T("Compteur remis à zéro chaque année", "Counter reset every year", "Contador reiniciado cada año"),
+            .cfNuBrouillon = T("Préfixe des brouillons", "Draft prefix", "Prefijo de borradores"),
+            .cfNuDernier = T("Dernier numéro donné", "Last number given", "Último número dado"),
+            .cfNuAucun = T("aucun pour l'instant", "none yet", "ninguno por ahora"),
+            .cfNuProchain = T("Prochaine facture créée dans 60secondes", "Next invoice created in 60secondes", "Próxima factura creada en 60secondes"),
             .efCible = T("Remplace dans 60secondes", "Replaces in 60secondes", "Reemplaza en 60secondes"),
             .importEfface = T("Avant d'importer depuis {n}, toute la comptabilité de {0} est effacée : factures, règlements, écritures, clients, fournisseurs, produits et rendez-vous ; le plan comptable revient au plan par défaut. Les données de {n} prennent leur place. Les taxes et les paramètres (taux, numéros TPS et TVQ, fin d'exercice, fréquence de déclaration) sont remplacés par ceux de {n}. L'exercice, les journaux et les autres paramètres (courriel, PDF, numérotation) restent. Continuer ?",
                               "Before importing from {n}, all of {0}'s accounting is erased: invoices, payments, entries, customers, suppliers, products and appointments; the chart of accounts goes back to the default one. The data from {n} takes its place. Taxes and settings (rates, GST and QST numbers, fiscal year end, filing frequency) are replaced by those of {n}. The fiscal year, journals and other settings (email, PDF, numbering) stay. Continue?",
