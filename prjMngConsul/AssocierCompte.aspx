@@ -68,7 +68,11 @@
     /* Pendant l'envoi : le curseur d'attente partout. */
     body.asc-attente, body.asc-attente * { cursor: progress !important }
 
-    .asc-progres { font-size: 12.5px; color: #44536E; margin: 0 0 10px }
+    .asc-progres { display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 0; padding: 6px 12px; border-radius: 999px; background: #E8EDF5; font-size: 12.5px; color: #143A73 }
+    .asc-progres b { font-size: 14px; font-weight: 900 }
+    /* Le petit « ? » qui ouvre l'explication d'une boîte */
+    .asc-q { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-left: 6px; vertical-align: 2px; border-radius: 50%; border: 0; background: #dbeafe; color: #1B4F9C; font: 800 12px/1 inherit; cursor: pointer }
+    .asc-q:hover, .asc-q:focus-visible { background: #1B4F9C; color: #fff; outline: none }
     /* Les actions en lot (lier les comptes proposés, ignorer ceux à 0 $) : chacune sa boîte.
        Vert par défaut (.zero) ; .lier les passe en bleu. */
     .asc-lot { display: flex; align-items: center; gap: 16px; margin: 0 0 14px; padding: 16px 18px; background: #fff; border-radius: 20px; box-shadow: 0 0 0 1px #d1fae5 inset; position: relative; overflow: hidden }
@@ -159,11 +163,11 @@
         ressemblent et ce que changerait une mauvaise association. Rien n'est écrit dans votre comptabilité : la décision se range
         en préparation, comme dans la grille.
     </p>
+    <asp:Literal ID="litProgres" runat="server" />
     </section>
 
     <asp:HiddenField ID="hfCle" runat="server" />
     <asp:HiddenField ID="hfLotCles" runat="server" ClientIDMode="Static" />
-    <asp:Literal ID="litProgres" runat="server" />
 
     <%-- Lier d'un coup chaque compte qui a une proposition (même numéro, même nom,
          alias QuickBooks, recommandation de l'IA, ou compte le plus proche de même
@@ -171,8 +175,8 @@
     <asp:Panel ID="pnlLier" runat="server" CssClass="asc-lot lier" Visible="false">
         <span class="ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
         <div class="txt">
-            <b>Lier d'un coup les comptes qui ont une proposition</b>
-            <span>Chacun est lié au compte que 60 met en tête : même numéro, même nom, alias QuickBooks, recommandation de l'IA, ou compte le plus proche de même nature. Ceux sans proposition restent à décider, et chaque liaison se change dans la grille.</span>
+            <b>Lier d'un coup les comptes qui ont une proposition<button type="button" class="asc-q" aria-label="Comment 60 choisit le compte" title="Comment 60 choisit le compte"
+                onclick="showAppMessage('Chacun est lié au compte que 60 met en tête : même numéro, même nom, alias QuickBooks, recommandation de l’IA, ou compte le plus proche de même nature. Ceux sans proposition restent à décider, et chaque liaison se change dans la grille.', 'Lier d’un coup')">?</button></b>
         </div>
         <div class="nb"><strong><asp:Literal ID="litNbLier" runat="server" /></strong><small>compte(s)</small></div>
         <button type="button" class="asc-btn" onclick="ascLot('lier')">Lier automatiquement…</button>

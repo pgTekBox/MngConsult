@@ -117,7 +117,7 @@ Public Class AssocierCompte
             AfficherZero(lignes)
             pnlFin.Visible = False
             hfCle.Value = Convert.ToString(courant("CleSource"))
-            litProgres.Text = "<p class='asc-progres'>" & total.ToString() & " compte(s) encore à décider" &
+            litProgres.Text = "<p class='asc-progres'><b>" & total.ToString() & "</b> compte(s) encore à décider" &
                               If(reportes > 0, ", dont " & reportes.ToString() & " reporté(s) à plus tard", "") & ".</p>"
             litCarte.Text = Carte(courant)
         Catch ex As SqlException When ex.Number = 50310
@@ -131,6 +131,7 @@ Public Class AssocierCompte
         pnlCarte.Visible = False
         pnlLier.Visible = False
         pnlZero.Visible = False
+        litProgres.Text = ""
         pnlFin.Visible = True
         btnReprendre.Visible = (reportes > 0)
         If message IsNot Nothing Then
