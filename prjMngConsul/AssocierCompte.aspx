@@ -65,10 +65,8 @@
     /* Le message « fait » sous la boîte « Compte dans 60secondes » : 3 secondes, puis il s'efface. */
     .asc-fait { margin: 10px 0 0; display: flex; gap: 8px; align-items: flex-start; background: #dcfce7; border: 1px solid #86efac; border-radius: 10px; padding: 9px 12px; font-size: 13.5px; color: #166534; line-height: 1.5; transition: opacity .5s ease }
     .asc-fait.part { opacity: 0 }
-    /* Pendant l'envoi : le curseur d'attente partout, et la boîte cliquée qui pulse. */
+    /* Pendant l'envoi : le curseur d'attente partout. */
     body.asc-attente, body.asc-attente * { cursor: progress !important }
-    .asc-opt.envoi { animation: ascEnvoi 1s ease-in-out infinite }
-    @keyframes ascEnvoi { 50% { box-shadow: 0 0 0 1px #1B4F9C inset, 0 0 0 5px rgba(27,79,156,.18) } }
 
     .asc-progres { font-size: 12.5px; color: #44536E; margin: 0 0 10px }
     /* Les actions en lot (lier les comptes proposés, ignorer ceux à 0 $) : chacune sa boîte.
@@ -219,10 +217,9 @@
 </div>
 
 <script type="text/javascript">
-    var ascLance = false;
     // Le choix se lit dans le groupe de boutons radio « cible » ; l'enjeu suit le choix.
-    // lancer = true : la boîte « Créer un nouveau compte » agit comme le bouton « Créer ce compte ».
-    function ascChoisir(input, lancer) {
+    // Choisir une boîte ne lance rien : c'est le bouton qui confirme.
+    function ascChoisir(input) {
         var opts = document.querySelectorAll('.asc-opt');
         for (var i = 0; i < opts.length; i++) opts[i].classList.remove('active');
         var opt = input.closest('.asc-opt');
@@ -234,13 +231,6 @@
             btn.value = v === 'CREER' ? 'Créer ce compte'
                       : v === 'IGNORER' ? 'Ignorer ce compte'
                       : 'Lier au compte ' + v;
-            if (lancer && v === 'CREER' && !ascLance) {
-                ascLance = true;
-                if (opt) opt.classList.add('envoi');
-                ascAttente();
-                btn.click();
-                return;
-            }
         }
         var enjeu = document.getElementById('ascEnjeu');
         if (!enjeu) return;

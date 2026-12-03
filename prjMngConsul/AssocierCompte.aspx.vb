@@ -373,7 +373,7 @@ Public Class AssocierCompte
         sb.Append("<div class='ligne'><input type='radio' name='cible' value='").Append(HttpUtility.HtmlAttributeEncode(valeur)).Append("'")
         If coche Then sb.Append(" checked='checked'")
         ' « Créer un nouveau compte » : un clic sur la boîte crée le compte, comme le bouton « Créer ce compte ».
-        sb.Append(If(valeur = "CREER", " onclick='ascChoisir(this, true)' />", " onclick='ascChoisir(this)' />"))
+        sb.Append(" onclick='ascChoisir(this)' />")
         If valeur <> "CREER" AndAlso valeur <> "IGNORER" Then sb.Append("<span class='num'>").Append(HttpUtility.HtmlEncode(c.Compte)).Append("</span>")
         sb.Append("<span class='nom'>").Append(HttpUtility.HtmlEncode(c.Nom)).Append("</span></div>")
         If c.Badge <> "" Then sb.Append("<span class='reco'>").Append(HttpUtility.HtmlEncode(c.Badge)).Append("</span>")
@@ -490,6 +490,10 @@ Public Class AssocierCompte
         End Try
         pnlLier.Visible = (lot.Count > 0)
         litNbLier.Text = lot.Count.ToString()
+        ' Affichage : la plus forte confiance d'abord (« — » à la fin), puis par numéro.
+        ' Le choix des cibles, lui, s'est fait dans l'ordre de la liste à décider.
+        lot = lot.OrderByDescending(Function(kv) If(ConfianceLot(kv.Key, kv.Value), -1)).
+                  ThenBy(Function(kv) Texte(kv.Key("CompteSource")), StringComparer.OrdinalIgnoreCase).ToList()
         Dim sb As New StringBuilder()
         sb.Append("<template id=""ascLotLier""><table><thead><tr><th></th><th>Compte de QuickBooks</th><th class=""mt"">Solde</th><th>Sera lié à</th><th>Pourquoi</th><th class=""cf"">Confiance</th></tr></thead><tbody>")
         For Each kv In lot

@@ -1296,6 +1296,10 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
           var h = p ? Math.ceil(p.getBoundingClientRect().bottom + (d.defaultView.pageYOffset || 0)) : d.documentElement.scrollHeight;
           var max = window.innerHeight - 32;
           boite.style.height = Math.min(max, h + barre.offsetHeight + 2) + 'px';
+          // Ce qui déborde encore sous la page (marges du gabarit, arrondis) : on l'ajoute,
+          // pour qu'aucune barre de défilement n'apparaisse tant que l'écran le permet.
+          var de = d.documentElement, reste = de.scrollHeight - de.clientHeight;
+          if (reste > 0) boite.style.height = Math.min(max, boite.offsetHeight + reste) + 'px';
         } catch (e) { }
       };
       fr.addEventListener('load', function () {
