@@ -942,7 +942,20 @@ Public Class AssocierCompte
             "Décider dans 60Sec-AI", racine & "CorrespondanceComptes.aspx",
             "Rien n'est encore décidé : le compte reste « à décider » chez " & compagnie & " jusqu'à ce qu'il soit lié, créé ou ignoré. Dans 60Sec-AI, choisissez d'abord la compagnie " & compagnie & ", puis Importation › Correspondance des comptes.",
             "Envoyé par 60Sec-AI à la demande de " & compagnie.TrimEnd("."c) & ".",
-            b.ToString())
+            EnEntites(b.ToString()))
+    End Function
+
+    ''' <summary>
+    ''' Chaque caractère non ASCII du bloc devient une entité numérique (é → &#233;), comme le fait
+    ''' HtmlEncode pour le reste du gabarit : sinon la file des courriels perd les accents (« cr??er »).
+    ''' </summary>
+    Private Shared Function EnEntites(html As String) As String
+        Dim sb As New StringBuilder(html.Length + 64)
+        For Each c As Char In html
+            Dim n As Integer = Convert.ToInt32(c)
+            If n > 127 Then sb.Append("&#").Append(n).Append(";"c) Else sb.Append(c)
+        Next
+        Return sb.ToString()
     End Function
 
     ''' <summary>Dépose le courriel dans la file du service (T400Mails) ; le From reste celui du service, l'adresse de la compagnie va en Reply-To.</summary>
