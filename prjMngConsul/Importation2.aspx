@@ -222,8 +222,22 @@
 #imp2 .fenCompta .corps b{display:block;margin-top:10px;color:#0E1F3D;font-size:12.5px}
 #imp2 .fenCompta .temps{margin-top:4px;font-size:12px;color:#64748b;font-variant-numeric:tabular-nums}
 @keyframes imp2comptaTourne{to{transform:rotate(360deg)}}
+/* Popup de fin de lecture : par-dessus la fenêtre de lecture, le bilan (enregistrements lus, temps écoulé, ressources). */
+#imp2 .fenLec .lecFin{position:absolute;inset:0;background:rgba(14,31,61,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5;animation:imp2lecFinVoile .25s ease}
+#imp2 .fenLec .lecFin .carteFin{width:min(440px,100%);background:#fff;border-radius:22px;padding:26px 26px 22px;text-align:center;box-shadow:0 30px 80px rgba(14,31,61,.45);animation:imp2lecFinCarte .35s cubic-bezier(.2,.9,.3,1.2)}
+#imp2 .fenLec .lecFin .coche{width:66px;height:66px;margin:0 auto 12px;border-radius:50%;background:#dcfce7;color:#16a34a;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900}
+#imp2 .fenLec .lecFin.ko .coche{background:#fef3c7;color:#d97706}
+#imp2 .fenLec .lecFin h3{margin:0 0 6px;font-size:19px;font-weight:800;color:#0E1F3D}
+#imp2 .fenLec .lecFin p{margin:0 0 16px;font-size:13px;color:#44536E;line-height:1.55}
+#imp2 .fenLec .lecFin .chiffresFin{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+#imp2 .fenLec .lecFin .chiffresFin div{background:#f1f5f9;border-radius:12px;padding:10px 6px}
+#imp2 .fenLec .lecFin .chiffresFin b{display:block;font-size:20px;font-weight:800;color:#0E1F3D;font-variant-numeric:tabular-nums}
+#imp2 .fenLec .lecFin .chiffresFin span{font-size:11.5px;color:#44536E}
+#imp2 .fenLec .lecFin .boutons{display:flex;gap:10px;justify-content:center}
+@keyframes imp2lecFinVoile{from{opacity:0}}
+@keyframes imp2lecFinCarte{from{opacity:0;transform:scale(.9) translateY(10px)}}
 #imp2 .fenLec{position:fixed;inset:0;background:rgba(14,31,61,.55);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:2000}
-#imp2 .fenLec .fen{width:min(780px,100%);max-height:min(900px,100%);background:#fff;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(14,31,61,.45)}
+#imp2 .fenLec .fen{width:min(780px,100%);max-height:min(900px,100%);background:#fff;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(14,31,61,.45);position:relative}
 #imp2 .fenLec .tete,#imp2 .fenLec .projecteur,#imp2 .fenLec .pied{flex-shrink:0}
 #imp2 .fenLec .tete{background:radial-gradient(120% 140% at 0% 0%,#24589f 0%,var(--navy) 60%);color:#fff;padding:20px 24px 18px}
 #imp2 .fenLec .haut{display:flex;align-items:center;gap:18px}
@@ -332,7 +346,7 @@
       <div class="end"><div class="glyph" id="i2SrcG" style="background:#3a5a86"><span id="i2SrcGT">?</span><span class="live" id="i2Live"></span></div><div class="txt"><div class="lbl" id="i2LblOrigine"></div><div class="nm" id="i2SrcN"></div><div class="via" id="i2SrcVia"></div></div></div>
       <div class="flow"><canvas id="i2Flow" aria-hidden="true"></canvas><div class="chip" id="i2FlowChip"><span class="dot"></span><span id="i2FlowT"></span></div></div>
       <div class="end"><div class="ring"><svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="50"/><circle class="val" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"/></svg><div class="pct">0/11</div></div><div class="txt"><div class="lbl" id="i2LblDest"></div><div class="nm">60secondes</div><div class="via" id="i2DestVia"></div></div></div>
-      <div class="stats">
+      <div class="chiffresFin">
         <div><b>—</b><span id="i2StRes"></span></div>
         <div><b>0/11</b><span id="i2StImp"></span></div>
         <div><b>0</b><span id="i2StEnr"></span></div>
@@ -713,6 +727,31 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     LEC.el.querySelector('.kTemps').textContent = s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s';
   }
   function lecFermer() { if (LEC) { clearInterval(LEC.horloge); LEC.el.remove(); LEC = null; } }
+  /* Le popup de fin : « terminée avec succès » (ou le nombre d'échecs), les
+     enregistrements lus, le temps écoulé et les ressources lues. « Continuer »
+     ferme tout ; « Voir le détail » laisse la fenêtre de lecture et son bilan. */
+  function lecSucces(e, lues, total) {
+    if (!LEC) return;
+    var s = Math.round((Date.now() - LEC.debut) / 1000), duree = s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s';
+    var ko = (e.echecs || 0) > 0, n = (sysObj() || {}).n || '';
+    var d = document.createElement('div');
+    d.className = 'lecFin' + (ko ? ' ko' : '');
+    d.innerHTML = '<div class="carteFin" role="alertdialog" aria-modal="true" aria-labelledby="lecFinTitre">' +
+      '<div class="coche" aria-hidden="true">' + (ko ? '!' : '✓') + '</div>' +
+      '<h3 id="lecFinTitre">' + esc(ko ? f(L.lecSuccesKo, { 0: e.echecs }) : L.lecSucces) + '</h3>' +
+      '<p>' + esc(ko ? L.lecSuccesKoSous : f(L.lecSuccesSous, { n: n })) + '</p>' +
+      '<div class="chiffresFin">' +
+        '<div><b>' + Number(e.total || 0).toLocaleString() + '</b><span>' + esc(L.lecEnrLus) + '</span></div>' +
+        '<div><b>' + esc(duree) + '</b><span>' + esc(L.lecEcoule) + '</span></div>' +
+        '<div><b>' + lues + '/' + total + '</b><span>' + esc(L.lecRessLues) + '</span></div>' +
+      '</div>' +
+      '<div class="boutons"><button type="button" class="btn ghost voir">' + esc(L.lecVoirDetail) + '</button>' +
+      '<button type="button" class="btn continuer">' + esc(L.lecContinuer) + '</button></div></div>';
+    d.querySelector('.continuer').addEventListener('click', lecFermer);
+    d.querySelector('.voir').addEventListener('click', function () { d.remove(); var b = LEC && LEC.el.querySelector('.pied .btn'); if (b) b.focus(); });
+    LEC.el.querySelector('.fen').appendChild(d);
+    d.querySelector('.continuer').focus();
+  }
   function lecMaj(e, fini, texteFin) {
     if (!LEC) return;
     var v = LEC.el, res = L.lecRessources || [], faits = {}, cour = null, iCour = -1, enr = 0;
@@ -758,7 +797,8 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       j.className = 'jauge'; j.firstChild.style.width = '100%';
       p.querySelector('.doc').textContent = '';
       v.querySelector('.pied .note').hidden = true;
-      var bt = v.querySelector('.pied .btn'); bt.hidden = false; bt.focus();
+      var bt = v.querySelector('.pied .btn'); bt.hidden = false;
+      lecSucces(e, lues, total);
       return;
     }
     if (!cour) return;
