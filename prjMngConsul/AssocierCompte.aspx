@@ -73,6 +73,8 @@
     /* Le petit « ? » qui ouvre l'explication d'une boîte */
     .asc-q { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-left: 6px; vertical-align: 2px; border-radius: 50%; border: 0; background: #dbeafe; color: #1B4F9C; font: 800 12px/1 inherit; cursor: pointer }
     .asc-q:hover, .asc-q:focus-visible { background: #1B4F9C; color: #fff; outline: none }
+    .asc-q.zero { background: #ccfbf1; color: #0d9488 }
+    .asc-q.zero:hover, .asc-q.zero:focus-visible { background: #0d9488; color: #fff }
     /* Les actions en lot (lier les comptes proposés, ignorer ceux à 0 $) : chacune sa boîte.
        Vert par défaut (.zero) ; .lier les passe en bleu. */
     .asc-lot { display: flex; align-items: center; gap: 16px; margin: 0 0 14px; padding: 16px 18px; background: #fff; border-radius: 20px; box-shadow: 0 0 0 1px #d1fae5 inset; position: relative; overflow: hidden }
@@ -189,8 +191,8 @@
     <asp:Panel ID="pnlZero" runat="server" CssClass="asc-lot zero" Visible="false">
         <span class="ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></span>
         <div class="txt">
-            <b>Faire le ménage des comptes à 0 $</b>
-            <span>Ces comptes n'ont aucun solde et aucune donnée importée (écriture, facture, produit) ne s'en sert : les ignorer ne change rien à votre comptabilité. Ils restent visibles dans la grille et vous pouvez revenir sur la décision.</span>
+            <b>Faire le ménage des comptes à 0 $<button type="button" class="asc-q zero" aria-label="Quels comptes sont visés" title="Quels comptes sont visés"
+                onclick="showAppMessage('Ces comptes n’ont aucun solde et aucune donnée importée (écriture, facture, produit) ne s’en sert : les ignorer ne change rien à votre comptabilité. Ils restent visibles dans la grille et vous pouvez revenir sur la décision.', 'Faire le ménage des comptes à 0 $')">?</button></b>
         </div>
         <div class="nb"><strong><asp:Literal ID="litNbZero" runat="server" /></strong><small>compte(s)</small></div>
         <button type="button" class="asc-btn" onclick="ascLot('zero')">Ignorer automatiquement…</button>
