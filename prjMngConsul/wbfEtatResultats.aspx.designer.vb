@@ -55,6 +55,11 @@ Partial Public Class wbfEtatResultats
     Protected WithEvents litExercice As Global.System.Web.UI.WebControls.Literal
 
     '''<summary>
+    '''Contrôle hfPeriodes (périodes ajoutées : une colonne chacune).
+    '''</summary>
+    Protected WithEvents hfPeriodes As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
     '''lblCompanyName control.
     '''</summary>
     '''<remarks>

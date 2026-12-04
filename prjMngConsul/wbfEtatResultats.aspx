@@ -220,6 +220,19 @@
         /* ═══════════════════════════════════════
            IMPRESSION
         ═══════════════════════════════════════ */
+        /* Plusieurs périodes : les dates en tête de chaque colonne, la liste des périodes ajoutées */
+        .er-cols td { font-size: 12px; font-weight: 800; color: #5B6B86; border-bottom: 1px solid var(--mc-stroke, #D5DDE8); }
+        .er-cols td span { font-weight: 600; }
+        .er-multi .er-amount { width: 120px; }
+        .er-periodes { flex-basis: 100%; display: flex; flex-direction: column; gap: 8px; }
+        .er-per { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .er-per-lab { font-size: 13px; font-weight: 800; color: #0E1F3D; min-width: 80px; }
+        .er-per input[type=date] { min-height: 40px; padding: 0 10px; border: 1px solid #AEBBCD; border-radius: 12px; font: inherit; }
+        .er-retirer { width: 32px; height: 32px; border: 1px solid #D5DDE8; border-radius: 50%; background: #fff; color: #A3261C; cursor: pointer; font-weight: 800; }
+        .filter-period .btn.ghost { background: #fff !important; color: #1B4F9C !important; }
+        .filter-period .btn.ghost:hover { background: #EEF3FA !important; }
+        .filter-period .btn.ghost:disabled { opacity: .5; cursor: default; }
+
         @media print {
 
             .mc-app > *:not(.mc-shell),
@@ -343,7 +356,53 @@
         <telerik:RadDatePicker ID="dpDateFin" runat="server" RenderMode="Lightweight"
             Width="150px" DateInput-DateFormat="yyyy-MM-dd" />
         <asp:Button ID="btnGenerate" runat="server" CssClass="btn" Text="Générer" />
+        <%-- Périodes ajoutées : une colonne de montants chacune, à côté de la période principale --%>
+        <button type="button" class="btn ghost er-ajout" onclick="erAjouterPeriode()">+ Ajouter une période</button>
+        <asp:HiddenField ID="hfPeriodes" runat="server" />
+        <div class="er-periodes" id="erPeriodes"></div>
     </div>
+    <script>
+        /* Les périodes ajoutées vivent dans le champ caché hfPeriodes
+           (« aaaa-mm-jj|aaaa-mm-jj;… ») ; le serveur ajoute une colonne par période. */
+        (function () {
+            var MAX = 6;
+            function hf() { return document.getElementById('<%= hfPeriodes.ClientID %>'); }
+            function lire() { var v = hf().value; return v ? v.split(';').map(function (x) { return x.split('|'); }) : []; }
+            function ecrire(l) { hf().value = l.map(function (p) { return p.join('|'); }).join(';'); }
+            function generer() { var b = document.getElementById('<%= btnGenerate.ClientID %>'); if (b) b.click(); }
+            function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+            function dessiner() {
+                var l = lire(), h = '';
+                l.forEach(function (p, i) {
+                    h += '<div class="er-per"><span class="er-per-lab">Période ' + (i + 2) + ' :</span>' +
+                        '<label>Du</label><input type="date" data-i="' + i + '" data-c="0" value="' + p[0] + '">' +
+                        '<label>au</label><input type="date" data-i="' + i + '" data-c="1" value="' + p[1] + '">' +
+                        '<button type="button" class="er-retirer" data-i="' + i + '" title="Retirer cette période" aria-label="Retirer cette période">✕</button></div>';
+                });
+                var z = document.getElementById('erPeriodes');
+                z.innerHTML = h;
+                z.style.display = l.length ? '' : 'none';
+                var aj = document.querySelector('.er-ajout');
+                if (aj) aj.disabled = l.length >= MAX;
+            }
+            /* Nouvelle période : le mois de la date de fin de la période principale. */
+            window.erAjouterPeriode = function () {
+                var l = lire(); if (l.length >= MAX) return;
+                var pf = $find('<%= dpDateFin.ClientID %>'), f = (pf && pf.get_selectedDate()) || new Date();
+                l.push([iso(new Date(f.getFullYear(), f.getMonth(), 1)), iso(new Date(f.getFullYear(), f.getMonth() + 1, 0))]);
+                ecrire(l); dessiner(); generer();
+            };
+            document.addEventListener('change', function (e) {
+                var c = e.target; if (!c.matches || !c.matches('#erPeriodes input[type=date]')) return;
+                var l = lire(); l[+c.getAttribute('data-i')][+c.getAttribute('data-c')] = c.value; ecrire(l);
+            });
+            document.addEventListener('click', function (e) {
+                var b = e.target.closest ? e.target.closest('.er-retirer') : null; if (!b) return;
+                var l = lire(); l.splice(+b.getAttribute('data-i'), 1); ecrire(l); dessiner(); generer();
+            });
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dessiner); else dessiner();
+        })();
+    </script>
 
     <div class="report-body">
 
