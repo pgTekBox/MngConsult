@@ -226,7 +226,16 @@
 #imp2 .fenCtl .tete p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
 #imp2 .fenCtl .tete .x{margin-left:auto;align-self:flex-start;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:18px;cursor:pointer;flex-shrink:0}
 #imp2 .fenCtl .corps{flex:1;min-height:0;overflow:auto;padding:12px 22px 16px}
-#imp2 .fenCtl .pied{flex-shrink:0;display:flex;justify-content:flex-end;padding:12px 22px;border-top:1px solid var(--line)}
+#imp2 .fenCtl .pied{flex-shrink:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 22px;border-top:1px solid var(--line)}
+#imp2 .fenCtl .pied .gauche{display:flex;gap:10px;align-items:center}
+#imp2 .fenCtl.large .fen{width:min(1280px,100%)}
+#imp2 .fenCtl .ctl-verdict{margin:6px 0 12px}
+#imp2 .fenCtl .ctl-verdict.ok{color:var(--ok)}
+#imp2 .ctl-charge{margin:18px 0;color:var(--muted)}
+#imp2 .ctl-filtre{display:flex;align-items:center;gap:6px;font-weight:700;font-size:.85rem;cursor:pointer}
+#imp2 .ctl-tab tr.grp-suite td{border-top-style:dashed}
+#imp2 .ctl-tab tr.avec-ecart td{background:#fff7f7}
+#imp2 .fenCtl .ctl-tab th{top:-12px}
 #imp2 .ctl-tab{margin:0}
 #imp2 .ctl-tab table{width:100%;border-collapse:collapse;font-size:.82rem}
 #imp2 .ctl-tab th{position:sticky;top:0;background:var(--soft);text-align:left;padding:6px 8px;font-weight:800}
@@ -1114,6 +1123,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     rapportstaxes: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 17l6-6"/><circle cx="9.5" cy="11.5" r="1"/><circle cx="14.5" cy="16.5" r="1"/>',
     paie: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>',
     tiers: '<path d="M4 21V5l8-3v19M12 9h8v12M7 8h2M7 12h2M7 16h2M2 21h20"/><circle cx="17" cy="13" r="2"/><path d="M14 19a3 3 0 0 1 6 0"/>',
+    controle: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
     societe: '<path d="M4 21V5l8-3v19M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2M2 21h20"/>'
   };
   var GROUPES = { 3: ['tiers'], 4: ['plan'], 5: ['produits', 'factures'], 6: ['balance', 'comptesbanque', 'reglements', 'rapprochement', 'taxes', 'rapportstaxes', 'paie'] };
@@ -1162,7 +1172,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       comptaFermer();
       if (!j || !j.ok) return erreur(j && j.erreur, etapeN(3));
       TAB = j.tableau; rendreTableau();
-      if (compta === true) toutPret();
+      if (compta === true) CTLP.then(function (c) { if (c && c.aRegarder > 0) ouvrirControle(); else toutPret(); });
     }).catch(function () { comptaFermer(); erreur(null, etapeN(3)); });
   }
 
@@ -1210,42 +1220,121 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<div class="barre3"><i style="width:' + pct + '%"></i></div></article>';
   }
 
-  /* ===== Étape 7 : le contrôle de la reprise (op=controle, lecture seule) ===== */
+  /* ===== Étape 7 : le contrôle de la reprise (op=controle, lecture seule) =====
+     La carte 12 « Contrôle » en fait le sommaire ; « Voir le contrôle » ouvre le
+     détail dans un popup. Les popups du contrôle ne se ferment que par ✕, Échap
+     ou leur bouton (pas par un clic à côté). */
   var CTL_ICO = { ok: '✓', ecart: '!', attention: '•', vide: '–' };
+  var CTL = null;          // null : pas lancé · 'charge' · { erreur } · le résultat
+  var CTLP = Promise.resolve(null);
   function controler() {
-    var z = $('i2Ctl'); if (!z) return;
-    z.innerHTML = '<section class="ctl"><div class="ctl-hd"><div><h3>' + esc(L.ctlTitre) + '</h3><p class="sub">' + esc(L.ctlEnCours) + '</p></div></div></section>';
-    poster('controle').then(function (j) {
-      if (!j || !j.ok) { z.innerHTML = '<section class="ctl"><p class="sub">' + esc((j && j.erreur) || L.ctlErreur) + '</p></section>'; return; }
-      rendreControle(j);
-    }).catch(function () { z.innerHTML = '<section class="ctl"><p class="sub">' + esc(L.ctlErreur) + '</p></section>'; });
+    CTL = 'charge'; majCarte12(); majFenControle();
+    CTLP = poster('controle').then(function (j) {
+      CTL = (j && j.ok) ? j : { erreur: (j && j.erreur) || L.ctlErreur };
+      return CTL;
+    }).catch(function () { CTL = { erreur: L.ctlErreur }; return CTL; }).then(function (c) {
+      majCarte12(); majFenControle();
+      if (c && !c.erreur) {
+        if (c.aRegarder > 0) dire('action', etapeN(7), f(L.ctlARegarder, { 0: c.aRegarder }), L.ctlTitre, 'act');
+        else dire('regle', etapeN(7), L.ctlTousOk, L.ctlTitre, 'ok');
+      }
+      return c && !c.erreur ? c : null;
+    });
+    return CTLP;
   }
-  function rendreControle(j) {
-    var z = $('i2Ctl'); if (!z) return;
-    var verdict = j.aRegarder > 0 ? f(L.ctlARegarder, { 0: j.aRegarder }) : L.ctlTousOk;
-    var h = '<section class="ctl' + (j.aRegarder > 0 ? '' : ' tout-ok') + '">' +
-      '<div class="ctl-hd"><div><h3>' + esc(L.ctlTitre) + '</h3><p class="sub">' + esc(L.ctlSous) + ' · ' + esc(j.quand) + '</p></div>' +
-      '<button class="btn ghost" type="button" id="i2CtlRelancer">' + esc(L.ctlRelancer) + '</button></div>' +
-      '<p class="ctl-verdict">' + esc(verdict) + '</p><ul class="ctl-liste">' +
-      (j.verifs || []).map(function (v) {
-        var nb = v.k === 'balance' ? (j.ecartsBalance || []).length : (v.k === 'factures' ? (j.pieces || []).length : 0);
-        var voir = nb ? '<span class="ctl-voir">' + esc(f(v.k === 'balance' ? L.ctlVoirEcarts : L.ctlVoirPieces, { 0: nb })) + ' ›</span>' : '';
-        return '<li class="' + esc(v.etat) + (nb ? ' clic" role="button" tabindex="0" data-det="' + esc(v.k) : '') + '"><span class="ctl-ico">' + (CTL_ICO[v.etat] || '') + '</span><div><b>' + esc(v.titre) +
-          '</b> <span class="ctl-etat">' + esc(L['ctlE_' + v.etat] || '') + '</span><p>' + esc(v.texte) + '</p>' + voir + '</div></li>';
-      }).join('') + '</ul>';
-    h += '</section>';
-    z.innerHTML = h;
+
+  /* La carte 12 : le sommaire des contrôles. */
+  function carte12() {
+    var c = { k: 'controle', no: 12, ico: 'controle', titre: L.c12Titre, src: L.c12Src, etat: 'afaire', liste: [], puces: [], n: 0, unite: '', pct: 0,
+              bouton: { t: L.c12Voir, op: 'controle', actif: false } };
+    if (CTL === null) {
+      c.liste = [{ t: L.c12Attente, e: 'todo' }];
+      c.bouton.info = L.c12Attente;
+    } else if (CTL === 'charge') {
+      c.liste = [{ t: L.ctlEnCours, e: 'mid' }];
+    } else if (CTL.erreur) {
+      c.liste = [{ t: CTL.erreur, e: 'todo' }]; c.bouton.actif = true;
+    } else {
+      var v = CTL.verifs || [], nOk = 0, nEc = 0, nAt = 0, nVi = 0;
+      v.forEach(function (x) { if (x.etat === 'ok') nOk++; else if (x.etat === 'ecart') nEc++; else if (x.etat === 'attention') nAt++; else nVi++; });
+      c.liste = v.map(function (x) { return { t: x.titre + ' — ' + (L['ctlE_' + x.etat] || ''), e: x.etat === 'ok' ? 'ok' : (x.etat === 'vide' ? 'todo' : 'mid') }; });
+      if (nOk) c.puces.push({ t: f(L.c12Ok, { 0: nOk }), c: 'ok' });
+      if (nEc) c.puces.push({ t: f(L.c12Ecarts, { 0: nEc }), c: 'bad' });
+      if (nAt) c.puces.push({ t: f(L.c12ATerminer, { 0: nAt }), c: 'act' });
+      if (nVi) c.puces.push({ t: f(L.c12Vides, { 0: nVi }), c: '' });
+      c.etat = CTL.aRegarder > 0 ? 'afaire' : 'fait';
+      c.n = nOk; c.unite = f(L.c12Unite, { 0: v.length });
+      c.pct = v.length ? Math.round(100 * (nOk + nVi) / v.length) : 0;
+      c.bouton.actif = true;
+    }
+    return c;
+  }
+  function majCarte12() {
+    var z = $('i2C12'); if (!z) return;
+    z.innerHTML = carteHtml(carte12(), CTL && CTL !== 'charge' && !CTL.erreur && CTL.aRegarder > 0);
+    var b = z.querySelector('.btn[data-k]');
+    if (b) b.addEventListener('click', function () { if (CTL && CTL.erreur) controler(); ouvrirControle(); });
+  }
+
+  /* Un popup du contrôle (classe fenCtl) : ✕, Échap (le plus haut seulement) ou
+     le bouton Fermer le ferment ; un clic à côté ne fait rien. */
+  function fenControle(id, cls, ico, titre, sous, corps, piedGauche, retour) {
+    var v = document.createElement('div');
+    v.className = 'fenCtl' + (cls ? ' ' + cls : '');
+    if (id) v.id = id;
+    v.innerHTML = '<div class="fen" role="dialog" aria-modal="true">' +
+      '<div class="tete"><div class="ico" aria-hidden="true">' + ico + '</div><div><h2>' + esc(titre) + '</h2><p class="st">' + esc(sous) + '</p></div>' +
+      '<button type="button" class="x" aria-label="' + esc(L.ctlFermer) + '">✕</button></div>' +
+      '<div class="corps">' + corps + '</div>' +
+      '<div class="pied"><div class="gauche">' + (piedGauche || '') + '</div><button type="button" class="btn retour">' + esc(L.ctlFermer) + '</button></div></div>';
+    var fermer = function () { document.removeEventListener('keydown', clavier, true); v.remove(); if (retour && retour.focus) retour.focus(); };
+    var clavier = function (e) {
+      if (e.key !== 'Escape') return;
+      var tous = document.querySelectorAll('#imp2 .fenCtl');
+      if (tous[tous.length - 1] !== v) return;   // seul le popup du dessus se ferme
+      e.stopPropagation(); fermer();
+    };
+    v.querySelector('.x').addEventListener('click', fermer);
+    v.querySelector('.retour').addEventListener('click', fermer);
+    document.addEventListener('keydown', clavier, true);
+    $('imp2').appendChild(v);
+    v.querySelector('.retour').focus();
+    return v;
+  }
+
+  /* Le popup du contrôle : le verdict et les six vérifications. */
+  function ouvrirControle(retour) {
+    if ($('i2FenCtl')) return;
+    fenControle('i2FenCtl', '', '✓', L.ctlTitre, L.ctlSous, '', '<button class="btn ghost" type="button" id="i2CtlRelancer">' + esc(L.ctlRelancer) + '</button>', retour);
     $('i2CtlRelancer').addEventListener('click', controler);
-    Array.prototype.forEach.call(z.querySelectorAll('li.clic'), function (li) {
+    majFenControle();
+  }
+  function majFenControle() {
+    var v = $('i2FenCtl'); if (!v) return;
+    var corps = v.querySelector('.corps'), st = v.querySelector('.st');
+    var rel = $('i2CtlRelancer'); if (rel) rel.disabled = CTL === 'charge';
+    v.classList.remove('ecart'); v.querySelector('.tete .ico').textContent = (CTL && CTL.aRegarder > 0) ? '!' : '✓';
+    if (CTL === null || CTL === 'charge') { corps.innerHTML = '<p class="ctl-charge">' + esc(L.ctlEnCours) + '</p>'; st.textContent = L.ctlSous; return; }
+    if (CTL.erreur) { corps.innerHTML = '<p class="ctl-charge">' + esc(CTL.erreur) + '</p>'; return; }
+    var j = CTL;
+    st.textContent = L.ctlSous + ' · ' + j.quand;
+    if (j.aRegarder > 0) v.classList.add('ecart');
+    var verdict = j.aRegarder > 0 ? f(L.ctlARegarder, { 0: j.aRegarder }) : L.ctlTousOk;
+    corps.innerHTML = '<p class="ctl-verdict' + (j.aRegarder > 0 ? '' : ' ok') + '">' + esc(verdict) + '</p><ul class="ctl-liste">' +
+      (j.verifs || []).map(function (x) {
+        var nb = x.k === 'balance' ? (j.ecartsBalance || []).length : (x.k === 'factures' ? (j.pieces || []).length : 0);
+        var voir = nb ? '<span class="ctl-voir">' + esc(f(x.k === 'balance' ? L.ctlVoirEcarts : L.ctlVoirPieces, { 0: nb })) + ' ›</span>' : '';
+        return '<li class="' + esc(x.etat) + (nb ? ' clic" role="button" tabindex="0" data-det="' + esc(x.k) : '') + '"><span class="ctl-ico">' + (CTL_ICO[x.etat] || '') + '</span><div><b>' + esc(x.titre) +
+          '</b> <span class="ctl-etat">' + esc(L['ctlE_' + x.etat] || '') + '</span><p>' + esc(x.texte) + '</p>' + voir + '</div></li>';
+      }).join('') + '</ul>';
+    Array.prototype.forEach.call(corps.querySelectorAll('li.clic'), function (li) {
       var ouvrir = function () { ouvrirDetailControle(li.getAttribute('data-det'), j, li); };
       li.addEventListener('click', ouvrir);
       li.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrir(); } });
     });
-    if (j.aRegarder > 0) dire('action', etapeN(7), verdict, L.ctlTitre, 'act');
-    else dire('regle', etapeN(7), L.ctlTousOk, L.ctlTitre, 'ok');
   }
-  /* Le popup du détail d'une vérification : écarts de balance ou pièces à regarder.
-     ✕, Échap, clic à côté ou Fermer le ferment. */
+
+  /* Le popup du détail d'une vérification : écarts de balance ou pièces à regarder. */
   function ouvrirDetailControle(k, j, retour) {
     var bal = k === 'balance', h;
     if (bal) {
@@ -1264,21 +1353,42 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
         }).join('') + '</tbody></table></div><p class="ctl-note">' + esc(L.ctlNotePieces) + '</p>';
     }
     var nb = bal ? j.ecartsBalance.length : j.pieces.length;
-    var v = document.createElement('div');
-    v.className = 'fenCtl' + (bal ? ' ecart' : '');
-    v.innerHTML = '<div class="fen" role="dialog" aria-modal="true" aria-labelledby="ctlFenTitre">' +
-      '<div class="tete"><div class="ico" aria-hidden="true">' + (bal ? '!' : '≡') + '</div><div><h2 id="ctlFenTitre">' + esc(f(bal ? L.ctlDetBalance : L.ctlDetPieces, { 0: nb })) + '</h2><p>' + esc(bal ? L.ctlFenBalance : L.ctlFenPieces) + '</p></div>' +
-      '<button type="button" class="x" aria-label="' + esc(L.ctlFermer) + '">✕</button></div>' +
-      '<div class="corps">' + h + '</div>' +
-      '<div class="pied"><button type="button" class="btn retour">' + esc(L.ctlFermer) + '</button></div></div>';
-    var fermer = function () { document.removeEventListener('keydown', clavier, true); v.remove(); if (retour) retour.focus(); };
-    var clavier = function (e) { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } };
-    v.querySelector('.x').addEventListener('click', fermer);
-    v.querySelector('.retour').addEventListener('click', fermer);
-    v.addEventListener('click', function (e) { if (e.target === v) fermer(); });
-    document.addEventListener('keydown', clavier, true);
-    $('imp2').appendChild(v);
-    v.querySelector('.retour').focus();
+    var v = fenControle('', bal ? 'ecart' : '', bal ? '!' : '≡', f(bal ? L.ctlDetBalance : L.ctlDetPieces, { 0: nb }), bal ? L.ctlFenBalance : L.ctlFenPieces, h,
+      bal ? '<button class="btn ghost" type="button" data-comptes="1">' + esc(L.ctlVoirComptes) + '</button>' : '', retour);
+    var bc = v.querySelector('[data-comptes]');
+    if (bc) bc.addEventListener('click', function () { ouvrirComptes(bc); });
+  }
+
+  /* Tous les comptes de la source face à leur compte de 60secondes (op=comptes, s1080). */
+  function ouvrirComptes(retour) {
+    var v = fenControle('', 'large', '⇄', f(L.ctlComptesTitre, { 0: L.ctlSource }), L.ctlComptesCharge, '<p class="ctl-charge">' + esc(L.ctlComptesCharge) + '</p>',
+      '<label class="ctl-filtre"><input type="checkbox"> ' + esc(L.ctlComptesFiltre) + '</label>', retour);
+    var corps = v.querySelector('.corps'), filtre = v.querySelector('.ctl-filtre input');
+    poster('comptes').then(function (j) {
+      if (!j || !j.ok) { corps.innerHTML = '<p class="ctl-charge">' + esc((j && j.erreur) || L.ctlErreur) + '</p>'; return; }
+      v.querySelector('h2').textContent = f(L.ctlComptesTitre, { 0: j.logiciel || L.ctlSource });
+      v.querySelector('.st').textContent = f(L.ctlComptesSous, { 0: j.dateFin });
+      var dessiner = function () {
+        var seul = filtre.checked, prec = null;
+        var lignes = (j.comptes || []).map(function (r) {
+          // Un groupe = les comptes de la source qui vont au même compte de 60secondes :
+          // son solde 60secondes et son écart ne s'affichent que sur la première ligne.
+          var premier = !(r.genre === 'LIE' && r.c60 && r.c60 === prec);
+          if (r.genre === 'LIE' && r.c60) prec = r.c60; else prec = null;
+          return { r: r, premier: premier };
+        }).filter(function (x) { return !seul || x.r.aEcart; });
+        corps.innerHTML = '<div class="ctl-tab"><table><thead><tr><th>' + esc(L.ctlCompte) + ' — ' + esc(j.logiciel || L.ctlSource) +
+          '</th><th>' + esc(L.ctlDecision) + '</th><th>' + esc(L.ctlCompte60) + '</th><th class="n">' + esc(L.ctlSource) + '</th><th class="n">' + esc(L.ctl60) + '</th><th class="n">' + esc(L.ctlEcart) + '</th></tr></thead><tbody>' +
+          lignes.map(function (x) {
+            var r = x.r, tag = r.genre === 'NON_LIE' ? ' <span class="ctl-tag">' + esc(L.ctlNonLieLigne) + '</span>' : (r.genre === 'SOIXANTE_SEUL' ? ' <span class="ctl-tag">' + esc(L.ctlSoixanteSeul) + '</span>' : '');
+            var c60 = r.c60 ? esc(r.c60) + ' — ' + esc(r.n60) : '';
+            return '<tr class="' + (r.aEcart ? 'avec-ecart' : '') + (x.premier ? '' : ' grp-suite') + '"><td>' + (r.cs ? esc(r.cs) + ' — ' : '') + esc(r.ns) + tag + '</td><td>' + esc(r.action) + '</td><td>' + c60 +
+              '</td><td class="n">' + esc(r.source) + '</td><td class="n">' + (x.premier ? esc(r.soixante) : '') + '</td><td class="n' + (r.aEcart ? ' e' : '') + '">' + (x.premier ? esc(r.ecart) : '') + '</td></tr>';
+          }).join('') + '</tbody></table></div><p class="ctl-note">' + esc(L.ctlComptesNote) + '</p>';
+      };
+      filtre.addEventListener('change', dessiner);
+      dessiner();
+    }).catch(function () { corps.innerHTML = '<p class="ctl-charge">' + esc(L.ctlErreur) + '</p>'; });
   }
 
   function rendreTableau() {
@@ -1293,8 +1403,8 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     var dateDebut = t.bascule
       ? '<div class="t3date">' + esc(L.exercice) + ' : <b>' + esc(t.bascule) + '</b></div>'
       : '';
-    $('i2Main').innerHTML = dateDebut + '<div class="cartes">' + cartes.map(function (c) { return carteHtml(c, c === suivante); }).join('') + '</div>' +
-      '<div id="i2Ctl"></div>' +
+    $('i2Main').innerHTML = dateDebut + '<div class="cartes">' + cartes.map(function (c) { return carteHtml(c, c === suivante); }).join('') +
+      '<div id="i2C12" style="display:contents"></div></div>' +
       '<div class="t3note"><p class="note" style="margin:0">' + esc(L.t3Ordre) + ' <button class="link" type="button" id="i2Retour" data-lecture="1">' + esc(L.modifierReglages) + '</button></p>' +
       '<button class="btn ghost" type="button" id="i2Recharger">' + esc(L.t3Recharger) + '</button></div>';
     Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .btn[data-k]'), function (b) { b.addEventListener('click', function () { agir(parK[b.getAttribute('data-k')], b); }); });
@@ -1312,8 +1422,8 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       if (ok < g.length && courante === 7) courante = n;
     }
     etapes(courante, sous);
-    // Toutes les cartes faites : l'étape 7, le contrôle de la reprise.
-    if (courante === 7) controler();
+    // Toutes les cartes faites : l'étape 7, le contrôle de la reprise (carte 12).
+    if (courante === 7) controler(); else { CTL = null; CTLP = Promise.resolve(null); majCarte12(); }
 
     /* bande marine */
     var ring = document.querySelector('#imp2 .ring .val');

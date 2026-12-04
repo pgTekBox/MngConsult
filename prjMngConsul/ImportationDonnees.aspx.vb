@@ -344,6 +344,7 @@ Public Class ImportationDonnees
                 Case "vider" : ToutOublier() : res = New With {.ok = True}
                 Case "recommencer" : res = Recommencer()
                 Case "controle" : res = Controle()
+                Case "comptes" : res = ControleComptes()
                 Case Else : res = New With {.ok = False, .erreur = T("Action inconnue.", "Unknown action.", "Acción desconocida.")}
             End Select
         Catch ex As Exception
@@ -1722,6 +1723,42 @@ Public Class ImportationDonnees
     ''' « attention » ou « vide », avec sa phrase ; puis le détail des écarts de la
     ''' balance (s1078) et des pièces à regarder (s1079). Rien n'est écrit.
     ''' </summary>
+    ''' <summary>Contrôle de la reprise : tous les comptes de la source face à leur compte
+    ''' de 60secondes, à la date de la balance (s1080). Lecture seule.</summary>
+    Private Function ControleComptes() As Object
+        Dim balFin As String = ""
+        Try
+            Dim bal As DataTable = Table(Lire("s0770GetBalanceVerification"), 0)
+            If bal IsNot Nothing AndAlso bal.Rows.Count > 0 Then BalanceDOuverture(bal, balFin)
+        Catch
+        End Try
+        Dim dFin As Date
+        If Not Date.TryParseExact(balFin, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, dFin) Then dFin = Date.Today
+        Dim tc As DataTable = Table(Lire("s1080ControleRepriseComptes", New SqlClient.SqlParameter("@DateFin", dFin)), 0)
+        Dim comptes As New List(Of Object)
+        Dim mt = Function(r As DataRow, col As String) As String
+                     Return If(IsDBNull(r(col)), "", Montant(Dec(r, col)))
+                 End Function
+        If tc IsNot Nothing Then
+            For Each r As DataRow In tc.Rows
+                Dim action As String = ""
+                Select Case Txt(r, "Action").ToUpperInvariant()
+                    Case "LIER" : action = T("Lié", "Linked", "Vinculada")
+                    Case "CREER" : action = T("Créé", "Created", "Creada")
+                    Case "IGNORER" : action = T("Ignoré", "Ignored", "Ignorada")
+                    Case "" : action = If(Txt(r, "Genre") = "LIE", T("Non décidé", "Not decided", "No decidida"), "")
+                    Case Else : action = Txt(r, "Action")
+                End Select
+                comptes.Add(New With {
+                    .genre = Txt(r, "Genre"), .cs = Txt(r, "CompteSource"), .ns = Txt(r, "NomSource"), .type = Txt(r, "TypeSource"),
+                    .action = action, .c60 = Txt(r, "Compte60"), .n60 = Txt(r, "Nom60"),
+                    .source = mt(r, "Source"), .groupe = mt(r, "SourceGroupe"), .soixante = mt(r, "Soixante"),
+                    .ecart = mt(r, "Ecart"), .aEcart = Math.Abs(Dec(r, "Ecart")) >= 0.01D, .nb = Ent(r, "NbGroupe")})
+            Next
+        End If
+        Return New With {.ok = True, .dateFin = dFin.ToString("yyyy-MM-dd"), .logiciel = NomSource().Split(","c)(0), .comptes = comptes}
+    End Function
+
     Private Function Controle() As Object
         Dim verifs As New List(Of Object)
         Dim ecartsBal As New List(Of Object), pieces As New List(Of Object)
@@ -2376,6 +2413,25 @@ Public Class ImportationDonnees
             .ctlFenPieces = T("Les pièces de la source non reprises, de montant différent ou non comptabilisées.", "Source documents not brought over, with a different amount or not posted.", "Documentos del origen no retomados, de importe diferente o no contabilizados."),
             .ctlNotePieces = T("Les lignes en gris sont normales : par exemple une facture datée après la fin de l'exercice, laissée en brouillon.", "Greyed rows are normal: for example an invoice dated after the fiscal year end, left as a draft.", "Las filas en gris son normales: por ejemplo una factura con fecha posterior al fin del ejercicio, dejada en borrador."),
             .ctlFermer = T("Fermer", "Close", "Cerrar"),
+            .ctlVoirComptes = T("Voir tous les comptes de la source et de 60secondes", "See all the source and 60secondes accounts", "Ver todas las cuentas del origen y de 60secondes"),
+            .ctlComptesTitre = T("Tous les comptes : {0} ↔ 60secondes", "All accounts: {0} ↔ 60secondes", "Todas las cuentas: {0} ↔ 60secondes"),
+            .ctlComptesSous = T("Chaque compte de la source, la décision prise et son compte de 60secondes, avec les soldes au {0}.", "Each source account, the decision made and its 60secondes account, with the balances at {0}.", "Cada cuenta del origen, la decisión tomada y su cuenta de 60secondes, con los saldos al {0}."),
+            .ctlComptesCharge = T("60 lit les comptes…", "60 is reading the accounts…", "60 lee las cuentas…"),
+            .ctlComptesFiltre = T("Seulement les écarts", "Differences only", "Solo las diferencias"),
+            .ctlComptesNote = T("Quand plusieurs comptes de la source vont au même compte de 60secondes, l'écart se lit sur le groupe : il n'est affiché qu'une fois, sur la première ligne.", "When several source accounts go to the same 60secondes account, the difference is read on the group: it is shown once, on the first row.", "Cuando varias cuentas del origen van a la misma cuenta de 60secondes, la diferencia se lee sobre el grupo: se muestra una sola vez, en la primera fila."),
+            .ctlDecision = T("Décision", "Decision", "Decisión"),
+            .ctlCompte60 = T("Compte 60secondes", "60secondes account", "Cuenta 60secondes"),
+            .ctlNonLieLigne = T("Ligne de la balance sans compte du plan", "Trial balance line without a chart account", "Línea de la balanza sin cuenta del plan"),
+            .ctlSoixanteSeul = T("Seulement dans 60secondes", "Only in 60secondes", "Solo en 60secondes"),
+            .c12Titre = T("Contrôle", "Review", "Control"),
+            .c12Src = T("La source face à 60secondes", "The source against 60secondes", "El origen frente a 60secondes"),
+            .c12Voir = T("Voir le contrôle", "See the review", "Ver el control"),
+            .c12Attente = T("Le contrôle se fait quand les 11 cartes sont faites.", "The review runs once the 11 cards are done.", "El control se hace cuando las 11 tarjetas están hechas."),
+            .c12Unite = T("sur {0} concordent", "of {0} match", "de {0} concuerdan"),
+            .c12Ok = T("{0} concordent", "{0} match", "{0} concuerdan"),
+            .c12Ecarts = T("{0} écart(s)", "{0} difference(s)", "{0} diferencia(s)"),
+            .c12ATerminer = T("{0} à terminer", "{0} to finish", "{0} por terminar"),
+            .c12Vides = T("{0} sans données", "{0} without data", "{0} sin datos"),
             .lang = CurrentLang
         }
     End Function
