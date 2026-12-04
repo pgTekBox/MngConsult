@@ -1283,4 +1283,92 @@ Public Class clsData
         End Try
     End Sub
 
+    ' =========================================================================
+    ' Sélecteur d'exercice des rapports (T454, s1086). Une liste déroulante à
+    ' côté des dates : choisir un exercice remplit ses dates de début et de fin,
+    ' puis relance le rapport. « Dates choisies » quand les dates ne
+    ' correspondent à aucun exercice.
+    ' =========================================================================
+    Private _exercicesCie As DataTable
+
+    ''' <summary>Les exercices de la compagnie (s1086), du plus récent au plus ancien.</summary>
+    Public Function ExercicesCompagnie() As DataTable
+        If _exercicesCie Is Nothing Then
+            Try
+                Dim p As New Collection
+                p.Add(New SqlParameter("@CompanyGUID", Company))
+                Dim ds As DataSet = ExecuteSQLds("s1086ListExercices", p)
+                If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then _exercicesCie = ds.Tables(0)
+            Catch
+            End Try
+            If _exercicesCie Is Nothing Then _exercicesCie = New DataTable()
+        End If
+        Return _exercicesCie
+    End Function
+
+    ''' <summary>Au premier affichage d'un rapport : le début de l'exercice courant
+    ''' (au lieu du 1er janvier, faux pour un exercice non civil) et, si
+    ''' finExercice, sa fin. Sans exercice courant, les dates restent inchangées.</summary>
+    Public Sub DatesExerciceParDefaut(debut As RadDatePicker, fin As RadDatePicker, finExercice As Boolean)
+        For Each r As DataRow In ExercicesCompagnie().Rows
+            If Convert.ToBoolean(r("Courant")) Then
+                If debut IsNot Nothing Then debut.SelectedDate = CDate(r("DateDebut"))
+                If fin IsNot Nothing AndAlso finExercice Then fin.SelectedDate = CDate(r("DateFin"))
+                Exit For
+            End If
+        Next
+    End Sub
+
+    ''' <summary>Le HTML de la liste « Exercice » (debut peut être Nothing pour un
+    ''' rapport à une seule date : on prend alors la fin de l'exercice). Vide s'il
+    ''' n'y a aucun exercice.</summary>
+    Public Function SelecteurExercice(debut As RadDatePicker, fin As RadDatePicker, bouton As Control) As String
+        Dim t As DataTable = ExercicesCompagnie()
+        If t.Rows.Count = 0 Then Return ""
+        Dim lang As String = CurrentLang
+        Dim T3 = Function(fr As String, en As String, es As String) If(lang = "en", en, If(lang = "es", es, fr))
+        Dim auj As Date = Date.Today
+        Dim dD As Date? = If(debut IsNot Nothing AndAlso debut.SelectedDate.HasValue, debut.SelectedDate.Value.Date, CType(Nothing, Date?))
+        Dim dF As Date? = If(fin IsNot Nothing AndAlso fin.SelectedDate.HasValue, fin.SelectedDate.Value.Date, CType(Nothing, Date?))
+        Dim fmt As String = "yyyy-MM-dd", inv = Globalization.CultureInfo.InvariantCulture
+        Dim opts As New System.Text.StringBuilder(), trouve As Boolean = False
+        For Each r As DataRow In t.Rows
+            Dim deb As Date = CDate(r("DateDebut")), fn As Date = CDate(r("DateFin"))
+            Dim courant As Boolean = Convert.ToBoolean(r("Courant")), termine As Boolean = Convert.ToBoolean(r("Termine"))
+            Dim etat As String
+            If Convert.ToString(r("Statut")) <> "OUVERT" Then
+                etat = T3("fermé", "closed", "cerrado")
+            ElseIf termine Then
+                etat = T3("à fermer", "to close", "por cerrar")
+            ElseIf courant Then
+                etat = T3("en cours", "current", "en curso")
+            Else
+                etat = T3("ouvert", "open", "abierto")
+            End If
+            ' La fin d'un exercice en cours peut aussi être aujourd'hui (dates par défaut).
+            Dim finOk As Boolean = dF.HasValue AndAlso (dF.Value = fn OrElse (courant AndAlso dF.Value = auj))
+            Dim choisi As Boolean = Not trouve AndAlso finOk AndAlso (debut Is Nothing OrElse (dD.HasValue AndAlso dD.Value = deb))
+            If choisi Then trouve = True
+            opts.Append("<option value=""").Append(deb.ToString(fmt, inv)).Append("|").Append(fn.ToString(fmt, inv)).Append("""")
+            If choisi Then opts.Append(" selected")
+            opts.Append(">").Append(System.Web.HttpUtility.HtmlEncode(Convert.ToString(r("Annee")) & " · " & deb.ToString(fmt, inv) & " → " & fn.ToString(fmt, inv) & " · " & etat)).Append("</option>")
+        Next
+        opts.Append("<option value=""""").Append(If(trouve, "", " selected")).Append(">").Append(System.Web.HttpUtility.HtmlEncode(T3("Dates choisies", "Chosen dates", "Fechas elegidas"))).Append("</option>")
+
+        Dim sb As New System.Text.StringBuilder()
+        sb.Append("<label for=""selExercice"">").Append(System.Web.HttpUtility.HtmlEncode(T3("Exercice :", "Fiscal year:", "Ejercicio:"))).Append("</label>")
+        sb.Append("<select id=""selExercice"" class=""sel-exercice"" onchange=""choisirExercice(this)""")
+        If debut IsNot Nothing Then sb.Append(" data-debut=""").Append(debut.ClientID).Append("""")
+        If fin IsNot Nothing Then sb.Append(" data-fin=""").Append(fin.ClientID).Append("""")
+        If bouton IsNot Nothing Then sb.Append(" data-bouton=""").Append(bouton.ClientID).Append("""")
+        sb.Append(">").Append(opts.ToString()).Append("</select>")
+        sb.Append("<script>function choisirExercice(s){if(!s.value)return;var v=s.value.split('|');")
+        sb.Append("function dt(x){var p=x.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}")
+        sb.Append("var d=s.getAttribute('data-debut'),f=s.getAttribute('data-fin'),b=s.getAttribute('data-bouton');")
+        sb.Append("if(d&&$find(d))$find(d).set_selectedDate(dt(v[0]));if(f&&$find(f))$find(f).set_selectedDate(dt(v[1]));")
+        sb.Append("var bt=b&&document.getElementById(b);if(bt)bt.click();}</script>")
+        sb.Append("<style>.sel-exercice{height:34px;border:1px solid var(--mc-line,#D5DDE8);border-radius:8px;padding:0 8px;font:inherit;margin-right:12px;max-width:360px;}</style>")
+        Return sb.ToString()
+    End Function
+
 End Class

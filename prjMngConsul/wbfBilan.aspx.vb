@@ -21,6 +21,11 @@ Public Class wbfBilan
         End If
     End Sub
 
+    ' T454 : la liste des exercices, choisie selon les dates affichées (après le clic « Générer »).
+    Private Sub Page_PreRender_Exercice(sender As Object, e As EventArgs) Handles Me.PreRender
+        litExercice.Text = SelecteurExercice(Nothing, dpDateBilan, btnGenerate)
+    End Sub
+
     Protected Sub btnGenerate_Click(sender As Object, e As EventArgs) Handles btnGenerate.Click
         BuildReport()
     End Sub

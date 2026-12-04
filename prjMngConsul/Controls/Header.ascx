@@ -136,6 +136,9 @@
 }
 .hdr-essai{ font-size:13px; color:var(--mc-muted2,#44536E); white-space:nowrap; }
 .hdr-essai.urg{ color:#A3261C; font-weight:800; }
+/* T454 : exercices ouverts / à fermer, lien vers la fermeture d'année */
+.hdr-exer{ font-size:13px; color:#8A5A00; white-space:nowrap; text-decoration:none; }
+.hdr-exer:hover b{ text-decoration:underline; }
 
 /* « Fournisseurs connectés » : un bouton (nombre en vert) qui ouvre la liste des branchements */
 .fourn-wrap{ position:relative; }

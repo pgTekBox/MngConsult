@@ -334,6 +334,8 @@
 
     <%-- Filtres de période --%>
     <div class="filter-period">
+        <%-- T454 : un clic sur un exercice remplit ses dates et relance le rapport --%>
+        <asp:Literal ID="litExercice" runat="server" />
         <label>Du :</label>
         <telerik:RadDatePicker ID="dpDateDebut" runat="server" RenderMode="Lightweight"
             Width="150px" DateInput-DateFormat="yyyy-MM-dd" />

@@ -41,6 +41,11 @@ Partial Public Class wbfBalanceVerification
     Protected WithEvents btnGenerate As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
+    '''Contrôle litExercice (T454 : sélecteur d'exercice).
+    '''</summary>
+    Protected WithEvents litExercice As Global.System.Web.UI.WebControls.Literal
+
+    '''<summary>
     '''chkHideZero control.
     '''</summary>
     '''<remarks>

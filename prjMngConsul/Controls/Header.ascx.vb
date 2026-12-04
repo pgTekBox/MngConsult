@@ -74,8 +74,9 @@ Namespace Controls
             Dim profil As String = ParamEntreprise("PROFIL")
             Dim metier As String = ParamEntreprise("METIER")
             Dim essai As String = EssaiLigne()
+            Dim exer As String = ExerciceLigne()   ' T454 : exercices ouverts / à fermer
 
-            If profil = "" AndAlso metier = "" AndAlso essai = "" Then
+            If profil = "" AndAlso metier = "" AndAlso essai = "" AndAlso exer = "" Then
                 litProfilMetier.Text = ""
                 Return
             End If
@@ -102,6 +103,7 @@ Namespace Controls
                 sb.Append("</div>")
             End If
             If essai <> "" Then sb.Append("<span class=""hdr-essai").Append(If(_essaiJours <= 3, " urg", "")).Append(""">").Append(Server.HtmlEncode(essai)).Append("</span>")
+            sb.Append(exer)
             sb.Append("</div>")
             litProfilMetier.Text = sb.ToString()
         End Sub
@@ -124,6 +126,47 @@ Namespace Controls
                            "Essai gratuit · " & jours & " jours restants",
                            "Free trial · " & jours & " days left",
                            "Prueba gratuita · quedan " & jours & " días")
+            Catch
+                Return ""
+            End Try
+        End Function
+
+        ''' <summary>T454 : « Exercices 2026 et 2027 ouverts · Fermer 2026 › » quand plus
+        ''' d'un exercice est ouvert, ou « Exercice 2026 terminé · à fermer › » quand le
+        ''' seul exercice ouvert a dépassé sa date de fin. Lien vers la fermeture
+        ''' d'année ; vide sinon (rien à signaler).</summary>
+        Private Function ExerciceLigne() As String
+            Try
+                Dim p As New Collection
+                p.Add(New SqlParameter("@CompanyGUID", Company))
+                Dim ds As DataSet = ExecuteSQLds("s1086ListExercices", p)
+                If ds Is Nothing OrElse ds.Tables.Count = 0 Then Return ""
+                ' Les exercices ouverts, du plus ancien au plus récent.
+                Dim ouverts As New List(Of DataRow)
+                For Each r As DataRow In ds.Tables(0).Rows
+                    If Convert.ToString(r("Statut")) = "OUVERT" Then ouverts.Insert(0, r)
+                Next
+                If ouverts.Count = 0 Then Return ""
+                Dim premier As String = Convert.ToString(ouverts(0)("Annee"))
+                Dim texte As String, lien As String
+                If ouverts.Count >= 2 Then
+                    Dim annees As New List(Of String)
+                    For Each r As DataRow In ouverts : annees.Add(Convert.ToString(r("Annee"))) : Next
+                    Dim liste As String = String.Join(", ", annees.Take(annees.Count - 1)) & Mot(CurrentLang, " et ", " and ", " y ") & annees.Last()
+                    texte = Mot(CurrentLang, "Exercices " & liste & " ouverts", "Fiscal years " & liste & " open", "Ejercicios " & liste & " abiertos")
+                    lien = Mot(CurrentLang, "Fermer " & premier, "Close " & premier, "Cerrar " & premier)
+                ElseIf Convert.ToBoolean(ouverts(0)("Termine")) Then
+                    texte = Mot(CurrentLang, "Exercice " & premier & " terminé", "Fiscal year " & premier & " ended", "Ejercicio " & premier & " terminado")
+                    lien = Mot(CurrentLang, "à fermer", "to close", "por cerrar")
+                Else
+                    Return ""
+                End If
+                Dim titre As String = Mot(CurrentLang,
+                    "Les pièces se rangent d'elles-mêmes dans l'exercice de leur date. Fermez l'exercice " & premier & " une fois ses ajustements passés.",
+                    "Documents go into the fiscal year of their date by themselves. Close fiscal year " & premier & " once its adjustments are posted.",
+                    "Los documentos se ordenan solos en el ejercicio de su fecha. Cierre el ejercicio " & premier & " una vez pasados sus ajustes.")
+                Return "<a class=""hdr-exer"" href=""" & ResolveUrl("~/wbfFermetureAnnee") & """ title=""" & Server.HtmlEncode(titre) & """>" &
+                       Server.HtmlEncode(texte) & " · <b>" & Server.HtmlEncode(lien) & " ›</b></a>"
             Catch
                 Return ""
             End Try

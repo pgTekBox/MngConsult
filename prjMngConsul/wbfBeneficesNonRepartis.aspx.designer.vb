@@ -50,6 +50,11 @@ Partial Public Class wbfBeneficesNonRepartis
     Protected WithEvents btnGenerate As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
+    '''Contrôle litExercice (T454 : sélecteur d'exercice).
+    '''</summary>
+    Protected WithEvents litExercice As Global.System.Web.UI.WebControls.Literal
+
+    '''<summary>
     '''lblCompanyName control.
     '''</summary>
     '''<remarks>

@@ -37,6 +37,7 @@
                 </ul>
                 <h3>Boutons et actions</h3>
                 <ul>
+                    <li><strong>Exercice :</strong> liste des exercices de la compagnie (année, dates de début et de fin, état : en cours, ouvert, à fermer ou fermé), devant les dates de l’état des résultats, du bilan, du flux de trésorerie, des bénéfices non répartis et de la balance de vérification. Choisir un exercice remplit ses dates (pour le bilan et la balance, la date de fin) et régénère le rapport aussitôt. La liste affiche « Dates choisies » quand les dates saisies ne correspondent à aucun exercice. À l’ouverture, le début proposé est celui de l’exercice en cours, utile quand l’exercice ne suit pas l’année civile.</li>
                     <li><kbd>Générer</kbd> : reconstruit le rapport avec les dates saisies. Le rapport se construit automatiquement à l’ouverture avec les valeurs par défaut ; après un changement de date, il faut cliquer sur <kbd>Générer</kbd> pour voir le nouveau résultat.</li>
                     <li><kbd>Imprimer / PDF</kbd> : ouvre la fenêtre d’impression du navigateur. C’est le seul bouton de sortie. Pour obtenir un fichier, choisissez « Enregistrer en PDF » comme imprimante. Aucun rapport n’offre d’export Excel ou CSV.</li>
                 </ul>
@@ -133,7 +134,7 @@
                 <table>
                     <thead><tr><th>Champ</th><th>Obligatoire</th><th>Détails</th></tr></thead>
                     <tbody>
-                        <tr><td>Du :</td><td>Non</td><td>Début de la période. Par défaut le 1er janvier de l’année courante. Un champ vide reprend la valeur par défaut.</td></tr>
+                        <tr><td>Du :</td><td>Non</td><td>Début de la période. Par défaut le début de l’exercice en cours (le 1er janvier si l’exercice suit l’année civile). Un champ vide reprend la valeur par défaut.</td></tr>
                         <tr><td>Au :</td><td>Non</td><td>Fin de la période. Par défaut aujourd’hui. Un champ vide reprend la valeur par défaut.</td></tr>
                     </tbody>
                 </table>
@@ -246,7 +247,7 @@
                 <table>
                     <thead><tr><th>Champ</th><th>Obligatoire</th><th>Détails</th></tr></thead>
                     <tbody>
-                        <tr><td>Du :</td><td>Non</td><td>Début de la période. Par défaut le 1er janvier de l’année courante.</td></tr>
+                        <tr><td>Du :</td><td>Non</td><td>Début de la période. Par défaut le début de l’exercice en cours (le 1er janvier si l’exercice suit l’année civile).</td></tr>
                         <tr><td>Au :</td><td>Non</td><td>Fin de la période. Par défaut aujourd’hui.</td></tr>
                     </tbody>
                 </table>
@@ -302,8 +303,8 @@
                 <table>
                     <thead><tr><th>Champ</th><th>Obligatoire</th><th>Détails</th></tr></thead>
                     <tbody>
-                        <tr><td>Exercice du :</td><td>Non</td><td>Début de l’exercice. Par défaut le 1er janvier de l’année courante.</td></tr>
-                        <tr><td>au :</td><td>Non</td><td>Fin de l’exercice. Par défaut le 31 décembre de l’année courante.</td></tr>
+                        <tr><td>Exercice du :</td><td>Non</td><td>Début de l’exercice. Par défaut le début de l’exercice en cours (le 1er janvier si l’exercice suit l’année civile).</td></tr>
+                        <tr><td>au :</td><td>Non</td><td>Fin de l’exercice. Par défaut la fin de l’exercice en cours.</td></tr>
                     </tbody>
                 </table>
                 <h3>Boutons et actions</h3>
@@ -336,7 +337,7 @@
                 </ul>
                 <h3>Trucs et pièges</h3>
                 <div class="note" data-titre="Bon à savoir">La vérification avec le compte 3300 n’apparaît que si ce compte a un solde non nul. La comparaison est exacte, sans tolérance d’arrondi : un écart de 0,01 $ est signalé.</div>
-                <div class="piege" data-titre="Piège">Par défaut, la date de fin est le 31 décembre, donc une date future en cours d’année. Le bénéfice net inclut alors toutes les écritures jusqu’à aujourd’hui. Si votre exercice ne se termine pas le 31 décembre, corrigez les deux dates avant de cliquer sur <kbd>Générer</kbd>.</div>
+                <div class="piege" data-titre="Piège">Par défaut, les dates sont celles de l’exercice en cours, donc une date de fin future en cours d’année. Le bénéfice net inclut alors toutes les écritures jusqu’à aujourd’hui. Pour un autre exercice, choisissez-le dans la liste « Exercice : ».</div>
                 <div class="note" data-titre="Bon à savoir">Avant la clôture de l’exercice, un écart avec le compte 3300 est normal : le bénéfice de l’année n’y est pas encore reporté. L’écart devrait alors être égal au bénéfice net de l’exercice moins les distributions.</div>
             </section>
 
@@ -566,6 +567,7 @@
                 </ul>
                 <h3>Buttons and actions</h3>
                 <ul>
+                    <li><strong>Exercice : (Fiscal year)</strong> list of the company’s fiscal years (year, start and end dates, status: current, open, to close or closed), in front of the dates of the income statement, balance sheet, cash flow, retained earnings and trial balance. Choosing a fiscal year fills in its dates (for the balance sheet and trial balance, the end date) and regenerates the report right away. The list shows “Chosen dates” when the dates entered match no fiscal year. When the screen opens, the proposed start is that of the current fiscal year, useful when the fiscal year does not follow the calendar year.</li>
                     <li><kbd>Générer</kbd> (Generate): rebuilds the report with the dates entered. The report is built automatically when the screen opens, using the default values; after changing a date, you must click <kbd>Générer</kbd> to see the new result.</li>
                     <li><kbd>Imprimer / PDF</kbd> (Print / PDF): opens the browser’s print window. It is the only output button. To get a file, choose “Save as PDF” as the printer. No report offers an Excel or CSV export.</li>
                 </ul>
@@ -662,7 +664,7 @@
                 <table>
                     <thead><tr><th>Field</th><th>Required</th><th>Details</th></tr></thead>
                     <tbody>
-                        <tr><td>Du : (From)</td><td>No</td><td>Start of the period. Defaults to January 1 of the current year. An empty field falls back to the default.</td></tr>
+                        <tr><td>Du : (From)</td><td>No</td><td>Start of the period. Defaults to the start of the current fiscal year (January 1 if it follows the calendar year). An empty field falls back to the default.</td></tr>
                         <tr><td>Au : (To)</td><td>No</td><td>End of the period. Defaults to today. An empty field falls back to the default.</td></tr>
                     </tbody>
                 </table>
@@ -775,7 +777,7 @@
                 <table>
                     <thead><tr><th>Field</th><th>Required</th><th>Details</th></tr></thead>
                     <tbody>
-                        <tr><td>Du : (From)</td><td>No</td><td>Start of the period. Defaults to January 1 of the current year.</td></tr>
+                        <tr><td>Du : (From)</td><td>No</td><td>Start of the period. Defaults to the start of the current fiscal year (January 1 if it follows the calendar year).</td></tr>
                         <tr><td>Au : (To)</td><td>No</td><td>End of the period. Defaults to today.</td></tr>
                     </tbody>
                 </table>
@@ -831,8 +833,8 @@
                 <table>
                     <thead><tr><th>Field</th><th>Required</th><th>Details</th></tr></thead>
                     <tbody>
-                        <tr><td>Exercice du : (Fiscal year from)</td><td>No</td><td>Start of the fiscal year. Defaults to January 1 of the current year.</td></tr>
-                        <tr><td>au : (to)</td><td>No</td><td>End of the fiscal year. Defaults to December 31 of the current year.</td></tr>
+                        <tr><td>Exercice du : (Fiscal year from)</td><td>No</td><td>Start of the fiscal year. Defaults to the start of the current fiscal year (January 1 if it follows the calendar year).</td></tr>
+                        <tr><td>au : (to)</td><td>No</td><td>End of the fiscal year. Defaults to the end of the current fiscal year.</td></tr>
                     </tbody>
                 </table>
                 <h3>Buttons and actions</h3>
@@ -865,7 +867,7 @@
                 </ul>
                 <h3>Tips and pitfalls</h3>
                 <div class="note" data-titre="Good to know">The check against account 3300 appears only if that account has a non-zero balance. The comparison is exact, with no rounding tolerance: a $0.01 difference is flagged.</div>
-                <div class="piege" data-titre="Pitfall">By default the end date is December 31, which is a future date during the year. Net income then includes all entries up to today. If your fiscal year does not end on December 31, correct both dates before clicking <kbd>Générer</kbd>.</div>
+                <div class="piege" data-titre="Pitfall">By default the dates are those of the current fiscal year, so a future end date during the year. Net income then includes all entries up to today. For another fiscal year, choose it in the “Exercice :” list.</div>
                 <div class="note" data-titre="Good to know">Before the year-end closing, a difference with account 3300 is normal: the year’s income has not been transferred to it yet. The difference should then equal the net income for the year minus distributions.</div>
             </section>
 
@@ -1095,6 +1097,7 @@
                 </ul>
                 <h3>Botones y acciones</h3>
                 <ul>
+                    <li><strong>Exercice : (Ejercicio)</strong> lista de los ejercicios de la empresa (año, fechas de inicio y de fin, estado: en curso, abierto, por cerrar o cerrado), delante de las fechas del estado de resultados, el balance, el flujo de efectivo, las utilidades retenidas y la balanza de comprobación. Elegir un ejercicio rellena sus fechas (para el balance y la balanza, la fecha de fin) y regenera el informe enseguida. La lista muestra «Fechas elegidas» cuando las fechas introducidas no corresponden a ningún ejercicio. Al abrir la pantalla, el inicio propuesto es el del ejercicio en curso, útil cuando el ejercicio no sigue el año civil.</li>
                     <li><kbd>Générer</kbd> (Generar): reconstruye el informe con las fechas introducidas. El informe se construye automáticamente al abrir la pantalla con los valores predeterminados; después de cambiar una fecha, hay que hacer clic en <kbd>Générer</kbd> para ver el nuevo resultado.</li>
                     <li><kbd>Imprimer / PDF</kbd> (Imprimir / PDF): abre la ventana de impresión del navegador. Es el único botón de salida. Para obtener un archivo, elija «Guardar como PDF» como impresora. Ningún informe ofrece exportación a Excel o CSV.</li>
                 </ul>
@@ -1191,7 +1194,7 @@
                 <table>
                     <thead><tr><th>Campo</th><th>Obligatorio</th><th>Detalles</th></tr></thead>
                     <tbody>
-                        <tr><td>Du : (Del)</td><td>No</td><td>Inicio del período. Por defecto el 1 de enero del año en curso. Un campo vacío retoma el valor predeterminado.</td></tr>
+                        <tr><td>Du : (Del)</td><td>No</td><td>Inicio del período. Por defecto el inicio del ejercicio en curso (el 1 de enero si sigue el año civil). Un campo vacío retoma el valor predeterminado.</td></tr>
                         <tr><td>Au : (Al)</td><td>No</td><td>Fin del período. Por defecto hoy. Un campo vacío retoma el valor predeterminado.</td></tr>
                     </tbody>
                 </table>
@@ -1304,7 +1307,7 @@
                 <table>
                     <thead><tr><th>Campo</th><th>Obligatorio</th><th>Detalles</th></tr></thead>
                     <tbody>
-                        <tr><td>Du : (Del)</td><td>No</td><td>Inicio del período. Por defecto el 1 de enero del año en curso.</td></tr>
+                        <tr><td>Du : (Del)</td><td>No</td><td>Inicio del período. Por defecto el inicio del ejercicio en curso (el 1 de enero si sigue el año civil).</td></tr>
                         <tr><td>Au : (Al)</td><td>No</td><td>Fin del período. Por defecto hoy.</td></tr>
                     </tbody>
                 </table>
@@ -1360,8 +1363,8 @@
                 <table>
                     <thead><tr><th>Campo</th><th>Obligatorio</th><th>Detalles</th></tr></thead>
                     <tbody>
-                        <tr><td>Exercice du : (Ejercicio del)</td><td>No</td><td>Inicio del ejercicio. Por defecto el 1 de enero del año en curso.</td></tr>
-                        <tr><td>au : (al)</td><td>No</td><td>Fin del ejercicio. Por defecto el 31 de diciembre del año en curso.</td></tr>
+                        <tr><td>Exercice du : (Ejercicio del)</td><td>No</td><td>Inicio del ejercicio. Por defecto el inicio del ejercicio en curso (el 1 de enero si sigue el año civil).</td></tr>
+                        <tr><td>au : (al)</td><td>No</td><td>Fin del ejercicio. Por defecto el fin del ejercicio en curso.</td></tr>
                     </tbody>
                 </table>
                 <h3>Botones y acciones</h3>
@@ -1394,7 +1397,7 @@
                 </ul>
                 <h3>Consejos y trampas</h3>
                 <div class="note" data-titre="Conviene saber">La verificación con la cuenta 3300 solo aparece si esa cuenta tiene un saldo no nulo. La comparación es exacta, sin tolerancia de redondeo: una diferencia de 0,01 $ se señala.</div>
-                <div class="piege" data-titre="Trampa">Por defecto, la fecha de fin es el 31 de diciembre, es decir una fecha futura durante el año. La utilidad neta incluye entonces todos los asientos hasta hoy. Si su ejercicio no termina el 31 de diciembre, corrija las dos fechas antes de hacer clic en <kbd>Générer</kbd>.</div>
+                <div class="piege" data-titre="Trampa">Por defecto, las fechas son las del ejercicio en curso, es decir una fecha de fin futura durante el año. La utilidad neta incluye entonces todos los asientos hasta hoy. Para otro ejercicio, elíjalo en la lista «Exercice :».</div>
                 <div class="note" data-titre="Conviene saber">Antes del cierre del ejercicio, una diferencia con la cuenta 3300 es normal: la utilidad del año aún no se ha trasladado a ella. La diferencia debería entonces ser igual a la utilidad neta del ejercicio menos las distribuciones.</div>
             </section>
 
