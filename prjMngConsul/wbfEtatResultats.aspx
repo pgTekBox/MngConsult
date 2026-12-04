@@ -325,7 +325,7 @@
         @media print { .report-body { border-radius: 0; padding: 0 !important } .fc-rubrique { display: none } }
 
     </style>
-    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120404" />
+    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120405" />
 </asp:Content>
 
 <asp:Content ID="cMain" ContentPlaceHolderID="MainContent" runat="server">
@@ -351,9 +351,7 @@
                 Width="150px" DateInput-DateFormat="yyyy-MM-dd" />
             <asp:Button ID="btnGenerate" runat="server" CssClass="btn" Text="Générer" />
         </div>
-        <%-- Écart : mois courant − mois précédent (choix mémorisé) --%>
-        <asp:CheckBox ID="chkEcart" runat="server" AutoPostBack="true" CssClass="chk-ecart" Text="Afficher l'écart"
-            ToolTip="Ajoute une colonne Écart : le mois courant moins le mois précédent" />
+
     </div>
 
     <div class="report-body">
@@ -375,5 +373,5 @@
 
     </div>
 
-    <script src="js/rapports-60s.js?v=2026120404"></script>
+    <script src="js/rapports-60s.js?v=2026120405"></script>
 </asp:Content>

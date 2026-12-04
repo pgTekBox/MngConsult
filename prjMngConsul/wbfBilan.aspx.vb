@@ -3,8 +3,12 @@
 Public Class wbfBilan
     Inherits clsData
 
-    ''' <summary>T455 : clé des dates ajoutées mémorisées (par usager et compagnie).</summary>
-    Private Const CleRapport As String = "BILAN_DATES"
+    ''' <summary>Les dates du rapport s'écrivent « 2 sept. 2026 ».</summary>
+    Private Shared ReadOnly CultureDates As Globalization.CultureInfo = Globalization.CultureInfo.GetCultureInfo("fr-CA")
+
+    Private Shared Function FormatDate(d As Date) As String
+        Return d.ToString("d MMM yyyy", CultureDates)
+    End Function
 
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Not isAuthenticated Then
@@ -19,42 +23,58 @@ Public Class wbfBilan
         If Not String.IsNullOrWhiteSpace(CompanyName) Then lblCompanyName.Text = Server.HtmlEncode(CompanyName)
 
         If Not IsPostBack Then
-            dpDateBilan.SelectedDate = DateTime.Now
-            hfPeriodes.Value = PeriodesRapportMemorisees(CleRapport)   ' T455 : les dates de la dernière visite
+            ' La fin de l'exercice courant (sans exercice : le 31 décembre). La date est
+            ' cachée : seule la liste « Exercice » la change.
+            dpDateBilan.SelectedDate = New DateTime(DateTime.Now.Year, 12, 31)
+            DatesExerciceParDefaut(Nothing, dpDateBilan, True)
             BuildReport()
         End If
     End Sub
 
-    ' T454 : la liste des exercices, choisie selon les dates affichées (après le clic « Générer »).
+    ' T454 : la liste des exercices ; un choix remplit la date cachée et relance le rapport.
     Private Sub Page_PreRender_Exercice(sender As Object, e As EventArgs) Handles Me.PreRender
         litExercice.Text = SelecteurExercice(Nothing, dpDateBilan, btnGenerate)
-        litPeriodes.Text = InterfacePeriodes(hfPeriodes, btnGenerate, Nothing, dpDateBilan, True, "anneePrec")
     End Sub
 
     Protected Sub btnGenerate_Click(sender As Object, e As EventArgs) Handles btnGenerate.Click
         BuildReport()
     End Sub
 
-    ''' <summary>Une colonne du bilan : sa date, ses soldes par compte, son bénéfice net.</summary>
+    ''' <summary>Une colonne du bilan : son titre, sa date, ses soldes par compte, son bénéfice net.</summary>
     Private Class Colonne
+        Public Titre As String
         Public DateBilan As Date
         Public Soldes As New Dictionary(Of Integer, Decimal)
         Public BeneficeNet As Decimal
-        Public Variation As Boolean   ' colonne calculée : dernière date − première
     End Class
 
     Private Sub BuildReport()
 
-        Dim dateBilan As DateTime = If(dpDateBilan.SelectedDate.HasValue, dpDateBilan.SelectedDate.Value, DateTime.Now)
-        lblDateBilan.Text = dateBilan.ToString("yyyy-MM-dd")
-
-        ' La date principale, puis les dates ajoutées (T455), mémorisées au besoin.
-        Dim cols As New List(Of Colonne)
-        cols.Add(New Colonne With {.DateBilan = dateBilan.Date})
-        For Each per As PeriodeRapport In LirePeriodesAjoutees(hfPeriodes, True)
-            cols.Add(New Colonne With {.DateBilan = per.Fin})
+        ' L'exercice choisi : sa fin (date cachée) et son début (liste des exercices).
+        Dim exFin As Date = If(dpDateBilan.SelectedDate.HasValue, dpDateBilan.SelectedDate.Value, New DateTime(DateTime.Now.Year, 12, 31)).Date
+        Dim exDebut As Date = exFin.AddYears(-1).AddDays(1)
+        Dim titreEx As String = "Exercice"
+        For Each r As DataRow In ExercicesCompagnie().Rows
+            If CDate(r("DateFin")).Date = exFin Then
+                exDebut = CDate(r("DateDebut")).Date
+                titreEx = "Exercice " & Convert.ToString(r("Annee"))
+                Exit For
+            End If
         Next
-        If IsPostBack Then MemoriserPeriodesRapport(CleRapport, hfPeriodes.Value)
+        lblDateBilan.Text = FormatDate(exFin)
+
+        ' Le mois courant (pour un autre exercice que celui en cours : son dernier
+        ' mois, ou son premier s'il n'est pas commencé) et le mois d'avant.
+        Dim auj As Date = Date.Today
+        Dim ref As Date = If(auj < exDebut, exDebut, If(auj > exFin, exFin, auj))
+        Dim moisCourant As New Date(ref.Year, ref.Month, 1)
+
+        ' Ordre des colonnes : fin du mois précédent, fin du mois courant, fin de l'exercice.
+        Dim cols As New List(Of Colonne) From {
+            New Colonne With {.Titre = "Mois précédent", .DateBilan = moisCourant.AddDays(-1)},
+            New Colonne With {.Titre = "Mois courant", .DateBilan = moisCourant.AddMonths(1).AddDays(-1)},
+            New Colonne With {.Titre = titreEx, .DateBilan = exFin}
+        }
 
         ' La proc retourne 2 resultsets :
         '   Table 0 = comptes du bilan
@@ -80,40 +100,19 @@ Public Class wbfBilan
             Return
         End If
 
-        ' Deux dates ou plus : la colonne Variation (dernière − première), calculée
-        ' compte par compte ; les totaux s'en déduisent d'eux-mêmes.
-        Dim nDates As Integer = cols.Count
-        If nDates >= 2 Then
-            Dim premiere As Colonne = cols(0), derniere As Colonne = cols(nDates - 1)
-            Dim varCol As New Colonne With {.Variation = True, .DateBilan = derniere.DateBilan,
-                                            .BeneficeNet = derniere.BeneficeNet - premiere.BeneficeNet}
-            For Each kv In premiere.Soldes
-                Dim fin As Decimal = 0D
-                derniere.Soldes.TryGetValue(kv.Key, fin)
-                varCol.Soldes(kv.Key) = fin - kv.Value
-            Next
-            cols.Add(varCol)
-        End If
-
         Dim n As Integer = cols.Count
         Dim beneficeNet As Decimal() = cols.Select(Function(c) c.BeneficeNet).ToArray()
         Dim avecBN As Boolean = beneficeNet.Any(Function(b) b <> 0)
 
         Dim sb As New StringBuilder()
-        sb.AppendLine("<table class=""bi-table" & If(n > 1, " bi-multi", "") & """>")
+        sb.AppendLine("<table class=""bi-table bi-multi"">")
 
-        ' Plusieurs dates : une colonne chacune, sa date en tête.
-        If n > 1 Then
-            sb.AppendLine("<tr class=""bi-cols""><td colspan=""2""></td>")
-            For Each c As Colonne In cols
-                If c.Variation Then
-                    sb.AppendFormat("  <td class=""bi-amount col-ecart"">Variation<br><span>{0} → {1}</span></td>", cols(0).DateBilan.ToString("yyyy-MM-dd"), c.DateBilan.ToString("yyyy-MM-dd")).AppendLine()
-                Else
-                    sb.AppendFormat("  <td class=""bi-amount"">Au<br><span>{0}</span></td>", c.DateBilan.ToString("yyyy-MM-dd")).AppendLine()
-                End If
-            Next
-            sb.AppendLine("</tr>")
-        End If
+        ' Une colonne par date : son titre et sa date en tête.
+        sb.AppendLine("<tr class=""bi-cols""><td colspan=""2""></td>")
+        For Each c As Colonne In cols
+            sb.AppendFormat("  <td class=""bi-amount"">{0}<br><span>au {1}</span></td>", c.Titre, FormatDate(c.DateBilan)).AppendLine()
+        Next
+        sb.AppendLine("</tr>")
 
         ' ══════════════════════════════════════════
         ' ACTIF
@@ -208,16 +207,16 @@ Public Class wbfBilan
         ' VÉRIFICATION (chaque date)
         ' ══════════════════════════════════════════
         Dim ecarts As New List(Of String)
-        For i As Integer = 0 To nDates - 1   ' la colonne Variation n'a pas à s'équilibrer seule
+        For i As Integer = 0 To n - 1
             Dim ecart As Decimal = totalActif(i) - totalPassifCP(i)
             If Math.Abs(ecart) >= 0.01D Then
-                ecarts.Add(If(n > 1, "au " & cols(i).DateBilan.ToString("yyyy-MM-dd") & " : ", "") & FormatMontant(ecart))
+                ecarts.Add("au " & FormatDate(cols(i).DateBilan) & " : " & FormatMontant(ecart))
             End If
         Next
         Dim checkClass As String = If(ecarts.Count = 0, "bi-check-ok", "bi-check-err")
         Dim checkMsg As String
         If ecarts.Count = 0 Then
-            checkMsg = If(n > 1, "✓ Le bilan est en équilibre à chaque date", "✓ Le bilan est en équilibre")
+            checkMsg = "✓ Le bilan est en équilibre à chaque date"
         Else
             checkMsg = "✗ Écart de " & String.Join(" · ", ecarts) & " — Le bilan n'est pas en équilibre"
         End If
@@ -226,8 +225,7 @@ Public Class wbfBilan
         sb.AppendFormat("<tr class=""bi-check {0}""><td colspan=""{1}"">{2}</td></tr>", checkClass, 2 + n, checkMsg).AppendLine()
 
         If avecBN Then
-            Dim montantNote As String = If(n = 1, " (" & FormatMontant(beneficeNet(0)) & ")", "")
-            If nDates >= 2 Then montantNote &= ". La colonne Variation est la différence entre la dernière et la première date"
+            Dim montantNote As String = ""
             sb.AppendFormat("<tr class=""bi-spacer""><td colspan=""{0}""></td></tr>", 2 + n).AppendLine()
             sb.AppendFormat("<tr><td colspan=""{0}"" style=""font-size:12px; color:#64748b; padding:8px 14px; font-style:italic;"">Note : Le bénéfice net de l'exercice{1} est calculé automatiquement à partir des comptes de résultats et intégré aux capitaux propres.</td></tr>", 2 + n, montantNote).AppendLine()
         End If
@@ -235,7 +233,7 @@ Public Class wbfBilan
         sb.AppendLine("</table>")
 
         litReport.Text = sb.ToString()
-        lblInfo.Text = "Au " & dateBilan.ToString("yyyy-MM-dd")
+        lblInfo.Text = "Au " & FormatDate(exFin)
     End Sub
 
     Private Shared Function Plus(a As Decimal(), b As Decimal()) As Decimal()

@@ -29,7 +29,6 @@ Public Class wbfEtatResultats
             dpDateDebut.SelectedDate = New DateTime(DateTime.Now.Year, 1, 1)
             dpDateFin.SelectedDate = New DateTime(DateTime.Now.Year, 12, 31)
             DatesExerciceParDefaut(dpDateDebut, dpDateFin, True)
-            chkEcart.Checked = (PeriodesRapportMemorisees(CleEcart) = "1")
             BuildReport()
         End If
     End Sub
@@ -43,13 +42,6 @@ Public Class wbfEtatResultats
         BuildReport()
     End Sub
 
-    ' La case « Afficher l'écart » : mémorisée, puis le rapport est refait.
-    Private Const CleEcart As String = "ETAT_RESULTATS_ECART"
-
-    Protected Sub chkEcart_CheckedChanged(sender As Object, e As EventArgs) Handles chkEcart.CheckedChanged
-        MemoriserPeriodesRapport(CleEcart, If(chkEcart.Checked, "1", ""))
-        BuildReport()
-    End Sub
 
     ''' <summary>Une colonne du rapport : sa période, son titre et ses soldes.</summary>
     Private Class Periode
@@ -57,7 +49,6 @@ Public Class wbfEtatResultats
         Public Fin As Date
         Public Titre As String
         Public Soldes As New Dictionary(Of Integer, Decimal)
-        Public Ecart As Boolean   ' colonne calculée : mois courant − mois précédent
     End Class
 
     ''' <summary>Le libellé de l'exercice qui commence à cette date (« Exercice 2026 »).</summary>
@@ -82,10 +73,10 @@ Public Class wbfEtatResultats
         Dim moisCourant As New Date(ref.Year, ref.Month, 1)
         Dim moisPrecedent As Date = moisCourant.AddMonths(-1)
 
-        ' Ordre des colonnes : mois courant, mois précédent, exercice au complet (dernière).
+        ' Ordre des colonnes : mois précédent, mois courant, exercice au complet (dernière).
         Dim periodes As New List(Of Periode) From {
-            New Periode With {.Titre = "Mois courant", .Debut = moisCourant, .Fin = moisCourant.AddMonths(1).AddDays(-1)},
             New Periode With {.Titre = "Mois précédent", .Debut = moisPrecedent, .Fin = moisCourant.AddDays(-1)},
+            New Periode With {.Titre = "Mois courant", .Debut = moisCourant, .Fin = moisCourant.AddMonths(1).AddDays(-1)},
             New Periode With {.Titre = TitreExercice(exDebut), .Debut = exDebut, .Fin = exFin}
         }
 
@@ -113,20 +104,6 @@ Public Class wbfEtatResultats
             Return
         End If
 
-        ' « Afficher l'écart » : mois courant − mois précédent, compte par compte,
-        ' placé juste après les deux mois (les totaux s'en déduisent).
-        If chkEcart.Checked Then
-            Dim courant As Periode = periodes(0), precedent As Periode = periodes(1)
-            Dim ec As New Periode With {.Ecart = True, .Titre = "Écart", .Debut = courant.Debut, .Fin = courant.Fin}
-            For Each id As Integer In courant.Soldes.Keys.Union(precedent.Soldes.Keys)
-                Dim a As Decimal = 0D, b As Decimal = 0D
-                courant.Soldes.TryGetValue(id, a)
-                precedent.Soldes.TryGetValue(id, b)
-                ec.Soldes(id) = a - b
-            Next
-            periodes.Insert(2, ec)
-        End If
-
         Dim n As Integer = periodes.Count
         Dim sb As New StringBuilder()
         sb.AppendLine("<table class=""er-table er-multi"">")
@@ -134,11 +111,7 @@ Public Class wbfEtatResultats
         ' Une colonne par période : son titre et ses dates en tête.
         sb.AppendLine("<tr class=""er-cols""><td colspan=""2""></td>")
         For Each per As Periode In periodes
-            If per.Ecart Then
-                sb.AppendLine("  <td class=""er-amount col-ecart"">Écart<br><span>mois courant − mois précédent</span></td>")
-            Else
-                sb.AppendFormat("  <td class=""er-amount"">{0}<br><span>{1} – {2}</span></td>", per.Titre, FormatDate(per.Debut), FormatDate(per.Fin)).AppendLine()
-            End If
+            sb.AppendFormat("  <td class=""er-amount"">{0}<br><span>{1} – {2}</span></td>", per.Titre, FormatDate(per.Debut), FormatDate(per.Fin)).AppendLine()
         Next
         sb.AppendLine("</tr>")
 

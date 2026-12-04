@@ -131,11 +131,10 @@
                 <h3>Ce que ce rapport signifie pour un dirigeant</h3>
                 <p>L’état des résultats répond à la question « Est-ce que j’ai fait de l’argent pendant cette période ? ». Il part de ce que vous avez vendu, retire ce que ces ventes vous ont coûté (bénéfice brut), puis les frais de fonctionnement (bénéfice avant impôts), puis les impôts. Le bénéfice brut vous dit si votre prix de vente couvre vos coûts directs ; le bénéfice net vous dit ce qui reste réellement. Un bénéfice net positif n’est pas de l’argent en banque : un client qui n’a pas encore payé compte déjà dans les revenus. Pour la trésorerie, consultez l’<a href="#fr-flux-tresorerie">État des flux de trésorerie</a>.</p>
                 <h3>Colonnes du rapport</h3>
-                <p>Il n’y a aucune date à saisir. Le rapport montre toujours trois colonnes, dans cet ordre : <b>Mois courant</b> (du 1er au dernier jour du mois), <b>Mois précédent</b>, puis l’<b>exercice au complet</b> en dernière colonne (du premier au dernier jour de l’exercice, par exemple « Exercice 2026 »). Chaque colonne porte son titre et ses dates en tête, écrites comme « 1 déc. 2026 – 31 déc. 2026 ». L’exercice affiché est l’exercice en cours ; pour un autre exercice, le mois courant devient son dernier mois.</p>
+                <p>Il n’y a aucune date à saisir. Le rapport montre toujours trois colonnes, dans cet ordre : <b>Mois précédent</b>, <b>Mois courant</b> (du 1er au dernier jour du mois), puis l’<b>exercice au complet</b> en dernière colonne (du premier au dernier jour de l’exercice, par exemple « Exercice 2026 »). Chaque colonne porte son titre et ses dates en tête, écrites comme « 1 déc. 2026 – 31 déc. 2026 ». L’exercice affiché est l’exercice en cours ; pour un autre exercice, le mois courant devient son dernier mois.</p>
                 <h3>Boutons et actions</h3>
                 <ul>
                     <li><b>Exercice :</b> la liste des exercices de la compagnie ; en choisir un refait le rapport sur cet exercice.</li>
-                    <li><kbd>Afficher l’écart</kbd> : ajoute une colonne <b>Écart</b> entre les deux mois, le mois courant moins le mois précédent, compte par compte, avec ses sous-totaux et son bénéfice net. Elle est décochée par défaut et votre choix est mémorisé. L’écart n’a pas de tuiles en haut.</li>
                     <li>Les tuiles du haut (Revenus, Bénéfice brut, Bénéfice net, Marge nette) se répètent pour chaque colonne, une rangée par colonne avec son titre et ses dates à gauche. Un compte n’est considéré à zéro que s’il l’est dans toutes les colonnes.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (en haut à droite, avec le nombre de lignes à zéro) : masque ou réaffiche les lignes dont le montant est nul. Affichage seulement : les totaux ne changent pas. Voyez <a href="#fr-regles">Règles communes</a>.</li>
                     <li><kbd>Imprimer / PDF</kbd> : impression ou enregistrement en PDF.</li>
@@ -176,24 +175,18 @@
                 <p>Situation financière de la compagnie à une date donnée : ce qu’elle possède (actif), ce qu’elle doit (passif) et ce qui appartient aux propriétaires (capitaux propres) (<span class="chemin">Rapports › Bilan</span>).</p>
                 <h3>Ce que ce rapport signifie pour un dirigeant</h3>
                 <p>Le bilan est une photographie de votre entreprise à une date précise. L’actif énumère ce que vous avez (argent en banque, comptes clients, stocks, équipements) ; le passif énumère ce que vous devez (fournisseurs, taxes, emprunts) ; les capitaux propres représentent la valeur nette qui revient aux propriétaires. La règle de base : Actif = Passif + Capitaux propres. Deux lectures utiles : l’actif à court terme comparé au passif à court terme vous dit si vous pouvez payer vos dettes des douze prochains mois ; le poids du passif par rapport aux capitaux propres montre votre dépendance au crédit. C’est le rapport que votre banquier demandera en premier.</p>
-                <h3>Filtres et recherche</h3>
-                <table>
-                    <thead><tr><th>Champ</th><th>Obligatoire</th><th>Détails</th></tr></thead>
-                    <tbody>
-                        <tr><td>En date du :</td><td>Non</td><td>Date de la photographie. Par défaut aujourd’hui.</td></tr>
-                    </tbody>
-                </table>
+                <h3>Colonnes du rapport</h3>
+                <p>Il n’y a aucune date à saisir. Le bilan montre toujours trois colonnes, dans cet ordre : <b>Mois précédent</b> (au dernier jour du mois précédent), <b>Mois courant</b> (au dernier jour du mois courant), puis l’<b>exercice</b> en dernière colonne (au dernier jour de l’exercice, par exemple « Exercice 2026 »). Chaque colonne porte son titre et sa date en tête, écrite comme « au 30 nov. 2026 ». L’exercice affiché est l’exercice en cours ; pour un autre exercice, le mois courant devient son dernier mois. L’équilibre est vérifié à chaque date.</p>
                 <h3>Boutons et actions</h3>
                 <ul>
-                    <li><kbd>Générer</kbd> : reconstruit le bilan à la date saisie.</li>
-                    <li><kbd>+ Ajouter une date</kbd> : ajoute une colonne « Au … » à côté de la date principale, par exemple le bilan au 2026-12-31 face à celui au 2025-12-31. La nouvelle date propose la date principale un an plus tôt et le rapport se régénère aussitôt ; changez-la au besoin puis cliquez sur <kbd>Générer</kbd>. <kbd>✕</kbd> retire une date ; jusqu’à 6 dates ajoutées. L’équilibre est vérifié à chaque date. Elles sont mémorisées pour vous et pour cette compagnie : à votre retour, le rapport s’ouvre avec les mêmes colonnes. Les tuiles du haut se répètent pour chaque colonne, une rangée par colonne avec ses dates à gauche.</li>
-                    <li><b>Colonne Variation</b> : dès que le bilan a deux dates ou plus, une colonne <b>Variation</b> s’ajoute d’elle-même à droite : le solde à la dernière date moins celui à la première, compte par compte, avec les totaux. Elle montre ce qui a bougé entre les deux dates (par exemple +1 000 $ d’encaisse). L’équilibre n’est pas vérifié sur cette colonne et elle n’a pas de tuiles en haut.</li>
+                    <li><b>Exercice :</b> la liste des exercices de la compagnie ; en choisir un refait le bilan sur cet exercice.</li>
+                    <li>Les tuiles du haut se répètent pour chaque colonne, une rangée par colonne avec son titre et sa date à gauche.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (en haut à droite, avec le nombre de lignes à zéro) : masque ou réaffiche les comptes dont le solde est nul. Affichage seulement : les totaux et le contrôle d’équilibre ne changent pas.</li>
                     <li><kbd>Imprimer / PDF</kbd> : impression ou enregistrement en PDF.</li>
                 </ul>
                 <h3>Structure du rapport</h3>
                 <p>En haut de la carte du rapport, jusqu’à trois <strong>tuiles de synthèse</strong> reprennent les grands totaux (par exemple total de l’actif, total du passif, total des capitaux propres).</p>
-                <p>L’en-tête indique « Au AAAA-MM-JJ ». Trois grands blocs :</p>
+                <p>L’en-tête indique « Au 31 déc. 2026 » (la fin de l’exercice). Trois grands blocs :</p>
                 <ul>
                     <li><strong>ACTIF</strong>
                         <ul>
@@ -663,11 +656,10 @@
                 <h3>What this report means for a business owner</h3>
                 <p>The income statement answers the question “Did I make money during this period?”. It starts from what you sold, subtracts what those sales cost you (gross profit), then your operating expenses (income before taxes), then taxes. Gross profit tells you whether your selling price covers your direct costs; net income tells you what is really left. A positive net income is not cash in the bank: a customer who has not paid yet already counts as revenue. For cash, see the <a href="#en-cash-flow">Cash Flow Statement</a>.</p>
                 <h3>Report columns</h3>
-                <p>There are no dates to enter. The report always shows three columns, in this order: <b>Mois courant</b> (current month, from the 1st to the last day), <b>Mois précédent</b> (previous month), then the <b>whole fiscal year</b> as the last column (from its first to its last day, for example “Exercice 2026”). Each column shows its title and dates at the top, written like “1 déc. 2026 – 31 déc. 2026”. The fiscal year shown is the current one; for another fiscal year, the current month becomes its last month.</p>
+                <p>There are no dates to enter. The report always shows three columns, in this order: <b>Mois précédent</b> (previous month), <b>Mois courant</b> (current month, from the 1st to the last day), then the <b>whole fiscal year</b> as the last column (from its first to its last day, for example “Exercice 2026”). Each column shows its title and dates at the top, written like “1 déc. 2026 – 31 déc. 2026”. The fiscal year shown is the current one; for another fiscal year, the current month becomes its last month.</p>
                 <h3>Buttons and actions</h3>
                 <ul>
                     <li><b>Exercice :</b> (Fiscal year) the company’s fiscal years; choosing one rebuilds the report for that year.</li>
-                    <li><kbd>Afficher l’écart</kbd> (Show the difference): adds a <b>Difference</b> column between the two months, the current month minus the previous month, account by account, with its subtotals and net income. It is unchecked by default and your choice is remembered. The difference has no tiles at the top.</li>
                     <li>The tiles at the top (Revenue, Gross profit, Net income, Net margin) repeat for each column, one row per column with its title and dates on the left. An account counts as zero only if it is zero in every column.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (top right, with the number of zero lines): hides or shows again the lines whose amount is zero. Display only: totals do not change. See <a href="#en-common-rules">Common rules</a>.</li>
                     <li><kbd>Imprimer / PDF</kbd>: print or save as PDF.</li>
@@ -708,24 +700,18 @@
                 <p>Financial position of the company at a given date: what it owns (assets), what it owes (liabilities) and what belongs to the owners (equity) (<span class="chemin">Reports › Balance sheet</span>).</p>
                 <h3>What this report means for a business owner</h3>
                 <p>The balance sheet is a snapshot of your business on a precise date. Assets list what you have (cash in the bank, receivables, inventory, equipment); liabilities list what you owe (suppliers, taxes, loans); equity is the net value that belongs to the owners. The basic rule: Assets = Liabilities + Equity. Two useful readings: current assets compared with current liabilities tell you whether you can pay your debts over the next twelve months; the weight of liabilities compared with equity shows how much you depend on credit. It is the report your banker will ask for first.</p>
-                <h3>Filters and search</h3>
-                <table>
-                    <thead><tr><th>Field</th><th>Required</th><th>Details</th></tr></thead>
-                    <tbody>
-                        <tr><td>En date du : (As at)</td><td>No</td><td>Date of the snapshot. Defaults to today.</td></tr>
-                    </tbody>
-                </table>
+                <h3>Report columns</h3>
+                <p>There are no dates to enter. The balance sheet always shows three columns, in this order: <b>Mois précédent</b> (previous month, at its last day), <b>Mois courant</b> (current month, at its last day), then the <b>fiscal year</b> as the last column (at its last day, for example “Exercice 2026”). Each column shows its title and date at the top, written like “au 30 nov. 2026”. The fiscal year shown is the current one; for another fiscal year, the current month becomes its last month. The balance is checked at each date.</p>
                 <h3>Buttons and actions</h3>
                 <ul>
-                    <li><kbd>Générer</kbd>: rebuilds the balance sheet at the date entered.</li>
-                    <li><kbd>+ Ajouter une date</kbd> (Add a date): adds an “Au …” column next to the main date, for example the balance sheet at 2026-12-31 next to the one at 2025-12-31. The new date proposes the main date one year earlier and the report regenerates right away; change it if needed, then click <kbd>Générer</kbd>. <kbd>✕</kbd> removes a date; up to 6 added dates. The balance is checked at each date. They are remembered for you and for this company: when you come back, the report opens with the same columns. The tiles at the top repeat for each column, one row per column with its dates on the left.</li>
-                    <li><b>Variation column</b>: as soon as the balance sheet has two or more dates, a <b>Variation</b> column is added on the right automatically: the balance at the last date minus the one at the first date, account by account, with the totals. It shows what moved between the two dates (for example +$1,000 of cash). The balance is not checked on this column and it has no tiles at the top.</li>
+                    <li><b>Exercice :</b> (Fiscal year) the company’s fiscal years; choosing one rebuilds the balance sheet for that year.</li>
+                    <li>The tiles at the top repeat for each column, one row per column with its title and date on the left.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (top right, with the number of zero lines): hides or shows again the accounts whose balance is zero. Display only: totals and the balance check do not change.</li>
                     <li><kbd>Imprimer / PDF</kbd>: print or save as PDF.</li>
                 </ul>
                 <h3>Report structure</h3>
                 <p>At the top of the report card, up to three <strong>summary tiles</strong> repeat the grand totals (for example total assets, total liabilities, total equity).</p>
-                <p>The header reads “Au YYYY-MM-DD” (as at). Three main blocks:</p>
+                <p>The header reads “Au 31 déc. 2026” (as at the end of the fiscal year). Three main blocks:</p>
                 <ul>
                     <li><strong>ACTIF</strong> (Assets)
                         <ul>
@@ -1195,11 +1181,10 @@
                 <h3>Qué significa este informe para un dirigente</h3>
                 <p>El estado de resultados responde a la pregunta «¿Gané dinero durante este período?». Parte de lo que vendió, resta lo que esas ventas le costaron (utilidad bruta), luego los gastos de funcionamiento (utilidad antes de impuestos) y luego los impuestos. La utilidad bruta le dice si su precio de venta cubre sus costos directos; la utilidad neta le dice lo que realmente queda. Una utilidad neta positiva no es dinero en el banco: un cliente que aún no ha pagado ya cuenta como ingreso. Para la tesorería, consulte el <a href="#es-flujo-de-efectivo">Estado de flujos de efectivo</a>.</p>
                 <h3>Columnas del informe</h3>
-                <p>No hay fechas que introducir. El informe muestra siempre tres columnas, en este orden: <b>Mois courant</b> (mes en curso, del 1 al último día), <b>Mois précédent</b> (mes anterior) y luego el <b>ejercicio completo</b> como última columna (de su primer a su último día, por ejemplo «Exercice 2026»). Cada columna muestra su título y sus fechas arriba, escritas como «1 déc. 2026 – 31 déc. 2026». El ejercicio mostrado es el ejercicio en curso; para otro ejercicio, el mes en curso pasa a ser su último mes.</p>
+                <p>No hay fechas que introducir. El informe muestra siempre tres columnas, en este orden: <b>Mois précédent</b> (mes anterior), <b>Mois courant</b> (mes en curso, del 1 al último día) y luego el <b>ejercicio completo</b> como última columna (de su primer a su último día, por ejemplo «Exercice 2026»). Cada columna muestra su título y sus fechas arriba, escritas como «1 déc. 2026 – 31 déc. 2026». El ejercicio mostrado es el ejercicio en curso; para otro ejercicio, el mes en curso pasa a ser su último mes.</p>
                 <h3>Botones y acciones</h3>
                 <ul>
                     <li><b>Exercice :</b> (Ejercicio) los ejercicios de la empresa; elegir uno rehace el informe para ese ejercicio.</li>
-                    <li><kbd>Afficher l’écart</kbd> (Mostrar la diferencia): agrega una columna <b>Diferencia</b> entre los dos meses, el mes en curso menos el mes anterior, cuenta por cuenta, con sus subtotales y su utilidad neta. Está desmarcada por defecto y su elección se memoriza. La diferencia no tiene mosaicos arriba.</li>
                     <li>Los mosaicos de arriba (Ingresos, Utilidad bruta, Utilidad neta, Margen neto) se repiten para cada columna, una fila por columna con su título y sus fechas a la izquierda. Una cuenta se considera en cero solo si lo está en todas las columnas.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (arriba a la derecha, con el número de líneas en cero): oculta o vuelve a mostrar las líneas cuyo importe es nulo. Solo visualización: los totales no cambian. Véase <a href="#es-reglas">Reglas comunes</a>.</li>
                     <li><kbd>Imprimer / PDF</kbd>: impresión o guardado en PDF.</li>
@@ -1240,24 +1225,18 @@
                 <p>Situación financiera de la empresa en una fecha dada: lo que posee (activo), lo que debe (pasivo) y lo que pertenece a los propietarios (patrimonio) (<span class="chemin">Informes › Balance general</span>).</p>
                 <h3>Qué significa este informe para un dirigente</h3>
                 <p>El balance general es una fotografía de su empresa en una fecha precisa. El activo enumera lo que tiene (dinero en el banco, cuentas por cobrar, inventario, equipos); el pasivo enumera lo que debe (proveedores, impuestos, préstamos); el patrimonio representa el valor neto que corresponde a los propietarios. La regla básica: Activo = Pasivo + Patrimonio. Dos lecturas útiles: el activo corriente comparado con el pasivo corriente le dice si puede pagar sus deudas de los próximos doce meses; el peso del pasivo frente al patrimonio muestra su dependencia del crédito. Es el informe que su banquero pedirá primero.</p>
-                <h3>Filtros y búsqueda</h3>
-                <table>
-                    <thead><tr><th>Campo</th><th>Obligatorio</th><th>Detalles</th></tr></thead>
-                    <tbody>
-                        <tr><td>En date du : (Al)</td><td>No</td><td>Fecha de la fotografía. Por defecto hoy.</td></tr>
-                    </tbody>
-                </table>
+                <h3>Columnas del informe</h3>
+                <p>No hay fechas que introducir. El balance muestra siempre tres columnas, en este orden: <b>Mois précédent</b> (mes anterior, a su último día), <b>Mois courant</b> (mes en curso, a su último día) y luego el <b>ejercicio</b> como última columna (a su último día, por ejemplo «Exercice 2026»). Cada columna muestra su título y su fecha arriba, escrita como «au 30 nov. 2026». El ejercicio mostrado es el ejercicio en curso; para otro ejercicio, el mes en curso pasa a ser su último mes. El equilibrio se verifica en cada fecha.</p>
                 <h3>Botones y acciones</h3>
                 <ul>
-                    <li><kbd>Générer</kbd>: reconstruye el balance en la fecha introducida.</li>
-                    <li><kbd>+ Ajouter une date</kbd> (Agregar una fecha): agrega una columna «Au …» junto a la fecha principal, por ejemplo el balance al 2026-12-31 frente al del 2025-12-31. La nueva fecha propone la fecha principal un año antes y el informe se regenera enseguida; cámbiela si hace falta y haga clic en <kbd>Générer</kbd>. <kbd>✕</kbd> quita una fecha; hasta 6 fechas agregadas. El equilibrio se verifica en cada fecha. Se memorizan para usted y para esta empresa: al volver, el informe se abre con las mismas columnas. Los mosaicos de arriba se repiten para cada columna, una fila por columna con sus fechas a la izquierda.</li>
-                    <li><b>Columna Variación</b>: en cuanto el balance tiene dos fechas o más, se agrega sola a la derecha una columna <b>Variación</b>: el saldo a la última fecha menos el de la primera, cuenta por cuenta, con los totales. Muestra lo que cambió entre las dos fechas (por ejemplo +1 000 $ de efectivo). El equilibrio no se verifica en esta columna y no tiene mosaicos arriba.</li>
+                    <li><b>Exercice :</b> (Ejercicio) los ejercicios de la empresa; elegir uno rehace el balance para ese ejercicio.</li>
+                    <li>Los mosaicos de arriba se repiten para cada columna, una fila por columna con su título y su fecha a la izquierda.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (arriba a la derecha, con el número de líneas en cero): oculta o vuelve a mostrar las cuentas cuyo saldo es nulo. Solo visualización: los totales y el control de equilibrio no cambian.</li>
                     <li><kbd>Imprimer / PDF</kbd>: impresión o guardado en PDF.</li>
                 </ul>
                 <h3>Estructura del informe</h3>
                 <p>En la parte superior de la tarjeta del informe, hasta tres <strong>mosaicos de síntesis</strong> retoman los grandes totales (por ejemplo total del activo, total del pasivo, total del patrimonio).</p>
-                <p>El encabezado indica «Au AAAA-MM-DD» (al). Tres grandes bloques:</p>
+                <p>El encabezado indica «Au 31 déc. 2026» (al fin del ejercicio). Tres grandes bloques:</p>
                 <ul>
                     <li><strong>ACTIF</strong> (Activo)
                         <ul>
