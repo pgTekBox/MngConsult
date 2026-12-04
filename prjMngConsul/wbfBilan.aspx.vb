@@ -69,10 +69,9 @@ Public Class wbfBilan
         Dim ref As Date = If(auj < exDebut, exDebut, If(auj > exFin, exFin, auj))
         Dim moisCourant As New Date(ref.Year, ref.Month, 1)
 
-        ' Ordre des colonnes : fin du mois précédent, fin du mois courant, fin de l'exercice.
+        ' Ordre des colonnes : fin du mois précédent, puis fin de l'exercice.
         Dim cols As New List(Of Colonne) From {
             New Colonne With {.Titre = "Mois précédent", .DateBilan = moisCourant.AddDays(-1)},
-            New Colonne With {.Titre = "Mois courant", .DateBilan = moisCourant.AddMonths(1).AddDays(-1)},
             New Colonne With {.Titre = titreEx, .DateBilan = exFin}
         }
 

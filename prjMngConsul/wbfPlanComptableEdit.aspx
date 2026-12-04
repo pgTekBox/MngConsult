@@ -216,6 +216,7 @@
             color: var(--text);
             margin: 0;
         }
+            .igrf-aide { display: block; margin-top: 4px; font-size: 12px; color: #5B6B86; }
     </style>
     <%-- Signature « Portail du client » (voir css/edition-60s.css) --%>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -310,6 +311,13 @@
                                         <telerik:DropDownListItem Text="Créditeur" Value="C" />
                                     </Items>
                                 </telerik:RadDropDownList>
+                            </div>
+
+                            <%-- T456 : le code IGRF (index général des renseignements financiers de l'ARC) --%>
+                            <div class="field">
+                                <label>Code IGRF</label>
+                                <telerik:RadTextBox ID="txtIGRF" runat="server" RenderMode="Lightweight" CssClass="rtbLike" MaxLength="4" />
+                                <asp:Label ID="lblIGRFAide" runat="server" CssClass="igrf-aide" />
                             </div>
 
                         </div>

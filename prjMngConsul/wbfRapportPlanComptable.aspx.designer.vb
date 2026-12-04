@@ -84,4 +84,14 @@ Partial Public Class wbfRapportPlanComptable
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents litSummary As Global.System.Web.UI.WebControls.Literal
+
+    '''<summary>
+    '''Contrôle btnRafraichir (T456 : refait le rapport après l'édition d'un compte).
+    '''</summary>
+    Protected WithEvents btnRafraichir As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Contrôle rwCompte (T456 : fenêtre d'édition d'un compte).
+    '''</summary>
+    Protected WithEvents rwCompte As Global.Telerik.Web.UI.RadWindow
 End Class

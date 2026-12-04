@@ -320,7 +320,7 @@
         </div>
     </div>
 
-    <%-- Colonnes fixes : fin du mois précédent, fin du mois courant, fin de l'exercice.
+    <%-- Colonnes fixes : fin du mois précédent, fin de l'exercice.
          Aucune date à saisir : la liste « Exercice » remplit la date cachée et relance le rapport. --%>
     <div class="filter-period">
         <asp:Literal ID="litExercice" runat="server" />

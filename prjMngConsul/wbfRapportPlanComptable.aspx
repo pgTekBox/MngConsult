@@ -196,6 +196,13 @@
         .badge-c { background: #e0e7ff; color: #3730a3; }
 
         .comptes-table .col-actif { width: 50px; text-align: center; }
+        /* T456 : code IGRF (italique gris = proposé) et crayon d'édition */
+        .comptes-table .col-igrf { width: 60px; text-align: center; font-family: Consolas, 'Courier New', monospace; font-weight: 700; color: #0E1F3D; }
+        .comptes-table .col-igrf.igrf-propose { font-style: italic; font-weight: 400; color: #5B6B86; }
+        .comptes-table .col-edit { width: 44px; text-align: center; }
+        .pc-edit { width: 32px; height: 32px; border: 1px solid #D5DDE8; border-radius: 50%; background: #fff; color: #1B4F9C; cursor: pointer; font-size: 15px; line-height: 1; }
+        .pc-edit:hover { background: #EEF3FA; border-color: #1B4F9C; }
+        @media print { .no-print { display: none !important; } }
 
         .dot-actif {
             display: inline-block;
@@ -405,6 +412,25 @@
         </div>
 
     </div>
+
+    <%-- T456 : l'édition d'un compte (même fenêtre que Comptabilité › Plan comptable) ;
+         à sa fermeture, le bouton caché refait le rapport. --%>
+    <asp:Button ID="btnRafraichir" runat="server" ClientIDMode="Static" CausesValidation="false" Text="" style="display:none" />
+    <telerik:RadWindow ID="rwCompte" runat="server"
+        Modal="true"
+        VisibleOnPageLoad="false"
+        Behaviors="Close,Move,Resize"
+        DestroyOnClose="false"
+        ReloadOnShow="true"
+        ClientIDMode="Static"
+        Title="Modifier un compte"
+        OnClientClose="rwCompte_OnClientClose">
+    </telerik:RadWindow>
+    <script src="js/RadWindows.js"></script>
+    <script>
+        function pcModifier(id) { openRadWindow(id, 'rwCompte', 'wbfPlanComptableEdit.aspx', 'Modifier un compte', 'Ajouter un compte'); }
+        function rwCompte_OnClientClose() { var b = document.getElementById('btnRafraichir'); if (b) b.click(); }
+    </script>
 
     <script src="js/rapports-60s.js?v=20261020"></script>
 </asp:Content>

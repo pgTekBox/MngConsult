@@ -22,6 +22,12 @@ Public Class wbfRapportPlanComptable
         End If
     End Sub
 
+    ' La fenêtre d'édition d'un compte vient de se fermer : le rapport est refait
+    ' (le filtre reste dans le ViewState).
+    Protected Sub btnRafraichir_Click(sender As Object, e As EventArgs) Handles btnRafraichir.Click
+        BuildReport()
+    End Sub
+
     ' ── Filtres ──
 
     Protected Sub btnFilterAll_Click(sender As Object, e As EventArgs) Handles btnFilterAll.Click
@@ -128,6 +134,8 @@ Public Class wbfRapportPlanComptable
                             sb.AppendLine("      <th class=""col-type"">Type</th>")
                             sb.AppendLine("      <th class=""col-sens"">Sens</th>")
                             sb.AppendLine("      <th class=""col-actif"">Actif</th>")
+                            sb.AppendLine("      <th class=""col-igrf"" title=""Index général des renseignements financiers (ARC)"">IGRF</th>")
+                            sb.AppendLine("      <th class=""col-edit no-print""></th>")
                             sb.AppendLine("    </tr></thead>")
                             sb.AppendLine("    <tbody>")
 
@@ -150,6 +158,14 @@ Public Class wbfRapportPlanComptable
                                 sb.AppendFormat("      <td class=""col-type"">{0}</td>", [cType]).AppendLine()
                                 sb.AppendFormat("      <td class=""col-sens""><span class=""badge-sm {0}"">{1}</span></td>", sensBadge, sensLabel).AppendLine()
                                 sb.AppendFormat("      <td class=""col-actif""><span class=""dot-actif {0}""></span></td>", dotClass).AppendLine()
+                                ' T456 : le code IGRF (en italique quand il n'est que proposé) et le crayon d'édition
+                                Dim cIGRF As String = If(IsDBNull(rowC("CodeIGRF")), "", rowC("CodeIGRF").ToString())
+                                Dim propose As Boolean = Not IsDBNull(rowC("IGRFPropose")) AndAlso CBool(rowC("IGRFPropose"))
+                                sb.AppendFormat("      <td class=""col-igrf{0}""{1}>{2}</td>", If(propose, " igrf-propose", ""),
+                                                If(propose, " title=""Proposé selon la sous-classe — à confirmer dans l'édition du compte""", ""),
+                                                Server.HtmlEncode(cIGRF)).AppendLine()
+                                sb.AppendFormat("      <td class=""col-edit no-print""><button type=""button"" class=""pc-edit"" title=""Modifier le compte"" aria-label=""Modifier le compte {1}"" onclick=""pcModifier({0})"">✎</button></td>",
+                                                CInt(rowC("Id")), Server.HtmlEncode(cNumero)).AppendLine()
                                 sb.AppendLine("    </tr>")
 
                                 comptesClasse += 1

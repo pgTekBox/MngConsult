@@ -167,6 +167,16 @@ Partial Public Class wbfPlanComptableEdit
     Protected WithEvents txtDescription As Global.Telerik.Web.UI.RadTextBox
 
     '''<summary>
+    '''Contrôle txtIGRF (T456 : code IGRF du compte).
+    '''</summary>
+    Protected WithEvents txtIGRF As Global.Telerik.Web.UI.RadTextBox
+
+    '''<summary>
+    '''Contrôle lblIGRFAide (T456 : proposé ou choisi).
+    '''</summary>
+    Protected WithEvents lblIGRFAide As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
     '''chkActif control.
     '''</summary>
     '''<remarks>

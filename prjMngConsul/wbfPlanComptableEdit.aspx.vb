@@ -90,6 +90,7 @@ Public Class wbfPlanComptableEdit
             chkActif.Checked = True
             chkSysteme.Checked = False
             pnlInfo.Visible = False
+            lblIGRFAide.Text = "Laissez vide : un code sera proposé selon la sous-classe."
         Else
             ' Compte existant
             lblTitle.Text = "Modifier le compte"
@@ -116,6 +117,12 @@ Public Class wbfPlanComptableEdit
 
             rddlTypeBilan.SelectedValue = row("TypeBilan").ToString()
             rddlSens.SelectedValue = row("Sens").ToString()
+
+            ' T456 : le code IGRF, choisi ou proposé selon la sous-classe
+            txtIGRF.Text = Convert.ToString(row("CodeIGRF"))
+            lblIGRFAide.Text = If(CBool(row("IGRFPropose")),
+                "Proposé selon la sous-classe : il sera confirmé à l'enregistrement.",
+                "Code choisi pour ce compte. Videz le champ pour revenir à la proposition.")
 
             lblSub.Text = "Numéro : " & row("Numero").ToString()
 
@@ -150,6 +157,10 @@ Public Class wbfPlanComptableEdit
             ShowMsg("Veuillez sélectionner une sous-classe.", False)
             Return
         End If
+        If Not System.Text.RegularExpressions.Regex.IsMatch(txtIGRF.Text.Trim(), "^(\d{4})?$") Then
+            ShowMsg("Le code IGRF compte 4 chiffres (ex. 1001), ou laissez-le vide pour la proposition.", False)
+            Return
+        End If
 
         If CompteId = 0 Then
             InsertCompte()
@@ -173,6 +184,7 @@ Public Class wbfPlanComptableEdit
         p.Add(New SqlClient.SqlParameter("@Sens", rddlSens.SelectedValue))
         p.Add(New SqlClient.SqlParameter("@Actif", chkActif.Checked))
         p.Add(New SqlClient.SqlParameter("@Description", DbNullIfEmpty(txtDescription.Text)))
+        p.Add(New SqlClient.SqlParameter("@CodeIGRF", txtIGRF.Text.Trim()))   ' T456 : vide = la proposition
 
         Dim ds As DataSet = ExecuteSQLds("s0054InsertPlanComptableCompte", p)
         If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then
@@ -192,6 +204,7 @@ Public Class wbfPlanComptableEdit
         p.Add(New SqlClient.SqlParameter("@Sens", rddlSens.SelectedValue))
         p.Add(New SqlClient.SqlParameter("@Actif", chkActif.Checked))
         p.Add(New SqlClient.SqlParameter("@Description", DbNullIfEmpty(txtDescription.Text)))
+        p.Add(New SqlClient.SqlParameter("@CodeIGRF", txtIGRF.Text.Trim()))   ' T456 : vide = la proposition
 
         ExecuteSQL("s0055UpdatePlanComptableCompte", p)
     End Sub

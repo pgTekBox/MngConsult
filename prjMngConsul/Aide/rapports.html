@@ -22,11 +22,11 @@
 
         <article class="langue" lang="fr">
             <h1>Rapports</h1>
-            <p class="intro">Les six rapports comptables de 60Sec-AI (plan comptable, état des résultats, bilan, état des flux de trésorerie, état des bénéfices non répartis, balance de vérification) et les deux tableaux de bord « IA Paiement » et « IA Ventes ». Menu <span class="chemin">Rapports</span>. Le menu de gauche présente les écrans dans cet ordre : Plan comptable, État des résultats, Bilan, État des flux de trésorerie, État des bénéfices non répartis, Balance de vérification, IA Paiement et IA Ventes.</p>
+            <p class="intro">Les sept rapports comptables de 60Sec-AI (plan comptable, état des résultats, bilan, état des flux de trésorerie, état des bénéfices non répartis, état des variations des capitaux propres, balance de vérification) et les deux tableaux de bord « IA Paiement » et « IA Ventes ». Menu <span class="chemin">Rapports</span>. Le menu de gauche présente les écrans dans cet ordre : Plan comptable, État des résultats, Bilan, État des flux de trésorerie, État des bénéfices non répartis, État des capitaux propres, Balance de vérification, IA Paiement et IA Ventes.</p>
 
             <section id="fr-regles">
                 <h2>Règles communes aux rapports comptables</h2>
-                <p>Les six rapports comptables partagent le même fonctionnement. Ce qui suit s’applique à chacun d’eux, sauf mention contraire dans la section de l’écran.</p>
+                <p>Les sept rapports comptables partagent le même fonctionnement. Ce qui suit s’applique à chacun d’eux, sauf mention contraire dans la section de l’écran.</p>
                 <p>Même présentation partout : en haut de la page, seule la rubrique « Rapports » apparaît à gauche, avec les boutons d’action à droite (<kbd>Imprimer / PDF</kbd> en pastille bleue ; le Plan comptable y ajoute <kbd>Tous</kbd>, <kbd>Bilan</kbd> et <kbd>Résultats</kbd> ; l’État des résultats, le Bilan et l’État des flux de trésorerie y ajoutent <kbd>Masquer les comptes à zéro</kbd>). Il n’y a plus de grand titre au-dessus du rapport. La période (ou la date) et son bouton <kbd>Générer</kbd> occupent une carte blanche ; le rapport lui-même occupe la carte suivante.</p>
                 <p><strong>En-tête de la carte du rapport</strong> : le nom réel de votre compagnie (le nom légal inscrit dans le profil de l’entreprise), puis le titre du rapport, et à droite une ou deux pastilles : la date ou la période du rapport, plus un compteur pour deux rapports (« N classe(s) · N compte(s) » pour le Plan comptable, « N compte(s) » pour la Balance de vérification). Les écrans « IA Paiement » et « IA Ventes » suivent la même tête : leur titre et leur sous-titre occupent une carte blanche juste sous la rubrique « Rapports ».</p>
                 <h3>Accès et compagnie</h3>
@@ -89,6 +89,7 @@
                     <li><kbd>Bilan</kbd> : n’affiche que les classes du groupe BILAN (actif, passif, capitaux propres).</li>
                     <li><kbd>Résultats</kbd> : n’affiche que les classes du groupe RESULTAT (revenus, coûts, charges, impôts).</li>
                     <li><kbd>Imprimer / PDF</kbd> : impression ou enregistrement en PDF.</li>
+                    <li><kbd>✎</kbd> (au bout de chaque ligne) : ouvre la fenêtre de modification du compte (nom, description, type, sens, code IGRF, actif). À la fermeture, le rapport est refait. Ce bouton ne s’imprime pas.</li>
                 </ul>
                 <h3>Filtres et recherche</h3>
                 <p>Il n’y a aucune date à saisir. Les trois boutons de filtre (<kbd>Tous</kbd>, <kbd>Bilan</kbd>, <kbd>Résultats</kbd>) sont les seuls paramètres.</p>
@@ -111,6 +112,7 @@
                         <tr><td>Type</td><td>Type du compte (nature comptable).</td></tr>
                         <tr><td>Sens</td><td>Badge « D » pour un compte à solde normalement débiteur, « C » pour un compte à solde normalement créditeur.</td></tr>
                         <tr><td>Actif</td><td>Pastille verte si le compte est actif, rouge s’il est inactif.</td></tr>
+                        <tr><td>IGRF</td><td>Code de l’Index général des renseignements financiers (IGRF) de l’ARC, 4 chiffres. En <i>italique gris</i> : code proposé automatiquement d’après la sous-classe et le numéro du compte ; en noir : code choisi dans la fenêtre de modification. Survolez le code pour voir lequel des deux.</td></tr>
                     </tbody>
                 </table>
                 <h3>Règles</h3>
@@ -176,11 +178,11 @@
                 <h3>Ce que ce rapport signifie pour un dirigeant</h3>
                 <p>Le bilan est une photographie de votre entreprise à une date précise. L’actif énumère ce que vous avez (argent en banque, comptes clients, stocks, équipements) ; le passif énumère ce que vous devez (fournisseurs, taxes, emprunts) ; les capitaux propres représentent la valeur nette qui revient aux propriétaires. La règle de base : Actif = Passif + Capitaux propres. Deux lectures utiles : l’actif à court terme comparé au passif à court terme vous dit si vous pouvez payer vos dettes des douze prochains mois ; le poids du passif par rapport aux capitaux propres montre votre dépendance au crédit. C’est le rapport que votre banquier demandera en premier.</p>
                 <h3>Colonnes du rapport</h3>
-                <p>Il n’y a aucune date à saisir. Le bilan montre toujours trois colonnes, dans cet ordre : <b>Mois précédent</b> (au dernier jour du mois précédent), <b>Mois courant</b> (au dernier jour du mois courant), puis l’<b>exercice</b> en dernière colonne (au dernier jour de l’exercice, par exemple « Exercice 2026 »). Chaque colonne porte son titre et sa date en tête, écrite comme « au 30 nov. 2026 ». L’exercice affiché est l’exercice en cours ; pour un autre exercice, le mois courant devient son dernier mois. L’équilibre est vérifié à chaque date.</p>
+                <p>Il n’y a aucune date à saisir. Le bilan montre toujours deux colonnes, dans cet ordre : <b>Mois précédent</b> (au dernier jour du mois précédent), puis l’<b>exercice</b> en dernière colonne (au dernier jour de l’exercice, par exemple « Exercice 2026 »). Chaque colonne porte son titre et sa date en tête, écrite comme « au 30 nov. 2026 ». L’exercice affiché est l’exercice en cours ; pour un autre exercice, le mois précédent est l’avant-dernier mois de cet exercice. L’équilibre est vérifié à chaque date.</p>
                 <h3>Boutons et actions</h3>
                 <ul>
                     <li><b>Exercice :</b> la liste des exercices de la compagnie ; en choisir un refait le bilan sur cet exercice.</li>
-                    <li>Les tuiles du haut se répètent pour chaque colonne, une rangée par colonne avec son titre et sa date à gauche, dans cet ordre : l’exercice d’abord, puis le mois courant, puis le mois précédent.</li>
+                    <li>Les tuiles du haut se répètent pour chaque colonne, une rangée par colonne avec son titre et sa date à gauche, dans cet ordre : l’exercice d’abord, puis le mois précédent.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (en haut à droite, avec le nombre de lignes à zéro) : masque ou réaffiche les comptes dont le solde est nul. Affichage seulement : les totaux et le contrôle d’équilibre ne changent pas.</li>
                     <li><kbd>Imprimer / PDF</kbd> : impression ou enregistrement en PDF.</li>
                 </ul>
@@ -322,6 +324,29 @@
                 <div class="note" data-titre="Bon à savoir">Avant la clôture de l’exercice, un écart avec le compte 3300 est normal : le bénéfice de l’année n’y est pas encore reporté. L’écart devrait alors être égal au bénéfice net de l’exercice moins les distributions.</div>
             </section>
 
+            <section id="fr-capitaux-propres">
+                <h2>État des variations des capitaux propres</h2>
+                <p>Passage de l’ensemble des capitaux propres (capital-actions, apports, bénéfices non répartis, retraits) du début à la fin de la période (<span class="chemin">Rapports › État des capitaux propres</span>).</p>
+                <h3>Ce que ce rapport signifie pour un dirigeant</h3>
+                <p>Les capitaux propres sont la part de l’entreprise qui revient aux propriétaires. Cet état explique pourquoi elle a augmenté ou diminué : argent investi (actions, apports), profit ou perte de la période, et argent retiré (dividendes, retraits). Là où l’état des bénéfices non répartis ne suit que les profits accumulés, celui-ci suit tous les capitaux propres.</p>
+                <h3>Colonnes du rapport</h3>
+                <p>Il n’y a aucune date à saisir. L’état montre toujours trois colonnes, dans cet ordre : <b>Mois précédent</b>, <b>Mois courant</b> (du 1er au dernier jour du mois), puis l’<b>exercice au complet</b> en dernière colonne. Chaque colonne porte son titre et ses dates en tête, écrites comme « 1 nov. 2026 au 30 nov. 2026 ».</p>
+                <h3>Boutons et actions</h3>
+                <ul>
+                    <li><b>Exercice :</b> la liste des exercices de la compagnie ; en choisir un refait l’état sur cet exercice.</li>
+                    <li><kbd>Imprimer / PDF</kbd> : impression ou enregistrement en PDF.</li>
+                </ul>
+                <h3>Lignes</h3>
+                <ul>
+                    <li><b>Capitaux propres au début</b> : solde des comptes de capitaux propres la veille du début de la colonne, bénéfice de l’exercice déjà réalisé compris.</li>
+                    <li><b>Émission de capital-actions</b>, <b>Apports des propriétaires</b> : hausse des comptes de capital-actions et d’apports pendant la période.</li>
+                    <li><b>Bénéfice net (perte nette)</b> : revenus moins coûts des ventes, charges et impôts de la période, comme à l’état des résultats.</li>
+                    <li><b>Retraits et dividendes</b> : sommes retirées par les propriétaires pendant la période.</li>
+                    <li><b>Autres variations</b> : tout autre mouvement des capitaux propres ; n’apparaît que s’il n’est pas nul.</li>
+                    <li><b>Variation des capitaux propres</b> puis <b>Capitaux propres à la fin</b> : le total doit égaler les capitaux propres du bilan à la même date.</li>
+                </ul>
+                <div class="note" data-titre="Bon à savoir">Une ligne nulle dans toutes les colonnes est masquée. Les montants sont tirés des comptes de la classe « Capitaux propres » du plan comptable, regroupés par sous-classe.</div>
+            </section>
             <section id="fr-balance">
                 <h2>Balance de vérification</h2>
                 <p>Solde débiteur ou créditeur de chaque compte à une date donnée, pour vérifier que le total des débits égale le total des crédits (<span class="chemin">Rapports › Balance de vérification</span>).</p>
@@ -533,11 +558,11 @@
         </article>
         <article class="langue" lang="en">
             <h1>Reports</h1>
-            <p class="intro">The six accounting reports of 60Sec-AI (chart of accounts, income statement, balance sheet, cash flow statement, statement of retained earnings, trial balance) and the two dashboards “AI Payment” and “AI Sales”. Menu <span class="chemin">Reports</span>. The left-hand menu lists the screens in this order: Chart of accounts, Income statement, Balance sheet, Cash flow statement, Retained earnings statement, Trial balance, AI Payment and AI Sales.</p>
+            <p class="intro">The seven accounting reports of 60Sec-AI (chart of accounts, income statement, balance sheet, cash flow statement, statement of retained earnings, statement of changes in equity, trial balance) and the two dashboards “AI Payment” and “AI Sales”. Menu <span class="chemin">Reports</span>. The left-hand menu lists the screens in this order: Chart of accounts, Income statement, Balance sheet, Cash flow statement, Retained earnings statement, Statement of changes in equity, Trial balance, AI Payment and AI Sales.</p>
 
             <section id="en-common-rules">
                 <h2>Rules common to the accounting reports</h2>
-                <p>The six accounting reports work the same way. Everything below applies to each of them, unless the screen’s own section says otherwise.</p>
+                <p>The seven accounting reports work the same way. Everything below applies to each of them, unless the screen’s own section says otherwise.</p>
                 <p>Same layout everywhere: at the top of the page, only the “Rapports” heading appears on the left, with the action buttons on the right (<kbd>Imprimer / PDF</kbd> as a blue pill; the Chart of Accounts adds <kbd>Tous</kbd>, <kbd>Bilan</kbd> and <kbd>Résultats</kbd>; the Income Statement, Balance Sheet and Cash Flow Statement add <kbd>Masquer les comptes à zéro</kbd>). There is no longer a large title above the report. The period (or date) and its <kbd>Générer</kbd> button take a white card; the report itself takes the next card.</p>
                 <p><strong>Report card header</strong>: your company’s real name (the legal name entered in the company profile), then the report title, and on the right one or two pills: the report’s date or period, plus a counter for two reports (“N classe(s) · N compte(s)” for the Chart of Accounts, “N compte(s)” for the Trial Balance). The “AI Payment” and “AI Sales” screens share the same header: their title and subtitle take a white card right under the “Rapports” heading.</p>
                 <h3>Access and company</h3>
@@ -600,6 +625,7 @@
                     <li><kbd>Bilan</kbd> (Balance sheet): shows only the classes of the BILAN group (assets, liabilities, equity).</li>
                     <li><kbd>Résultats</kbd> (Income): shows only the classes of the RESULTAT group (revenues, costs, expenses, taxes).</li>
                     <li><kbd>Imprimer / PDF</kbd>: print or save as PDF.</li>
+                    <li><kbd>✎</kbd> (at the end of each row): opens the account edit window (name, description, type, side, GIFI code, active). When it closes, the report is rebuilt. This button is not printed.</li>
                 </ul>
                 <h3>Filters and search</h3>
                 <p>There is no date to enter. The three filter buttons (<kbd>Tous</kbd>, <kbd>Bilan</kbd>, <kbd>Résultats</kbd>) are the only parameters.</p>
@@ -622,6 +648,7 @@
                         <tr><td>Type</td><td>Account type (accounting nature).</td></tr>
                         <tr><td>Sens</td><td>“D” badge for an account with a normal debit balance, “C” for a normal credit balance.</td></tr>
                         <tr><td>Actif</td><td>Green dot if the account is active, red if it is inactive.</td></tr>
+                        <tr><td>IGRF</td><td>CRA General Index of Financial Information (GIFI) code, 4 digits. In <i>grey italics</i>: code proposed automatically from the account’s sub-class and number; in black: code chosen in the edit window. Hover the code to see which one.</td></tr>
                     </tbody>
                 </table>
                 <h3>Rules</h3>
@@ -687,11 +714,11 @@
                 <h3>What this report means for a business owner</h3>
                 <p>The balance sheet is a snapshot of your business on a precise date. Assets list what you have (cash in the bank, receivables, inventory, equipment); liabilities list what you owe (suppliers, taxes, loans); equity is the net value that belongs to the owners. The basic rule: Assets = Liabilities + Equity. Two useful readings: current assets compared with current liabilities tell you whether you can pay your debts over the next twelve months; the weight of liabilities compared with equity shows how much you depend on credit. It is the report your banker will ask for first.</p>
                 <h3>Report columns</h3>
-                <p>There are no dates to enter. The balance sheet always shows three columns, in this order: <b>Mois précédent</b> (previous month, at its last day), <b>Mois courant</b> (current month, at its last day), then the <b>fiscal year</b> as the last column (at its last day, for example “Exercice 2026”). Each column shows its title and date at the top, written like “au 30 nov. 2026”. The fiscal year shown is the current one; for another fiscal year, the current month becomes its last month. The balance is checked at each date.</p>
+                <p>There are no dates to enter. The balance sheet always shows two columns, in this order: <b>Mois précédent</b> (previous month, at its last day), then the <b>fiscal year</b> as the last column (at its last day, for example “Exercice 2026”). Each column shows its title and date at the top, written like “au 30 nov. 2026”. The fiscal year shown is the current one; for another fiscal year, the previous month is the second-to-last month of that year. The balance is checked at each date.</p>
                 <h3>Buttons and actions</h3>
                 <ul>
                     <li><b>Exercice :</b> (Fiscal year) the company’s fiscal years; choosing one rebuilds the balance sheet for that year.</li>
-                    <li>The tiles at the top repeat for each column, one row per column with its title and date on the left, in this order: the fiscal year first, then the current month, then the previous month.</li>
+                    <li>The tiles at the top repeat for each column, one row per column with its title and date on the left, in this order: the fiscal year first, then the previous month.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (top right, with the number of zero lines): hides or shows again the accounts whose balance is zero. Display only: totals and the balance check do not change.</li>
                     <li><kbd>Imprimer / PDF</kbd>: print or save as PDF.</li>
                 </ul>
@@ -833,6 +860,29 @@
                 <div class="note" data-titre="Good to know">Before the year-end closing, a difference with account 3300 is normal: the year’s income has not been transferred to it yet. The difference should then equal the net income for the year minus distributions.</div>
             </section>
 
+            <section id="en-equity-statement">
+                <h2>Statement of changes in equity</h2>
+                <p>Movement of total equity (share capital, contributions, retained earnings, withdrawals) from the start to the end of the period (<span class="chemin">Reports › Statement of changes in equity</span>).</p>
+                <h3>What this report means for a business owner</h3>
+                <p>Equity is the share of the business that belongs to the owners. This statement explains why it went up or down: money invested (shares, contributions), profit or loss for the period, and money taken out (dividends, withdrawals). While the retained earnings statement follows only accumulated profits, this one follows all of equity.</p>
+                <h3>Report columns</h3>
+                <p>There are no dates to enter. The statement always shows three columns, in this order: <b>Mois précédent</b> (previous month), <b>Mois courant</b> (current month, from the 1st to the last day), then the <b>whole fiscal year</b> as the last column. Each column shows its title and dates at the top, written like “1 nov. 2026 au 30 nov. 2026”.</p>
+                <h3>Buttons and actions</h3>
+                <ul>
+                    <li><b>Exercice:</b> (fiscal year) the company’s fiscal years; choosing one rebuilds the statement for that year.</li>
+                    <li><kbd>Imprimer / PDF</kbd>: print or save as PDF.</li>
+                </ul>
+                <h3>Lines</h3>
+                <ul>
+                    <li><b>Opening equity</b>: balance of the equity accounts the day before the column starts, including profit already earned in the fiscal year.</li>
+                    <li><b>Share capital issued</b>, <b>Owner contributions</b>: increase in the share capital and contribution accounts during the period.</li>
+                    <li><b>Net income (loss)</b>: revenue minus cost of sales, expenses and taxes for the period, as in the income statement.</li>
+                    <li><b>Withdrawals and dividends</b>: amounts taken out by the owners during the period.</li>
+                    <li><b>Other changes</b>: any other equity movement; shown only when it is not zero.</li>
+                    <li><b>Change in equity</b>, then <b>Closing equity</b>: the total must equal the balance sheet equity at the same date.</li>
+                </ul>
+                <div class="note" data-titre="Good to know">A line that is zero in every column is hidden. Amounts come from the accounts of the “Equity” class of the chart of accounts, grouped by sub-class.</div>
+            </section>
             <section id="en-trial-balance">
                 <h2>Trial Balance</h2>
                 <p>Debit or credit balance of every account at a given date, to check that total debits equal total credits (<span class="chemin">Reports › Trial balance</span>).</p>
@@ -1044,11 +1094,11 @@
         </article>
         <article class="langue" lang="es">
             <h1>Informes</h1>
-            <p class="intro">Los seis informes contables de 60Sec-AI (plan de cuentas, estado de resultados, balance general, estado de flujos de efectivo, estado de resultados acumulados, balance de comprobación) y los dos tableros «Pago con IA» y «Ventas con IA». Menú <span class="chemin">Informes</span>. El menú de la izquierda presenta las pantallas en este orden: Plan contable, Estado de resultados, Balance general, Estado de flujos de efectivo, Estado de resultados acumulados, Balance de comprobación, Pago con IA y Ventas con IA.</p>
+            <p class="intro">Los siete informes contables de 60Sec-AI (plan de cuentas, estado de resultados, balance general, estado de flujos de efectivo, estado de resultados acumulados, estado de cambios en el patrimonio, balance de comprobación) y los dos tableros «Pago con IA» y «Ventas con IA». Menú <span class="chemin">Informes</span>. El menú de la izquierda presenta las pantallas en este orden: Plan contable, Estado de resultados, Balance general, Estado de flujos de efectivo, Estado de resultados acumulados, Estado de cambios en el patrimonio, Balance de comprobación, Pago con IA y Ventas con IA.</p>
 
             <section id="es-reglas">
                 <h2>Reglas comunes a los informes contables</h2>
-                <p>Los seis informes contables funcionan de la misma manera. Lo que sigue se aplica a cada uno de ellos, salvo indicación contraria en la sección de la pantalla.</p>
+                <p>Los siete informes contables funcionan de la misma manera. Lo que sigue se aplica a cada uno de ellos, salvo indicación contraria en la sección de la pantalla.</p>
                 <p>Misma presentación en todas partes: en la parte superior de la página solo aparece la rúbrica «Rapports» a la izquierda, con los botones de acción a la derecha (<kbd>Imprimer / PDF</kbd> como píldora azul; el Plan contable añade <kbd>Tous</kbd>, <kbd>Bilan</kbd> y <kbd>Résultats</kbd>; el Estado de resultados, el Balance general y el Estado de flujos de efectivo añaden <kbd>Masquer les comptes à zéro</kbd>). Ya no hay un título grande encima del informe. El periodo (o la fecha) y su botón <kbd>Générer</kbd> ocupan una tarjeta blanca; el informe en sí ocupa la tarjeta siguiente.</p>
                 <p><strong>Encabezado de la tarjeta del informe</strong>: el nombre real de su empresa (el nombre legal registrado en el perfil de la empresa), luego el título del informe, y a la derecha una o dos píldoras: la fecha o el período del informe, más un contador en dos informes («N classe(s) · N compte(s)» para el Plan contable, «N compte(s)» para el Balance de comprobación). Las pantallas «Pago con IA» y «Ventas con IA» comparten la misma cabecera: su título y subtítulo ocupan una tarjeta blanca justo debajo de la rúbrica «Rapports».</p>
                 <h3>Acceso y empresa</h3>
@@ -1111,6 +1161,7 @@
                     <li><kbd>Bilan</kbd> (Balance): muestra solo las clases del grupo BILAN (activo, pasivo, patrimonio).</li>
                     <li><kbd>Résultats</kbd> (Resultados): muestra solo las clases del grupo RESULTAT (ingresos, costos, gastos, impuestos).</li>
                     <li><kbd>Imprimer / PDF</kbd>: impresión o guardado en PDF.</li>
+                    <li><kbd>✎</kbd> (al final de cada fila): abre la ventana de modificación de la cuenta (nombre, descripción, tipo, sentido, código IGRF, activa). Al cerrarla, el informe se rehace. Este botón no se imprime.</li>
                 </ul>
                 <h3>Filtros y búsqueda</h3>
                 <p>No hay ninguna fecha que introducir. Los tres botones de filtro (<kbd>Tous</kbd>, <kbd>Bilan</kbd>, <kbd>Résultats</kbd>) son los únicos parámetros.</p>
@@ -1133,6 +1184,7 @@
                         <tr><td>Type</td><td>Tipo de cuenta (naturaleza contable).</td></tr>
                         <tr><td>Sens</td><td>Insignia «D» para una cuenta de saldo normalmente deudor, «C» para una cuenta de saldo normalmente acreedor.</td></tr>
                         <tr><td>Actif</td><td>Punto verde si la cuenta está activa, rojo si está inactiva.</td></tr>
+                        <tr><td>IGRF</td><td>Código del Índice general de información financiera (IGRF/GIFI) de la ARC canadiense, 4 cifras. En <i>cursiva gris</i>: código propuesto automáticamente según la subclase y el número de la cuenta; en negro: código elegido en la ventana de modificación. Pase el cursor sobre el código para saber cuál.</td></tr>
                     </tbody>
                 </table>
                 <h3>Reglas</h3>
@@ -1198,11 +1250,11 @@
                 <h3>Qué significa este informe para un dirigente</h3>
                 <p>El balance general es una fotografía de su empresa en una fecha precisa. El activo enumera lo que tiene (dinero en el banco, cuentas por cobrar, inventario, equipos); el pasivo enumera lo que debe (proveedores, impuestos, préstamos); el patrimonio representa el valor neto que corresponde a los propietarios. La regla básica: Activo = Pasivo + Patrimonio. Dos lecturas útiles: el activo corriente comparado con el pasivo corriente le dice si puede pagar sus deudas de los próximos doce meses; el peso del pasivo frente al patrimonio muestra su dependencia del crédito. Es el informe que su banquero pedirá primero.</p>
                 <h3>Columnas del informe</h3>
-                <p>No hay fechas que introducir. El balance muestra siempre tres columnas, en este orden: <b>Mois précédent</b> (mes anterior, a su último día), <b>Mois courant</b> (mes en curso, a su último día) y luego el <b>ejercicio</b> como última columna (a su último día, por ejemplo «Exercice 2026»). Cada columna muestra su título y su fecha arriba, escrita como «au 30 nov. 2026». El ejercicio mostrado es el ejercicio en curso; para otro ejercicio, el mes en curso pasa a ser su último mes. El equilibrio se verifica en cada fecha.</p>
+                <p>No hay fechas que introducir. El balance muestra siempre dos columnas, en este orden: <b>Mois précédent</b> (mes anterior, a su último día) y luego el <b>ejercicio</b> como última columna (a su último día, por ejemplo «Exercice 2026»). Cada columna muestra su título y su fecha arriba, escrita como «au 30 nov. 2026». El ejercicio mostrado es el ejercicio en curso; para otro ejercicio, el mes anterior es el penúltimo mes de ese ejercicio. El equilibrio se verifica en cada fecha.</p>
                 <h3>Botones y acciones</h3>
                 <ul>
                     <li><b>Exercice :</b> (Ejercicio) los ejercicios de la empresa; elegir uno rehace el balance para ese ejercicio.</li>
-                    <li>Los mosaicos de arriba se repiten para cada columna, una fila por columna con su título y su fecha a la izquierda, en este orden: primero el ejercicio, luego el mes en curso y luego el mes anterior.</li>
+                    <li>Los mosaicos de arriba se repiten para cada columna, una fila por columna con su título y su fecha a la izquierda, en este orden: primero el ejercicio y luego el mes anterior.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (arriba a la derecha, con el número de líneas en cero): oculta o vuelve a mostrar las cuentas cuyo saldo es nulo. Solo visualización: los totales y el control de equilibrio no cambian.</li>
                     <li><kbd>Imprimer / PDF</kbd>: impresión o guardado en PDF.</li>
                 </ul>
@@ -1344,6 +1396,29 @@
                 <div class="note" data-titre="Conviene saber">Antes del cierre del ejercicio, una diferencia con la cuenta 3300 es normal: la utilidad del año aún no se ha trasladado a ella. La diferencia debería entonces ser igual a la utilidad neta del ejercicio menos las distribuciones.</div>
             </section>
 
+            <section id="es-capital-contable">
+                <h2>Estado de cambios en el patrimonio</h2>
+                <p>Evolución de todo el patrimonio (capital social, aportaciones, resultados acumulados, retiros) del inicio al final del período (<span class="chemin">Informes › Estado de cambios en el patrimonio</span>).</p>
+                <h3>Qué significa este informe para un dirigente</h3>
+                <p>El patrimonio es la parte de la empresa que corresponde a los propietarios. Este estado explica por qué aumentó o disminuyó: dinero invertido (acciones, aportaciones), utilidad o pérdida del período y dinero retirado (dividendos, retiros). Mientras el estado de resultados acumulados solo sigue las utilidades acumuladas, este sigue todo el patrimonio.</p>
+                <h3>Columnas del informe</h3>
+                <p>No hay fechas que introducir. El estado muestra siempre tres columnas, en este orden: <b>Mois précédent</b> (mes anterior), <b>Mois courant</b> (mes en curso, del día 1 al último día) y luego el <b>ejercicio completo</b> como última columna. Cada columna muestra su título y sus fechas arriba, escritas como «1 nov. 2026 au 30 nov. 2026».</p>
+                <h3>Botones y acciones</h3>
+                <ul>
+                    <li><b>Exercice :</b> (Ejercicio) los ejercicios de la empresa; elegir uno rehace el estado para ese ejercicio.</li>
+                    <li><kbd>Imprimer / PDF</kbd>: impresión o guardado en PDF.</li>
+                </ul>
+                <h3>Líneas</h3>
+                <ul>
+                    <li><b>Patrimonio al inicio</b>: saldo de las cuentas de patrimonio el día anterior al inicio de la columna, incluida la utilidad ya obtenida en el ejercicio.</li>
+                    <li><b>Emisión de capital social</b>, <b>Aportaciones de los propietarios</b>: aumento de las cuentas de capital social y de aportaciones durante el período.</li>
+                    <li><b>Utilidad neta (pérdida neta)</b>: ingresos menos costo de ventas, gastos e impuestos del período, como en el estado de resultados.</li>
+                    <li><b>Retiros y dividendos</b>: sumas retiradas por los propietarios durante el período.</li>
+                    <li><b>Otras variaciones</b>: cualquier otro movimiento del patrimonio; solo aparece si no es cero.</li>
+                    <li><b>Variación del patrimonio</b> y luego <b>Patrimonio al final</b>: el total debe ser igual al patrimonio del balance a la misma fecha.</li>
+                </ul>
+                <div class="note" data-titre="Bueno saber">Una línea nula en todas las columnas se oculta. Los importes provienen de las cuentas de la clase «Capital» del plan contable, agrupadas por subclase.</div>
+            </section>
             <section id="es-balance-de-comprobacion">
                 <h2>Balance de comprobación</h2>
                 <p>Saldo deudor o acreedor de cada cuenta en una fecha dada, para comprobar que el total de débitos es igual al total de créditos (<span class="chemin">Informes › Balance de comprobación</span>).</p>
