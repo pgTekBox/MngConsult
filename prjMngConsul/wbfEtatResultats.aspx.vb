@@ -39,9 +39,31 @@ Public Class wbfEtatResultats
     End Sub
 
     Protected Sub btnGenerate_Click(sender As Object, e As EventArgs) Handles btnGenerate.Click
+        ' Un autre exercice : on revient à son mois courant.
+        Decalage = 0
         BuildReport()
     End Sub
 
+
+    ''' <summary>Décalage en mois des colonnes « Mois précédent » et « Mois courant » (flèches ◀ ▶ de l'en-tête).</summary>
+    Private Property Decalage As Integer
+        Get
+            Return If(ViewState("Decalage") Is Nothing, 0, CInt(ViewState("Decalage")))
+        End Get
+        Set(value As Integer)
+            ViewState("Decalage") = value
+        End Set
+    End Property
+
+    Protected Sub btnMoisPrec_Click(sender As Object, e As EventArgs) Handles btnMoisPrec.Click
+        Decalage -= 1
+        BuildReport()
+    End Sub
+
+    Protected Sub btnMoisSuiv_Click(sender As Object, e As EventArgs) Handles btnMoisSuiv.Click
+        Decalage += 1
+        BuildReport()
+    End Sub
 
     ''' <summary>Une colonne du rapport : sa période, son titre et ses soldes.</summary>
     Private Class Periode
@@ -71,12 +93,21 @@ Public Class wbfEtatResultats
         Dim auj As Date = Date.Today
         Dim ref As Date = If(auj < exDebut, exDebut, If(auj > exFin, exFin, auj))
         Dim moisCourant As New Date(ref.Year, ref.Month, 1)
+        ' Les flèches ◀ ▶ déplacent les deux mois, sans sortir de l'exercice.
+        Dim premierMois As New Date(exDebut.Year, exDebut.Month, 1)
+        Dim dernierMois As New Date(exFin.Year, exFin.Month, 1)
+        Dim choisi As Date = moisCourant.AddMonths(Decalage)
+        If choisi < premierMois Then choisi = premierMois
+        If choisi > dernierMois Then choisi = dernierMois
+        Decalage = (choisi.Year - moisCourant.Year) * 12 + choisi.Month - moisCourant.Month
+        Dim peutReculer As Boolean = choisi > premierMois, peutAvancer As Boolean = choisi < dernierMois
+        moisCourant = choisi
         Dim moisPrecedent As Date = moisCourant.AddMonths(-1)
 
         ' Ordre des colonnes : mois précédent, mois courant, exercice au complet (dernière).
         Dim periodes As New List(Of Periode) From {
             New Periode With {.Titre = "Mois précédent", .Debut = moisPrecedent, .Fin = moisCourant.AddDays(-1)},
-            New Periode With {.Titre = "Mois courant", .Debut = moisCourant, .Fin = moisCourant.AddMonths(1).AddDays(-1)},
+            New Periode With {.Titre = If(Decalage = 0, "Mois courant", "Mois choisi"), .Debut = moisCourant, .Fin = moisCourant.AddMonths(1).AddDays(-1)},
             New Periode With {.Titre = TitreExercice(exDebut), .Debut = exDebut, .Fin = exFin}
         }
 
@@ -110,8 +141,13 @@ Public Class wbfEtatResultats
 
         ' Une colonne par période : son titre et ses dates en tête.
         sb.AppendLine("<tr class=""er-cols""><td colspan=""2""></td>")
-        For Each per As Periode In periodes
-            sb.AppendFormat("  <td class=""er-amount"">{0}<br><span>{1} – {2}</span></td>", per.Titre, FormatDate(per.Debut), FormatDate(per.Fin)).AppendLine()
+        ' Les flèches : ◀ devant « Mois précédent », ▶ après le mois courant (ou choisi).
+        For i As Integer = 0 To n - 1
+            Dim per As Periode = periodes(i)
+            Dim avant As String = "", apres As String = ""
+            If i = 0 Then avant = String.Format("<button type=""button"" class=""er-nav"" title=""Reculer d'un mois"" onclick=""erMois(-1)""{0}>&#9664;</button>", If(peutReculer, "", " disabled"))
+            If i = 1 Then apres = String.Format("<button type=""button"" class=""er-nav"" title=""Avancer d'un mois"" onclick=""erMois(1)""{0}>&#9654;</button>", If(peutAvancer, "", " disabled"))
+            sb.AppendFormat("  <td class=""er-amount"">{3}{0}{4}<br><span>{1} – {2}</span></td>", per.Titre, FormatDate(per.Debut), FormatDate(per.Fin), avant, apres).AppendLine()
         Next
         sb.AppendLine("</tr>")
 
@@ -216,7 +252,15 @@ Public Class wbfEtatResultats
                     Dim solde As Decimal = 0D
                     periodes(i).Soldes.TryGetValue(id, solde)
                     subTotal(i) += solde
-                    sb.AppendFormat("  <td class=""er-amount {0}"">{1}</td>", GetAmountClass(solde), FormatMontant(solde)).AppendLine()
+                    If solde = 0D Then
+                        sb.AppendFormat("  <td class=""er-amount {0}"">{1}</td>", GetAmountClass(solde), FormatMontant(solde)).AppendLine()
+                    Else
+                        ' T457 : le montant ouvre le détail des écritures qui le forment.
+                        Dim per As Periode = periodes(i)
+                        sb.AppendFormat("  <td class=""er-amount {0}""><a href=""#"" class=""er-lien"" title=""Voir comment ce montant est construit"" onclick=""erDetail({2},'{3}','{4}','{5}');return false;"">{1}</a></td>",
+                                        GetAmountClass(solde), FormatMontant(solde), id, per.Debut.ToString("yyyy-MM-dd"), per.Fin.ToString("yyyy-MM-dd"),
+                                        HttpUtility.JavaScriptStringEncode(per.Titre)).AppendLine()
+                    End If
                 Next
                 sb.AppendLine("</tr>")
             Next

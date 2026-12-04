@@ -114,24 +114,34 @@
     }
     kpis(body, html, 's60-kpis-multi');
   }
-  function tilesER(rev, brut, nv) {
+  // Les quatre tuiles d'une période, séparées (le sommaire pivoté les range par ligne).
+  function tilesERListe(rev, brut, nv) {
     var marge = rev ? Math.round(nv / rev * 1000) / 10 : null;
-    return tile('Revenus', rev) + tile('Bénéfice brut', brut) +
-      tile('Bénéfice net', nv, 'main') + tile('Marge nette', null, nv >= 0 ? 'pos' : 'neg').replace('<div class="v">—</div>', '<div class="v">' + (marge === null ? '—' : String(marge).replace('.', ',') + NBSP + '%') + '</div>');
+    return [tile('Revenus', rev), tile('Bénéfice brut', brut), tile('Bénéfice net', nv, 'main'),
+      tile('Marge nette', null, nv >= 0 ? 'pos' : 'neg').replace('<div class="v">—</div>', '<div class="v">' + (marge === null ? '—' : String(marge).replace('.', ',') + NBSP + '%') + '</div>')];
+  }
+  function tilesER(rev, brut, nv) { return tilesERListe(rev, brut, nv).join(''); }
+  // Le titre d'une colonne sans ses flèches ◀ ▶.
+  function titreColonne(td) {
+    var c = td.cloneNode(true), b = c.querySelectorAll('.er-nav');
+    for (var i = 0; i < b.length; i++) b[i].parentNode.removeChild(b[i]);
+    return c.innerHTML.replace(/<br\s*\/?>/i, ' ');
   }
   function summaryER(body, t) {
     var tot = t.querySelectorAll('tr.er-total'), calc = t.querySelectorAll('tr.er-calc'), net = t.querySelector('tr.er-net');
     var cols = t.querySelector('tr.er-cols');
     if (!cols) { kpis(body, tilesER(colVal(tot[0], 0), colVal(calc[0], 0), colVal(net, 0))); return; }
-    // Plusieurs périodes : une rangée de tuiles par période, ses dates en tête.
-    // Ordre inverse du tableau : l'exercice (dernière colonne) d'abord, puis le mois courant, puis le précédent.
-    var tetes = cols.querySelectorAll('.er-amount'), html = '';
-    for (var i = tetes.length - 1; i >= 0; i--) {
-      if (tetes[i].classList.contains('col-ecart')) continue;   // l'écart n'a pas ses propres tuiles
-      html += '<div class="s60-kpi-groupe"><div class="s60-kpi-per">' + tetes[i].innerHTML.replace(/<br\s*\/?>/i, ' ') + '</div>' +
-        tilesER(colVal(tot[0], i), colVal(calc[0], i), colVal(net, i)) + '</div>';
-    }
-    kpis(body, html, 's60-kpis-multi');
+    // Plusieurs périodes, sommaire pivoté : une colonne par période (ses dates en tête),
+    // une ligne par indicateur (revenus, bénéfice brut, bénéfice net, marge nette).
+    // Ordre inverse du tableau : l'exercice (dernière colonne) d'abord, puis les mois.
+    var tetes = cols.querySelectorAll('.er-amount'), idx = [];
+    for (var i = tetes.length - 1; i >= 0; i--) if (!tetes[i].classList.contains('col-ecart')) idx.push(i);
+    var listes = idx.map(function (c) { return tilesERListe(colVal(tot[0], c), colVal(calc[0], c), colVal(net, c)); });
+    var html = '';
+    idx.forEach(function (c) { html += '<div class="s60-kpi-per">' + titreColonne(tetes[c]) + '</div>'; });
+    for (var m = 0; m < 4; m++) listes.forEach(function (l) { html += l[m]; });
+    kpis(body, html, 's60-kpis-pivot');
+    var g = body.querySelector('.s60-kpis-pivot'); if (g) g.style.gridTemplateColumns = 'repeat(' + idx.length + ', minmax(0, 1fr))';
   }
   function summaryBI(body, t) {
     var g = t.querySelectorAll('tr.bi-grand-total');

@@ -81,6 +81,11 @@
 #divMain .s60-kpi-per { display: flex; flex-direction: column; justify-content: center; font-size: 13px; font-weight: 800; color: var(--r-ink); line-height: 1.3; }
 #divMain .s60-kpi-per span { font-weight: 600; color: var(--r-muted); }
 #divMain .s60-kpis-multi .s60-kpi .v { font-size: 19px; }
+/* État des résultats : sommaire pivoté, une colonne par période, une ligne par indicateur */
+#divMain .s60-kpis.s60-kpis-pivot { gap: 10px 12px; align-items: stretch; }
+#divMain .s60-kpis-pivot .s60-kpi-per { display: block; padding: 0 4px 2px; }
+#divMain .s60-kpis-pivot .s60-kpi-per span { display: block; }
+#divMain .s60-kpis-pivot .s60-kpi .v { font-size: 19px; }
 /* Bilan (3 tuiles) : la grille s'ajuste au nombre de tuiles */
 #divMain .s60-kpi-groupe { grid-template-columns: 150px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 /* En-tête des colonnes de comparaison (bilan, flux de trésorerie, BNR) */

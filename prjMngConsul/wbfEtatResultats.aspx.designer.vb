@@ -89,4 +89,31 @@ Partial Public Class wbfEtatResultats
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents litReport As Global.System.Web.UI.WebControls.Literal
+
+    '''<summary>
+    '''btnMoisPrec control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents btnMoisPrec As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''btnMoisSuiv control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents btnMoisSuiv As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''rwDetail control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents rwDetail As Global.Telerik.Web.UI.RadWindow
 End Class
