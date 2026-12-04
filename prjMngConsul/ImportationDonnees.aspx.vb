@@ -1753,10 +1753,12 @@ Public Class ImportationDonnees
                     .genre = Txt(r, "Genre"), .cs = Txt(r, "CompteSource"), .ns = Txt(r, "NomSource"), .type = Txt(r, "TypeSource"),
                     .action = action, .c60 = Txt(r, "Compte60"), .n60 = Txt(r, "Nom60"),
                     .source = mt(r, "Source"), .groupe = mt(r, "SourceGroupe"), .soixante = mt(r, "Soixante"),
-                    .ecart = mt(r, "Ecart"), .aEcart = Math.Abs(Dec(r, "Ecart")) >= 0.01D, .nb = Ent(r, "NbGroupe")})
+                    .ecart = mt(r, "Ecart"), .aEcart = Math.Abs(Dec(r, "Ecart")) >= 0.01D, .nb = Ent(r, "NbGroupe"),
+                    .vs = Dec(r, "Source"), .v60 = Dec(r, "Soixante"), .ve = Dec(r, "Ecart")})
             Next
         End If
-        Return New With {.ok = True, .dateFin = dFin.ToString("yyyy-MM-dd"), .logiciel = NomSource().Split(","c)(0), .comptes = comptes}
+        Return New With {.ok = True, .dateFin = dFin.ToString("yyyy-MM-dd"), .logiciel = NomSource().Split(","c)(0), .comptes = comptes,
+                         .culture = If(CurrentLang = "en", "en-CA", "fr-CA")}
     End Function
 
     Private Function Controle() As Object
@@ -2423,6 +2425,9 @@ Public Class ImportationDonnees
             .ctlCompte60 = T("Compte 60secondes", "60secondes account", "Cuenta 60secondes"),
             .ctlNonLieLigne = T("Ligne de la balance sans compte du plan", "Trial balance line without a chart account", "Línea de la balanza sin cuenta del plan"),
             .ctlSoixanteSeul = T("Seulement dans 60secondes", "Only in 60secondes", "Solo en 60secondes"),
+            .ctlInclure = T("Compter ce montant dans le total", "Count this amount in the total", "Contar este importe en el total"),
+            .ctlTotalCoches = T("Total des montants cochés", "Total of the checked amounts", "Total de los importes marcados"),
+            .ctlNoteCoches = T("La case à côté de chaque montant le compte dans le total du bas ; décochez-la pour l'en retirer.", "The box next to each amount counts it in the total at the bottom; uncheck it to leave it out.", "La casilla junto a cada importe lo cuenta en el total de abajo; desmárquela para quitarlo."),
             .c12Titre = T("Contrôle", "Review", "Control"),
             .c12Src = T("La source face à 60secondes", "The source against 60secondes", "El origen frente a 60secondes"),
             .c12Voir = T("Voir le contrôle", "See the review", "Ver el control"),
