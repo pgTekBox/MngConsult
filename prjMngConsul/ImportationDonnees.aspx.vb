@@ -1800,7 +1800,7 @@ Public Class ImportationDonnees
 
     Private Function Controle() As Object
         Dim verifs As New List(Of Object)
-        Dim ecartsBal As New List(Of Object), pieces As New List(Of Object)
+        Dim ecartsBal As New List(Of Object), pieces As New List(Of Object), planBal As New List(Of Object)
 
         ' ---- 1. Plan comptable ------------------------------------------------
         Dim total As Integer = 0, aDecider As Integer = 0, resteACreer As Integer = 0, lies As Integer = 0
@@ -1875,6 +1875,56 @@ Public Class ImportationDonnees
                                  .texte = If(statut = "EXISTE",
                                              T("La balance de la source a servi aux soldes d'ouverture : l'écriture OUV-REPRISE est au Journal général.", "The source trial balance was used for the opening balances: the OUV-REPRISE entry is in the General journal.", "La balanza del origen sirvió para los saldos de apertura: el asiento OUV-REPRISE está en el Diario general."),
                                              If(message <> "", message, T("Les soldes d'ouverture ne sont pas encore passés.", "The opening balances are not recorded yet.", "Los saldos de apertura aún no están registrados.")))})
+        End If
+
+        ' ---- 2 b. Dans la source : balance de vérification face au plan comptable
+        ' (deux rapports de QuickBooks, s1084). Les revenus et dépenses n'ont pas de
+        ' solde au plan : leur cumul à la balance est normal.
+        If nbBal > 0 Then
+            Dim dPB As Date
+            If Not Date.TryParseExact(balFin, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, dPB) Then dPB = Date.Today
+            Dim rsPB As DataSet = Nothing
+            Try
+                rsPB = Lire("s1084ControleReprisePlanBalance", New SqlClient.SqlParameter("@DateFin", dPB))
+            Catch
+            End Try
+            Dim tPB As DataTable = Table(rsPB, 0)
+            Dim resPB As DataRow = Rang0(Table(rsPB, 1))
+            If tPB IsNot Nothing Then
+                For Each r As DataRow In tPB.Rows
+                    Dim motifPB As String = Txt(r, "Motif"), sensPB As Boolean = Txt(r, "Sens") = "True"
+                    Dim libPB As String
+                    Select Case motifPB
+                        Case "OK" : libPB = T("Concorde", "Matches", "Concuerda")
+                        Case "RESULTAT" : libPB = T("Revenu ou dépense : pas de solde au plan (normal)", "Revenue or expense: no balance in the chart (normal)", "Ingreso o gasto: sin saldo en el plan (normal)")
+                        Case "ABSENT_PLAN" : libPB = T("Absent du plan comptable", "Missing from the chart of accounts", "Ausente del plan contable")
+                        Case "ABSENT_BALANCE" : libPB = T("Absent de la balance", "Missing from the trial balance", "Ausente de la balanza")
+                        Case Else : libPB = T("Écart", "Difference", "Diferencia")
+                    End Select
+                    If sensPB Then libPB &= " · " & T("solde de sens inhabituel", "unusual balance side", "saldo de sentido inusual")
+                    Dim aPlan As Boolean = Not IsDBNull(r("SoldePlan")), aBal As Boolean = Not IsDBNull(r("SoldeBalance"))
+                    planBal.Add(New With {
+                        .compte = Txt(r, "Compte"), .nom = Txt(r, "Nom"), .type = Txt(r, "TypeNormalise"),
+                        .source = If(aPlan, Montant(Dec(r, "SoldePlan")), ""), .soixante = If(aBal, Montant(Dec(r, "SoldeBalance")), ""),
+                        .ecart = Montant(Dec(r, "Ecart")), .motif = libPB,
+                        .normal = (motifPB = "OK" OrElse motifPB = "RESULTAT") AndAlso Not sensPB,
+                        .aEcart = motifPB <> "OK" AndAlso motifPB <> "RESULTAT",
+                        .vs = Dec(r, "SoldePlan"), .v60 = Dec(r, "SoldeBalance"), .ve = Dec(r, "Ecart")})
+                Next
+            End If
+            Dim nbEcPB As Integer = Ent(resPB, "NbEcarts"), nbSensPB As Integer = Ent(resPB, "NbSens"), nbResPB As Integer = Ent(resPB, "NbResultat")
+            Dim nbApres As Integer = Ent(resPB, "NbPiecesApres")
+            Dim phrasePB As String = String.Format(T("Dans {0}, le solde de chaque compte du plan comptable comparé à la balance de vérification au {1} : {2} comptes concordent.",
+                                                     "In {0}, each chart of accounts balance compared with the trial balance at {1}: {2} accounts match.",
+                                                     "En {0}, el saldo de cada cuenta del plan contable comparado con la balanza al {1}: {2} cuentas concuerdan."),
+                                                   NomSource().Split(","c)(0), dPB.ToString("yyyy-MM-dd"), Ent(resPB, "NbOk"))
+            If nbResPB > 0 Then phrasePB &= " " & String.Format(T("{0} revenus et dépenses n'ont pas de solde au plan (normal : la balance en montre le cumul de l'exercice).", "{0} revenues and expenses have no balance in the chart (normal: the trial balance shows the year-to-date total).", "{0} ingresos y gastos no tienen saldo en el plan (normal: la balanza muestra el acumulado del ejercicio)."), nbResPB)
+            If nbEcPB > 0 Then phrasePB &= " " & String.Format(T("{0} comptes diffèrent (total des écarts : {1}).", "{0} accounts differ (total of differences: {1}).", "{0} cuentas difieren (total de diferencias: {1})."), nbEcPB, Montant(Dec(resPB, "TotalEcarts")))
+            If nbEcPB > 0 AndAlso nbApres > 0 Then phrasePB &= " " & String.Format(T("{0} pièces datées après le {1} ({2}) entrent au solde du plan mais pas à la balance : elles expliquent souvent l'écart des comptes clients, fournisseurs et taxes.", "{0} documents dated after {1} ({2}) count in the chart balance but not in the trial balance: they often explain the receivables, payables and tax differences.", "{0} documentos con fecha posterior al {1} ({2}) cuentan en el saldo del plan pero no en la balanza: suelen explicar la diferencia de cuentas por cobrar, por pagar e impuestos."), nbApres, dPB.ToString("yyyy-MM-dd"), Montant(Dec(resPB, "TotalPiecesApres")))
+            If nbSensPB > 0 Then phrasePB &= " " & String.Format(T("{0} comptes ont un solde de sens inhabituel (normal pour un contre-compte, sinon à vérifier).", "{0} accounts have an unusual balance side (normal for a contra account, otherwise check it).", "{0} cuentas tienen un saldo de sentido inusual (normal para una contracuenta, si no, verifíquelo)."), nbSensPB)
+            verifs.Add(New With {.k = "planbal", .titre = String.Format(T("{0} : balance de vérification et plan comptable", "{0}: trial balance and chart of accounts", "{0}: balanza de comprobación y plan contable"), NomSource().Split(","c)(0)),
+                                 .etat = If(tPB Is Nothing OrElse tPB.Rows.Count = 0, "vide", If(nbEcPB = 0 AndAlso nbSensPB = 0, "ok", "attention")),
+                                 .texte = phrasePB})
         End If
 
         ' ---- 3. Factures et autres pièces ---------------------------------------
@@ -1999,7 +2049,7 @@ Public Class ImportationDonnees
             Dim e As String = CStr(v.GetType().GetProperty("etat").GetValue(v, Nothing))
             If e = "ecart" OrElse e = "attention" Then aRegarder += 1
         Next
-        Return New With {.ok = True, .verifs = verifs, .ecartsBalance = ecartsBal, .pieces = pieces, .aRegarder = aRegarder,
+        Return New With {.ok = True, .verifs = verifs, .ecartsBalance = ecartsBal, .pieces = pieces, .planBal = planBal, .aRegarder = aRegarder,
                          .quand = Date.Now.ToString("yyyy-MM-dd HH:mm"), .logiciel = NomSource().Split(","c)(0), .approbation = LireApprobation(),
                          .culture = If(CurrentLang = "en", "en-CA", "fr-CA")}
     End Function
@@ -2476,6 +2526,13 @@ Public Class ImportationDonnees
             .ctlApprouveReste = T("{0} contrôle(s) restaient à regarder.", "{0} check(s) were still to look at.", "{0} control(es) quedaban por revisar."),
             .ctlApprouveCourt = T("Approuvé", "Approved", "Aprobado"),
             .c12Approuve = T("Approuvé par {0} le {1}", "Approved by {0} on {1}", "Aprobado por {0} el {1}"),
+            .ctlVoirPlanBal = T("Voir la comparaison ({0} comptes)", "See the comparison ({0} accounts)", "Ver la comparación ({0} cuentas)"),
+            .ctlPlanBalTitre = T("{0} : balance de vérification et plan comptable", "{0}: trial balance and chart of accounts", "{0}: balanza de comprobación y plan contable"),
+            .ctlPlanBalSous = T("Le solde de chaque compte au plan comptable de la source, face à la balance de vérification de la même source.", "Each account's balance in the source chart of accounts, against the trial balance of the same source.", "El saldo de cada cuenta en el plan contable del origen, frente a la balanza de comprobación del mismo origen."),
+            .ctlPlanQbo = T("Plan comptable", "Chart of accounts", "Plan contable"),
+            .ctlBalQbo = T("Balance de vérification", "Trial balance", "Balanza de comprobación"),
+            .ctlNotePlanBal = T("Soldes nets, débit positif et crédit négatif ; écart = balance − plan. Les lignes en gris sont normales.", "Net balances, debit positive and credit negative; difference = trial balance − chart. Greyed rows are normal.", "Saldos netos, débito positivo y crédito negativo; diferencia = balanza − plan. Las filas en gris son normales."),
+            .ctlNature = T("Nature", "Type", "Naturaleza"),
             .c12Titre = T("Contrôle", "Review", "Control"),
             .c12Src = T("La source face à 60secondes", "The source against 60secondes", "El origen frente a 60secondes"),
             .c12Voir = T("Voir le contrôle", "See the review", "Ver el control"),

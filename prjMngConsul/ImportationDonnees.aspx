@@ -1359,8 +1359,8 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     corps.innerHTML = (j.approbation ? '<p class="ctl-appr">✓ ' + esc(texteApprobation(j.approbation)) + '</p>' : '') +
       '<p class="ctl-verdict' + (j.aRegarder > 0 ? '' : ' ok') + '">' + esc(verdict) + '</p><ul class="ctl-liste">' +
       (j.verifs || []).map(function (x) {
-        var nb = x.k === 'balance' ? (j.ecartsBalance || []).length : (x.k === 'factures' ? (j.pieces || []).length : 0);
-        var voir = nb ? '<span class="ctl-voir">' + esc(f(x.k === 'balance' ? L.ctlVoirEcarts : L.ctlVoirPieces, { 0: nb })) + ' ›</span>' : '';
+        var nb = x.k === 'balance' ? (j.ecartsBalance || []).length : (x.k === 'factures' ? (j.pieces || []).length : (x.k === 'planbal' ? (j.planBal || []).length : 0));
+        var voir = nb ? '<span class="ctl-voir">' + esc(f(x.k === 'balance' ? L.ctlVoirEcarts : (x.k === 'planbal' ? L.ctlVoirPlanBal : L.ctlVoirPieces), { 0: nb })) + ' ›</span>' : '';
         return '<li class="' + esc(x.etat) + (nb ? ' clic" role="button" tabindex="0" data-det="' + esc(x.k) : '') + '"><span class="ctl-ico">' + (CTL_ICO[x.etat] || '') + '</span><div><b>' + esc(x.titre) +
           '</b> <span class="ctl-etat">' + esc(L['ctlE_' + x.etat] || '') + '</span><p>' + esc(x.texte) + '</p>' + voir + '</div></li>';
       }).join('') + '</ul>';
@@ -1382,9 +1382,9 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     return '<td class="n' + (cls || '') + '"><label class="ctl-mt"><span>' + esc(texte) + '</span><input type="checkbox" class="ctl-som" data-i="' + i + '" data-c="' + c + '"' +
       (coche ? ' checked' : '') + ' aria-label="' + esc(L.ctlInclure) + '"></label></td>';
   }
-  function piedSommes(colspan, sansEcart) {
+  function piedSommes(colspan, sansEcart, apres) {
     return '<tfoot><tr><th colspan="' + colspan + '">' + esc(L.ctlTotalCoches) + '</th><th class="n tot-s"></th><th class="n tot-x"></th>' +
-      (sansEcart ? '<th></th>' : '<th class="n tot-e"></th>') + '</tr></tfoot>';
+      (sansEcart ? '<th></th>' : '<th class="n tot-e"></th>') + (apres ? '<th colspan="' + apres + '"></th>' : '') + '</tr></tfoot>';
   }
   function majPiedSommes(corps, t, culture) {
     var p = corps.querySelector('tfoot'); if (!p) return;
@@ -1422,8 +1422,10 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
 
   /* Le popup du détail d'une vérification : écarts de balance ou pièces à regarder. */
   function ouvrirDetailControle(k, j, retour) {
-    var bal = k === 'balance', h, nomSrc = j.logiciel || L.ctlSource;
-    if (bal) {
+    var bal = k === 'balance', pb = k === 'planbal', h, nomSrc = j.logiciel || L.ctlSource;
+    if (pb) {
+      h = '';
+    } else if (bal) {
       j.ecartsBalance.forEach(function (r) { r.coche = { s: true, x: true, e: true }; });
       h = '<div class="ctl-tab"><table><thead><tr><th>' +
         esc(L.ctlCompte) + '</th><th>' + esc(L.ctlNom) + '</th><th class="n">' + esc(nomSrc) + '</th><th class="n">' + esc(L.ctl60) + '</th><th class="n">' + esc(L.ctlEcart) + '</th></tr></thead><tbody>' +
@@ -1440,12 +1442,25 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
             celluleSomme(i, 's', r.source, true) + celluleSomme(i, 'x', r.soixante, true) + '<td>' + esc(r.motif) + '</td></tr>';
         }).join('') + '</tbody>' + piedSommes(4, true) + '</table></div><p class="ctl-note">' + esc(L.ctlNotePieces) + ' ' + esc(L.ctlNoteCoches) + '</p>';
     }
-    var nb = bal ? j.ecartsBalance.length : j.pieces.length;
-    var v = fenControle('', bal ? 'ecart' : '', bal ? '!' : '≡', f(bal ? L.ctlDetBalance : L.ctlDetPieces, { 0: nb }), bal ? L.ctlFenBalance : L.ctlFenPieces, h,
-      bal ? '<button class="btn ghost" type="button" data-comptes="1">' + esc(L.ctlVoirComptes) + '</button>' + boutonTout() : boutonTout(), retour);
+    if (pb) {
+      // La source face à elle-même : le solde de chaque compte au plan comptable
+      // et à la balance de vérification (s1084).
+      j.planBal.forEach(function (r) { r.coche = { s: true, x: true, e: true }; });
+      h = '<div class="ctl-tab"><table><thead><tr><th>' + esc(L.ctlCompte) + '</th><th>' + esc(L.ctlNature) + '</th><th class="n">' + esc(L.ctlPlanQbo) + '</th><th class="n">' + esc(L.ctlBalQbo) +
+        '</th><th class="n">' + esc(L.ctlEcart) + '</th><th>' + esc(L.ctlMotif) + '</th></tr></thead><tbody>' +
+        j.planBal.map(function (r, i) {
+          return '<tr' + (r.normal ? ' class="normal"' : '') + '><td>' + (r.compte ? esc(r.compte) + ' — ' : '') + esc(r.nom) + '</td><td>' + esc(r.type) + '</td>' +
+            celluleSomme(i, 's', r.source, true) + celluleSomme(i, 'x', r.soixante, true) + celluleSomme(i, 'e', r.ecart, true, r.aEcart ? ' e' : '') + '<td>' + esc(r.motif) + '</td></tr>';
+        }).join('') + '</tbody>' + piedSommes(2, false, 1) + '</table></div><p class="ctl-note">' + esc(L.ctlNotePlanBal) + ' ' + esc(L.ctlNoteCoches) + '</p>';
+    }
+    var nb = bal ? j.ecartsBalance.length : (pb ? j.planBal.length : j.pieces.length);
+    var v = pb
+      ? fenControle('', 'large', '⇅', f(L.ctlPlanBalTitre, { 0: nomSrc }), L.ctlPlanBalSous, h, boutonTout(), retour)
+      : fenControle('', bal ? 'ecart' : '', bal ? '!' : '≡', f(bal ? L.ctlDetBalance : L.ctlDetPieces, { 0: nb }), bal ? L.ctlFenBalance : L.ctlFenPieces, h,
+          bal ? '<button class="btn ghost" type="button" data-comptes="1">' + esc(L.ctlVoirComptes) + '</button>' + boutonTout() : boutonTout(), retour);
     var bc = v.querySelector('[data-comptes]');
     if (bc) bc.addEventListener('click', function () { ouvrirComptes(bc); });
-    var rangs = bal ? j.ecartsBalance : j.pieces;
+    var rangs = bal ? j.ecartsBalance : (pb ? j.planBal : j.pieces);
     var corps = v.querySelector('.corps');
     var lignes = function () { return rangs.map(function (r) { return { r: r }; }); };
     var totaux = function () {
