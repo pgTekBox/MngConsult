@@ -41,7 +41,7 @@ Public Class wbfBalanceVerification
         Dim dateBV As DateTime = If(dpDate.SelectedDate.HasValue, dpDate.SelectedDate.Value, DateTime.Now)
         Dim hideZero As Boolean = chkHideZero.Checked
 
-        lblDate.Text = dateBV.ToString("yyyy-MM-dd")
+        lblDate.Text = dateBV.ToString("d MMM yyyy", Globalization.CultureInfo.GetCultureInfo("fr-CA"))
 
         ' Récupérer les données
         Dim p As New Collection

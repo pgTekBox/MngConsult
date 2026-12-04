@@ -286,7 +286,7 @@
         <asp:Literal ID="litExercice" runat="server" />
         <label>En date du :</label>
         <telerik:RadDatePicker ID="dpDate" runat="server" RenderMode="Lightweight"
-            Width="150px" DateInput-DateFormat="yyyy-MM-dd" />
+            Width="150px" Culture="fr-CA" DateInput-DateFormat="d MMM yyyy" DateInput-DisplayDateFormat="d MMM yyyy" />
         <asp:Button ID="btnGenerate" runat="server" CssClass="btn" Text="Générer" />
         <asp:CheckBox ID="chkHideZero" runat="server" Text="" AutoPostBack="true"
             OnCheckedChanged="chkHideZero_CheckedChanged" />
