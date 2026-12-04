@@ -130,19 +130,13 @@
                 <p>Revenus, coûts et charges de la période, jusqu’au bénéfice net (<span class="chemin">Rapports › État des résultats</span>).</p>
                 <h3>Ce que ce rapport signifie pour un dirigeant</h3>
                 <p>L’état des résultats répond à la question « Est-ce que j’ai fait de l’argent pendant cette période ? ». Il part de ce que vous avez vendu, retire ce que ces ventes vous ont coûté (bénéfice brut), puis les frais de fonctionnement (bénéfice avant impôts), puis les impôts. Le bénéfice brut vous dit si votre prix de vente couvre vos coûts directs ; le bénéfice net vous dit ce qui reste réellement. Un bénéfice net positif n’est pas de l’argent en banque : un client qui n’a pas encore payé compte déjà dans les revenus. Pour la trésorerie, consultez l’<a href="#fr-flux-tresorerie">État des flux de trésorerie</a>.</p>
-                <h3>Filtres et recherche</h3>
-                <table>
-                    <thead><tr><th>Champ</th><th>Obligatoire</th><th>Détails</th></tr></thead>
-                    <tbody>
-                        <tr><td>Du :</td><td>Non</td><td>Début de la période. Par défaut le début de l’exercice en cours (le 1er janvier si l’exercice suit l’année civile). Un champ vide reprend la valeur par défaut.</td></tr>
-                        <tr><td>Au :</td><td>Non</td><td>Fin de la période. Par défaut aujourd’hui. Un champ vide reprend la valeur par défaut.</td></tr>
-                    </tbody>
-                </table>
+                <h3>Colonnes du rapport</h3>
+                <p>Il n’y a aucune date à saisir. Le rapport montre toujours trois colonnes, dans cet ordre : <b>Mois courant</b> (du 1er au dernier jour du mois), <b>Mois précédent</b>, puis l’<b>exercice au complet</b> en dernière colonne (du premier au dernier jour de l’exercice, par exemple « Exercice 2026 »). Chaque colonne porte son titre et ses dates en tête, écrites comme « 1 déc. 2026 – 31 déc. 2026 ». L’exercice affiché est l’exercice en cours ; pour un autre exercice, le mois courant devient son dernier mois.</p>
                 <h3>Boutons et actions</h3>
                 <ul>
-                    <li><kbd>Générer</kbd> : reconstruit le rapport pour la période saisie.</li>
-                    <li><kbd>+ Ajouter une période</kbd> : ajoute une colonne à côté de la période principale, par exemple l’année du 2026-01-01 au 2026-12-31, puis octobre seul, du 2026-10-01 au 2026-10-31. La nouvelle période propose le mois de la date « Au : » et le rapport se régénère aussitôt. Chaque période ajoutée a ses champs « Du » et « au » (après un changement, cliquez sur <kbd>Générer</kbd>) et un bouton <kbd>✕</kbd> pour la retirer. Jusqu’à 6 périodes ajoutées ; chaque colonne porte ses dates en tête, avec ses sous-totaux, totaux et bénéfice net. Les périodes ajoutées sont mémorisées pour vous et pour cette compagnie : à votre retour, le rapport s’ouvre avec les mêmes colonnes. Les tuiles du haut (Revenus, Bénéfice brut, Bénéfice net, Marge nette) se répètent pour chaque période, une rangée par période avec ses dates à gauche. Un compte n’est considéré à zéro que s’il l’est dans toutes les colonnes.</li>
-                    <li><kbd>Afficher l’écart</kbd> : avec deux périodes ou plus, cochez cette case pour ajouter une colonne <b>Écart</b>, la dernière période moins la première, compte par compte, avec ses sous-totaux et son bénéfice net. Elle est décochée par défaut et votre choix est mémorisé. L’écart n’a pas de tuiles en haut. Comparez des périodes de même durée (deux années, deux mois) : un écart entre une année et un mois n’a pas de sens.</li>
+                    <li><b>Exercice :</b> la liste des exercices de la compagnie ; en choisir un refait le rapport sur cet exercice.</li>
+                    <li><kbd>Afficher l’écart</kbd> : ajoute une colonne <b>Écart</b> entre les deux mois, le mois courant moins le mois précédent, compte par compte, avec ses sous-totaux et son bénéfice net. Elle est décochée par défaut et votre choix est mémorisé. L’écart n’a pas de tuiles en haut.</li>
+                    <li>Les tuiles du haut (Revenus, Bénéfice brut, Bénéfice net, Marge nette) se répètent pour chaque colonne, une rangée par colonne avec son titre et ses dates à gauche. Un compte n’est considéré à zéro que s’il l’est dans toutes les colonnes.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (en haut à droite, avec le nombre de lignes à zéro) : masque ou réaffiche les lignes dont le montant est nul. Affichage seulement : les totaux ne changent pas. Voyez <a href="#fr-regles">Règles communes</a>.</li>
                     <li><kbd>Imprimer / PDF</kbd> : impression ou enregistrement en PDF.</li>
                 </ul>
@@ -668,19 +662,13 @@
                 <p>Revenues, costs and expenses of the period, down to net income (<span class="chemin">Reports › Income statement</span>).</p>
                 <h3>What this report means for a business owner</h3>
                 <p>The income statement answers the question “Did I make money during this period?”. It starts from what you sold, subtracts what those sales cost you (gross profit), then your operating expenses (income before taxes), then taxes. Gross profit tells you whether your selling price covers your direct costs; net income tells you what is really left. A positive net income is not cash in the bank: a customer who has not paid yet already counts as revenue. For cash, see the <a href="#en-cash-flow">Cash Flow Statement</a>.</p>
-                <h3>Filters and search</h3>
-                <table>
-                    <thead><tr><th>Field</th><th>Required</th><th>Details</th></tr></thead>
-                    <tbody>
-                        <tr><td>Du : (From)</td><td>No</td><td>Start of the period. Defaults to the start of the current fiscal year (January 1 if it follows the calendar year). An empty field falls back to the default.</td></tr>
-                        <tr><td>Au : (To)</td><td>No</td><td>End of the period. Defaults to today. An empty field falls back to the default.</td></tr>
-                    </tbody>
-                </table>
+                <h3>Report columns</h3>
+                <p>There are no dates to enter. The report always shows three columns, in this order: <b>Mois courant</b> (current month, from the 1st to the last day), <b>Mois précédent</b> (previous month), then the <b>whole fiscal year</b> as the last column (from its first to its last day, for example “Exercice 2026”). Each column shows its title and dates at the top, written like “1 déc. 2026 – 31 déc. 2026”. The fiscal year shown is the current one; for another fiscal year, the current month becomes its last month.</p>
                 <h3>Buttons and actions</h3>
                 <ul>
-                    <li><kbd>Générer</kbd>: rebuilds the report for the period entered.</li>
-                    <li><kbd>+ Ajouter une période</kbd> (Add a period): adds a column next to the main period, for example the year from 2026-01-01 to 2026-12-31, then October alone, from 2026-10-01 to 2026-10-31. The new period proposes the month of the “Au :” date and the report regenerates right away. Each added period has its own “Du” and “au” fields (after a change, click <kbd>Générer</kbd>) and a <kbd>✕</kbd> button to remove it. Up to 6 added periods; each column shows its dates at the top, with its own subtotals, totals and net income. The added periods are remembered for you and for this company: when you come back, the report opens with the same columns. The tiles at the top (Revenue, Gross profit, Net income, Net margin) repeat for each period, one row per period with its dates on the left. An account counts as zero only if it is zero in every column.</li>
-                    <li><kbd>Afficher l’écart</kbd> (Show the difference): with two or more periods, check this box to add a <b>Difference</b> column, the last period minus the first, account by account, with its subtotals and net income. It is unchecked by default and your choice is remembered. The difference has no tiles at the top. Compare periods of the same length (two years, two months): a difference between a year and a month is meaningless.</li>
+                    <li><b>Exercice :</b> (Fiscal year) the company’s fiscal years; choosing one rebuilds the report for that year.</li>
+                    <li><kbd>Afficher l’écart</kbd> (Show the difference): adds a <b>Difference</b> column between the two months, the current month minus the previous month, account by account, with its subtotals and net income. It is unchecked by default and your choice is remembered. The difference has no tiles at the top.</li>
+                    <li>The tiles at the top (Revenue, Gross profit, Net income, Net margin) repeat for each column, one row per column with its title and dates on the left. An account counts as zero only if it is zero in every column.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (top right, with the number of zero lines): hides or shows again the lines whose amount is zero. Display only: totals do not change. See <a href="#en-common-rules">Common rules</a>.</li>
                     <li><kbd>Imprimer / PDF</kbd>: print or save as PDF.</li>
                 </ul>
@@ -1206,19 +1194,13 @@
                 <p>Ingresos, costos y gastos del período, hasta la utilidad neta (<span class="chemin">Informes › Estado de resultados</span>).</p>
                 <h3>Qué significa este informe para un dirigente</h3>
                 <p>El estado de resultados responde a la pregunta «¿Gané dinero durante este período?». Parte de lo que vendió, resta lo que esas ventas le costaron (utilidad bruta), luego los gastos de funcionamiento (utilidad antes de impuestos) y luego los impuestos. La utilidad bruta le dice si su precio de venta cubre sus costos directos; la utilidad neta le dice lo que realmente queda. Una utilidad neta positiva no es dinero en el banco: un cliente que aún no ha pagado ya cuenta como ingreso. Para la tesorería, consulte el <a href="#es-flujo-de-efectivo">Estado de flujos de efectivo</a>.</p>
-                <h3>Filtros y búsqueda</h3>
-                <table>
-                    <thead><tr><th>Campo</th><th>Obligatorio</th><th>Detalles</th></tr></thead>
-                    <tbody>
-                        <tr><td>Du : (Del)</td><td>No</td><td>Inicio del período. Por defecto el inicio del ejercicio en curso (el 1 de enero si sigue el año civil). Un campo vacío retoma el valor predeterminado.</td></tr>
-                        <tr><td>Au : (Al)</td><td>No</td><td>Fin del período. Por defecto hoy. Un campo vacío retoma el valor predeterminado.</td></tr>
-                    </tbody>
-                </table>
+                <h3>Columnas del informe</h3>
+                <p>No hay fechas que introducir. El informe muestra siempre tres columnas, en este orden: <b>Mois courant</b> (mes en curso, del 1 al último día), <b>Mois précédent</b> (mes anterior) y luego el <b>ejercicio completo</b> como última columna (de su primer a su último día, por ejemplo «Exercice 2026»). Cada columna muestra su título y sus fechas arriba, escritas como «1 déc. 2026 – 31 déc. 2026». El ejercicio mostrado es el ejercicio en curso; para otro ejercicio, el mes en curso pasa a ser su último mes.</p>
                 <h3>Botones y acciones</h3>
                 <ul>
-                    <li><kbd>Générer</kbd>: reconstruye el informe para el período introducido.</li>
-                    <li><kbd>+ Ajouter une période</kbd> (Agregar un período): agrega una columna junto al período principal, por ejemplo el año del 2026-01-01 al 2026-12-31 y luego octubre solo, del 2026-10-01 al 2026-10-31. El nuevo período propone el mes de la fecha «Au :» y el informe se regenera enseguida. Cada período agregado tiene sus campos «Du» y «au» (tras un cambio, haga clic en <kbd>Générer</kbd>) y un botón <kbd>✕</kbd> para quitarlo. Hasta 6 períodos agregados; cada columna muestra sus fechas arriba, con sus subtotales, totales y utilidad neta. Los períodos agregados se memorizan para usted y para esta empresa: al volver, el informe se abre con las mismas columnas. Los mosaicos de arriba (Ingresos, Utilidad bruta, Utilidad neta, Margen neto) se repiten para cada período, una fila por período con sus fechas a la izquierda. Una cuenta se considera en cero solo si lo está en todas las columnas.</li>
-                    <li><kbd>Afficher l’écart</kbd> (Mostrar la diferencia): con dos o más períodos, marque esta casilla para agregar una columna <b>Diferencia</b>, el último período menos el primero, cuenta por cuenta, con sus subtotales y su utilidad neta. Está desmarcada por defecto y su elección se memoriza. La diferencia no tiene mosaicos arriba. Compare períodos de la misma duración (dos años, dos meses): una diferencia entre un año y un mes no tiene sentido.</li>
+                    <li><b>Exercice :</b> (Ejercicio) los ejercicios de la empresa; elegir uno rehace el informe para ese ejercicio.</li>
+                    <li><kbd>Afficher l’écart</kbd> (Mostrar la diferencia): agrega una columna <b>Diferencia</b> entre los dos meses, el mes en curso menos el mes anterior, cuenta por cuenta, con sus subtotales y su utilidad neta. Está desmarcada por defecto y su elección se memoriza. La diferencia no tiene mosaicos arriba.</li>
+                    <li>Los mosaicos de arriba (Ingresos, Utilidad bruta, Utilidad neta, Margen neto) se repiten para cada columna, una fila por columna con su título y sus fechas a la izquierda. Una cuenta se considera en cero solo si lo está en todas las columnas.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (arriba a la derecha, con el número de líneas en cero): oculta o vuelve a mostrar las líneas cuyo importe es nulo. Solo visualización: los totales no cambian. Véase <a href="#es-reglas">Reglas comunes</a>.</li>
                     <li><kbd>Imprimer / PDF</kbd>: impresión o guardado en PDF.</li>
                 </ul>

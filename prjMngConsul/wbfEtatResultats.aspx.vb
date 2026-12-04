@@ -4,8 +4,12 @@ Imports System.Text
 Public Class wbfEtatResultats
     Inherits clsData
 
-    ''' <summary>Nombre maximum de périodes ajoutées à côté de la période principale.</summary>
-    Private Const MaxPeriodesAjoutees As Integer = 6
+    ''' <summary>Les dates du rapport s'écrivent « 2 sept. 2026 ».</summary>
+    Private Shared ReadOnly CultureDates As CultureInfo = CultureInfo.GetCultureInfo("fr-CA")
+
+    Private Shared Function FormatDate(d As Date) As String
+        Return d.ToString("d MMM yyyy", CultureDates)
+    End Function
 
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Not isAuthenticated Then
@@ -20,17 +24,17 @@ Public Class wbfEtatResultats
         If Not String.IsNullOrWhiteSpace(CompanyName) Then lblCompanyName.Text = Server.HtmlEncode(CompanyName)
 
         If Not IsPostBack Then
-            ' Par défaut : exercice courant (1er janvier au aujourd'hui)
+            ' L'exercice courant au complet (sans exercice : l'année civile).
+            ' Les sélecteurs de dates sont cachés : seule la liste « Exercice » les change.
             dpDateDebut.SelectedDate = New DateTime(DateTime.Now.Year, 1, 1)
-            dpDateFin.SelectedDate = DateTime.Now
-            DatesExerciceParDefaut(dpDateDebut, dpDateFin, False)   ' T454 : début de l'exercice courant (pas forcément le 1er janvier)
-            hfPeriodes.Value = LirePeriodesMemorisees()               ' T455 : les périodes ajoutées lors de la dernière visite
+            dpDateFin.SelectedDate = New DateTime(DateTime.Now.Year, 12, 31)
+            DatesExerciceParDefaut(dpDateDebut, dpDateFin, True)
             chkEcart.Checked = (PeriodesRapportMemorisees(CleEcart) = "1")
             BuildReport()
         End If
     End Sub
 
-    ' T454 : la liste des exercices, choisie selon les dates affichées (après le clic « Générer »).
+    ' T454 : la liste des exercices ; un choix remplit les dates cachées et relance le rapport.
     Private Sub Page_PreRender_Exercice(sender As Object, e As EventArgs) Handles Me.PreRender
         litExercice.Text = SelecteurExercice(dpDateDebut, dpDateFin, btnGenerate)
     End Sub
@@ -47,76 +51,46 @@ Public Class wbfEtatResultats
         BuildReport()
     End Sub
 
-    ''' <summary>Une période du rapport (une colonne de montants).</summary>
+    ''' <summary>Une colonne du rapport : sa période, son titre et ses soldes.</summary>
     Private Class Periode
         Public Debut As Date
         Public Fin As Date
+        Public Titre As String
         Public Soldes As New Dictionary(Of Integer, Decimal)
-        Public Ecart As Boolean   ' colonne calculée : dernière période − première
+        Public Ecart As Boolean   ' colonne calculée : mois courant − mois précédent
     End Class
 
-    ''' <summary>La période principale (Du / Au), puis les périodes ajoutées
-    ''' (champ caché hfPeriodes : « aaaa-mm-jj|aaaa-mm-jj;… », écrit par la page).
-    ''' Une période invalide (date vide ou fin avant début) est ignorée.</summary>
-    Private Function LirePeriodes() As List(Of Periode)
-        Dim l As New List(Of Periode)
-        Dim dateDebut As DateTime = If(dpDateDebut.SelectedDate.HasValue, dpDateDebut.SelectedDate.Value, New DateTime(DateTime.Now.Year, 1, 1))
-        Dim dateFin As DateTime = If(dpDateFin.SelectedDate.HasValue, dpDateFin.SelectedDate.Value, DateTime.Now)
-        l.Add(New Periode With {.Debut = dateDebut.Date, .Fin = dateFin.Date})
-
-        Dim propres As New List(Of String)
-        For Each morceau As String In If(hfPeriodes.Value, "").Split(";"c)
-            Dim d = morceau.Split("|"c)
-            If d.Length <> 2 Then Continue For
-            Dim dd As Date, df As Date
-            If Not Date.TryParseExact(d(0).Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, dd) Then Continue For
-            If Not Date.TryParseExact(d(1).Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, df) Then Continue For
-            If df < dd OrElse propres.Count >= MaxPeriodesAjoutees Then Continue For
-            l.Add(New Periode With {.Debut = dd, .Fin = df})
-            propres.Add(dd.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) & "|" & df.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+    ''' <summary>Le libellé de l'exercice qui commence à cette date (« Exercice 2026 »).</summary>
+    Private Function TitreExercice(debut As Date) As String
+        For Each r As DataRow In ExercicesCompagnie().Rows
+            If CDate(r("DateDebut")).Date = debut Then Return "Exercice " & Convert.ToString(r("Annee"))
         Next
-        hfPeriodes.Value = String.Join(";", propres)   ' la page redessine les périodes retenues
-        Return l
+        Return "Exercice"
     End Function
-
-    ' ── T455 : les périodes ajoutées, mémorisées par usager et par compagnie ──
-    Private Const CleRapport As String = "ETAT_RESULTATS_PERIODES"
-
-    Private Function LirePeriodesMemorisees() As String
-        Try
-            Dim p As New Collection
-            p.Add(New SqlClient.SqlParameter("@UserId", UserId))
-            p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
-            p.Add(New SqlClient.SqlParameter("@Rapport", CleRapport))
-            Dim ds As DataSet = ExecuteSQLds("s1087GetPreferenceRapport", p)
-            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then Return ""
-            Return Convert.ToString(ds.Tables(0).Rows(0)("Valeur"))
-        Catch
-            Return ""
-        End Try
-    End Function
-
-    Private Sub MemoriserPeriodes(valeur As String)
-        Try
-            Dim p As New Collection
-            p.Add(New SqlClient.SqlParameter("@UserId", UserId))
-            p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
-            p.Add(New SqlClient.SqlParameter("@Rapport", CleRapport))
-            p.Add(New SqlClient.SqlParameter("@Valeur", If(valeur, "")))
-            ExecuteSQLds("s1088SavePreferenceRapport", p)
-        Catch
-            ' Une préférence non enregistrée n'empêche pas le rapport.
-        End Try
-    End Sub
 
     Private Sub BuildReport()
 
-        Dim periodes As List(Of Periode) = LirePeriodes()
-        Dim dateDebut As Date = periodes(0).Debut, dateFin As Date = periodes(0).Fin
-        If IsPostBack Then MemoriserPeriodes(hfPeriodes.Value)   ' T455 : retrouvées à la prochaine visite
+        ' L'exercice choisi (dates cachées, remplies par la liste « Exercice »).
+        Dim exDebut As Date = If(dpDateDebut.SelectedDate.HasValue, dpDateDebut.SelectedDate.Value, New DateTime(DateTime.Now.Year, 1, 1)).Date
+        Dim exFin As Date = If(dpDateFin.SelectedDate.HasValue, dpDateFin.SelectedDate.Value, New DateTime(DateTime.Now.Year, 12, 31)).Date
+        If exFin < exDebut Then exFin = exDebut.AddYears(1).AddDays(-1)
 
-        lblPeriodeDebut.Text = dateDebut.ToString("yyyy-MM-dd")
-        lblPeriodeFin.Text = dateFin.ToString("yyyy-MM-dd")
+        ' Le mois courant (pour un autre exercice que celui en cours : son dernier
+        ' mois, ou son premier s'il n'est pas commencé) et le mois d'avant.
+        Dim auj As Date = Date.Today
+        Dim ref As Date = If(auj < exDebut, exDebut, If(auj > exFin, exFin, auj))
+        Dim moisCourant As New Date(ref.Year, ref.Month, 1)
+        Dim moisPrecedent As Date = moisCourant.AddMonths(-1)
+
+        ' Ordre des colonnes : mois courant, mois précédent, exercice au complet (dernière).
+        Dim periodes As New List(Of Periode) From {
+            New Periode With {.Titre = "Mois courant", .Debut = moisCourant, .Fin = moisCourant.AddMonths(1).AddDays(-1)},
+            New Periode With {.Titre = "Mois précédent", .Debut = moisPrecedent, .Fin = moisCourant.AddDays(-1)},
+            New Periode With {.Titre = TitreExercice(exDebut), .Debut = exDebut, .Fin = exFin}
+        }
+
+        lblPeriodeDebut.Text = FormatDate(exDebut)
+        lblPeriodeFin.Text = FormatDate(exFin)
 
         ' Les soldes par compte, une fois par période (s0085 rend tous les comptes
         ' de résultat de la compagnie à chaque appel : la première sert de plan).
@@ -139,36 +113,34 @@ Public Class wbfEtatResultats
             Return
         End If
 
-        ' « Afficher l'écart » avec deux périodes ou plus : une colonne de plus,
-        ' compte par compte (dernière − première) ; les totaux s'en déduisent.
-        If chkEcart.Checked AndAlso periodes.Count >= 2 Then
-            Dim premiere As Periode = periodes(0), derniere As Periode = periodes(periodes.Count - 1)
-            Dim ec As New Periode With {.Ecart = True, .Debut = derniere.Debut, .Fin = derniere.Fin}
-            For Each id As Integer In premiere.Soldes.Keys.Union(derniere.Soldes.Keys)
+        ' « Afficher l'écart » : mois courant − mois précédent, compte par compte,
+        ' placé juste après les deux mois (les totaux s'en déduisent).
+        If chkEcart.Checked Then
+            Dim courant As Periode = periodes(0), precedent As Periode = periodes(1)
+            Dim ec As New Periode With {.Ecart = True, .Titre = "Écart", .Debut = courant.Debut, .Fin = courant.Fin}
+            For Each id As Integer In courant.Soldes.Keys.Union(precedent.Soldes.Keys)
                 Dim a As Decimal = 0D, b As Decimal = 0D
-                premiere.Soldes.TryGetValue(id, a)
-                derniere.Soldes.TryGetValue(id, b)
-                ec.Soldes(id) = b - a
+                courant.Soldes.TryGetValue(id, a)
+                precedent.Soldes.TryGetValue(id, b)
+                ec.Soldes(id) = a - b
             Next
-            periodes.Add(ec)
+            periodes.Insert(2, ec)
         End If
 
         Dim n As Integer = periodes.Count
         Dim sb As New StringBuilder()
-        sb.AppendLine("<table class=""er-table" & If(n > 1, " er-multi", "") & """>")
+        sb.AppendLine("<table class=""er-table er-multi"">")
 
-        ' Plusieurs périodes : une colonne chacune, avec ses dates en tête.
-        If n > 1 Then
-            sb.AppendLine("<tr class=""er-cols""><td colspan=""2""></td>")
-            For Each per As Periode In periodes
-                If per.Ecart Then
-                    sb.AppendLine("  <td class=""er-amount col-ecart"">Écart<br><span>dernière − première</span></td>")
-                Else
-                    sb.AppendFormat("  <td class=""er-amount"">{0}<br><span>au {1}</span></td>", per.Debut.ToString("yyyy-MM-dd"), per.Fin.ToString("yyyy-MM-dd")).AppendLine()
-                End If
-            Next
-            sb.AppendLine("</tr>")
-        End If
+        ' Une colonne par période : son titre et ses dates en tête.
+        sb.AppendLine("<tr class=""er-cols""><td colspan=""2""></td>")
+        For Each per As Periode In periodes
+            If per.Ecart Then
+                sb.AppendLine("  <td class=""er-amount col-ecart"">Écart<br><span>mois courant − mois précédent</span></td>")
+            Else
+                sb.AppendFormat("  <td class=""er-amount"">{0}<br><span>{1} – {2}</span></td>", per.Titre, FormatDate(per.Debut), FormatDate(per.Fin)).AppendLine()
+            End If
+        Next
+        sb.AppendLine("</tr>")
 
         ' ══════════════════════════════════════════
         ' REVENUS (classe REV)
@@ -221,7 +193,7 @@ Public Class wbfEtatResultats
         sb.AppendLine("</table>")
 
         litReport.Text = sb.ToString()
-        lblInfo.Text = String.Format("Période : {0} au {1}", dateDebut.ToString("yyyy-MM-dd"), dateFin.ToString("yyyy-MM-dd"))
+        lblInfo.Text = String.Format("Période : {0} au {1}", FormatDate(exDebut), FormatDate(exFin))
     End Sub
 
     Private Shared Function Moins(a As Decimal(), b As Decimal()) As Decimal()
