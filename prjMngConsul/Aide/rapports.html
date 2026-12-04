@@ -142,6 +142,7 @@
                 <ul>
                     <li><kbd>Générer</kbd> : reconstruit le rapport pour la période saisie.</li>
                     <li><kbd>+ Ajouter une période</kbd> : ajoute une colonne à côté de la période principale, par exemple l’année du 2026-01-01 au 2026-12-31, puis octobre seul, du 2026-10-01 au 2026-10-31. La nouvelle période propose le mois de la date « Au : » et le rapport se régénère aussitôt. Chaque période ajoutée a ses champs « Du » et « au » (après un changement, cliquez sur <kbd>Générer</kbd>) et un bouton <kbd>✕</kbd> pour la retirer. Jusqu’à 6 périodes ajoutées ; chaque colonne porte ses dates en tête, avec ses sous-totaux, totaux et bénéfice net. Les périodes ajoutées sont mémorisées pour vous et pour cette compagnie : à votre retour, le rapport s’ouvre avec les mêmes colonnes. Les tuiles du haut (Revenus, Bénéfice brut, Bénéfice net, Marge nette) se répètent pour chaque période, une rangée par période avec ses dates à gauche. Un compte n’est considéré à zéro que s’il l’est dans toutes les colonnes.</li>
+                    <li><kbd>Afficher l’écart</kbd> : avec deux périodes ou plus, cochez cette case pour ajouter une colonne <b>Écart</b>, la dernière période moins la première, compte par compte, avec ses sous-totaux et son bénéfice net. Elle est décochée par défaut et votre choix est mémorisé. L’écart n’a pas de tuiles en haut. Comparez des périodes de même durée (deux années, deux mois) : un écart entre une année et un mois n’a pas de sens.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (en haut à droite, avec le nombre de lignes à zéro) : masque ou réaffiche les lignes dont le montant est nul. Affichage seulement : les totaux ne changent pas. Voyez <a href="#fr-regles">Règles communes</a>.</li>
                     <li><kbd>Imprimer / PDF</kbd> : impression ou enregistrement en PDF.</li>
                 </ul>
@@ -192,6 +193,7 @@
                 <ul>
                     <li><kbd>Générer</kbd> : reconstruit le bilan à la date saisie.</li>
                     <li><kbd>+ Ajouter une date</kbd> : ajoute une colonne « Au … » à côté de la date principale, par exemple le bilan au 2026-12-31 face à celui au 2025-12-31. La nouvelle date propose la date principale un an plus tôt et le rapport se régénère aussitôt ; changez-la au besoin puis cliquez sur <kbd>Générer</kbd>. <kbd>✕</kbd> retire une date ; jusqu’à 6 dates ajoutées. L’équilibre est vérifié à chaque date. Elles sont mémorisées pour vous et pour cette compagnie : à votre retour, le rapport s’ouvre avec les mêmes colonnes. Les tuiles du haut se répètent pour chaque colonne, une rangée par colonne avec ses dates à gauche.</li>
+                    <li><b>Colonne Variation</b> : dès que le bilan a deux dates ou plus, une colonne <b>Variation</b> s’ajoute d’elle-même à droite : le solde à la dernière date moins celui à la première, compte par compte, avec les totaux. Elle montre ce qui a bougé entre les deux dates (par exemple +1 000 $ d’encaisse). L’équilibre n’est pas vérifié sur cette colonne et elle n’a pas de tuiles en haut.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (en haut à droite, avec le nombre de lignes à zéro) : masque ou réaffiche les comptes dont le solde est nul. Affichage seulement : les totaux et le contrôle d’équilibre ne changent pas.</li>
                     <li><kbd>Imprimer / PDF</kbd> : impression ou enregistrement en PDF.</li>
                 </ul>
@@ -257,6 +259,7 @@
                 <ul>
                     <li><kbd>Générer</kbd> : reconstruit l’état pour la période saisie.</li>
                     <li><kbd>+ Ajouter une période</kbd> : ajoute une colonne à côté de la période principale (la nouvelle période propose le mois de la date « Au : »), avec ses propres flux d’exploitation, d’investissement et de financement et sa trésorerie de début et de fin. <kbd>✕</kbd> retire une période ; jusqu’à 6 périodes ajoutées. Elles sont mémorisées pour vous et pour cette compagnie : à votre retour, le rapport s’ouvre avec les mêmes colonnes. Les tuiles du haut se répètent pour chaque colonne, une rangée par colonne avec ses dates à gauche.</li>
+                    <li><kbd>Afficher l’écart</kbd> : avec deux périodes ou plus, cochez cette case pour ajouter une colonne <b>Écart</b>, la dernière période moins la première, pour chaque flux et pour la trésorerie de début et de fin. Elle est décochée par défaut et votre choix est mémorisé. L’écart n’a pas de tuiles en haut.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (en haut à droite, avec le nombre de lignes à zéro) : masque ou réaffiche les lignes dont le montant est nul. Affichage seulement : les totaux ne changent pas.</li>
                     <li><kbd>Imprimer / PDF</kbd> : impression ou enregistrement en PDF.</li>
                 </ul>
@@ -314,6 +317,7 @@
                 <ul>
                     <li><kbd>Générer</kbd> : reconstruit l’état pour l’exercice saisi.</li>
                     <li><kbd>+ Ajouter une période</kbd> : ajoute une colonne à côté de l’exercice principal ; la nouvelle période propose l’exercice précédent (mêmes dates un an plus tôt). Chaque colonne a ses bénéfices non répartis d’ouverture, son bénéfice net, ses distributions, ses ajustements et sa clôture ; la vérification avec le compte 3300 se fait pour chacune. <kbd>✕</kbd> retire une période ; jusqu’à 6 périodes ajoutées. Cet état n’a pas de tuiles en haut.</li>
+                    <li><b>Vérification d’enchaînement</b> : quand une période commence le lendemain de la fin d’une autre (par exemple l’exercice 2025, puis 2026), les bénéfices non répartis d’ouverture de la seconde doivent égaler ceux de clôture de la première. Une ligne « ✓ Enchaînement » le confirme ; sinon « ✗ Enchaînement rompu » donne les deux montants et l’écart, à vérifier dans les écritures de clôture et les corrections d’exercice antérieur. Cet état n’a pas de colonne d’écart.</li>
                     <li><kbd>Imprimer / PDF</kbd> : impression ou enregistrement en PDF.</li>
                 </ul>
                 <h3>Structure du rapport</h3>
@@ -676,6 +680,7 @@
                 <ul>
                     <li><kbd>Générer</kbd>: rebuilds the report for the period entered.</li>
                     <li><kbd>+ Ajouter une période</kbd> (Add a period): adds a column next to the main period, for example the year from 2026-01-01 to 2026-12-31, then October alone, from 2026-10-01 to 2026-10-31. The new period proposes the month of the “Au :” date and the report regenerates right away. Each added period has its own “Du” and “au” fields (after a change, click <kbd>Générer</kbd>) and a <kbd>✕</kbd> button to remove it. Up to 6 added periods; each column shows its dates at the top, with its own subtotals, totals and net income. The added periods are remembered for you and for this company: when you come back, the report opens with the same columns. The tiles at the top (Revenue, Gross profit, Net income, Net margin) repeat for each period, one row per period with its dates on the left. An account counts as zero only if it is zero in every column.</li>
+                    <li><kbd>Afficher l’écart</kbd> (Show the difference): with two or more periods, check this box to add a <b>Difference</b> column, the last period minus the first, account by account, with its subtotals and net income. It is unchecked by default and your choice is remembered. The difference has no tiles at the top. Compare periods of the same length (two years, two months): a difference between a year and a month is meaningless.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (top right, with the number of zero lines): hides or shows again the lines whose amount is zero. Display only: totals do not change. See <a href="#en-common-rules">Common rules</a>.</li>
                     <li><kbd>Imprimer / PDF</kbd>: print or save as PDF.</li>
                 </ul>
@@ -726,6 +731,7 @@
                 <ul>
                     <li><kbd>Générer</kbd>: rebuilds the balance sheet at the date entered.</li>
                     <li><kbd>+ Ajouter une date</kbd> (Add a date): adds an “Au …” column next to the main date, for example the balance sheet at 2026-12-31 next to the one at 2025-12-31. The new date proposes the main date one year earlier and the report regenerates right away; change it if needed, then click <kbd>Générer</kbd>. <kbd>✕</kbd> removes a date; up to 6 added dates. The balance is checked at each date. They are remembered for you and for this company: when you come back, the report opens with the same columns. The tiles at the top repeat for each column, one row per column with its dates on the left.</li>
+                    <li><b>Variation column</b>: as soon as the balance sheet has two or more dates, a <b>Variation</b> column is added on the right automatically: the balance at the last date minus the one at the first date, account by account, with the totals. It shows what moved between the two dates (for example +$1,000 of cash). The balance is not checked on this column and it has no tiles at the top.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (top right, with the number of zero lines): hides or shows again the accounts whose balance is zero. Display only: totals and the balance check do not change.</li>
                     <li><kbd>Imprimer / PDF</kbd>: print or save as PDF.</li>
                 </ul>
@@ -791,6 +797,7 @@
                 <ul>
                     <li><kbd>Générer</kbd>: rebuilds the statement for the period entered.</li>
                     <li><kbd>+ Ajouter une période</kbd> (Add a period): adds a column next to the main period (the new period proposes the month of the “Au :” date), with its own operating, investing and financing flows and its opening and closing cash. <kbd>✕</kbd> removes a period; up to 6 added periods. They are remembered for you and for this company: when you come back, the report opens with the same columns. The tiles at the top repeat for each column, one row per column with its dates on the left.</li>
+                    <li><kbd>Afficher l’écart</kbd> (Show the difference): with two or more periods, check this box to add a <b>Difference</b> column, the last period minus the first, for each flow and for opening and closing cash. It is unchecked by default and your choice is remembered. The difference has no tiles at the top.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (top right, with the number of zero lines): hides or shows again the lines whose amount is zero. Display only: totals do not change.</li>
                     <li><kbd>Imprimer / PDF</kbd>: print or save as PDF.</li>
                 </ul>
@@ -848,6 +855,7 @@
                 <ul>
                     <li><kbd>Générer</kbd>: rebuilds the statement for the fiscal year entered.</li>
                     <li><kbd>+ Ajouter une période</kbd> (Add a period): adds a column next to the main fiscal year; the new period proposes the previous fiscal year (same dates one year earlier). Each column has its own opening retained earnings, net income, distributions, adjustments and closing; the check against account 3300 is done for each one. <kbd>✕</kbd> removes a period; up to 6 added periods. This statement has no tiles at the top.</li>
+                    <li><b>Continuity check</b>: when a period starts the day after another one ends (for example fiscal 2025, then 2026), the opening retained earnings of the second must equal the closing retained earnings of the first. A “✓ Enchaînement” line confirms it; otherwise “✗ Enchaînement rompu” gives both amounts and the difference, to be checked in the closing entries and prior-period corrections. This statement has no difference column.</li>
                     <li><kbd>Imprimer / PDF</kbd>: print or save as PDF.</li>
                 </ul>
                 <h3>Report structure</h3>
@@ -1210,6 +1218,7 @@
                 <ul>
                     <li><kbd>Générer</kbd>: reconstruye el informe para el período introducido.</li>
                     <li><kbd>+ Ajouter une période</kbd> (Agregar un período): agrega una columna junto al período principal, por ejemplo el año del 2026-01-01 al 2026-12-31 y luego octubre solo, del 2026-10-01 al 2026-10-31. El nuevo período propone el mes de la fecha «Au :» y el informe se regenera enseguida. Cada período agregado tiene sus campos «Du» y «au» (tras un cambio, haga clic en <kbd>Générer</kbd>) y un botón <kbd>✕</kbd> para quitarlo. Hasta 6 períodos agregados; cada columna muestra sus fechas arriba, con sus subtotales, totales y utilidad neta. Los períodos agregados se memorizan para usted y para esta empresa: al volver, el informe se abre con las mismas columnas. Los mosaicos de arriba (Ingresos, Utilidad bruta, Utilidad neta, Margen neto) se repiten para cada período, una fila por período con sus fechas a la izquierda. Una cuenta se considera en cero solo si lo está en todas las columnas.</li>
+                    <li><kbd>Afficher l’écart</kbd> (Mostrar la diferencia): con dos o más períodos, marque esta casilla para agregar una columna <b>Diferencia</b>, el último período menos el primero, cuenta por cuenta, con sus subtotales y su utilidad neta. Está desmarcada por defecto y su elección se memoriza. La diferencia no tiene mosaicos arriba. Compare períodos de la misma duración (dos años, dos meses): una diferencia entre un año y un mes no tiene sentido.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (arriba a la derecha, con el número de líneas en cero): oculta o vuelve a mostrar las líneas cuyo importe es nulo. Solo visualización: los totales no cambian. Véase <a href="#es-reglas">Reglas comunes</a>.</li>
                     <li><kbd>Imprimer / PDF</kbd>: impresión o guardado en PDF.</li>
                 </ul>
@@ -1260,6 +1269,7 @@
                 <ul>
                     <li><kbd>Générer</kbd>: reconstruye el balance en la fecha introducida.</li>
                     <li><kbd>+ Ajouter une date</kbd> (Agregar una fecha): agrega una columna «Au …» junto a la fecha principal, por ejemplo el balance al 2026-12-31 frente al del 2025-12-31. La nueva fecha propone la fecha principal un año antes y el informe se regenera enseguida; cámbiela si hace falta y haga clic en <kbd>Générer</kbd>. <kbd>✕</kbd> quita una fecha; hasta 6 fechas agregadas. El equilibrio se verifica en cada fecha. Se memorizan para usted y para esta empresa: al volver, el informe se abre con las mismas columnas. Los mosaicos de arriba se repiten para cada columna, una fila por columna con sus fechas a la izquierda.</li>
+                    <li><b>Columna Variación</b>: en cuanto el balance tiene dos fechas o más, se agrega sola a la derecha una columna <b>Variación</b>: el saldo a la última fecha menos el de la primera, cuenta por cuenta, con los totales. Muestra lo que cambió entre las dos fechas (por ejemplo +1 000 $ de efectivo). El equilibrio no se verifica en esta columna y no tiene mosaicos arriba.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (arriba a la derecha, con el número de líneas en cero): oculta o vuelve a mostrar las cuentas cuyo saldo es nulo. Solo visualización: los totales y el control de equilibrio no cambian.</li>
                     <li><kbd>Imprimer / PDF</kbd>: impresión o guardado en PDF.</li>
                 </ul>
@@ -1325,6 +1335,7 @@
                 <ul>
                     <li><kbd>Générer</kbd>: reconstruye el estado para el período introducido.</li>
                     <li><kbd>+ Ajouter une période</kbd> (Agregar un período): agrega una columna junto al período principal (el nuevo período propone el mes de la fecha «Au :»), con sus propios flujos de operación, inversión y financiamiento y su efectivo inicial y final. <kbd>✕</kbd> quita un período; hasta 6 períodos agregados. Se memorizan para usted y para esta empresa: al volver, el informe se abre con las mismas columnas. Los mosaicos de arriba se repiten para cada columna, una fila por columna con sus fechas a la izquierda.</li>
+                    <li><kbd>Afficher l’écart</kbd> (Mostrar la diferencia): con dos o más períodos, marque esta casilla para agregar una columna <b>Diferencia</b>, el último período menos el primero, para cada flujo y para el efectivo inicial y final. Está desmarcada por defecto y su elección se memoriza. La diferencia no tiene mosaicos arriba.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (arriba a la derecha, con el número de líneas en cero): oculta o vuelve a mostrar las líneas cuyo importe es nulo. Solo visualización: los totales no cambian.</li>
                     <li><kbd>Imprimer / PDF</kbd>: impresión o guardado en PDF.</li>
                 </ul>
@@ -1382,6 +1393,7 @@
                 <ul>
                     <li><kbd>Générer</kbd>: reconstruye el estado para el ejercicio introducido.</li>
                     <li><kbd>+ Ajouter une période</kbd> (Agregar un período): agrega una columna junto al ejercicio principal; el nuevo período propone el ejercicio anterior (mismas fechas un año antes). Cada columna tiene sus utilidades retenidas iniciales, su utilidad neta, sus distribuciones, sus ajustes y su cierre; la verificación con la cuenta 3300 se hace para cada una. <kbd>✕</kbd> quita un período; hasta 6 períodos agregados. Este estado no tiene mosaicos arriba.</li>
+                    <li><b>Verificación de encadenamiento</b>: cuando un período empieza el día siguiente al fin de otro (por ejemplo el ejercicio 2025 y luego 2026), las utilidades retenidas iniciales del segundo deben igualar las de cierre del primero. Una línea «✓ Enchaînement» lo confirma; si no, «✗ Enchaînement rompu» da ambos montos y la diferencia, a revisar en los asientos de cierre y las correcciones de ejercicios anteriores. Este estado no tiene columna de diferencia.</li>
                     <li><kbd>Imprimer / PDF</kbd>: impresión o guardado en PDF.</li>
                 </ul>
                 <h3>Estructura del informe</h3>

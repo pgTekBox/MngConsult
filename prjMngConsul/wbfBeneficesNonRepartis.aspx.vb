@@ -257,6 +257,36 @@ Public Class wbfBeneficesNonRepartis
             sb.AppendFormat("<tr class=""bnr-check {0}""><td colspan=""{1}"">{2}</td></tr>", checkClass, 1 + n, checkMsg).AppendLine()
         End If
 
+        ' ══════════════════════════════════════════
+        ' ENCHAÎNEMENT : quand une période commence le lendemain de la fin d'une
+        ' autre, son ouverture doit égaler la clôture de la précédente.
+        ' ══════════════════════════════════════════
+        If multi Then
+            Dim paires As Integer = 0
+            Dim ruptures As New List(Of String)
+            For i As Integer = 0 To n - 1
+                For j As Integer = 0 To n - 1
+                    If i = j OrElse cols(j).Debut <> cols(i).Fin.AddDays(1) Then Continue For
+                    paires += 1
+                    Dim ecart As Decimal = bnrOuverture(j) - bnrCloture(i)
+                    If ecart <> 0 Then
+                        ruptures.Add(String.Format("clôture au {0} {1} ≠ ouverture au {2} {3} (écart {4})",
+                                                   cols(i).Fin.ToString("yyyy-MM-dd"), FormatMontant(bnrCloture(i)),
+                                                   cols(j).Debut.ToString("yyyy-MM-dd"), FormatMontant(bnrOuverture(j)),
+                                                   FormatMontant(ecart)))
+                    End If
+                Next
+            Next
+            If paires > 0 Then
+                Dim chkCls As String = If(ruptures.Count = 0, "bnr-check-ok", "bnr-check-err")
+                Dim chkMsg As String = If(ruptures.Count = 0,
+                    "✓ Enchaînement : l'ouverture de chaque période suivante égale la clôture de la précédente",
+                    "✗ Enchaînement rompu : " & String.Join(" · ", ruptures) & " — Vérifier les écritures de clôture et les corrections d'exercice antérieur")
+                sb.AppendFormat("<tr class=""bnr-spacer""><td colspan=""{0}""></td></tr>", 1 + n).AppendLine()
+                sb.AppendFormat("<tr class=""bnr-check bnr-enchainement {0}""><td colspan=""{1}"">{2}</td></tr>", chkCls, 1 + n, chkMsg).AppendLine()
+            End If
+        End If
+
         sb.AppendLine("</table>")
 
         litReport.Text = sb.ToString()

@@ -107,8 +107,10 @@
     var cols = t.querySelector('tr.' + p + '-cols');
     if (!cols) { kpis(body, tuiles(0)); return; }
     var tetes = cols.querySelectorAll('.' + p + '-amount'), html = '';
-    for (var i = 0; i < tetes.length; i++)
+    for (var i = 0; i < tetes.length; i++) {
+      if (tetes[i].classList.contains('col-ecart')) continue;   // l'écart / la variation n'a pas ses propres tuiles
       html += '<div class="s60-kpi-groupe"><div class="s60-kpi-per">' + tetes[i].innerHTML.replace(/<br\s*\/?>/i, ' ') + '</div>' + tuiles(i) + '</div>';
+    }
     kpis(body, html, 's60-kpis-multi');
   }
   function tilesER(rev, brut, nv) {
@@ -123,6 +125,7 @@
     // Plusieurs périodes : une rangée de tuiles par période, ses dates en tête.
     var tetes = cols.querySelectorAll('.er-amount'), html = '';
     for (var i = 0; i < tetes.length; i++) {
+      if (tetes[i].classList.contains('col-ecart')) continue;   // l'écart n'a pas ses propres tuiles
       html += '<div class="s60-kpi-groupe"><div class="s60-kpi-per">' + tetes[i].innerHTML.replace(/<br\s*\/?>/i, ' ') + '</div>' +
         tilesER(colVal(tot[0], i), colVal(calc[0], i), colVal(net, i)) + '</div>';
     }

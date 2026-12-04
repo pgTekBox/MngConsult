@@ -40,6 +40,7 @@ Public Class wbfBilan
         Public DateBilan As Date
         Public Soldes As New Dictionary(Of Integer, Decimal)
         Public BeneficeNet As Decimal
+        Public Variation As Boolean   ' colonne calculée : dernière date − première
     End Class
 
     Private Sub BuildReport()
@@ -79,6 +80,21 @@ Public Class wbfBilan
             Return
         End If
 
+        ' Deux dates ou plus : la colonne Variation (dernière − première), calculée
+        ' compte par compte ; les totaux s'en déduisent d'eux-mêmes.
+        Dim nDates As Integer = cols.Count
+        If nDates >= 2 Then
+            Dim premiere As Colonne = cols(0), derniere As Colonne = cols(nDates - 1)
+            Dim varCol As New Colonne With {.Variation = True, .DateBilan = derniere.DateBilan,
+                                            .BeneficeNet = derniere.BeneficeNet - premiere.BeneficeNet}
+            For Each kv In premiere.Soldes
+                Dim fin As Decimal = 0D
+                derniere.Soldes.TryGetValue(kv.Key, fin)
+                varCol.Soldes(kv.Key) = fin - kv.Value
+            Next
+            cols.Add(varCol)
+        End If
+
         Dim n As Integer = cols.Count
         Dim beneficeNet As Decimal() = cols.Select(Function(c) c.BeneficeNet).ToArray()
         Dim avecBN As Boolean = beneficeNet.Any(Function(b) b <> 0)
@@ -90,7 +106,11 @@ Public Class wbfBilan
         If n > 1 Then
             sb.AppendLine("<tr class=""bi-cols""><td colspan=""2""></td>")
             For Each c As Colonne In cols
-                sb.AppendFormat("  <td class=""bi-amount"">Au<br><span>{0}</span></td>", c.DateBilan.ToString("yyyy-MM-dd")).AppendLine()
+                If c.Variation Then
+                    sb.AppendFormat("  <td class=""bi-amount col-ecart"">Variation<br><span>{0} → {1}</span></td>", cols(0).DateBilan.ToString("yyyy-MM-dd"), c.DateBilan.ToString("yyyy-MM-dd")).AppendLine()
+                Else
+                    sb.AppendFormat("  <td class=""bi-amount"">Au<br><span>{0}</span></td>", c.DateBilan.ToString("yyyy-MM-dd")).AppendLine()
+                End If
             Next
             sb.AppendLine("</tr>")
         End If
@@ -188,7 +208,7 @@ Public Class wbfBilan
         ' VÉRIFICATION (chaque date)
         ' ══════════════════════════════════════════
         Dim ecarts As New List(Of String)
-        For i As Integer = 0 To n - 1
+        For i As Integer = 0 To nDates - 1   ' la colonne Variation n'a pas à s'équilibrer seule
             Dim ecart As Decimal = totalActif(i) - totalPassifCP(i)
             If Math.Abs(ecart) >= 0.01D Then
                 ecarts.Add(If(n > 1, "au " & cols(i).DateBilan.ToString("yyyy-MM-dd") & " : ", "") & FormatMontant(ecart))
@@ -207,6 +227,7 @@ Public Class wbfBilan
 
         If avecBN Then
             Dim montantNote As String = If(n = 1, " (" & FormatMontant(beneficeNet(0)) & ")", "")
+            If nDates >= 2 Then montantNote &= ". La colonne Variation est la différence entre la dernière et la première date"
             sb.AppendFormat("<tr class=""bi-spacer""><td colspan=""{0}""></td></tr>", 2 + n).AppendLine()
             sb.AppendFormat("<tr><td colspan=""{0}"" style=""font-size:12px; color:#64748b; padding:8px 14px; font-style:italic;"">Note : Le bénéfice net de l'exercice{1} est calculé automatiquement à partir des comptes de résultats et intégré aux capitaux propres.</td></tr>", 2 + n, montantNote).AppendLine()
         End If

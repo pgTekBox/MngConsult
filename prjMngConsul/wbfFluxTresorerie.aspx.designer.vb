@@ -50,6 +50,10 @@ Partial Public Class wbfFluxTresorerie
     Protected WithEvents btnGenerate As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
+    '''Contrôle chkEcart (colonne Écart : dernière période − première).
+    '''</summary>
+    Protected WithEvents chkEcart As Global.System.Web.UI.WebControls.CheckBox
+    '''<summary>
     '''Contrôle litExercice (T454 : sélecteur d'exercice).
     '''</summary>
     Protected WithEvents litExercice As Global.System.Web.UI.WebControls.Literal

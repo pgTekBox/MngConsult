@@ -330,7 +330,7 @@
         @media print { .report-body { border-radius: 0; padding: 0 !important } .fc-rubrique { display: none } }
 
     </style>
-    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120402" />
+    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120403" />
 </asp:Content>
 
 <asp:Content ID="cMain" ContentPlaceHolderID="MainContent" runat="server">
@@ -356,7 +356,9 @@
         <telerik:RadDatePicker ID="dpDateFin" runat="server" RenderMode="Lightweight"
             Width="150px" DateInput-DateFormat="yyyy-MM-dd" />
         <asp:Button ID="btnGenerate" runat="server" CssClass="btn" Text="Générer" />
-        <%-- Périodes ajoutées : une colonne de montants chacune, à côté de la période principale --%>
+        <%-- Écart : dernière période − première, quand il y en a deux ou plus (choix mémorisé) --%>
+        <asp:CheckBox ID="chkEcart" runat="server" AutoPostBack="true" CssClass="chk-ecart" Text="Afficher l'écart"
+            ToolTip="Ajoute une colonne Écart : la dernière période moins la première (deux périodes ou plus)" />        <%-- Périodes ajoutées : une colonne de montants chacune, à côté de la période principale --%>
         <button type="button" class="btn ghost er-ajout" onclick="erAjouterPeriode()">+ Ajouter une période</button>
         <asp:HiddenField ID="hfPeriodes" runat="server" />
         <div class="er-periodes" id="erPeriodes"></div>
@@ -423,5 +425,5 @@
 
     </div>
 
-    <script src="js/rapports-60s.js?v=2026120402"></script>
+    <script src="js/rapports-60s.js?v=2026120403"></script>
 </asp:Content>

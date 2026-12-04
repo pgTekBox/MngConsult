@@ -25,6 +25,7 @@ Public Class wbfEtatResultats
             dpDateFin.SelectedDate = DateTime.Now
             DatesExerciceParDefaut(dpDateDebut, dpDateFin, False)   ' T454 : début de l'exercice courant (pas forcément le 1er janvier)
             hfPeriodes.Value = LirePeriodesMemorisees()               ' T455 : les périodes ajoutées lors de la dernière visite
+            chkEcart.Checked = (PeriodesRapportMemorisees(CleEcart) = "1")
             BuildReport()
         End If
     End Sub
@@ -38,11 +39,20 @@ Public Class wbfEtatResultats
         BuildReport()
     End Sub
 
+    ' La case « Afficher l'écart » : mémorisée, puis le rapport est refait.
+    Private Const CleEcart As String = "ETAT_RESULTATS_ECART"
+
+    Protected Sub chkEcart_CheckedChanged(sender As Object, e As EventArgs) Handles chkEcart.CheckedChanged
+        MemoriserPeriodesRapport(CleEcart, If(chkEcart.Checked, "1", ""))
+        BuildReport()
+    End Sub
+
     ''' <summary>Une période du rapport (une colonne de montants).</summary>
     Private Class Periode
         Public Debut As Date
         Public Fin As Date
         Public Soldes As New Dictionary(Of Integer, Decimal)
+        Public Ecart As Boolean   ' colonne calculée : dernière période − première
     End Class
 
     ''' <summary>La période principale (Du / Au), puis les périodes ajoutées
@@ -129,6 +139,20 @@ Public Class wbfEtatResultats
             Return
         End If
 
+        ' « Afficher l'écart » avec deux périodes ou plus : une colonne de plus,
+        ' compte par compte (dernière − première) ; les totaux s'en déduisent.
+        If chkEcart.Checked AndAlso periodes.Count >= 2 Then
+            Dim premiere As Periode = periodes(0), derniere As Periode = periodes(periodes.Count - 1)
+            Dim ec As New Periode With {.Ecart = True, .Debut = derniere.Debut, .Fin = derniere.Fin}
+            For Each id As Integer In premiere.Soldes.Keys.Union(derniere.Soldes.Keys)
+                Dim a As Decimal = 0D, b As Decimal = 0D
+                premiere.Soldes.TryGetValue(id, a)
+                derniere.Soldes.TryGetValue(id, b)
+                ec.Soldes(id) = b - a
+            Next
+            periodes.Add(ec)
+        End If
+
         Dim n As Integer = periodes.Count
         Dim sb As New StringBuilder()
         sb.AppendLine("<table class=""er-table" & If(n > 1, " er-multi", "") & """>")
@@ -137,7 +161,11 @@ Public Class wbfEtatResultats
         If n > 1 Then
             sb.AppendLine("<tr class=""er-cols""><td colspan=""2""></td>")
             For Each per As Periode In periodes
-                sb.AppendFormat("  <td class=""er-amount"">{0}<br><span>au {1}</span></td>", per.Debut.ToString("yyyy-MM-dd"), per.Fin.ToString("yyyy-MM-dd")).AppendLine()
+                If per.Ecart Then
+                    sb.AppendLine("  <td class=""er-amount col-ecart"">Écart<br><span>dernière − première</span></td>")
+                Else
+                    sb.AppendFormat("  <td class=""er-amount"">{0}<br><span>au {1}</span></td>", per.Debut.ToString("yyyy-MM-dd"), per.Fin.ToString("yyyy-MM-dd")).AppendLine()
+                End If
             Next
             sb.AppendLine("</tr>")
         End If

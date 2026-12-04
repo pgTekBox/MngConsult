@@ -86,6 +86,10 @@
 /* En-tête des colonnes de comparaison (bilan, flux de trésorerie, BNR) */
 #divMain tr.bi-cols td, #divMain tr.ft-cols td, #divMain tr.bnr-cols td { font-size: 12px; font-weight: 800; color: #5B6B86; border-bottom: 1px solid #D5DDE8; text-align: right; white-space: nowrap; }
 #divMain tr.bi-cols td span, #divMain tr.ft-cols td span, #divMain tr.bnr-cols td span { font-weight: 600; }
+/* Colonne calculée (Écart / Variation : dernière − première) et case « Afficher l'écart » */
+#divMain td.col-ecart, #divMain tr.er-cols td.col-ecart { color: #6D28D9; }
+#divMain .chk-ecart { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #334155; margin-left: 6px; cursor: pointer; }
+#divMain .chk-ecart input { accent-color: #6D28D9; }
 
 /* Bouton « comptes à zéro » ajouté par le script */
 #divMain .report-actions .s60-toggle { display: inline-flex; align-items: center; gap: 8px; }

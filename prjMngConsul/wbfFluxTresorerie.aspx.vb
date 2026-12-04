@@ -23,6 +23,7 @@ Public Class wbfFluxTresorerie
             dpDateFin.SelectedDate = DateTime.Now
             DatesExerciceParDefaut(dpDateDebut, dpDateFin, False)   ' T454 : début de l'exercice courant (pas forcément le 1er janvier)
             hfPeriodes.Value = PeriodesRapportMemorisees(CleRapport)   ' T455 : les périodes de la dernière visite
+            chkEcart.Checked = (PeriodesRapportMemorisees(CleEcart) = "1")
             BuildReport()
         End If
     End Sub
@@ -37,12 +38,21 @@ Public Class wbfFluxTresorerie
         BuildReport()
     End Sub
 
+    ' La case « Afficher l'écart » : mémorisée, puis le rapport est refait.
+    Private Const CleEcart As String = "FLUX_TRESORERIE_ECART"
+
+    Protected Sub chkEcart_CheckedChanged(sender As Object, e As EventArgs) Handles chkEcart.CheckedChanged
+        MemoriserPeriodesRapport(CleEcart, If(chkEcart.Checked, "1", ""))
+        BuildReport()
+    End Sub
+
     ''' <summary>Une colonne : sa période, ses flux (Code → Montant) et son encaisse.</summary>
     Private Class Colonne
         Public Debut As Date
         Public Fin As Date
         Public Flux As DataTable
         Public EncaisseDebut As Decimal
+        Public Ecart As Boolean   ' colonne calculée : dernière période − première
     End Class
 
     Private _cols As List(Of Colonne)
@@ -85,6 +95,13 @@ Public Class wbfFluxTresorerie
             Return
         End If
 
+        ' « Afficher l'écart » avec deux périodes ou plus : une colonne de plus
+        ' (dernière − première), calculée par GetMontant / AvecEcart.
+        If chkEcart.Checked AndAlso _cols.Count >= 2 Then
+            Dim derniere As Colonne = _cols(_cols.Count - 1)
+            _cols.Add(New Colonne With {.Ecart = True, .Debut = derniere.Debut, .Fin = derniere.Fin})
+        End If
+
         Dim n As Integer = _cols.Count
         Dim sb As New StringBuilder()
         sb.AppendLine("<table class=""ft-table" & If(n > 1, " ft-multi", "") & """>")
@@ -93,7 +110,11 @@ Public Class wbfFluxTresorerie
         If n > 1 Then
             sb.AppendLine("<tr class=""ft-cols""><td colspan=""2""></td>")
             For Each c As Colonne In _cols
-                sb.AppendFormat("  <td class=""ft-amount"">{0}<br><span>au {1}</span></td>", c.Debut.ToString("yyyy-MM-dd"), c.Fin.ToString("yyyy-MM-dd")).AppendLine()
+                If c.Ecart Then
+                    sb.AppendLine("  <td class=""ft-amount col-ecart"">Écart<br><span>dernière − première</span></td>")
+                Else
+                    sb.AppendFormat("  <td class=""ft-amount"">{0}<br><span>au {1}</span></td>", c.Debut.ToString("yyyy-MM-dd"), c.Fin.ToString("yyyy-MM-dd")).AppendLine()
+                End If
             Next
             sb.AppendLine("</tr>")
         End If
@@ -211,7 +232,7 @@ Public Class wbfFluxTresorerie
         ' ══════════════════════════════════════════
         ' ENCAISSE
         ' ══════════════════════════════════════════
-        Dim encaisseDebut As Decimal() = _cols.Select(Function(c) c.EncaisseDebut).ToArray()
+        Dim encaisseDebut As Decimal() = AvecEcart(_cols.Select(Function(c) c.EncaisseDebut).ToArray())
         RenderEncaisseRow(sb, "Trésorerie au début de la période", encaisseDebut)
         RenderEncaisseFinRow(sb, "Trésorerie à la fin de la période", Somme(encaisseDebut, variationNette))
 
@@ -232,6 +253,13 @@ Public Class wbfFluxTresorerie
             Dim rows = dt.Select("Code = '" & code & "'")
             If rows.Length > 0 AndAlso Not IsDBNull(rows(0)("Montant")) Then r(i) = CDec(rows(0)("Montant"))
         Next
+        Return AvecEcart(r)
+    End Function
+
+    ''' <summary>Si la dernière colonne est l'écart : dernière période − première.</summary>
+    Private Function AvecEcart(r As Decimal()) As Decimal()
+        Dim k As Integer = _cols.Count - 1
+        If k >= 2 AndAlso _cols(k).Ecart Then r(k) = r(k - 1) - r(0)
         Return r
     End Function
 
