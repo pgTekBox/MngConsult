@@ -3,6 +3,9 @@
 Public Class wbfBilan
     Inherits clsData
 
+    ''' <summary>T455 : clé des dates ajoutées mémorisées (par usager et compagnie).</summary>
+    Private Const CleRapport As String = "BILAN_DATES"
+
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Not isAuthenticated Then
             Response.Redirect("~/Default.aspx")
@@ -17,6 +20,7 @@ Public Class wbfBilan
 
         If Not IsPostBack Then
             dpDateBilan.SelectedDate = DateTime.Now
+            hfPeriodes.Value = PeriodesRapportMemorisees(CleRapport)   ' T455 : les dates de la dernière visite
             BuildReport()
         End If
     End Sub
@@ -24,146 +28,187 @@ Public Class wbfBilan
     ' T454 : la liste des exercices, choisie selon les dates affichées (après le clic « Générer »).
     Private Sub Page_PreRender_Exercice(sender As Object, e As EventArgs) Handles Me.PreRender
         litExercice.Text = SelecteurExercice(Nothing, dpDateBilan, btnGenerate)
+        litPeriodes.Text = InterfacePeriodes(hfPeriodes, btnGenerate, Nothing, dpDateBilan, True, "anneePrec")
     End Sub
 
     Protected Sub btnGenerate_Click(sender As Object, e As EventArgs) Handles btnGenerate.Click
         BuildReport()
     End Sub
 
+    ''' <summary>Une colonne du bilan : sa date, ses soldes par compte, son bénéfice net.</summary>
+    Private Class Colonne
+        Public DateBilan As Date
+        Public Soldes As New Dictionary(Of Integer, Decimal)
+        Public BeneficeNet As Decimal
+    End Class
+
     Private Sub BuildReport()
 
         Dim dateBilan As DateTime = If(dpDateBilan.SelectedDate.HasValue, dpDateBilan.SelectedDate.Value, DateTime.Now)
         lblDateBilan.Text = dateBilan.ToString("yyyy-MM-dd")
 
+        ' La date principale, puis les dates ajoutées (T455), mémorisées au besoin.
+        Dim cols As New List(Of Colonne)
+        cols.Add(New Colonne With {.DateBilan = dateBilan.Date})
+        For Each per As PeriodeRapport In LirePeriodesAjoutees(hfPeriodes, True)
+            cols.Add(New Colonne With {.DateBilan = per.Fin})
+        Next
+        If IsPostBack Then MemoriserPeriodesRapport(CleRapport, hfPeriodes.Value)
+
         ' La proc retourne 2 resultsets :
         '   Table 0 = comptes du bilan
         '   Table 1 = bénéfice net de l'exercice (1 ligne, 1 colonne)
-        Dim p As New Collection
-        p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
-        p.Add(New SqlClient.SqlParameter("@DateBilan", dateBilan))
-        Dim ds As DataSet = ExecuteSQLds("s0086GetBilan", p)
+        Dim dt As DataTable = Nothing
+        For Each c As Colonne In cols
+            Dim p As New Collection
+            p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlClient.SqlParameter("@DateBilan", c.DateBilan))
+            Dim ds As DataSet = ExecuteSQLds("s0086GetBilan", p)
+            If ds Is Nothing OrElse ds.Tables.Count = 0 Then Continue For
+            For Each r As DataRow In ds.Tables(0).Rows
+                c.Soldes(CInt(r("Id"))) = If(IsDBNull(r("Solde")), 0D, CDec(r("Solde")))
+            Next
+            If ds.Tables.Count > 1 AndAlso ds.Tables(1).Rows.Count > 0 AndAlso Not IsDBNull(ds.Tables(1).Rows(0)("BeneficeNet")) Then
+                c.BeneficeNet = CDec(ds.Tables(1).Rows(0)("BeneficeNet"))
+            End If
+            If dt Is Nothing Then dt = ds.Tables(0)
+        Next
 
-        If ds Is Nothing OrElse ds.Tables.Count = 0 Then
+        If dt Is Nothing Then
             litReport.Text = "<p style='padding:20px; color:#64748b;'>Aucune donnée disponible.</p>"
             Return
         End If
 
-        Dim dt As DataTable = ds.Tables(0)
-
-        ' Récupérer le bénéfice net (resultset 2)
-        Dim beneficeNet As Decimal = 0
-        If ds.Tables.Count > 1 AndAlso ds.Tables(1).Rows.Count > 0 Then
-            If Not IsDBNull(ds.Tables(1).Rows(0)("BeneficeNet")) Then
-                beneficeNet = CDec(ds.Tables(1).Rows(0)("BeneficeNet"))
-            End If
-        End If
+        Dim n As Integer = cols.Count
+        Dim beneficeNet As Decimal() = cols.Select(Function(c) c.BeneficeNet).ToArray()
+        Dim avecBN As Boolean = beneficeNet.Any(Function(b) b <> 0)
 
         Dim sb As New StringBuilder()
-        sb.AppendLine("<table class=""bi-table"">")
+        sb.AppendLine("<table class=""bi-table" & If(n > 1, " bi-multi", "") & """>")
+
+        ' Plusieurs dates : une colonne chacune, sa date en tête.
+        If n > 1 Then
+            sb.AppendLine("<tr class=""bi-cols""><td colspan=""2""></td>")
+            For Each c As Colonne In cols
+                sb.AppendFormat("  <td class=""bi-amount"">Au<br><span>{0}</span></td>", c.DateBilan.ToString("yyyy-MM-dd")).AppendLine()
+            Next
+            sb.AppendLine("</tr>")
+        End If
 
         ' ══════════════════════════════════════════
         ' ACTIF
         ' ══════════════════════════════════════════
-        RenderSectionHeader(sb, "ACTIF")
+        RenderSectionHeader(sb, "ACTIF", n)
 
-        Dim totalActifCT As Decimal = RenderClasse(sb, dt, "ACT-CT", "Actif à court terme", "1000 – 1499")
+        Dim totalActifCT As Decimal() = RenderClasse(sb, dt, cols, "ACT-CT", "Actif à court terme", "1000 – 1499")
         RenderTotalRow(sb, "Total de l'actif à court terme", totalActifCT)
-        RenderSpacer(sb)
+        RenderSpacer(sb, n)
 
-        Dim totalActifLT As Decimal = RenderClasse(sb, dt, "ACT-LT", "Actif à long terme", "1500 – 1999")
+        Dim totalActifLT As Decimal() = RenderClasse(sb, dt, cols, "ACT-LT", "Actif à long terme", "1500 – 1999")
         RenderTotalRow(sb, "Total de l'actif à long terme", totalActifLT)
-        RenderSpacer(sb)
+        RenderSpacer(sb, n)
 
-        Dim totalActif As Decimal = totalActifCT + totalActifLT
+        Dim totalActif As Decimal() = Plus(totalActifCT, totalActifLT)
         RenderGrandTotal(sb, "TOTAL DE L'ACTIF", totalActif)
 
-        sb.AppendLine("<tr class=""bi-divider""><td colspan=""3""><hr/></td></tr>")
+        sb.AppendFormat("<tr class=""bi-divider""><td colspan=""{0}""><hr/></td></tr>", 2 + n).AppendLine()
 
         ' ══════════════════════════════════════════
         ' PASSIF
         ' ══════════════════════════════════════════
-        RenderSectionHeader(sb, "PASSIF")
+        RenderSectionHeader(sb, "PASSIF", n)
 
-        Dim totalPassifCT As Decimal = RenderClasse(sb, dt, "PAS-CT", "Passif à court terme", "2000 – 2499")
+        Dim totalPassifCT As Decimal() = RenderClasse(sb, dt, cols, "PAS-CT", "Passif à court terme", "2000 – 2499")
         RenderTotalRow(sb, "Total du passif à court terme", totalPassifCT)
-        RenderSpacer(sb)
+        RenderSpacer(sb, n)
 
-        Dim totalPassifLT As Decimal = RenderClasse(sb, dt, "PAS-LT", "Passif à long terme", "2500 – 2999")
+        Dim totalPassifLT As Decimal() = RenderClasse(sb, dt, cols, "PAS-LT", "Passif à long terme", "2500 – 2999")
         RenderTotalRow(sb, "Total du passif à long terme", totalPassifLT)
-        RenderSpacer(sb)
+        RenderSpacer(sb, n)
 
-        Dim totalPassif As Decimal = totalPassifCT + totalPassifLT
+        Dim totalPassif As Decimal() = Plus(totalPassifCT, totalPassifLT)
         RenderGrandTotal(sb, "TOTAL DU PASSIF", totalPassif)
-        RenderSpacer(sb)
+        RenderSpacer(sb, n)
 
         ' ══════════════════════════════════════════
         ' CAPITAUX PROPRES
         ' ══════════════════════════════════════════
-        RenderSectionHeader(sb, "CAPITAUX PROPRES")
+        RenderSectionHeader(sb, "CAPITAUX PROPRES", n)
 
         ' Comptes de capitaux propres du bilan (3000-3999)
-        Dim totalCP As Decimal = RenderClasse(sb, dt, "CP", "Capitaux propres", "3000 – 3999")
+        Dim totalCP As Decimal() = RenderClasse(sb, dt, cols, "CP", "Capitaux propres", "3000 – 3999")
 
         ' ── Bénéfice net de l'exercice courant ──
         ' Calculé à partir des comptes de résultats (revenus − charges)
         ' Intégré ici pour équilibrer le bilan
-        If beneficeNet <> 0 Then
+        If avecBN Then
             sb.AppendLine("<tr class=""bi-sub-header"">")
             sb.AppendLine("  <td colspan=""2"">Résultat de l'exercice courant</td>")
-            sb.AppendLine("  <td></td>")
+            sb.AppendLine(CellulesVides(n))
             sb.AppendLine("</tr>")
 
-            Dim labelBN As String = If(beneficeNet >= 0,
-                "Bénéfice net de l'exercice",
-                "Perte nette de l'exercice")
+            Dim labelBN As String
+            If beneficeNet.All(Function(b) b >= 0) Then
+                labelBN = "Bénéfice net de l'exercice"
+            ElseIf beneficeNet.All(Function(b) b <= 0) Then
+                labelBN = "Perte nette de l'exercice"
+            Else
+                labelBN = "Bénéfice net (perte nette) de l'exercice"
+            End If
 
             sb.AppendLine("<tr class=""bi-line"">")
             sb.AppendLine("  <td class=""account-num"" style=""color:#2563eb; font-style:italic;"">—</td>")
             sb.AppendFormat("  <td class=""account-name"" style=""color:#2563eb; font-style:italic;"">{0}</td>", labelBN).AppendLine()
-            sb.AppendFormat("  <td class=""bi-amount {0}"" style=""font-style:italic;"">{1}</td>",
-                GetAmountClass(beneficeNet), FormatMontant(beneficeNet)).AppendLine()
+            For Each b As Decimal In beneficeNet
+                sb.AppendFormat("  <td class=""bi-amount {0}"" style=""font-style:italic;"">{1}</td>", GetAmountClass(b), FormatMontant(b)).AppendLine()
+            Next
             sb.AppendLine("</tr>")
 
             sb.AppendLine("<tr class=""bi-sub-total"">")
             sb.AppendLine("  <td></td>")
             sb.AppendLine("  <td>Total — Résultat de l'exercice</td>")
-            sb.AppendFormat("  <td class=""bi-amount {0}"">{1}</td>",
-                GetAmountClass(beneficeNet), FormatMontant(beneficeNet)).AppendLine()
+            sb.AppendLine(CellulesMontants(beneficeNet, True))
             sb.AppendLine("</tr>")
         End If
 
-        RenderSpacer(sb)
+        RenderSpacer(sb, n)
 
         ' Total CP incluant le bénéfice net
-        Dim totalCPAvecBN As Decimal = totalCP + beneficeNet
+        Dim totalCPAvecBN As Decimal() = Plus(totalCP, beneficeNet)
         RenderGrandTotal(sb, "TOTAL DES CAPITAUX PROPRES", totalCPAvecBN)
-        RenderSpacer(sb)
+        RenderSpacer(sb, n)
 
         ' ══════════════════════════════════════════
         ' TOTAL PASSIF + CAPITAUX PROPRES
         ' ══════════════════════════════════════════
-        Dim totalPassifCP As Decimal = totalPassif + totalCPAvecBN
+        Dim totalPassifCP As Decimal() = Plus(totalPassif, totalCPAvecBN)
         RenderGrandTotal(sb, "TOTAL DU PASSIF ET DES CAPITAUX PROPRES", totalPassifCP)
 
         ' ══════════════════════════════════════════
-        ' VÉRIFICATION
+        ' VÉRIFICATION (chaque date)
         ' ══════════════════════════════════════════
-        Dim ecart As Decimal = totalActif - totalPassifCP
-        Dim checkClass As String = If(Math.Abs(ecart) < 0.01D, "bi-check-ok", "bi-check-err")
+        Dim ecarts As New List(Of String)
+        For i As Integer = 0 To n - 1
+            Dim ecart As Decimal = totalActif(i) - totalPassifCP(i)
+            If Math.Abs(ecart) >= 0.01D Then
+                ecarts.Add(If(n > 1, "au " & cols(i).DateBilan.ToString("yyyy-MM-dd") & " : ", "") & FormatMontant(ecart))
+            End If
+        Next
+        Dim checkClass As String = If(ecarts.Count = 0, "bi-check-ok", "bi-check-err")
         Dim checkMsg As String
-
-        If Math.Abs(ecart) < 0.01D Then
-            checkMsg = "✓ Le bilan est en équilibre"
+        If ecarts.Count = 0 Then
+            checkMsg = If(n > 1, "✓ Le bilan est en équilibre à chaque date", "✓ Le bilan est en équilibre")
         Else
-            checkMsg = String.Format("✗ Écart de {0} — Le bilan n'est pas en équilibre", FormatMontant(ecart))
+            checkMsg = "✗ Écart de " & String.Join(" · ", ecarts) & " — Le bilan n'est pas en équilibre"
         End If
 
-        sb.AppendLine("<tr class=""bi-spacer""><td colspan=""3""></td></tr>")
-        sb.AppendFormat("<tr class=""bi-check {0}""><td colspan=""3"">{1}</td></tr>", checkClass, checkMsg).AppendLine()
+        sb.AppendFormat("<tr class=""bi-spacer""><td colspan=""{0}""></td></tr>", 2 + n).AppendLine()
+        sb.AppendFormat("<tr class=""bi-check {0}""><td colspan=""{1}"">{2}</td></tr>", checkClass, 2 + n, checkMsg).AppendLine()
 
-        If beneficeNet <> 0 Then
-            sb.AppendLine("<tr class=""bi-spacer""><td colspan=""3""></td></tr>")
-            sb.AppendFormat("<tr><td colspan=""3"" style=""font-size:12px; color:#64748b; padding:8px 14px; font-style:italic;"">Note : Le bénéfice net de l'exercice ({0}) est calculé automatiquement à partir des comptes de résultats et intégré aux capitaux propres.</td></tr>", FormatMontant(beneficeNet)).AppendLine()
+        If avecBN Then
+            Dim montantNote As String = If(n = 1, " (" & FormatMontant(beneficeNet(0)) & ")", "")
+            sb.AppendFormat("<tr class=""bi-spacer""><td colspan=""{0}""></td></tr>", 2 + n).AppendLine()
+            sb.AppendFormat("<tr><td colspan=""{0}"" style=""font-size:12px; color:#64748b; padding:8px 14px; font-style:italic;"">Note : Le bénéfice net de l'exercice{1} est calculé automatiquement à partir des comptes de résultats et intégré aux capitaux propres.</td></tr>", 2 + n, montantNote).AppendLine()
         End If
 
         sb.AppendLine("</table>")
@@ -172,16 +217,23 @@ Public Class wbfBilan
         lblInfo.Text = "Au " & dateBilan.ToString("yyyy-MM-dd")
     End Sub
 
-    ' ── Rendu d'une classe complète ──
+    Private Shared Function Plus(a As Decimal(), b As Decimal()) As Decimal()
+        Dim r(a.Length - 1) As Decimal
+        For i As Integer = 0 To a.Length - 1 : r(i) = a(i) + b(i) : Next
+        Return r
+    End Function
 
-    Private Function RenderClasse(sb As StringBuilder, dt As DataTable, classeParentCode As String, titre As String, plage As String) As Decimal
+    ' ── Rendu d'une classe complète, un total par date ──
+
+    Private Function RenderClasse(sb As StringBuilder, dt As DataTable, cols As List(Of Colonne), classeParentCode As String, titre As String, plage As String) As Decimal()
+        Dim n As Integer = cols.Count
 
         sb.AppendLine("<tr class=""bi-classe"">")
         sb.AppendFormat("  <td colspan=""2"">{0} <span class=""plage"">({1})</span></td>", titre, plage).AppendLine()
-        sb.AppendLine("  <td></td>")
+        sb.AppendLine(CellulesVides(n))
         sb.AppendLine("</tr>")
 
-        Dim totalClasse As Decimal = 0
+        Dim totalClasse(n - 1) As Decimal
 
         Dim sousClasses = (From r In dt.AsEnumerable()
                            Where r("ClasseParentCode").ToString() = classeParentCode
@@ -194,61 +246,80 @@ Public Class wbfBilan
         For Each sc In sousClasses
             sb.AppendLine("<tr class=""bi-sub-header"">")
             sb.AppendFormat("  <td colspan=""2"">{0}</td>", sc.Nom).AppendLine()
-            sb.AppendLine("  <td></td>")
+            sb.AppendLine(CellulesVides(n))
             sb.AppendLine("</tr>")
 
-            Dim subTotal As Decimal = 0
+            Dim subTotal(n - 1) As Decimal
 
             For Each row In sc.Comptes
-                Dim numero As String = row("Numero").ToString()
-                Dim nom As String = row("Nom").ToString()
-                Dim solde As Decimal = If(IsDBNull(row("Solde")), 0D, CDec(row("Solde")))
-                subTotal += solde
-
+                Dim id As Integer = CInt(row("Id"))
                 sb.AppendLine("<tr class=""bi-line"">")
-                sb.AppendFormat("  <td class=""account-num"">{0}</td>", numero).AppendLine()
-                sb.AppendFormat("  <td class=""account-name"">{0}</td>", nom).AppendLine()
-                sb.AppendFormat("  <td class=""bi-amount {0}"">{1}</td>", GetAmountClass(solde), FormatMontant(solde)).AppendLine()
+                sb.AppendFormat("  <td class=""account-num"">{0}</td>", row("Numero").ToString()).AppendLine()
+                sb.AppendFormat("  <td class=""account-name"">{0}</td>", row("Nom").ToString()).AppendLine()
+                For i As Integer = 0 To n - 1
+                    Dim solde As Decimal = 0D
+                    cols(i).Soldes.TryGetValue(id, solde)
+                    subTotal(i) += solde
+                    sb.AppendFormat("  <td class=""bi-amount {0}"">{1}</td>", GetAmountClass(solde), FormatMontant(solde)).AppendLine()
+                Next
                 sb.AppendLine("</tr>")
             Next
 
             sb.AppendLine("<tr class=""bi-sub-total"">")
             sb.AppendLine("  <td></td>")
             sb.AppendFormat("  <td>Total — {0}</td>", sc.Nom).AppendLine()
-            sb.AppendFormat("  <td class=""bi-amount {0}"">{1}</td>", GetAmountClass(subTotal), FormatMontant(subTotal)).AppendLine()
+            sb.AppendLine(CellulesMontants(subTotal, True))
             sb.AppendLine("</tr>")
 
-            totalClasse += subTotal
+            For i As Integer = 0 To n - 1 : totalClasse(i) += subTotal(i) : Next
         Next
 
         Return totalClasse
     End Function
 
-    Private Sub RenderSectionHeader(sb As StringBuilder, titre As String)
+    Private Sub RenderSectionHeader(sb As StringBuilder, titre As String, n As Integer)
         sb.AppendLine("<tr class=""bi-section"">")
-        sb.AppendFormat("  <td colspan=""3"">{0}</td>", titre).AppendLine()
+        sb.AppendFormat("  <td colspan=""{0}"">{1}</td>", 2 + n, titre).AppendLine()
         sb.AppendLine("</tr>")
     End Sub
 
-    Private Sub RenderTotalRow(sb As StringBuilder, label As String, montant As Decimal)
+    Private Sub RenderTotalRow(sb As StringBuilder, label As String, montants As Decimal())
         sb.AppendLine("<tr class=""bi-total"">")
         sb.AppendLine("  <td></td>")
         sb.AppendFormat("  <td>{0}</td>", label).AppendLine()
-        sb.AppendFormat("  <td class=""bi-amount {0}"">{1}</td>", GetAmountClass(montant), FormatMontant(montant)).AppendLine()
+        sb.AppendLine(CellulesMontants(montants, True))
         sb.AppendLine("</tr>")
     End Sub
 
-    Private Sub RenderGrandTotal(sb As StringBuilder, label As String, montant As Decimal)
+    Private Sub RenderGrandTotal(sb As StringBuilder, label As String, montants As Decimal())
         sb.AppendLine("<tr class=""bi-grand-total"">")
         sb.AppendLine("  <td></td>")
         sb.AppendFormat("  <td>{0}</td>", label).AppendLine()
-        sb.AppendFormat("  <td class=""bi-amount"">{0}</td>", FormatMontant(montant)).AppendLine()
+        sb.AppendLine(CellulesMontants(montants, False))
         sb.AppendLine("</tr>")
     End Sub
 
-    Private Sub RenderSpacer(sb As StringBuilder)
-        sb.AppendLine("<tr class=""bi-spacer""><td colspan=""3""></td></tr>")
+    Private Sub RenderSpacer(sb As StringBuilder, n As Integer)
+        sb.AppendFormat("<tr class=""bi-spacer""><td colspan=""{0}""></td></tr>", 2 + n).AppendLine()
     End Sub
+
+    Private Function CellulesMontants(montants As Decimal(), couleur As Boolean) As String
+        Dim sb As New StringBuilder()
+        For Each m As Decimal In montants
+            If couleur Then
+                sb.AppendFormat("  <td class=""bi-amount {0}"">{1}</td>", GetAmountClass(m), FormatMontant(m))
+            Else
+                sb.AppendFormat("  <td class=""bi-amount"">{0}</td>", FormatMontant(m))
+            End If
+        Next
+        Return sb.ToString()
+    End Function
+
+    Private Shared Function CellulesVides(n As Integer) As String
+        Dim sb As New StringBuilder()
+        For i As Integer = 1 To n : sb.Append("  <td></td>") : Next
+        Return sb.ToString()
+    End Function
 
     Private Function FormatMontant(montant As Decimal) As String
         If montant = 0 Then Return "—"

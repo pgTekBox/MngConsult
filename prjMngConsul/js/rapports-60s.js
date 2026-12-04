@@ -54,7 +54,7 @@
   /* --- 2. Comptes à zéro --------------------------------------------- */
   function isZeroRow(tr) {
     // État des résultats sur plusieurs périodes : un compte est à zéro seulement s'il l'est dans toutes les colonnes.
-    var er = tr.querySelectorAll('.er-amount');
+    var er = tr.querySelectorAll('.er-amount, .bi-amount, .ft-amount');
     if (er.length > 1) { for (var i = 0; i < er.length; i++) if (!er[i].classList.contains('amt-zero')) return false; return true; }
     var a = tr.querySelector('.er-amount, .bi-amount, .ft-amount'); return a && a.classList.contains('amt-zero');
   }
@@ -101,7 +101,16 @@
     if (hdr && hdr.nextSibling) body.insertBefore(d, hdr.nextSibling); else body.appendChild(d);
   }
   // Le i-ème montant d'une ligne (état des résultats sur plusieurs périodes : une colonne par période).
-  function colVal(tr, i) { if (!tr) return null; var a = tr.querySelectorAll('.er-amount'); return a[i] ? parseAmount(a[i].textContent) : null; }
+  function colVal(tr, i) { if (!tr) return null; var a = tr.querySelectorAll('.er-amount, .bi-amount, .ft-amount'); return a[i] ? parseAmount(a[i].textContent) : null; }
+  // Plusieurs colonnes (tr.xx-cols) : une rangée de tuiles par colonne, ses dates en tête ; sinon une seule rangée.
+  function kpisColonnes(body, t, p, tuiles) {
+    var cols = t.querySelector('tr.' + p + '-cols');
+    if (!cols) { kpis(body, tuiles(0)); return; }
+    var tetes = cols.querySelectorAll('.' + p + '-amount'), html = '';
+    for (var i = 0; i < tetes.length; i++)
+      html += '<div class="s60-kpi-groupe"><div class="s60-kpi-per">' + tetes[i].innerHTML.replace(/<br\s*\/?>/i, ' ') + '</div>' + tuiles(i) + '</div>';
+    kpis(body, html, 's60-kpis-multi');
+  }
   function tilesER(rev, brut, nv) {
     var marge = rev ? Math.round(nv / rev * 1000) / 10 : null;
     return tile('Revenus', rev) + tile('Bénéfice brut', brut) +
@@ -120,15 +129,21 @@
     kpis(body, html, 's60-kpis-multi');
   }
   function summaryBI(body, t) {
-    var g = t.querySelectorAll('tr.bi-grand-total'), html = '';
-    for (var i = 0; i < g.length && i < 3; i++) html += tile(rowLabel(g[i]).replace(/^TOTAL (DE L'|DU |DES )?/i, '').toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); }), rowVal(g[i]), i === g.length - 1 ? 'main' : '');
-    kpis(body, html);
+    var g = t.querySelectorAll('tr.bi-grand-total');
+    kpisColonnes(body, t, 'bi', function (c) {
+      var html = '';
+      for (var i = 0; i < g.length && i < 3; i++) html += tile(rowLabel(g[i]).replace(/^TOTAL (DE L'|DU |DES )?/i, '').toLowerCase().replace(/^./, function (x) { return x.toUpperCase(); }), colVal(g[i], c), i === g.length - 1 ? 'main' : '');
+      return html;
+    });
   }
   function summaryFT(body, t) {
-    var tot = t.querySelectorAll('tr.ft-total'), names = ['Exploitation', 'Investissement', 'Financement'], html = '';
-    for (var i = 0; i < tot.length && i < 3; i++) { var v = rowVal(tot[i]); html += tile(names[i], v, v > 0 ? 'pos' : (v < 0 ? 'neg' : '')); }
-    var fin = t.querySelector('tr.ft-encaisse-fin'); if (fin) html += tile('Trésorerie de fin', rowVal(fin), 'main');
-    kpis(body, html);
+    var tot = t.querySelectorAll('tr.ft-total'), names = ['Exploitation', 'Investissement', 'Financement'], fin = t.querySelector('tr.ft-encaisse-fin');
+    kpisColonnes(body, t, 'ft', function (c) {
+      var html = '';
+      for (var i = 0; i < tot.length && i < 3; i++) { var v = colVal(tot[i], c); html += tile(names[i], v, v > 0 ? 'pos' : (v < 0 ? 'neg' : '')); }
+      if (fin) html += tile('Trésorerie de fin', colVal(fin, c), 'main');
+      return html;
+    });
   }
 
   /* --- Lancement ------------------------------------------------------ */

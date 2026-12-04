@@ -1371,4 +1371,122 @@ Public Class clsData
         Return sb.ToString()
     End Function
 
+    ' =========================================================================
+    ' Colonnes de comparaison des rapports (T455) : à côté de la période (ou de
+    ' la date) principale, l'usager ajoute des périodes ; une colonne de
+    ' montants chacune. Elles vivent dans un champ caché de la page
+    ' (« aaaa-mm-jj|aaaa-mm-jj;… », ou « aaaa-mm-jj;… » pour un rapport à une
+    ' date) et sont mémorisées par usager et par compagnie (s1087 / s1088).
+    ' =========================================================================
+    Public Class PeriodeRapport
+        Public Debut As Date
+        Public Fin As Date
+    End Class
+
+    Public Const MaxPeriodesAjoutees As Integer = 6
+
+    ''' <summary>Les périodes ajoutées, lues du champ caché (invalides ignorées) ;
+    ''' le champ est réécrit avec les seules périodes retenues.</summary>
+    Public Function LirePeriodesAjoutees(hf As HiddenField, uneDate As Boolean) As List(Of PeriodeRapport)
+        Dim l As New List(Of PeriodeRapport), propres As New List(Of String)
+        Dim inv = Globalization.CultureInfo.InvariantCulture
+        For Each morceau As String In If(hf.Value, "").Split(";"c)
+            If propres.Count >= MaxPeriodesAjoutees Then Exit For
+            Dim d = morceau.Split("|"c)
+            Dim dd As Date, df As Date
+            If uneDate Then
+                If d.Length <> 1 OrElse Not Date.TryParseExact(d(0).Trim(), "yyyy-MM-dd", inv, Globalization.DateTimeStyles.None, df) Then Continue For
+                dd = df
+                propres.Add(df.ToString("yyyy-MM-dd", inv))
+            Else
+                If d.Length <> 2 Then Continue For
+                If Not Date.TryParseExact(d(0).Trim(), "yyyy-MM-dd", inv, Globalization.DateTimeStyles.None, dd) Then Continue For
+                If Not Date.TryParseExact(d(1).Trim(), "yyyy-MM-dd", inv, Globalization.DateTimeStyles.None, df) Then Continue For
+                If df < dd Then Continue For
+                propres.Add(dd.ToString("yyyy-MM-dd", inv) & "|" & df.ToString("yyyy-MM-dd", inv))
+            End If
+            l.Add(New PeriodeRapport With {.Debut = dd, .Fin = df})
+        Next
+        hf.Value = String.Join(";", propres)
+        Return l
+    End Function
+
+    Public Function PeriodesRapportMemorisees(cle As String) As String
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@UserId", UserId))
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Rapport", cle))
+            Dim ds As DataSet = ExecuteSQLds("s1087GetPreferenceRapport", p)
+            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then Return ""
+            Return Convert.ToString(ds.Tables(0).Rows(0)("Valeur"))
+        Catch
+            Return ""
+        End Try
+    End Function
+
+    Public Sub MemoriserPeriodesRapport(cle As String, valeur As String)
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@UserId", UserId))
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Rapport", cle))
+            p.Add(New SqlParameter("@Valeur", If(valeur, "")))
+            ExecuteSQLds("s1088SavePreferenceRapport", p)
+        Catch
+            ' Une préférence non enregistrée n'empêche pas le rapport.
+        End Try
+    End Sub
+
+    ''' <summary>Le bouton « + Ajouter … », la liste des périodes ajoutées et leur
+    ''' script. proposition : « mois » = le mois de la date de fin principale ;
+    ''' « anneePrec » = la période (ou la date) principale un an plus tôt.</summary>
+    Public Function InterfacePeriodes(hf As HiddenField, bouton As Control, dpDebut As RadDatePicker, dpFin As RadDatePicker,
+                                      uneDate As Boolean, proposition As String) As String
+        Dim sb As New System.Text.StringBuilder()
+        Dim libAjout As String = If(uneDate, "+ Ajouter une date", "+ Ajouter une période")
+        sb.Append("<button type=""button"" class=""btn ghost rp-ajout"" onclick=""rpAjouter()"">").Append(libAjout).Append("</button>")
+        sb.Append("<div class=""rp-periodes"" id=""rpPeriodes""></div>")
+        sb.Append("<script>(function(){var MAX=").Append(MaxPeriodesAjoutees).Append(",UNE=").Append(If(uneDate, "true", "false"))
+        sb.Append(",PROP='").Append(proposition).Append("',HF='").Append(hf.ClientID).Append("',BT='").Append(If(bouton Is Nothing, "", bouton.ClientID))
+        sb.Append("',DD='").Append(If(dpDebut Is Nothing, "", dpDebut.ClientID)).Append("',DF='").Append(If(dpFin Is Nothing, "", dpFin.ClientID)).Append("';")
+        sb.Append(<js><![CDATA[
+function hf(){return document.getElementById(HF);}
+function lire(){var v=hf().value;return v?v.split(';').map(function(x){return x.split('|');}):[];}
+function ecrire(l){hf().value=l.map(function(p){return p.join('|');}).join(';');}
+function generer(){var b=document.getElementById(BT);if(b)b.click();}
+function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function an(d){return new Date(d.getFullYear()-1,d.getMonth(),d.getDate());}
+function dateDe(id){var p=id&&window.$find?$find(id):null;return (p&&p.get_selectedDate())||null;}
+function dessiner(){var l=lire(),h='';
+ l.forEach(function(p,i){h+='<div class="rp-per"><span class="rp-per-lab">'+(UNE?'Date ':'Période ')+(i+2)+' :</span>'+
+  (UNE?'<label>Au</label><input type="date" data-i="'+i+'" data-c="0" value="'+p[0]+'">':
+   '<label>Du</label><input type="date" data-i="'+i+'" data-c="0" value="'+p[0]+'"><label>au</label><input type="date" data-i="'+i+'" data-c="1" value="'+p[1]+'">')+
+  '<button type="button" class="rp-retirer" data-i="'+i+'" title="Retirer" aria-label="Retirer">✕</button></div>';});
+ var z=document.getElementById('rpPeriodes');z.innerHTML=h;z.style.display=l.length?'':'none';
+ var aj=document.querySelector('.rp-ajout');if(aj)aj.disabled=l.length>=MAX;}
+window.rpAjouter=function(){var l=lire();if(l.length>=MAX)return;var f=dateDe(DF)||new Date(),d=dateDe(DD)||f;
+ if(UNE){l.push([iso(an(f))]);}
+ else if(PROP==='anneePrec'){l.push([iso(an(d)),iso(an(f))]);}
+ else{l.push([iso(new Date(f.getFullYear(),f.getMonth(),1)),iso(new Date(f.getFullYear(),f.getMonth()+1,0))]);}
+ ecrire(l);dessiner();generer();};
+document.addEventListener('change',function(e){var c=e.target;if(!c.matches||!c.matches('#rpPeriodes input[type=date]'))return;
+ var l=lire();l[+c.getAttribute('data-i')][+c.getAttribute('data-c')]=c.value;ecrire(l);});
+document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('.rp-retirer'):null;if(!b)return;
+ var l=lire();l.splice(+b.getAttribute('data-i'),1);ecrire(l);dessiner();generer();});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',dessiner);else dessiner();
+})();</script>
+<style>
+.rp-periodes{flex-basis:100%;display:flex;flex-direction:column;gap:8px;}
+.rp-per{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.rp-per-lab{font-size:13px;font-weight:800;color:#0E1F3D;min-width:80px;}
+.rp-per input[type=date]{min-height:40px;padding:0 10px;border:1px solid #AEBBCD;border-radius:12px;font:inherit;}
+.rp-retirer{width:32px;height:32px;border:1px solid #D5DDE8;border-radius:50%;background:#fff;color:#A3261C;cursor:pointer;font-weight:800;}
+.filter-period .btn.ghost{background:#fff !important;color:#1B4F9C !important;}
+.filter-period .btn.ghost:hover{background:#EEF3FA !important;}
+.filter-period .btn.ghost:disabled{opacity:.5;cursor:default;}
+</style>]]></js>.Value)
+        Return sb.ToString()
+    End Function
+
 End Class

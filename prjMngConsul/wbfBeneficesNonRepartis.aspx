@@ -221,7 +221,7 @@
         @media print { .report-body { border-radius: 0; padding: 0 !important } .fc-rubrique { display: none } }
 
     </style>
-    <link rel="stylesheet" href="css/rapports-60s.css?v=2026102006" />
+    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120402" />
 </asp:Content>
 
 <asp:Content ID="cMain" ContentPlaceHolderID="MainContent" runat="server">
@@ -247,6 +247,9 @@
         <telerik:RadDatePicker ID="dpDateFin" runat="server" RenderMode="Lightweight"
             Width="150px" DateInput-DateFormat="yyyy-MM-dd" />
         <asp:Button ID="btnGenerate" runat="server" CssClass="btn" Text="Générer" />
+        <%-- T455 : colonnes de comparaison (une par période ou date ajoutée), mémorisées --%>
+        <asp:HiddenField ID="hfPeriodes" runat="server" />
+        <asp:Literal ID="litPeriodes" runat="server" />
     </div>
 
     <div class="report-body">
@@ -268,5 +271,5 @@
 
     </div>
 
-    <script src="js/rapports-60s.js?v=20261020"></script>
+    <script src="js/rapports-60s.js?v=2026120402"></script>
 </asp:Content>

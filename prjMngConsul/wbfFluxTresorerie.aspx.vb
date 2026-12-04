@@ -3,6 +3,9 @@
 Public Class wbfFluxTresorerie
     Inherits clsData
 
+    ''' <summary>T455 : clé des périodes ajoutées mémorisées (par usager et compagnie).</summary>
+    Private Const CleRapport As String = "FLUX_TRESORERIE_PERIODES"
+
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Not isAuthenticated Then
             Response.Redirect("~/Default.aspx")
@@ -19,6 +22,7 @@ Public Class wbfFluxTresorerie
             dpDateDebut.SelectedDate = New DateTime(DateTime.Now.Year, 1, 1)
             dpDateFin.SelectedDate = DateTime.Now
             DatesExerciceParDefaut(dpDateDebut, dpDateFin, False)   ' T454 : début de l'exercice courant (pas forcément le 1er janvier)
+            hfPeriodes.Value = PeriodesRapportMemorisees(CleRapport)   ' T455 : les périodes de la dernière visite
             BuildReport()
         End If
     End Sub
@@ -26,11 +30,22 @@ Public Class wbfFluxTresorerie
     ' T454 : la liste des exercices, choisie selon les dates affichées (après le clic « Générer »).
     Private Sub Page_PreRender_Exercice(sender As Object, e As EventArgs) Handles Me.PreRender
         litExercice.Text = SelecteurExercice(dpDateDebut, dpDateFin, btnGenerate)
+        litPeriodes.Text = InterfacePeriodes(hfPeriodes, btnGenerate, dpDateDebut, dpDateFin, False, "mois")
     End Sub
 
     Protected Sub btnGenerate_Click(sender As Object, e As EventArgs) Handles btnGenerate.Click
         BuildReport()
     End Sub
+
+    ''' <summary>Une colonne : sa période, ses flux (Code → Montant) et son encaisse.</summary>
+    Private Class Colonne
+        Public Debut As Date
+        Public Fin As Date
+        Public Flux As DataTable
+        Public EncaisseDebut As Decimal
+    End Class
+
+    Private _cols As List(Of Colonne)
 
     Private Sub BuildReport()
 
@@ -40,33 +55,48 @@ Public Class wbfFluxTresorerie
         lblPeriodeDebut.Text = dateDebut.ToString("yyyy-MM-dd")
         lblPeriodeFin.Text = dateFin.ToString("yyyy-MM-dd")
 
-        ' Récupérer les données
-        Dim p As New Collection
-        p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
-        p.Add(New SqlClient.SqlParameter("@DateDebut", dateDebut))
-        p.Add(New SqlClient.SqlParameter("@DateFin", dateFin))
-        Dim ds As DataSet = ExecuteSQLds("s0087GetFluxTresorerie", p)
+        ' La période principale, puis les périodes ajoutées (T455), mémorisées au besoin.
+        _cols = New List(Of Colonne)
+        _cols.Add(New Colonne With {.Debut = dateDebut.Date, .Fin = dateFin.Date})
+        For Each per As PeriodeRapport In LirePeriodesAjoutees(hfPeriodes, False)
+            _cols.Add(New Colonne With {.Debut = per.Debut, .Fin = per.Fin})
+        Next
+        If IsPostBack Then MemoriserPeriodesRapport(CleRapport, hfPeriodes.Value)
 
-        If ds Is Nothing OrElse ds.Tables.Count = 0 Then
+        ' Table 0 : Données des flux
+        ' Table 1 : Encaisse début et fin (2 lignes)
+        Dim auMoinsUne As Boolean = False
+        For Each c As Colonne In _cols
+            Dim p As New Collection
+            p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlClient.SqlParameter("@DateDebut", c.Debut))
+            p.Add(New SqlClient.SqlParameter("@DateFin", c.Fin))
+            Dim ds As DataSet = ExecuteSQLds("s0087GetFluxTresorerie", p)
+            If ds Is Nothing OrElse ds.Tables.Count = 0 Then Continue For
+            c.Flux = ds.Tables(0)
+            auMoinsUne = True
+            If ds.Tables.Count > 1 AndAlso ds.Tables(1).Rows.Count >= 2 Then
+                c.EncaisseDebut = If(IsDBNull(ds.Tables(1).Rows(0)("Solde")), 0D, CDec(ds.Tables(1).Rows(0)("Solde")))
+            End If
+        Next
+
+        If Not auMoinsUne Then
             litReport.Text = "<p style='padding:20px; color:#64748b;'>Aucune donnée pour cette période.</p>"
             Return
         End If
 
-        ' Table 0 : Données des flux
-        ' Table 1 : Encaisse début et fin (2 lignes)
-        Dim dtFlux As DataTable = ds.Tables(0)
-        Dim dtEncaisse As DataTable = If(ds.Tables.Count > 1, ds.Tables(1), Nothing)
-
-        Dim encaisseDebut As Decimal = 0
-        Dim encaisseFin As Decimal = 0
-
-        If dtEncaisse IsNot Nothing AndAlso dtEncaisse.Rows.Count >= 2 Then
-            encaisseDebut = If(IsDBNull(dtEncaisse.Rows(0)("Solde")), 0D, CDec(dtEncaisse.Rows(0)("Solde")))
-            encaisseFin = If(IsDBNull(dtEncaisse.Rows(1)("Solde")), 0D, CDec(dtEncaisse.Rows(1)("Solde")))
-        End If
-
+        Dim n As Integer = _cols.Count
         Dim sb As New StringBuilder()
-        sb.AppendLine("<table class=""ft-table"">")
+        sb.AppendLine("<table class=""ft-table" & If(n > 1, " ft-multi", "") & """>")
+
+        ' Plusieurs périodes : une colonne chacune, ses dates en tête.
+        If n > 1 Then
+            sb.AppendLine("<tr class=""ft-cols""><td colspan=""2""></td>")
+            For Each c As Colonne In _cols
+                sb.AppendFormat("  <td class=""ft-amount"">{0}<br><span>au {1}</span></td>", c.Debut.ToString("yyyy-MM-dd"), c.Fin.ToString("yyyy-MM-dd")).AppendLine()
+            Next
+            sb.AppendLine("</tr>")
+        End If
 
         ' ══════════════════════════════════════════
         ' A. ACTIVITÉS D'EXPLOITATION
@@ -74,37 +104,37 @@ Public Class wbfFluxTresorerie
         RenderSectionHeader(sb, "Activités d'exploitation", "ico-exploit")
 
         ' Bénéfice net
-        Dim beneficeNet As Decimal = GetMontant(dtFlux, "BeneficeNet")
+        Dim beneficeNet As Decimal() = GetMontant("BeneficeNet")
         RenderLine(sb, "", "Bénéfice net", beneficeNet)
         RenderSpacer(sb)
 
         ' Ajustements pour éléments sans effet sur la trésorerie
         RenderSubHeader(sb, "Ajustements pour éléments sans effet sur la trésorerie")
-        Dim amortissement As Decimal = GetMontant(dtFlux, "Amortissement")
-        Dim creancesDouteuses As Decimal = GetMontant(dtFlux, "CreancesDouteuses")
-        Dim gainDispActif As Decimal = GetMontant(dtFlux, "GainPerteDispositionActif")
-        Dim impotsDifferes As Decimal = GetMontant(dtFlux, "ImpotsDifferes")
+        Dim amortissement As Decimal() = GetMontant("Amortissement")
+        Dim creancesDouteuses As Decimal() = GetMontant("CreancesDouteuses")
+        Dim gainDispActif As Decimal() = GetMontant("GainPerteDispositionActif")
+        Dim impotsDifferes As Decimal() = GetMontant("ImpotsDifferes")
 
         RenderLine(sb, "", "Amortissement", amortissement)
         RenderLine(sb, "", "Créances douteuses", creancesDouteuses)
         RenderLine(sb, "", "Gain/Perte sur disposition d'actifs", gainDispActif)
         RenderLine(sb, "", "Impôts différés", impotsDifferes)
 
-        Dim totalAjustements As Decimal = amortissement + creancesDouteuses + gainDispActif + impotsDifferes
+        Dim totalAjustements As Decimal() = Somme(amortissement, creancesDouteuses, gainDispActif, impotsDifferes)
         RenderSubTotal(sb, "Total des ajustements", totalAjustements)
         RenderSpacer(sb)
 
         ' Variation du fonds de roulement
         RenderSubHeader(sb, "Variation des éléments du fonds de roulement")
-        Dim varClients As Decimal = GetMontant(dtFlux, "VarComptesClients")
-        Dim varStocks As Decimal = GetMontant(dtFlux, "VarStocks")
-        Dim varFraisPayes As Decimal = GetMontant(dtFlux, "VarFraisPayesAvance")
-        Dim varTaxesRecevoir As Decimal = GetMontant(dtFlux, "VarTaxesRecevoir")
-        Dim varFournisseurs As Decimal = GetMontant(dtFlux, "VarComptesFournisseurs")
-        Dim varChargesPayer As Decimal = GetMontant(dtFlux, "VarChargesAPayer")
-        Dim varTaxesPayer As Decimal = GetMontant(dtFlux, "VarTaxesAPayer")
-        Dim varRetenuesSal As Decimal = GetMontant(dtFlux, "VarRetenuesSalariales")
-        Dim varRevenusRep As Decimal = GetMontant(dtFlux, "VarRevenusReportes")
+        Dim varClients As Decimal() = GetMontant("VarComptesClients")
+        Dim varStocks As Decimal() = GetMontant("VarStocks")
+        Dim varFraisPayes As Decimal() = GetMontant("VarFraisPayesAvance")
+        Dim varTaxesRecevoir As Decimal() = GetMontant("VarTaxesRecevoir")
+        Dim varFournisseurs As Decimal() = GetMontant("VarComptesFournisseurs")
+        Dim varChargesPayer As Decimal() = GetMontant("VarChargesAPayer")
+        Dim varTaxesPayer As Decimal() = GetMontant("VarTaxesAPayer")
+        Dim varRetenuesSal As Decimal() = GetMontant("VarRetenuesSalariales")
+        Dim varRevenusRep As Decimal() = GetMontant("VarRevenusReportes")
 
         RenderLine(sb, "", "Comptes clients", varClients)
         RenderLine(sb, "", "Stocks", varStocks)
@@ -116,13 +146,13 @@ Public Class wbfFluxTresorerie
         RenderLine(sb, "", "Retenues salariales", varRetenuesSal)
         RenderLine(sb, "", "Revenus reportés", varRevenusRep)
 
-        Dim totalVarFR As Decimal = varClients + varStocks + varFraisPayes + varTaxesRecevoir +
-                                     varFournisseurs + varChargesPayer + varTaxesPayer +
-                                     varRetenuesSal + varRevenusRep
+        Dim totalVarFR As Decimal() = Somme(varClients, varStocks, varFraisPayes, varTaxesRecevoir,
+                                            varFournisseurs, varChargesPayer, varTaxesPayer,
+                                            varRetenuesSal, varRevenusRep)
         RenderSubTotal(sb, "Variation nette du fonds de roulement", totalVarFR)
 
         ' Total exploitation
-        Dim totalExploit As Decimal = beneficeNet + totalAjustements + totalVarFR
+        Dim totalExploit As Decimal() = Somme(beneficeNet, totalAjustements, totalVarFR)
         RenderTotalRow(sb, "Flux de trésorerie liés aux activités d'exploitation", totalExploit)
         RenderSpacer(sb)
 
@@ -131,11 +161,11 @@ Public Class wbfFluxTresorerie
         ' ══════════════════════════════════════════
         RenderSectionHeader(sb, "Activités d'investissement", "ico-invest")
 
-        Dim acqImmoCorpo As Decimal = GetMontant(dtFlux, "AcquisitionImmoCorpo")
-        Dim dispImmoCorpo As Decimal = GetMontant(dtFlux, "DispositionImmoCorpo")
-        Dim acqImmoIncorpo As Decimal = GetMontant(dtFlux, "AcquisitionImmoIncorpo")
-        Dim acqPlacements As Decimal = GetMontant(dtFlux, "AcquisitionPlacements")
-        Dim dispPlacements As Decimal = GetMontant(dtFlux, "DispositionPlacements")
+        Dim acqImmoCorpo As Decimal() = GetMontant("AcquisitionImmoCorpo")
+        Dim dispImmoCorpo As Decimal() = GetMontant("DispositionImmoCorpo")
+        Dim acqImmoIncorpo As Decimal() = GetMontant("AcquisitionImmoIncorpo")
+        Dim acqPlacements As Decimal() = GetMontant("AcquisitionPlacements")
+        Dim dispPlacements As Decimal() = GetMontant("DispositionPlacements")
 
         RenderLine(sb, "", "Acquisition d'immobilisations corporelles", acqImmoCorpo)
         RenderLine(sb, "", "Disposition d'immobilisations corporelles", dispImmoCorpo)
@@ -143,7 +173,7 @@ Public Class wbfFluxTresorerie
         RenderLine(sb, "", "Acquisition de placements", acqPlacements)
         RenderLine(sb, "", "Disposition de placements", dispPlacements)
 
-        Dim totalInvest As Decimal = acqImmoCorpo + dispImmoCorpo + acqImmoIncorpo + acqPlacements + dispPlacements
+        Dim totalInvest As Decimal() = Somme(acqImmoCorpo, dispImmoCorpo, acqImmoIncorpo, acqPlacements, dispPlacements)
         RenderTotalRow(sb, "Flux de trésorerie liés aux activités d'investissement", totalInvest)
         RenderSpacer(sb)
 
@@ -152,12 +182,12 @@ Public Class wbfFluxTresorerie
         ' ══════════════════════════════════════════
         RenderSectionHeader(sb, "Activités de financement", "ico-finance")
 
-        Dim empruntsNouveaux As Decimal = GetMontant(dtFlux, "EmpruntsNouveaux")
-        Dim remboursEmprunts As Decimal = GetMontant(dtFlux, "RemboursementEmprunts")
-        Dim emissionActions As Decimal = GetMontant(dtFlux, "EmissionActions")
-        Dim dividendesVerses As Decimal = GetMontant(dtFlux, "DividendesVerses")
-        Dim apportsProprio As Decimal = GetMontant(dtFlux, "ApportsProprietaire")
-        Dim retraitsProprio As Decimal = GetMontant(dtFlux, "RetraitsProprietaire")
+        Dim empruntsNouveaux As Decimal() = GetMontant("EmpruntsNouveaux")
+        Dim remboursEmprunts As Decimal() = GetMontant("RemboursementEmprunts")
+        Dim emissionActions As Decimal() = GetMontant("EmissionActions")
+        Dim dividendesVerses As Decimal() = GetMontant("DividendesVerses")
+        Dim apportsProprio As Decimal() = GetMontant("ApportsProprietaire")
+        Dim retraitsProprio As Decimal() = GetMontant("RetraitsProprietaire")
 
         RenderLine(sb, "", "Nouveaux emprunts", empruntsNouveaux)
         RenderLine(sb, "", "Remboursement d'emprunts", remboursEmprunts)
@@ -166,23 +196,24 @@ Public Class wbfFluxTresorerie
         RenderLine(sb, "", "Apports du propriétaire", apportsProprio)
         RenderLine(sb, "", "Retraits du propriétaire", retraitsProprio)
 
-        Dim totalFinance As Decimal = empruntsNouveaux + remboursEmprunts + emissionActions +
-                                       dividendesVerses + apportsProprio + retraitsProprio
+        Dim totalFinance As Decimal() = Somme(empruntsNouveaux, remboursEmprunts, emissionActions,
+                                              dividendesVerses, apportsProprio, retraitsProprio)
         RenderTotalRow(sb, "Flux de trésorerie liés aux activités de financement", totalFinance)
         RenderSpacer(sb)
 
         ' ══════════════════════════════════════════
         ' VARIATION NETTE DE TRÉSORERIE
         ' ══════════════════════════════════════════
-        Dim variationNette As Decimal = totalExploit + totalInvest + totalFinance
+        Dim variationNette As Decimal() = Somme(totalExploit, totalInvest, totalFinance)
         RenderCalcRow(sb, "Variation nette de la trésorerie", variationNette)
         RenderSpacer(sb)
 
         ' ══════════════════════════════════════════
         ' ENCAISSE
         ' ══════════════════════════════════════════
+        Dim encaisseDebut As Decimal() = _cols.Select(Function(c) c.EncaisseDebut).ToArray()
         RenderEncaisseRow(sb, "Trésorerie au début de la période", encaisseDebut)
-        RenderEncaisseFinRow(sb, "Trésorerie à la fin de la période", encaisseDebut + variationNette)
+        RenderEncaisseFinRow(sb, "Trésorerie à la fin de la période", Somme(encaisseDebut, variationNette))
 
         sb.AppendLine("</table>")
 
@@ -192,80 +223,105 @@ Public Class wbfFluxTresorerie
 
     ' ── Helpers de lecture ──
 
-    Private Function GetMontant(dt As DataTable, code As String) As Decimal
-        Dim rows = dt.Select("Code = '" & code & "'")
-        If rows.Length > 0 AndAlso Not IsDBNull(rows(0)("Montant")) Then
-            Return CDec(rows(0)("Montant"))
-        End If
-        Return 0D
+    ''' <summary>Le montant d'un code de flux dans chaque colonne.</summary>
+    Private Function GetMontant(code As String) As Decimal()
+        Dim r(_cols.Count - 1) As Decimal
+        For i As Integer = 0 To _cols.Count - 1
+            Dim dt As DataTable = _cols(i).Flux
+            If dt Is Nothing Then Continue For
+            Dim rows = dt.Select("Code = '" & code & "'")
+            If rows.Length > 0 AndAlso Not IsDBNull(rows(0)("Montant")) Then r(i) = CDec(rows(0)("Montant"))
+        Next
+        Return r
+    End Function
+
+    Private Shared Function Somme(ParamArray montants As Decimal()()) As Decimal()
+        Dim r(montants(0).Length - 1) As Decimal
+        For Each m As Decimal() In montants
+            For i As Integer = 0 To r.Length - 1 : r(i) += m(i) : Next
+        Next
+        Return r
     End Function
 
     ' ── Rendu HTML ──
 
+    Private ReadOnly Property NbCols As Integer
+        Get
+            Return If(_cols Is Nothing, 1, _cols.Count)
+        End Get
+    End Property
+
+    Private Function CellulesVides() As String
+        Dim sb As New StringBuilder()
+        For i As Integer = 1 To NbCols : sb.Append("  <td></td>") : Next
+        Return sb.ToString()
+    End Function
+
+    Private Function CellulesMontants(montants As Decimal(), couleur As Boolean) As String
+        Dim sb As New StringBuilder()
+        For Each m As Decimal In montants
+            If couleur Then
+                sb.AppendFormat("  <td class=""ft-amount {0}"">{1}</td>", GetAmountClass(m), FormatMontant(m))
+            Else
+                sb.AppendFormat("  <td class=""ft-amount"">{0}</td>", FormatMontant(m))
+            End If
+        Next
+        Return sb.ToString()
+    End Function
+
     Private Sub RenderSectionHeader(sb As StringBuilder, titre As String, icoClass As String)
         sb.AppendLine("<tr class=""ft-section"">")
         sb.AppendFormat("  <td colspan=""2""><span class=""ft-section-icon {0}""></span>{1}</td>", icoClass, titre).AppendLine()
-        sb.AppendLine("  <td></td>")
+        sb.AppendLine(CellulesVides())
         sb.AppendLine("</tr>")
     End Sub
 
     Private Sub RenderSubHeader(sb As StringBuilder, titre As String)
         sb.AppendLine("<tr class=""ft-sub-header"">")
         sb.AppendFormat("  <td colspan=""2"">{0}</td>", titre).AppendLine()
-        sb.AppendLine("  <td></td>")
+        sb.AppendLine(CellulesVides())
         sb.AppendLine("</tr>")
     End Sub
 
-    Private Sub RenderLine(sb As StringBuilder, numero As String, nom As String, montant As Decimal)
-        sb.AppendLine("<tr class=""ft-line"">")
-        sb.AppendFormat("  <td class=""item-num"">{0}</td>", numero).AppendLine()
-        sb.AppendFormat("  <td class=""item-name"">{0}</td>", nom).AppendLine()
-        sb.AppendFormat("  <td class=""ft-amount {0}"">{1}</td>", GetAmountClass(montant), FormatMontant(montant)).AppendLine()
-        sb.AppendLine("</tr>")
+    Private Sub RenderLine(sb As StringBuilder, numero As String, nom As String, montants As Decimal())
+        RenderLigne(sb, "ft-line", numero, nom, montants, True, "item-num", "item-name")
     End Sub
 
-    Private Sub RenderSubTotal(sb As StringBuilder, label As String, montant As Decimal)
-        sb.AppendLine("<tr class=""ft-sub-total"">")
-        sb.AppendLine("  <td></td>")
-        sb.AppendFormat("  <td>{0}</td>", label).AppendLine()
-        sb.AppendFormat("  <td class=""ft-amount {0}"">{1}</td>", GetAmountClass(montant), FormatMontant(montant)).AppendLine()
-        sb.AppendLine("</tr>")
+    Private Sub RenderSubTotal(sb As StringBuilder, label As String, montants As Decimal())
+        RenderLigne(sb, "ft-sub-total", "", label, montants, True, "", "")
     End Sub
 
-    Private Sub RenderTotalRow(sb As StringBuilder, label As String, montant As Decimal)
-        sb.AppendLine("<tr class=""ft-total"">")
-        sb.AppendLine("  <td></td>")
-        sb.AppendFormat("  <td>{0}</td>", label).AppendLine()
-        sb.AppendFormat("  <td class=""ft-amount {0}"">{1}</td>", GetAmountClass(montant), FormatMontant(montant)).AppendLine()
-        sb.AppendLine("</tr>")
+    Private Sub RenderTotalRow(sb As StringBuilder, label As String, montants As Decimal())
+        RenderLigne(sb, "ft-total", "", label, montants, True, "", "")
     End Sub
 
-    Private Sub RenderCalcRow(sb As StringBuilder, label As String, montant As Decimal)
-        sb.AppendLine("<tr class=""ft-calc"">")
-        sb.AppendLine("  <td></td>")
-        sb.AppendFormat("  <td>{0}</td>", label).AppendLine()
-        sb.AppendFormat("  <td class=""ft-amount {0}"">{1}</td>", GetAmountClass(montant), FormatMontant(montant)).AppendLine()
-        sb.AppendLine("</tr>")
+    Private Sub RenderCalcRow(sb As StringBuilder, label As String, montants As Decimal())
+        RenderLigne(sb, "ft-calc", "", label, montants, True, "", "")
     End Sub
 
-    Private Sub RenderEncaisseRow(sb As StringBuilder, label As String, montant As Decimal)
-        sb.AppendLine("<tr class=""ft-encaisse"">")
-        sb.AppendLine("  <td></td>")
-        sb.AppendFormat("  <td>{0}</td>", label).AppendLine()
-        sb.AppendFormat("  <td class=""ft-amount"">{0}</td>", FormatMontant(montant)).AppendLine()
-        sb.AppendLine("</tr>")
+    Private Sub RenderEncaisseRow(sb As StringBuilder, label As String, montants As Decimal())
+        RenderLigne(sb, "ft-encaisse", "", label, montants, False, "", "")
     End Sub
 
-    Private Sub RenderEncaisseFinRow(sb As StringBuilder, label As String, montant As Decimal)
-        sb.AppendLine("<tr class=""ft-encaisse-fin"">")
-        sb.AppendLine("  <td></td>")
-        sb.AppendFormat("  <td>{0}</td>", label).AppendLine()
-        sb.AppendFormat("  <td class=""ft-amount"">{0}</td>", FormatMontant(montant)).AppendLine()
+    Private Sub RenderEncaisseFinRow(sb As StringBuilder, label As String, montants As Decimal())
+        RenderLigne(sb, "ft-encaisse-fin", "", label, montants, False, "", "")
+    End Sub
+
+    Private Sub RenderLigne(sb As StringBuilder, cls As String, numero As String, nom As String, montants As Decimal(), couleur As Boolean, clsNum As String, clsNom As String)
+        sb.AppendFormat("<tr class=""{0}"">", cls).AppendLine()
+        If clsNum <> "" Then
+            sb.AppendFormat("  <td class=""{0}"">{1}</td>", clsNum, numero).AppendLine()
+            sb.AppendFormat("  <td class=""{0}"">{1}</td>", clsNom, nom).AppendLine()
+        Else
+            sb.AppendLine("  <td></td>")
+            sb.AppendFormat("  <td>{0}</td>", nom).AppendLine()
+        End If
+        sb.AppendLine(CellulesMontants(montants, couleur))
         sb.AppendLine("</tr>")
     End Sub
 
     Private Sub RenderSpacer(sb As StringBuilder)
-        sb.AppendLine("<tr class=""ft-spacer""><td colspan=""3""></td></tr>")
+        sb.AppendFormat("<tr class=""ft-spacer""><td colspan=""{0}""></td></tr>", 2 + NbCols).AppendLine()
     End Sub
 
     ' ── Formatage ──
