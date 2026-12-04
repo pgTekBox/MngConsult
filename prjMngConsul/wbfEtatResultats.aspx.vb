@@ -24,6 +24,7 @@ Public Class wbfEtatResultats
             dpDateDebut.SelectedDate = New DateTime(DateTime.Now.Year, 1, 1)
             dpDateFin.SelectedDate = DateTime.Now
             DatesExerciceParDefaut(dpDateDebut, dpDateFin, False)   ' T454 : début de l'exercice courant (pas forcément le 1er janvier)
+            hfPeriodes.Value = LirePeriodesMemorisees()               ' T455 : les périodes ajoutées lors de la dernière visite
             BuildReport()
         End If
     End Sub
@@ -68,10 +69,41 @@ Public Class wbfEtatResultats
         Return l
     End Function
 
+    ' ── T455 : les périodes ajoutées, mémorisées par usager et par compagnie ──
+    Private Const CleRapport As String = "ETAT_RESULTATS_PERIODES"
+
+    Private Function LirePeriodesMemorisees() As String
+        Try
+            Dim p As New Collection
+            p.Add(New SqlClient.SqlParameter("@UserId", UserId))
+            p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlClient.SqlParameter("@Rapport", CleRapport))
+            Dim ds As DataSet = ExecuteSQLds("s1087GetPreferenceRapport", p)
+            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then Return ""
+            Return Convert.ToString(ds.Tables(0).Rows(0)("Valeur"))
+        Catch
+            Return ""
+        End Try
+    End Function
+
+    Private Sub MemoriserPeriodes(valeur As String)
+        Try
+            Dim p As New Collection
+            p.Add(New SqlClient.SqlParameter("@UserId", UserId))
+            p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlClient.SqlParameter("@Rapport", CleRapport))
+            p.Add(New SqlClient.SqlParameter("@Valeur", If(valeur, "")))
+            ExecuteSQLds("s1088SavePreferenceRapport", p)
+        Catch
+            ' Une préférence non enregistrée n'empêche pas le rapport.
+        End Try
+    End Sub
+
     Private Sub BuildReport()
 
         Dim periodes As List(Of Periode) = LirePeriodes()
         Dim dateDebut As Date = periodes(0).Debut, dateFin As Date = periodes(0).Fin
+        If IsPostBack Then MemoriserPeriodes(hfPeriodes.Value)   ' T455 : retrouvées à la prochaine visite
 
         lblPeriodeDebut.Text = dateDebut.ToString("yyyy-MM-dd")
         lblPeriodeFin.Text = dateFin.ToString("yyyy-MM-dd")

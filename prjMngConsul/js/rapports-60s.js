@@ -52,7 +52,12 @@
   }
 
   /* --- 2. Comptes à zéro --------------------------------------------- */
-  function isZeroRow(tr) { var a = tr.querySelector('.er-amount, .bi-amount, .ft-amount'); return a && a.classList.contains('amt-zero'); }
+  function isZeroRow(tr) {
+    // État des résultats sur plusieurs périodes : un compte est à zéro seulement s'il l'est dans toutes les colonnes.
+    var er = tr.querySelectorAll('.er-amount');
+    if (er.length > 1) { for (var i = 0; i < er.length; i++) if (!er[i].classList.contains('amt-zero')) return false; return true; }
+    var a = tr.querySelector('.er-amount, .bi-amount, .ft-amount'); return a && a.classList.contains('amt-zero');
+  }
   function markZeros(table, p) {
     var rows = table.querySelectorAll('tr'), count = 0, group = [], allZero = true;
     function flush() { if (group.length && allZero) group.forEach(function (r) { r.classList.add('s60-zero'); }); group = []; allZero = true; }
@@ -89,18 +94,30 @@
   function tile(label, v, cls, sub) {
     return '<div class="s60-kpi ' + (cls || '') + '"><div class="k">' + label + '</div><div class="v">' + (v === null ? '—' : money(v)) + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>';
   }
-  function kpis(body, html) {
+  function kpis(body, html, cls) {
     if (body.querySelector('.s60-kpis') || !html) return;
-    var d = document.createElement('div'); d.className = 's60-kpis'; d.innerHTML = html;
+    var d = document.createElement('div'); d.className = 's60-kpis' + (cls ? ' ' + cls : ''); d.innerHTML = html;
     var hdr = body.querySelector('.report-header');
     if (hdr && hdr.nextSibling) body.insertBefore(d, hdr.nextSibling); else body.appendChild(d);
   }
+  // Le i-ème montant d'une ligne (état des résultats sur plusieurs périodes : une colonne par période).
+  function colVal(tr, i) { if (!tr) return null; var a = tr.querySelectorAll('.er-amount'); return a[i] ? parseAmount(a[i].textContent) : null; }
+  function tilesER(rev, brut, nv) {
+    var marge = rev ? Math.round(nv / rev * 1000) / 10 : null;
+    return tile('Revenus', rev) + tile('Bénéfice brut', brut) +
+      tile('Bénéfice net', nv, 'main') + tile('Marge nette', null, nv >= 0 ? 'pos' : 'neg').replace('<div class="v">—</div>', '<div class="v">' + (marge === null ? '—' : String(marge).replace('.', ',') + NBSP + '%') + '</div>');
+  }
   function summaryER(body, t) {
     var tot = t.querySelectorAll('tr.er-total'), calc = t.querySelectorAll('tr.er-calc'), net = t.querySelector('tr.er-net');
-    var rev = rowVal(tot[0]), brut = rowVal(calc[0]), nv = net ? rowVal(net) : null;
-    var marge = rev ? Math.round(nv / rev * 1000) / 10 : null;
-    kpis(body, tile('Revenus', rev) + tile('Bénéfice brut', brut) +
-      tile('Bénéfice net', nv, 'main') + tile('Marge nette', null, nv >= 0 ? 'pos' : 'neg').replace('<div class="v">—</div>', '<div class="v">' + (marge === null ? '—' : String(marge).replace('.', ',') + NBSP + '%') + '</div>'));
+    var cols = t.querySelector('tr.er-cols');
+    if (!cols) { kpis(body, tilesER(colVal(tot[0], 0), colVal(calc[0], 0), colVal(net, 0))); return; }
+    // Plusieurs périodes : une rangée de tuiles par période, ses dates en tête.
+    var tetes = cols.querySelectorAll('.er-amount'), html = '';
+    for (var i = 0; i < tetes.length; i++) {
+      html += '<div class="s60-kpi-groupe"><div class="s60-kpi-per">' + tetes[i].innerHTML.replace(/<br\s*\/?>/i, ' ') + '</div>' +
+        tilesER(colVal(tot[0], i), colVal(calc[0], i), colVal(net, i)) + '</div>';
+    }
+    kpis(body, html, 's60-kpis-multi');
   }
   function summaryBI(body, t) {
     var g = t.querySelectorAll('tr.bi-grand-total'), html = '';
