@@ -135,7 +135,7 @@
                 <h3>Boutons et actions</h3>
                 <ul>
                     <li><b>Exercice :</b> la liste des exercices de la compagnie ; en choisir un refait le rapport sur cet exercice.</li>
-                    <li>Les tuiles du haut (Revenus, Bénéfice brut, Bénéfice net, Marge nette) se répètent pour chaque colonne, une rangée par colonne avec son titre et ses dates à gauche. Un compte n’est considéré à zéro que s’il l’est dans toutes les colonnes.</li>
+                    <li>Les tuiles du haut (Revenus, Bénéfice brut, Bénéfice net, Marge nette) se répètent pour chaque colonne, une rangée par colonne avec son titre et ses dates à gauche, dans cet ordre : l’exercice d’abord, puis le mois courant, puis le mois précédent. Un compte n’est considéré à zéro que s’il l’est dans toutes les colonnes.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (en haut à droite, avec le nombre de lignes à zéro) : masque ou réaffiche les lignes dont le montant est nul. Affichage seulement : les totaux ne changent pas. Voyez <a href="#fr-regles">Règles communes</a>.</li>
                     <li><kbd>Imprimer / PDF</kbd> : impression ou enregistrement en PDF.</li>
                 </ul>
@@ -234,19 +234,12 @@
                 <p>Explique la variation de l’argent disponible entre le début et la fin de la période, selon la méthode indirecte (<span class="chemin">Rapports › État des flux de trésorerie</span>).</p>
                 <h3>Ce que ce rapport signifie pour un dirigeant</h3>
                 <p>Une entreprise peut être rentable et manquer d’argent, ou perdre de l’argent et avoir un compte bien garni. Cet état réconcilie les deux : il part du bénéfice net et explique où l’argent est réellement allé. Trois questions y trouvent réponse : est-ce que mon exploitation courante génère de l’argent (activités d’exploitation) ? combien ai-je investi dans des équipements ou des placements (activités d’investissement) ? combien ai-je emprunté, remboursé, reçu ou retiré comme propriétaire (activités de financement) ? Un flux d’exploitation négatif de façon répétée est le signal d’alarme le plus important pour une PME, même quand l’état des résultats est positif.</p>
-                <h3>Filtres et recherche</h3>
-                <table>
-                    <thead><tr><th>Champ</th><th>Obligatoire</th><th>Détails</th></tr></thead>
-                    <tbody>
-                        <tr><td>Du :</td><td>Non</td><td>Début de la période. Par défaut le début de l’exercice en cours (le 1er janvier si l’exercice suit l’année civile).</td></tr>
-                        <tr><td>Au :</td><td>Non</td><td>Fin de la période. Par défaut aujourd’hui.</td></tr>
-                    </tbody>
-                </table>
+                <h3>Colonnes du rapport</h3>
+                <p>Il n’y a aucune date à saisir. L’état montre toujours trois colonnes, dans cet ordre : <b>Mois précédent</b>, <b>Mois courant</b> (du 1er au dernier jour du mois), puis l’<b>exercice au complet</b> en dernière colonne (par exemple « Exercice 2026 »), chacune avec ses propres flux d’exploitation, d’investissement et de financement et sa trésorerie de début et de fin. Chaque colonne porte son titre et ses dates en tête, écrites comme « 1 déc. 2026 – 31 déc. 2026 ». L’exercice affiché est l’exercice en cours ; pour un autre exercice, le mois courant devient son dernier mois.</p>
                 <h3>Boutons et actions</h3>
                 <ul>
-                    <li><kbd>Générer</kbd> : reconstruit l’état pour la période saisie.</li>
-                    <li><kbd>+ Ajouter une période</kbd> : ajoute une colonne à côté de la période principale (la nouvelle période propose le mois de la date « Au : »), avec ses propres flux d’exploitation, d’investissement et de financement et sa trésorerie de début et de fin. <kbd>✕</kbd> retire une période ; jusqu’à 6 périodes ajoutées. Elles sont mémorisées pour vous et pour cette compagnie : à votre retour, le rapport s’ouvre avec les mêmes colonnes. Les tuiles du haut se répètent pour chaque colonne, une rangée par colonne avec ses dates à gauche.</li>
-                    <li><kbd>Afficher l’écart</kbd> : avec deux périodes ou plus, cochez cette case pour ajouter une colonne <b>Écart</b>, la dernière période moins la première, pour chaque flux et pour la trésorerie de début et de fin. Elle est décochée par défaut et votre choix est mémorisé. L’écart n’a pas de tuiles en haut.</li>
+                    <li><b>Exercice :</b> la liste des exercices de la compagnie ; en choisir un refait l’état sur cet exercice.</li>
+                    <li>Les tuiles du haut se répètent pour chaque colonne, une rangée par colonne avec son titre et ses dates à gauche.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (en haut à droite, avec le nombre de lignes à zéro) : masque ou réaffiche les lignes dont le montant est nul. Affichage seulement : les totaux ne changent pas.</li>
                     <li><kbd>Imprimer / PDF</kbd> : impression ou enregistrement en PDF.</li>
                 </ul>
@@ -660,7 +653,7 @@
                 <h3>Buttons and actions</h3>
                 <ul>
                     <li><b>Exercice :</b> (Fiscal year) the company’s fiscal years; choosing one rebuilds the report for that year.</li>
-                    <li>The tiles at the top (Revenue, Gross profit, Net income, Net margin) repeat for each column, one row per column with its title and dates on the left. An account counts as zero only if it is zero in every column.</li>
+                    <li>The tiles at the top (Revenue, Gross profit, Net income, Net margin) repeat for each column, one row per column with its title and dates on the left, in this order: the fiscal year first, then the current month, then the previous month. An account counts as zero only if it is zero in every column.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (top right, with the number of zero lines): hides or shows again the lines whose amount is zero. Display only: totals do not change. See <a href="#en-common-rules">Common rules</a>.</li>
                     <li><kbd>Imprimer / PDF</kbd>: print or save as PDF.</li>
                 </ul>
@@ -759,19 +752,12 @@
                 <p>Explains the change in available cash between the start and the end of the period, using the indirect method (<span class="chemin">Reports › Cash flow statement</span>).</p>
                 <h3>What this report means for a business owner</h3>
                 <p>A business can be profitable and run out of cash, or lose money and have a healthy bank account. This statement reconciles the two: it starts from net income and explains where the money really went. It answers three questions: does my day-to-day business generate cash (operating activities)? how much did I invest in equipment or investments (investing activities)? how much did I borrow, repay, receive or withdraw as an owner (financing activities)? A repeatedly negative operating cash flow is the most important warning sign for a small business, even when the income statement is positive.</p>
-                <h3>Filters and search</h3>
-                <table>
-                    <thead><tr><th>Field</th><th>Required</th><th>Details</th></tr></thead>
-                    <tbody>
-                        <tr><td>Du : (From)</td><td>No</td><td>Start of the period. Defaults to the start of the current fiscal year (January 1 if it follows the calendar year).</td></tr>
-                        <tr><td>Au : (To)</td><td>No</td><td>End of the period. Defaults to today.</td></tr>
-                    </tbody>
-                </table>
+                <h3>Report columns</h3>
+                <p>There are no dates to enter. The statement always shows three columns, in this order: <b>Mois précédent</b> (previous month), <b>Mois courant</b> (current month, from the 1st to the last day), then the <b>whole fiscal year</b> as the last column (for example “Exercice 2026”), each with its own operating, investing and financing flows and its opening and closing cash. Each column shows its title and dates at the top, written like “1 déc. 2026 – 31 déc. 2026”. The fiscal year shown is the current one; for another fiscal year, the current month becomes its last month.</p>
                 <h3>Buttons and actions</h3>
                 <ul>
-                    <li><kbd>Générer</kbd>: rebuilds the statement for the period entered.</li>
-                    <li><kbd>+ Ajouter une période</kbd> (Add a period): adds a column next to the main period (the new period proposes the month of the “Au :” date), with its own operating, investing and financing flows and its opening and closing cash. <kbd>✕</kbd> removes a period; up to 6 added periods. They are remembered for you and for this company: when you come back, the report opens with the same columns. The tiles at the top repeat for each column, one row per column with its dates on the left.</li>
-                    <li><kbd>Afficher l’écart</kbd> (Show the difference): with two or more periods, check this box to add a <b>Difference</b> column, the last period minus the first, for each flow and for opening and closing cash. It is unchecked by default and your choice is remembered. The difference has no tiles at the top.</li>
+                    <li><b>Exercice :</b> (Fiscal year) the company’s fiscal years; choosing one rebuilds the statement for that year.</li>
+                    <li>The tiles at the top repeat for each column, one row per column with its title and dates on the left.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (top right, with the number of zero lines): hides or shows again the lines whose amount is zero. Display only: totals do not change.</li>
                     <li><kbd>Imprimer / PDF</kbd>: print or save as PDF.</li>
                 </ul>
@@ -1185,7 +1171,7 @@
                 <h3>Botones y acciones</h3>
                 <ul>
                     <li><b>Exercice :</b> (Ejercicio) los ejercicios de la empresa; elegir uno rehace el informe para ese ejercicio.</li>
-                    <li>Los mosaicos de arriba (Ingresos, Utilidad bruta, Utilidad neta, Margen neto) se repiten para cada columna, una fila por columna con su título y sus fechas a la izquierda. Una cuenta se considera en cero solo si lo está en todas las columnas.</li>
+                    <li>Los mosaicos de arriba (Ingresos, Utilidad bruta, Utilidad neta, Margen neto) se repiten para cada columna, una fila por columna con su título y sus fechas a la izquierda, en este orden: primero el ejercicio, luego el mes en curso y luego el mes anterior. Una cuenta se considera en cero solo si lo está en todas las columnas.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (arriba a la derecha, con el número de líneas en cero): oculta o vuelve a mostrar las líneas cuyo importe es nulo. Solo visualización: los totales no cambian. Véase <a href="#es-reglas">Reglas comunes</a>.</li>
                     <li><kbd>Imprimer / PDF</kbd>: impresión o guardado en PDF.</li>
                 </ul>
@@ -1284,19 +1270,12 @@
                 <p>Explica la variación del dinero disponible entre el inicio y el fin del período, según el método indirecto (<span class="chemin">Informes › Estado de flujos de efectivo</span>).</p>
                 <h3>Qué significa este informe para un dirigente</h3>
                 <p>Una empresa puede ser rentable y quedarse sin dinero, o perder dinero y tener una cuenta bien provista. Este estado concilia ambas cosas: parte de la utilidad neta y explica adónde fue realmente el dinero. Responde a tres preguntas: ¿mi actividad corriente genera dinero (actividades de operación)? ¿cuánto invertí en equipos o inversiones (actividades de inversión)? ¿cuánto pedí prestado, reembolsé, recibí o retiré como propietario (actividades de financiación)? Un flujo de operación negativo de forma repetida es la señal de alarma más importante para una pyme, incluso cuando el estado de resultados es positivo.</p>
-                <h3>Filtros y búsqueda</h3>
-                <table>
-                    <thead><tr><th>Campo</th><th>Obligatorio</th><th>Detalles</th></tr></thead>
-                    <tbody>
-                        <tr><td>Du : (Del)</td><td>No</td><td>Inicio del período. Por defecto el inicio del ejercicio en curso (el 1 de enero si sigue el año civil).</td></tr>
-                        <tr><td>Au : (Al)</td><td>No</td><td>Fin del período. Por defecto hoy.</td></tr>
-                    </tbody>
-                </table>
+                <h3>Columnas del informe</h3>
+                <p>No hay fechas que introducir. El estado muestra siempre tres columnas, en este orden: <b>Mois précédent</b> (mes anterior), <b>Mois courant</b> (mes en curso, del 1 al último día) y luego el <b>ejercicio completo</b> como última columna (por ejemplo «Exercice 2026»), cada una con sus propios flujos de operación, inversión y financiamiento y su efectivo inicial y final. Cada columna muestra su título y sus fechas arriba, escritas como «1 déc. 2026 – 31 déc. 2026». El ejercicio mostrado es el ejercicio en curso; para otro ejercicio, el mes en curso pasa a ser su último mes.</p>
                 <h3>Botones y acciones</h3>
                 <ul>
-                    <li><kbd>Générer</kbd>: reconstruye el estado para el período introducido.</li>
-                    <li><kbd>+ Ajouter une période</kbd> (Agregar un período): agrega una columna junto al período principal (el nuevo período propone el mes de la fecha «Au :»), con sus propios flujos de operación, inversión y financiamiento y su efectivo inicial y final. <kbd>✕</kbd> quita un período; hasta 6 períodos agregados. Se memorizan para usted y para esta empresa: al volver, el informe se abre con las mismas columnas. Los mosaicos de arriba se repiten para cada columna, una fila por columna con sus fechas a la izquierda.</li>
-                    <li><kbd>Afficher l’écart</kbd> (Mostrar la diferencia): con dos o más períodos, marque esta casilla para agregar una columna <b>Diferencia</b>, el último período menos el primero, para cada flujo y para el efectivo inicial y final. Está desmarcada por defecto y su elección se memoriza. La diferencia no tiene mosaicos arriba.</li>
+                    <li><b>Exercice :</b> (Ejercicio) los ejercicios de la empresa; elegir uno rehace el estado para ese ejercicio.</li>
+                    <li>Los mosaicos de arriba se repiten para cada columna, una fila por columna con su título y sus fechas a la izquierda.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (arriba a la derecha, con el número de líneas en cero): oculta o vuelve a mostrar las líneas cuyo importe es nulo. Solo visualización: los totales no cambian.</li>
                     <li><kbd>Imprimer / PDF</kbd>: impresión o guardado en PDF.</li>
                 </ul>

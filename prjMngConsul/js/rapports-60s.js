@@ -123,8 +123,9 @@
     var cols = t.querySelector('tr.er-cols');
     if (!cols) { kpis(body, tilesER(colVal(tot[0], 0), colVal(calc[0], 0), colVal(net, 0))); return; }
     // Plusieurs périodes : une rangée de tuiles par période, ses dates en tête.
+    // Ordre inverse du tableau : l'exercice (dernière colonne) d'abord, puis le mois courant, puis le précédent.
     var tetes = cols.querySelectorAll('.er-amount'), html = '';
-    for (var i = 0; i < tetes.length; i++) {
+    for (var i = tetes.length - 1; i >= 0; i--) {
       if (tetes[i].classList.contains('col-ecart')) continue;   // l'écart n'a pas ses propres tuiles
       html += '<div class="s60-kpi-groupe"><div class="s60-kpi-per">' + tetes[i].innerHTML.replace(/<br\s*\/?>/i, ' ') + '</div>' +
         tilesER(colVal(tot[0], i), colVal(calc[0], i), colVal(net, i)) + '</div>';

@@ -249,7 +249,7 @@
         @media print { .report-body { border-radius: 0; padding: 0 !important } .fc-rubrique { display: none } }
 
     </style>
-    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120403" />
+    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120406" />
 </asp:Content>
 
 <asp:Content ID="cMain" ContentPlaceHolderID="MainContent" runat="server">
@@ -264,22 +264,17 @@
         </div>
     </div>
 
-    <%-- Période --%>
+    <%-- Colonnes fixes : mois précédent, mois courant, puis l'exercice au complet.
+         Aucune date à saisir : la liste « Exercice » remplit les dates cachées et relance le rapport. --%>
     <div class="filter-period">
-        <%-- T454 : un clic sur un exercice remplit ses dates et relance le rapport --%>
         <asp:Literal ID="litExercice" runat="server" />
-        <label>Du :</label>
-        <telerik:RadDatePicker ID="dpDateDebut" runat="server" RenderMode="Lightweight"
-            Width="150px" DateInput-DateFormat="yyyy-MM-dd" />
-        <label>Au :</label>
-        <telerik:RadDatePicker ID="dpDateFin" runat="server" RenderMode="Lightweight"
-            Width="150px" DateInput-DateFormat="yyyy-MM-dd" />
-        <asp:Button ID="btnGenerate" runat="server" CssClass="btn" Text="Générer" />
-        <%-- Écart : dernière période − première, quand il y en a deux ou plus (choix mémorisé) --%>
-        <asp:CheckBox ID="chkEcart" runat="server" AutoPostBack="true" CssClass="chk-ecart" Text="Afficher l'écart"
-            ToolTip="Ajoute une colonne Écart : la dernière période moins la première (deux périodes ou plus)" />        <%-- T455 : colonnes de comparaison (une par période ou date ajoutée), mémorisées --%>
-        <asp:HiddenField ID="hfPeriodes" runat="server" />
-        <asp:Literal ID="litPeriodes" runat="server" />
+        <div style="display:none">
+            <telerik:RadDatePicker ID="dpDateDebut" runat="server" RenderMode="Lightweight"
+                Width="150px" DateInput-DateFormat="yyyy-MM-dd" />
+            <telerik:RadDatePicker ID="dpDateFin" runat="server" RenderMode="Lightweight"
+                Width="150px" DateInput-DateFormat="yyyy-MM-dd" />
+            <asp:Button ID="btnGenerate" runat="server" CssClass="btn" Text="Générer" />
+        </div>
     </div>
 
     <div class="report-body">
@@ -309,5 +304,5 @@
 
     </div>
 
-    <script src="js/rapports-60s.js?v=2026120403"></script>
+    <script src="js/rapports-60s.js?v=2026120406"></script>
 </asp:Content>

@@ -3,8 +3,12 @@
 Public Class wbfFluxTresorerie
     Inherits clsData
 
-    ''' <summary>T455 : clé des périodes ajoutées mémorisées (par usager et compagnie).</summary>
-    Private Const CleRapport As String = "FLUX_TRESORERIE_PERIODES"
+    ''' <summary>Les dates du rapport s'écrivent « 2 sept. 2026 ».</summary>
+    Private Shared ReadOnly CultureDates As Globalization.CultureInfo = Globalization.CultureInfo.GetCultureInfo("fr-CA")
+
+    Private Shared Function FormatDate(d As Date) As String
+        Return d.ToString("d MMM yyyy", CultureDates)
+    End Function
 
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Not isAuthenticated Then
@@ -19,59 +23,61 @@ Public Class wbfFluxTresorerie
         If Not String.IsNullOrWhiteSpace(CompanyName) Then lblCompanyName.Text = Server.HtmlEncode(CompanyName)
 
         If Not IsPostBack Then
+            ' L'exercice courant au complet (sans exercice : l'année civile).
+            ' Les dates sont cachées : seule la liste « Exercice » les change.
             dpDateDebut.SelectedDate = New DateTime(DateTime.Now.Year, 1, 1)
-            dpDateFin.SelectedDate = DateTime.Now
-            DatesExerciceParDefaut(dpDateDebut, dpDateFin, False)   ' T454 : début de l'exercice courant (pas forcément le 1er janvier)
-            hfPeriodes.Value = PeriodesRapportMemorisees(CleRapport)   ' T455 : les périodes de la dernière visite
-            chkEcart.Checked = (PeriodesRapportMemorisees(CleEcart) = "1")
+            dpDateFin.SelectedDate = New DateTime(DateTime.Now.Year, 12, 31)
+            DatesExerciceParDefaut(dpDateDebut, dpDateFin, True)
             BuildReport()
         End If
     End Sub
 
-    ' T454 : la liste des exercices, choisie selon les dates affichées (après le clic « Générer »).
+    ' T454 : la liste des exercices ; un choix remplit les dates cachées et relance le rapport.
     Private Sub Page_PreRender_Exercice(sender As Object, e As EventArgs) Handles Me.PreRender
         litExercice.Text = SelecteurExercice(dpDateDebut, dpDateFin, btnGenerate)
-        litPeriodes.Text = InterfacePeriodes(hfPeriodes, btnGenerate, dpDateDebut, dpDateFin, False, "mois")
     End Sub
 
     Protected Sub btnGenerate_Click(sender As Object, e As EventArgs) Handles btnGenerate.Click
         BuildReport()
     End Sub
 
-    ' La case « Afficher l'écart » : mémorisée, puis le rapport est refait.
-    Private Const CleEcart As String = "FLUX_TRESORERIE_ECART"
-
-    Protected Sub chkEcart_CheckedChanged(sender As Object, e As EventArgs) Handles chkEcart.CheckedChanged
-        MemoriserPeriodesRapport(CleEcart, If(chkEcart.Checked, "1", ""))
-        BuildReport()
-    End Sub
-
-    ''' <summary>Une colonne : sa période, ses flux (Code → Montant) et son encaisse.</summary>
+    ''' <summary>Une colonne : son titre, sa période, ses flux (Code → Montant) et son encaisse.</summary>
     Private Class Colonne
+        Public Titre As String
         Public Debut As Date
         Public Fin As Date
         Public Flux As DataTable
         Public EncaisseDebut As Decimal
-        Public Ecart As Boolean   ' colonne calculée : dernière période − première
     End Class
 
     Private _cols As List(Of Colonne)
 
     Private Sub BuildReport()
 
-        Dim dateDebut As DateTime = If(dpDateDebut.SelectedDate.HasValue, dpDateDebut.SelectedDate.Value, New DateTime(DateTime.Now.Year, 1, 1))
-        Dim dateFin As DateTime = If(dpDateFin.SelectedDate.HasValue, dpDateFin.SelectedDate.Value, DateTime.Now)
-
-        lblPeriodeDebut.Text = dateDebut.ToString("yyyy-MM-dd")
-        lblPeriodeFin.Text = dateFin.ToString("yyyy-MM-dd")
-
-        ' La période principale, puis les périodes ajoutées (T455), mémorisées au besoin.
-        _cols = New List(Of Colonne)
-        _cols.Add(New Colonne With {.Debut = dateDebut.Date, .Fin = dateFin.Date})
-        For Each per As PeriodeRapport In LirePeriodesAjoutees(hfPeriodes, False)
-            _cols.Add(New Colonne With {.Debut = per.Debut, .Fin = per.Fin})
+        ' L'exercice choisi (dates cachées, remplies par la liste « Exercice »).
+        Dim exDebut As Date = If(dpDateDebut.SelectedDate.HasValue, dpDateDebut.SelectedDate.Value, New DateTime(DateTime.Now.Year, 1, 1)).Date
+        Dim exFin As Date = If(dpDateFin.SelectedDate.HasValue, dpDateFin.SelectedDate.Value, New DateTime(DateTime.Now.Year, 12, 31)).Date
+        If exFin < exDebut Then exFin = exDebut.AddYears(1).AddDays(-1)
+        Dim titreEx As String = "Exercice"
+        For Each r As DataRow In ExercicesCompagnie().Rows
+            If CDate(r("DateDebut")).Date = exDebut Then titreEx = "Exercice " & Convert.ToString(r("Annee")) : Exit For
         Next
-        If IsPostBack Then MemoriserPeriodesRapport(CleRapport, hfPeriodes.Value)
+
+        lblPeriodeDebut.Text = FormatDate(exDebut)
+        lblPeriodeFin.Text = FormatDate(exFin)
+
+        ' Le mois courant (pour un autre exercice que celui en cours : son dernier
+        ' mois, ou son premier s'il n'est pas commencé) et le mois d'avant.
+        Dim auj As Date = Date.Today
+        Dim ref As Date = If(auj < exDebut, exDebut, If(auj > exFin, exFin, auj))
+        Dim moisCourant As New Date(ref.Year, ref.Month, 1)
+
+        ' Ordre des colonnes : mois précédent, mois courant, exercice au complet (dernière).
+        _cols = New List(Of Colonne) From {
+            New Colonne With {.Titre = "Mois précédent", .Debut = moisCourant.AddMonths(-1), .Fin = moisCourant.AddDays(-1)},
+            New Colonne With {.Titre = "Mois courant", .Debut = moisCourant, .Fin = moisCourant.AddMonths(1).AddDays(-1)},
+            New Colonne With {.Titre = titreEx, .Debut = exDebut, .Fin = exFin}
+        }
 
         ' Table 0 : Données des flux
         ' Table 1 : Encaisse début et fin (2 lignes)
@@ -95,29 +101,15 @@ Public Class wbfFluxTresorerie
             Return
         End If
 
-        ' « Afficher l'écart » avec deux périodes ou plus : une colonne de plus
-        ' (dernière − première), calculée par GetMontant / AvecEcart.
-        If chkEcart.Checked AndAlso _cols.Count >= 2 Then
-            Dim derniere As Colonne = _cols(_cols.Count - 1)
-            _cols.Add(New Colonne With {.Ecart = True, .Debut = derniere.Debut, .Fin = derniere.Fin})
-        End If
-
-        Dim n As Integer = _cols.Count
         Dim sb As New StringBuilder()
-        sb.AppendLine("<table class=""ft-table" & If(n > 1, " ft-multi", "") & """>")
+        sb.AppendLine("<table class=""ft-table ft-multi"">")
 
-        ' Plusieurs périodes : une colonne chacune, ses dates en tête.
-        If n > 1 Then
-            sb.AppendLine("<tr class=""ft-cols""><td colspan=""2""></td>")
-            For Each c As Colonne In _cols
-                If c.Ecart Then
-                    sb.AppendLine("  <td class=""ft-amount col-ecart"">Écart<br><span>dernière − première</span></td>")
-                Else
-                    sb.AppendFormat("  <td class=""ft-amount"">{0}<br><span>au {1}</span></td>", c.Debut.ToString("yyyy-MM-dd"), c.Fin.ToString("yyyy-MM-dd")).AppendLine()
-                End If
-            Next
-            sb.AppendLine("</tr>")
-        End If
+        ' Une colonne par période : son titre et ses dates en tête.
+        sb.AppendLine("<tr class=""ft-cols""><td colspan=""2""></td>")
+        For Each c As Colonne In _cols
+            sb.AppendFormat("  <td class=""ft-amount"">{0}<br><span>{1} – {2}</span></td>", c.Titre, FormatDate(c.Debut), FormatDate(c.Fin)).AppendLine()
+        Next
+        sb.AppendLine("</tr>")
 
         ' ══════════════════════════════════════════
         ' A. ACTIVITÉS D'EXPLOITATION
@@ -232,14 +224,14 @@ Public Class wbfFluxTresorerie
         ' ══════════════════════════════════════════
         ' ENCAISSE
         ' ══════════════════════════════════════════
-        Dim encaisseDebut As Decimal() = AvecEcart(_cols.Select(Function(c) c.EncaisseDebut).ToArray())
+        Dim encaisseDebut As Decimal() = _cols.Select(Function(c) c.EncaisseDebut).ToArray()
         RenderEncaisseRow(sb, "Trésorerie au début de la période", encaisseDebut)
         RenderEncaisseFinRow(sb, "Trésorerie à la fin de la période", Somme(encaisseDebut, variationNette))
 
         sb.AppendLine("</table>")
 
         litReport.Text = sb.ToString()
-        lblInfo.Text = String.Format("Période : {0} au {1}", dateDebut.ToString("yyyy-MM-dd"), dateFin.ToString("yyyy-MM-dd"))
+        lblInfo.Text = String.Format("Période : {0} au {1}", FormatDate(exDebut), FormatDate(exFin))
     End Sub
 
     ' ── Helpers de lecture ──
@@ -253,13 +245,6 @@ Public Class wbfFluxTresorerie
             Dim rows = dt.Select("Code = '" & code & "'")
             If rows.Length > 0 AndAlso Not IsDBNull(rows(0)("Montant")) Then r(i) = CDec(rows(0)("Montant"))
         Next
-        Return AvecEcart(r)
-    End Function
-
-    ''' <summary>Si la dernière colonne est l'écart : dernière période − première.</summary>
-    Private Function AvecEcart(r As Decimal()) As Decimal()
-        Dim k As Integer = _cols.Count - 1
-        If k >= 2 AndAlso _cols(k).Ecart Then r(k) = r(k - 1) - r(0)
         Return r
     End Function
 
