@@ -1807,7 +1807,8 @@ Public Class ImportationDonnees
             If tEcarts IsNot Nothing Then
                 For Each r As DataRow In tEcarts.Rows
                     ecartsBal.Add(New With {.compte = Txt(r, "Compte"), .nom = Txt(r, "Nom"), .source = Montant(Dec(r, "Source")),
-                                            .soixante = Montant(Dec(r, "Soixante")), .ecart = Montant(Dec(r, "Ecart")), .nonLie = Txt(r, "NonLie") = "True"})
+                                            .soixante = Montant(Dec(r, "Soixante")), .ecart = Montant(Dec(r, "Ecart")), .nonLie = Txt(r, "NonLie") = "True",
+                                            .vs = Dec(r, "Source"), .v60 = Dec(r, "Soixante"), .ve = Dec(r, "Ecart")})
                 Next
             End If
             Dim phrase As String = String.Format(T("Au {0}, la balance de la source ({1} lignes, {2} de débits et de crédits) est comparée au grand livre de 60secondes, compte par compte ({3} comptes).",
@@ -1961,7 +1962,8 @@ Public Class ImportationDonnees
             If e = "ecart" OrElse e = "attention" Then aRegarder += 1
         Next
         Return New With {.ok = True, .verifs = verifs, .ecartsBalance = ecartsBal, .pieces = pieces, .aRegarder = aRegarder,
-                         .quand = Date.Now.ToString("yyyy-MM-dd HH:mm")}
+                         .quand = Date.Now.ToString("yyyy-MM-dd HH:mm"), .logiciel = NomSource().Split(","c)(0),
+                         .culture = If(CurrentLang = "en", "en-CA", "fr-CA")}
     End Function
 
     Private Function NomTypePiece(id As Integer) As String
@@ -2428,6 +2430,8 @@ Public Class ImportationDonnees
             .ctlInclure = T("Compter ce montant dans le total", "Count this amount in the total", "Contar este importe en el total"),
             .ctlTotalCoches = T("Total des montants cochés", "Total of the checked amounts", "Total de los importes marcados"),
             .ctlNoteCoches = T("La case à côté de chaque montant le compte dans le total du bas ; décochez-la pour l'en retirer.", "The box next to each amount counts it in the total at the bottom; uncheck it to leave it out.", "La casilla junto a cada importe lo cuenta en el total de abajo; desmárquela para quitarlo."),
+            .ctlToutDecocher = T("Tout décocher", "Uncheck all", "Desmarcar todo"),
+            .ctlToutCocher = T("Tout cocher", "Check all", "Marcar todo"),
             .c12Titre = T("Contrôle", "Review", "Control"),
             .c12Src = T("La source face à 60secondes", "The source against 60secondes", "El origen frente a 60secondes"),
             .c12Voir = T("Voir le contrôle", "See the review", "Ver el control"),

@@ -1339,16 +1339,64 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     });
   }
 
+  /* Les montants à cocher (popups des écarts et de tous les comptes) : une case à
+     côté de chaque montant, cochée par défaut ; le pied additionne les montants
+     cochés de chaque colonne ; « Tout décocher » / « Tout cocher » les bascule. */
+  function fmtMontant(n, culture) {
+    return (n || 0).toLocaleString(culture || 'fr-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
+  }
+  function celluleSomme(i, c, texte, coche, cls) {
+    if (!texte) return '<td class="n' + (cls || '') + '"></td>';
+    return '<td class="n' + (cls || '') + '"><label class="ctl-mt"><span>' + esc(texte) + '</span><input type="checkbox" class="ctl-som" data-i="' + i + '" data-c="' + c + '"' +
+      (coche ? ' checked' : '') + ' aria-label="' + esc(L.ctlInclure) + '"></label></td>';
+  }
+  function piedSommes(colspan) {
+    return '<tfoot><tr><th colspan="' + colspan + '">' + esc(L.ctlTotalCoches) + '</th><th class="n tot-s"></th><th class="n tot-x"></th><th class="n tot-e"></th></tr></tfoot>';
+  }
+  function majPiedSommes(corps, t, culture) {
+    var p = corps.querySelector('tfoot'); if (!p) return;
+    p.querySelector('.tot-s').textContent = fmtMontant(t.s, culture);
+    p.querySelector('.tot-x').textContent = fmtMontant(t.x, culture);
+    var te = p.querySelector('.tot-e'); te.textContent = fmtMontant(t.e, culture); te.classList.toggle('e', Math.abs(t.e) >= 0.005);
+  }
+  /* Branche les cases d'un popup : lignes() rend les objets { r } affichés (r.coche),
+     totaux() recalcule le pied ; le bouton bascule toutes les cases de rangs(). */
+  function brancherSommes(v, corps, lignes, rangs, totaux) {
+    var bt = v.querySelector('[data-tout]');
+    var majBouton = function () {
+      if (!bt) return;
+      var une = rangs().some(function (r) { return r.coche.s || r.coche.x || r.coche.e; });
+      bt.textContent = une ? L.ctlToutDecocher : L.ctlToutCocher;
+      bt.setAttribute('data-tout', une ? '0' : '1');
+    };
+    corps.addEventListener('change', function (e) {
+      var c = e.target;
+      if (!c.classList || !c.classList.contains('ctl-som')) return;
+      lignes()[+c.getAttribute('data-i')].r.coche[c.getAttribute('data-c')] = c.checked;
+      totaux(); majBouton();
+    });
+    if (bt) bt.addEventListener('click', function () {
+      var val = bt.getAttribute('data-tout') === '1';
+      rangs().forEach(function (r) { r.coche = { s: val, x: val, e: val }; });
+      Array.prototype.forEach.call(corps.querySelectorAll('input.ctl-som'), function (c) { c.checked = val; });
+      totaux(); majBouton();
+    });
+    majBouton();
+    return majBouton;
+  }
+  function boutonTout() { return '<button class="btn ghost" type="button" data-tout="0">' + esc(L.ctlToutDecocher) + '</button>'; }
+
   /* Le popup du détail d'une vérification : écarts de balance ou pièces à regarder. */
   function ouvrirDetailControle(k, j, retour) {
-    var bal = k === 'balance', h;
+    var bal = k === 'balance', h, nomSrc = j.logiciel || L.ctlSource;
     if (bal) {
+      j.ecartsBalance.forEach(function (r) { r.coche = { s: true, x: true, e: true }; });
       h = '<div class="ctl-tab"><table><thead><tr><th>' +
-        esc(L.ctlCompte) + '</th><th>' + esc(L.ctlNom) + '</th><th class="n">' + esc(L.ctlSource) + '</th><th class="n">' + esc(L.ctl60) + '</th><th class="n">' + esc(L.ctlEcart) + '</th></tr></thead><tbody>' +
-        j.ecartsBalance.map(function (r) {
-          return '<tr><td>' + esc(r.compte) + '</td><td>' + esc(r.nom) + (r.nonLie ? ' <span class="ctl-tag">' + esc(L.ctlNonLie) + '</span>' : '') +
-            '</td><td class="n">' + esc(r.source) + '</td><td class="n">' + esc(r.soixante) + '</td><td class="n e">' + esc(r.ecart) + '</td></tr>';
-        }).join('') + '</tbody></table></div><p class="ctl-note">' + esc(L.ctlNoteBalance) + '</p>';
+        esc(L.ctlCompte) + '</th><th>' + esc(L.ctlNom) + '</th><th class="n">' + esc(nomSrc) + '</th><th class="n">' + esc(L.ctl60) + '</th><th class="n">' + esc(L.ctlEcart) + '</th></tr></thead><tbody>' +
+        j.ecartsBalance.map(function (r, i) {
+          return '<tr><td>' + esc(r.compte) + '</td><td>' + esc(r.nom) + (r.nonLie ? ' <span class="ctl-tag">' + esc(L.ctlNonLie) + '</span>' : '') + '</td>' +
+            celluleSomme(i, 's', r.source, true) + celluleSomme(i, 'x', r.soixante, true) + celluleSomme(i, 'e', r.ecart, true, ' e') + '</tr>';
+        }).join('') + '</tbody>' + piedSommes(2) + '</table></div><p class="ctl-note">' + esc(L.ctlNoteBalance) + ' ' + esc(L.ctlNoteCoches) + '</p>';
     } else {
       h = '<div class="ctl-tab"><table><thead><tr><th>' +
         esc(L.ctlType) + '</th><th>' + esc(L.ctlNumero) + '</th><th>' + esc(L.ctlDate) + '</th><th>' + esc(L.ctlTiers) + '</th><th class="n">' + esc(L.ctlSource) + '</th><th class="n">' + esc(L.ctl60) + '</th><th>' + esc(L.ctlMotif) + '</th></tr></thead><tbody>' +
@@ -1359,43 +1407,49 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     }
     var nb = bal ? j.ecartsBalance.length : j.pieces.length;
     var v = fenControle('', bal ? 'ecart' : '', bal ? '!' : '≡', f(bal ? L.ctlDetBalance : L.ctlDetPieces, { 0: nb }), bal ? L.ctlFenBalance : L.ctlFenPieces, h,
-      bal ? '<button class="btn ghost" type="button" data-comptes="1">' + esc(L.ctlVoirComptes) + '</button>' : '', retour);
+      bal ? '<button class="btn ghost" type="button" data-comptes="1">' + esc(L.ctlVoirComptes) + '</button>' + boutonTout() : '', retour);
     var bc = v.querySelector('[data-comptes]');
     if (bc) bc.addEventListener('click', function () { ouvrirComptes(bc); });
+    if (bal) {
+      var corps = v.querySelector('.corps');
+      var lignes = function () { return j.ecartsBalance.map(function (r) { return { r: r }; }); };
+      var totaux = function () {
+        var t = { s: 0, x: 0, e: 0 };
+        j.ecartsBalance.forEach(function (r) {
+          if (r.coche.s) t.s += r.vs || 0;
+          if (r.coche.x) t.x += r.v60 || 0;
+          if (r.coche.e) t.e += r.ve || 0;
+        });
+        majPiedSommes(corps, t, j.culture);
+      };
+      brancherSommes(v, corps, lignes, function () { return j.ecartsBalance; }, totaux);
+      totaux();
+    }
   }
 
   /* Tous les comptes de la source face à leur compte de 60secondes (op=comptes, s1080). */
   function ouvrirComptes(retour) {
     var v = fenControle('', 'large', '⇄', f(L.ctlComptesTitre, { 0: L.ctlSource }), L.ctlComptesCharge, '<p class="ctl-charge">' + esc(L.ctlComptesCharge) + '</p>',
-      '<label class="ctl-filtre"><input type="checkbox"> ' + esc(L.ctlComptesFiltre) + '</label>', retour);
+      '<label class="ctl-filtre"><input type="checkbox"> ' + esc(L.ctlComptesFiltre) + '</label>' + boutonTout(), retour);
     var corps = v.querySelector('.corps'), filtre = v.querySelector('.ctl-filtre input');
     poster('comptes').then(function (j) {
       if (!j || !j.ok) { corps.innerHTML = '<p class="ctl-charge">' + esc((j && j.erreur) || L.ctlErreur) + '</p>'; return; }
       v.querySelector('h2').textContent = f(L.ctlComptesTitre, { 0: j.logiciel || L.ctlSource });
       v.querySelector('.st').textContent = f(L.ctlComptesSous, { 0: j.dateFin });
-      // Les cases à côté des montants : cochées par défaut, elles choisissent ce qui
-      // entre dans les totaux du pied (gardées quand le filtre redessine la liste).
-      var fmt = function (n) { return (n || 0).toLocaleString(j.culture || 'fr-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $'; };
+      // Les cases restent telles quelles quand le filtre redessine la liste.
       var nomSrc = j.logiciel || L.ctlSource, lignes = [];
       (j.comptes || []).forEach(function (r) { r.coche = { s: true, x: true, e: true }; });
-      var montant = function (i, c, texte, cls) {
-        if (!texte) return '<td class="n' + (cls || '') + '"></td>';
-        return '<td class="n' + (cls || '') + '"><label class="ctl-mt"><span>' + esc(texte) + '</span><input type="checkbox" class="ctl-som" data-i="' + i + '" data-c="' + c + '"' +
-          (lignes[i].r.coche[c] ? ' checked' : '') + ' aria-label="' + esc(L.ctlInclure) + '"></label></td>';
-      };
       var totaux = function () {
-        var t = { s: 0, x: 0, e: 0 }, n = 0;
+        var t = { s: 0, x: 0, e: 0 };
         lignes.forEach(function (x) {
           var r = x.r;
-          if (r.source && r.coche.s) { t.s += r.vs || 0; n++; }
+          if (r.source && r.coche.s) t.s += r.vs || 0;
           if (x.premier && r.soixante && r.coche.x) t.x += r.v60 || 0;
           if (x.premier && r.ecart && r.coche.e) t.e += r.ve || 0;
         });
-        var p = corps.querySelector('tfoot'); if (!p) return;
-        p.querySelector('.tot-s').textContent = fmt(t.s);
-        p.querySelector('.tot-x').textContent = fmt(t.x);
-        var te = p.querySelector('.tot-e'); te.textContent = fmt(t.e); te.classList.toggle('e', Math.abs(t.e) >= 0.005);
+        majPiedSommes(corps, t, j.culture);
       };
+      var majBouton = brancherSommes(v, corps, function () { return lignes; }, function () { return j.comptes || []; }, totaux);
       var dessiner = function () {
         var seul = filtre.checked, prec = null;
         lignes = (j.comptes || []).map(function (r) {
@@ -1411,17 +1465,11 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
             var r = x.r, tag = r.genre === 'NON_LIE' ? ' <span class="ctl-tag">' + esc(L.ctlNonLieLigne) + '</span>' : (r.genre === 'SOIXANTE_SEUL' ? ' <span class="ctl-tag">' + esc(L.ctlSoixanteSeul) + '</span>' : '');
             var c60 = r.c60 ? esc(r.c60) + ' — ' + esc(r.n60) : '';
             return '<tr class="' + (r.aEcart ? 'avec-ecart' : '') + (x.premier ? '' : ' grp-suite') + '"><td>' + (r.cs ? esc(r.cs) + ' — ' : '') + esc(r.ns) + tag + '</td><td>' + esc(r.action) + '</td><td>' + c60 + '</td>' +
-              montant(i, 's', r.source) + montant(i, 'x', x.premier ? r.soixante : '') + montant(i, 'e', x.premier ? r.ecart : '', r.aEcart ? ' e' : '') + '</tr>';
-          }).join('') + '</tbody><tfoot><tr><th colspan="3">' + esc(L.ctlTotalCoches) + '</th><th class="n tot-s"></th><th class="n tot-x"></th><th class="n tot-e"></th></tr></tfoot></table></div>' +
+              celluleSomme(i, 's', r.source, r.coche.s) + celluleSomme(i, 'x', x.premier ? r.soixante : '', r.coche.x) + celluleSomme(i, 'e', x.premier ? r.ecart : '', r.coche.e, r.aEcart ? ' e' : '') + '</tr>';
+          }).join('') + '</tbody>' + piedSommes(3) + '</table></div>' +
           '<p class="ctl-note">' + esc(L.ctlComptesNote) + ' ' + esc(L.ctlNoteCoches) + '</p>';
-        totaux();
+        totaux(); majBouton();
       };
-      corps.addEventListener('change', function (e) {
-        var c = e.target;
-        if (!c.classList || !c.classList.contains('ctl-som')) return;
-        lignes[+c.getAttribute('data-i')].r.coche[c.getAttribute('data-c')] = c.checked;
-        totaux();
-      });
       filtre.addEventListener('change', dessiner);
       dessiner();
     }).catch(function () { corps.innerHTML = '<p class="ctl-charge">' + esc(L.ctlErreur) + '</p>'; });
