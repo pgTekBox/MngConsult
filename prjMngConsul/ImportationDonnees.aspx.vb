@@ -343,6 +343,7 @@ Public Class ImportationDonnees
                 Case "retour" : Relie = False : ViaPreparation = False : res = New With {.ok = True, .etat = Etat()}
                 Case "vider" : ToutOublier() : res = New With {.ok = True}
                 Case "recommencer" : res = Recommencer()
+                Case "controle" : res = Controle()
                 Case Else : res = New With {.ok = False, .erreur = T("Action inconnue.", "Unknown action.", "Acción desconocida.")}
             End Select
         Catch ex As Exception
@@ -1713,6 +1714,229 @@ Public Class ImportationDonnees
         Return New JavaScriptSerializer().Serialize(o)
     End Function
 
+    ' ===== Étape 7 : le contrôle de la reprise (T449, lecture seule) ==========
+    ''' <summary>
+    ''' Le contrôle final : ce que la source contient, face à ce que 60secondes a
+    ''' repris. Six vérifications (plan comptable, balance face au grand livre,
+    ''' factures, fiches, taxes, paiements), chacune « ok », « ecart »,
+    ''' « attention » ou « vide », avec sa phrase ; puis le détail des écarts de la
+    ''' balance (s1078) et des pièces à regarder (s1079). Rien n'est écrit.
+    ''' </summary>
+    Private Function Controle() As Object
+        Dim verifs As New List(Of Object)
+        Dim ecartsBal As New List(Of Object), pieces As New List(Of Object)
+
+        ' ---- 1. Plan comptable ------------------------------------------------
+        Dim total As Integer = 0, aDecider As Integer = 0, resteACreer As Integer = 0, lies As Integer = 0
+        Try
+            Dim st As DataRow = Rang0(Table(Lire("s0758StatsCorrespondance"), 0))
+            total = Ent(st, "Total") : aDecider = Ent(st, "ADecider") : lies = Ent(st, "Decides")
+            Dim t0 As DataTable = Table(Lire("s0766GetAAppliquer"), 0)
+            resteACreer = If(t0 Is Nothing, 0, t0.Rows.Count)
+        Catch
+        End Try
+        verifs.Add(New With {
+            .k = "plan", .titre = T("Plan comptable", "Chart of accounts", "Plan contable"),
+            .etat = If(total = 0, "vide", If(aDecider = 0 AndAlso resteACreer = 0, "ok", "attention")),
+            .texte = If(total = 0, T("Aucun plan comptable dans la source.", "No chart of accounts in the source.", "Ningún plan contable en el origen."),
+                     If(aDecider = 0 AndAlso resteACreer = 0,
+                        String.Format(T("Les {0} comptes de la source sont décidés : liés, créés ou ignorés.", "All {0} source accounts are decided: matched, created or ignored.", "Las {0} cuentas del origen están decididas: vinculadas, creadas o ignoradas."), total),
+                        String.Format(T("{0} comptes restent à décider et {1} à créer au plan.", "{0} accounts are still to decide and {1} to create in the chart.", "Quedan {0} cuentas por decidir y {1} por crear en el plan."), aDecider, resteACreer)))})
+
+        ' ---- 2. Balance de vérification face au grand livre -------------------
+        Dim bal As DataTable = Nothing, balFin As String = "", controleMode As Boolean = False
+        Try
+            bal = Table(Lire("s0770GetBalanceVerification"), 0)
+            If bal IsNot Nothing AndAlso bal.Rows.Count > 0 Then controleMode = Not BalanceDOuverture(bal, balFin)
+        Catch
+        End Try
+        Dim nbBal As Integer = If(bal Is Nothing, 0, bal.Rows.Count)
+        Dim dFin As Date
+        If nbBal = 0 Then
+            verifs.Add(New With {.k = "balance", .titre = T("Balance de vérification", "Trial balance", "Balanza de comprobación"), .etat = "vide",
+                                 .texte = T("Aucune balance de vérification dans la source : rien à comparer au grand livre.", "No trial balance in the source: nothing to compare with the general ledger.", "Ninguna balanza de comprobación en el origen: nada que comparar con el libro mayor.")})
+        ElseIf controleMode AndAlso Date.TryParseExact(balFin, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, dFin) Then
+            Dim rs As DataSet = Nothing
+            Try
+                rs = Lire("s1078ControleRepriseBalance", New SqlClient.SqlParameter("@DateFin", dFin))
+            Catch
+            End Try
+            Dim res As DataRow = Rang0(Table(rs, 1))
+            Dim nbEcarts As Integer = Ent(res, "NbEcarts"), nbComptes As Integer = Ent(res, "NbComptes"), nbNonLies As Integer = Ent(res, "NbNonLies")
+            Dim nonValidees As Integer = Ent(res, "NbEcrituresNonValidees")
+            Dim tEcarts As DataTable = Table(rs, 0)
+            If tEcarts IsNot Nothing Then
+                For Each r As DataRow In tEcarts.Rows
+                    ecartsBal.Add(New With {.compte = Txt(r, "Compte"), .nom = Txt(r, "Nom"), .source = Montant(Dec(r, "Source")),
+                                            .soixante = Montant(Dec(r, "Soixante")), .ecart = Montant(Dec(r, "Ecart")), .nonLie = Txt(r, "NonLie") = "True"})
+                Next
+            End If
+            Dim phrase As String = String.Format(T("Au {0}, la balance de la source ({1} lignes, {2} de débits et de crédits) est comparée au grand livre de 60secondes, compte par compte ({3} comptes).",
+                                                   "At {0}, the source trial balance ({1} lines, {2} of debits and credits) is compared with the 60secondes general ledger, account by account ({3} accounts).",
+                                                   "Al {0}, la balanza del origen ({1} líneas, {2} de débitos y créditos) se compara con el libro mayor de 60secondes, cuenta por cuenta ({3} cuentas)."),
+                                                 balFin, nbBal, Montant(Dec(res, "TotalDebitSource")), nbComptes)
+            If nbEcarts = 0 Then
+                phrase &= " " & T("Tous les soldes concordent.", "All balances match.", "Todos los saldos concuerdan.")
+            Else
+                phrase &= " " & String.Format(T("{0} comptes ont un écart (total des écarts : {1}).", "{0} accounts have a difference (total of differences: {1}).", "{0} cuentas tienen una diferencia (total de diferencias: {1})."), nbEcarts, Montant(Dec(res, "TotalEcarts")))
+            End If
+            If nbNonLies > 0 Then phrase &= " " & String.Format(T("{0} lignes de la balance ne tombent sur aucun compte de 60secondes.", "{0} trial balance lines land on no 60secondes account.", "{0} líneas de la balanza no caen en ninguna cuenta de 60secondes."), nbNonLies)
+            If nonValidees > 0 Then phrase &= " " & String.Format(T("{0} écritures ne sont pas validées : elles ne comptent pas.", "{0} entries are not validated: they do not count.", "{0} asientos no están validados: no cuentan."), nonValidees)
+            verifs.Add(New With {.k = "balance", .titre = T("Balance de vérification et grand livre", "Trial balance and general ledger", "Balanza de comprobación y libro mayor"),
+                                 .etat = If(nbEcarts = 0 AndAlso nbNonLies = 0, "ok", "ecart"), .texte = phrase})
+        Else
+            ' La balance a servi aux soldes d'ouverture : on vérifie l'écriture.
+            Dim statut As String = "", message As String = ""
+            Try
+                Dim dsO As DataSet = SoldesOuverture(False)
+                Dim ouv As DataRow = Rang0(Table(dsO, dsO.Tables.Count - 1))
+                statut = Txt(ouv, "Statut") : message = Txt(ouv, "Message")
+            Catch
+            End Try
+            verifs.Add(New With {.k = "balance", .titre = T("Soldes d'ouverture", "Opening balances", "Saldos de apertura"),
+                                 .etat = If(statut = "EXISTE", "ok", "attention"),
+                                 .texte = If(statut = "EXISTE",
+                                             T("La balance de la source a servi aux soldes d'ouverture : l'écriture OUV-REPRISE est au Journal général.", "The source trial balance was used for the opening balances: the OUV-REPRISE entry is in the General journal.", "La balanza del origen sirvió para los saldos de apertura: el asiento OUV-REPRISE está en el Diario general."),
+                                             If(message <> "", message, T("Les soldes d'ouverture ne sont pas encore passés.", "The opening balances are not recorded yet.", "Los saldos de apertura aún no están registrados.")))})
+        End If
+
+        ' ---- 3. Factures et autres pièces ---------------------------------------
+        Dim nonComptaNormales As Integer = 0
+        NbNonComptabilisees()   ' lit la fin d'exercice (_finExercice) et les pièces postérieures (_apresFin)
+        Dim dsD As DataSet = Nothing
+        Try
+            dsD = Lire("s1079ControleRepriseDocuments")
+        Catch
+        End Try
+        Dim parType As DataTable = Table(dsD, 0)
+        Dim nbSrc As Integer = 0, nbNonRepris As Integer = 0, nbEcartM As Integer = 0, nbNonCompta As Integer = 0, nbSansTiers As Integer = 0
+        Dim lignesDoc As New List(Of String)
+        If parType IsNot Nothing Then
+            For Each r As DataRow In parType.Rows
+                nbSrc += Ent(r, "NbSource") : nbNonRepris += Ent(r, "NbNonRepris") : nbEcartM += Ent(r, "NbEcartMontant")
+                nbNonCompta += Ent(r, "NbNonComptabilises") : nbSansTiers += Ent(r, "NbSansTiers")
+                lignesDoc.Add(String.Format(T("{0} : {1} dans la source ({2}), {3} dans 60secondes ({4})", "{0}: {1} in the source ({2}), {3} in 60secondes ({4})", "{0}: {1} en el origen ({2}), {3} en 60secondes ({4})"),
+                                            NomTypePiece(Ent(r, "DocumentTypeId")), Ent(r, "NbSource"), Montant(Dec(r, "TotalSource")), Ent(r, "NbRepris"), Montant(Dec(r, "TotalRepris"))))
+            Next
+        End If
+        Dim det As DataTable = Table(dsD, 1)
+        If det IsNot Nothing Then
+            For Each r As DataRow In det.Rows
+                Dim motif As String = Txt(r, "Motif")
+                Dim apres As Boolean = False
+                If motif = "NON_COMPTA" AndAlso _finExercice.HasValue AndAlso Not IsDBNull(r("DateDocument")) Then
+                    apres = Convert.ToDateTime(r("DateDocument")).Date > _finExercice.Value.Date
+                End If
+                If apres Then nonComptaNormales += 1
+                Dim libMotif As String
+                Select Case motif
+                    Case "NON_REPRIS" : libMotif = T("Non reprise", "Not brought over", "No retomada") & If(Txt(r, "Anomalie") <> "", " : " & Txt(r, "Anomalie"), "")
+                    Case "ECART" : libMotif = T("Montant différent", "Different amount", "Importe diferente")
+                    Case Else : libMotif = If(apres, String.Format(T("Après la fin d'exercice ({0}) : en brouillon, normal", "After the fiscal year end ({0}): draft, as expected", "Posterior al cierre del ejercicio ({0}): en borrador, normal"), FinExerciceLisible()),
+                                              T("Non comptabilisée", "Not posted", "No contabilizada"))
+                End Select
+                pieces.Add(New With {.genre = NomTypePiece(Ent(r, "DocumentTypeId")), .numero = Txt(r, "Numero"),
+                                     .dt = If(IsDBNull(r("DateDocument")), "", Convert.ToDateTime(r("DateDocument")).ToString("yyyy-MM-dd")),
+                                     .tiers = Txt(r, "TiersNom"), .source = Montant(Dec(r, "TotalSource")),
+                                     .soixante = If(IsDBNull(r("Total60")), "—", Montant(Dec(r, "Total60"))), .motif = libMotif,
+                                     .grave = motif <> "NON_COMPTA" OrElse Not apres})
+            Next
+        End If
+        Dim nonComptaVrais As Integer = Math.Max(0, nbNonCompta - nonComptaNormales)
+        Dim texteDoc As String
+        If nbSrc = 0 Then
+            texteDoc = T("Aucune facture dans la source.", "No invoices in the source.", "Ninguna factura en el origen.")
+        Else
+            texteDoc = String.Join(" · ", lignesDoc) & "."
+            If nbNonRepris > 0 Then texteDoc &= " " & String.Format(T("{0} pièces ne sont pas reprises.", "{0} documents are not brought over.", "{0} documentos no están retomados."), nbNonRepris)
+            If nbEcartM > 0 Then texteDoc &= " " & String.Format(T("{0} pièces ont un montant différent de la source.", "{0} documents have an amount different from the source.", "{0} documentos tienen un importe diferente del origen."), nbEcartM)
+            If nonComptaVrais > 0 Then texteDoc &= " " & String.Format(T("{0} pièces ne sont pas comptabilisées.", "{0} documents are not posted.", "{0} documentos no están contabilizados."), nonComptaVrais)
+            If nonComptaNormales > 0 Then texteDoc &= " " & String.Format(T("{0} pièces datées après la fin d'exercice restent en brouillon, comme prévu.", "{0} documents dated after the fiscal year end stay as drafts, as expected.", "{0} documentos con fecha posterior al cierre quedan en borrador, como se esperaba."), nonComptaNormales)
+            If nbSansTiers > 0 Then texteDoc &= " " & String.Format(T("{0} dépenses sans fournisseur dans la source ne deviennent pas des factures (normal).", "{0} expenses with no supplier in the source do not become invoices (as expected).", "{0} gastos sin proveedor en el origen no se convierten en facturas (normal)."), nbSansTiers)
+        End If
+        verifs.Add(New With {.k = "factures", .titre = T("Factures et autres pièces", "Invoices and other documents", "Facturas y otros documentos"),
+                             .etat = If(nbSrc = 0, "vide", If(nbNonRepris > 0 OrElse nbEcartM > 0, "ecart", If(nonComptaVrais > 0, "attention", "ok"))),
+                             .texte = texteDoc})
+
+        ' ---- 4. Clients, fournisseurs, produits ---------------------------------
+        Dim lignesF As New List(Of String), resteF As Integer = 0, errF As Integer = 0, totF As Integer = 0
+        For Each def As String() In {
+                New String() {"Client", T("Clients", "Customers", "Clientes")},
+                New String() {"Fournisseur", T("Fournisseurs", "Suppliers", "Proveedores")},
+                New String() {"Produit", T("Produits et services", "Products and services", "Productos y servicios")}}
+            Dim fid As Integer = 0, r As DataRow = Nothing
+            Try
+                r = FichierImport(def(0), fid)
+            Catch
+            End Try
+            Dim lignes As Integer = Ent(r, "Lignes")
+            If lignes = 0 Then Continue For
+            totF += lignes : resteF += Ent(r, "Nouveaux") : errF += Ent(r, "Erreurs")
+            lignesF.Add(String.Format(T("{0} : {1} dans la source, {2} créés, {3} déjà là, {4} restants", "{0}: {1} in the source, {2} created, {3} already there, {4} remaining", "{0}: {1} en el origen, {2} creados, {3} ya existentes, {4} restantes"),
+                                      def(1), lignes, Ent(r, "Crees"), Ent(r, "Existants"), Ent(r, "Nouveaux")))
+        Next
+        verifs.Add(New With {.k = "fiches", .titre = T("Clients, fournisseurs et produits", "Customers, suppliers and products", "Clientes, proveedores y productos"),
+                             .etat = If(totF = 0, "vide", If(resteF = 0 AndAlso errF = 0, "ok", "attention")),
+                             .texte = If(totF = 0, T("Aucune fiche dans la source.", "No records in the source.", "Ninguna ficha en el origen."),
+                                         String.Join(" · ", lignesF) & "." & If(errF > 0, " " & String.Format(T("{0} lignes en erreur.", "{0} lines in error.", "{0} líneas con error."), errF), ""))})
+
+        ' ---- 5. Taxes -----------------------------------------------------------
+        Dim tx As DataRow = Nothing
+        Try
+            tx = Rang0(Table(Lire("s0871GetTaxesImportEcran"), 0))
+        Catch
+        End Try
+        Dim nbTaux As Integer = Ent(tx, "NbTaux"), aVerif As Integer = Ent(tx, "NbAVerifier"), inconnus As Integer = Ent(tx, "NbCodesInconnus")
+        verifs.Add(New With {.k = "taxes", .titre = T("Codes et taux de taxe", "Tax codes and rates", "Códigos y tasas de impuesto"),
+                             .etat = If(nbTaux = 0, "vide", If(aVerif = 0 AndAlso inconnus = 0, "ok", "attention")),
+                             .texte = If(nbTaux = 0, T("Aucun code de taxe dans la source.", "No tax codes in the source.", "Ningún código de impuesto en el origen."),
+                                         String.Format(T("{0} codes de taxe : {1} reconnus, {2} à vérifier, {3} inconnus.", "{0} tax codes: {1} recognized, {2} to check, {3} unknown.", "{0} códigos de impuesto: {1} reconocidos, {2} por verificar, {3} desconocidos."),
+                                                       nbTaux, Ent(tx, "NbReconnues"), aVerif, inconnus))})
+
+        ' ---- 6. Paiements et autres opérations ---------------------------------
+        Dim nbInscrits As Integer = 0, nbAInscrire As Integer = 0, opsInscrites As Integer = 0, opsAInscrire As Integer = 0
+        Try
+            Dim bil As DataSet = ApideckExtraction.ReprendreReglementsImport(Company, UserId, True)
+            Dim rb As DataRow = Rang0(Table(bil, bil.Tables.Count - 1))
+            nbInscrits = Ent(rb, "NbDejaRepris") : nbAInscrire = Ent(rb, "NbRestants")
+        Catch
+        End Try
+        Try
+            Dim bo As DataSet = ApideckExtraction.ReprendreOperationsImport(Company, UserId, True)
+            Dim ro As DataRow = Rang0(Table(bo, bo.Tables.Count - 1))
+            opsInscrites = Ent(ro, "NbDejaReprises") : opsAInscrire = Ent(ro, "NbRestants") + Ent(ro, "NbDepensesACorriger")
+        Catch
+        End Try
+        Dim totP As Integer = nbInscrits + nbAInscrire + opsInscrites + opsAInscrire
+        verifs.Add(New With {.k = "paiements", .titre = T("Paiements et autres opérations", "Payments and other operations", "Pagos y otras operaciones"),
+                             .etat = If(totP = 0, "vide", If(nbAInscrire = 0 AndAlso opsAInscrire = 0, "ok", "attention")),
+                             .texte = If(totP = 0, T("Aucun paiement ni opération dans la source.", "No payments or operations in the source.", "Ningún pago ni operación en el origen."),
+                                         String.Format(T("Paiements : {0} au grand livre, {1} à inscrire. Autres opérations (dépôts, virements, écritures) : {2} au grand livre, {3} à inscrire.",
+                                                         "Payments: {0} in the general ledger, {1} to record. Other operations (deposits, transfers, entries): {2} in the general ledger, {3} to record.",
+                                                         "Pagos: {0} en el libro mayor, {1} por registrar. Otras operaciones (depósitos, transferencias, asientos): {2} en el libro mayor, {3} por registrar."),
+                                                       nbInscrits, nbAInscrire, opsInscrites, opsAInscrire))})
+
+        Dim aRegarder As Integer = 0
+        For Each v As Object In verifs
+            Dim e As String = CStr(v.GetType().GetProperty("etat").GetValue(v, Nothing))
+            If e = "ecart" OrElse e = "attention" Then aRegarder += 1
+        Next
+        Return New With {.ok = True, .verifs = verifs, .ecartsBalance = ecartsBal, .pieces = pieces, .aRegarder = aRegarder,
+                         .quand = Date.Now.ToString("yyyy-MM-dd HH:mm")}
+    End Function
+
+    Private Function NomTypePiece(id As Integer) As String
+        Select Case id
+            Case 1 : Return T("Factures clients", "Customer invoices", "Facturas de clientes")
+            Case 2 : Return T("Factures fournisseurs", "Supplier bills", "Facturas de proveedores")
+            Case 3 : Return T("Avoirs clients", "Customer credit notes", "Notas de crédito de clientes")
+            Case 4 : Return T("Avoirs fournisseurs", "Supplier credit notes", "Notas de crédito de proveedores")
+            Case 6 : Return T("Dépenses", "Expenses", "Gastos")
+            Case 7 : Return T("Reçus de vente", "Sales receipts", "Recibos de venta")
+            Case Else : Return T("Autres pièces", "Other documents", "Otros documentos")
+        End Select
+    End Function
+
     Private Function T(fr As String, en As String, es As String) As String
         Select Case CurrentLang
             Case "en" : Return en
@@ -2119,6 +2343,33 @@ Public Class ImportationDonnees
             .fine = T("Rien n'entre au grand livre sans votre accord : tout attend en préparation, les comptes ne sont créés qu'à votre demande, et les factures reprises sont comptabilisées telles qu'elles sont dans la source. Vos fichiers sont lus et contrôlés avant d'être déposés en préparation. * Saisie manuelle estimée à 45 s par enregistrement.",
                       "Nothing enters the general ledger without your approval: everything waits in preparation, accounts are created only when you ask, and imported invoices are posted as they are in the source. Your files are read and checked before being placed in preparation. * Manual entry estimated at 45 s per record.",
                       "Nada entra en el libro mayor sin su acuerdo: todo espera en preparación, las cuentas solo se crean cuando usted lo pide, y las facturas retomadas se contabilizan tal como están en el origen. Sus archivos se leen y controlan antes de depositarse en preparación. * Captura manual estimada en 45 s por registro."),
+            .ctlTitre = T("Contrôle de la reprise", "Migration review", "Control de la migración"),
+            .ctlSous = T("La source face à 60secondes, en lecture seule", "The source against 60secondes, read-only", "El origen frente a 60secondes, solo lectura"),
+            .ctlEnCours = T("60 compare la source et 60secondes…", "60 is comparing the source and 60secondes…", "60 compara el origen y 60secondes…"),
+            .ctlRelancer = T("Relancer le contrôle", "Run the review again", "Volver a controlar"),
+            .ctlErreur = T("Le contrôle n'a pas pu se faire. Réessayez.", "The review could not run. Try again.", "El control no se pudo hacer. Vuelva a intentarlo."),
+            .ctlTousOk = T("Tout concorde : la comptabilité de 60secondes reprend fidèlement la source.", "Everything matches: the 60secondes books faithfully reflect the source.", "Todo concuerda: la contabilidad de 60secondes retoma fielmente el origen."),
+            .ctlARegarder = T("{0} contrôle(s) à regarder ci-dessous.", "{0} check(s) to look at below.", "{0} control(es) por revisar abajo."),
+            .ctlE_ok = T("Concorde", "Matches", "Concuerda"),
+            .ctlE_ecart = T("Écart", "Difference", "Diferencia"),
+            .ctlE_attention = T("À terminer", "To finish", "Por terminar"),
+            .ctlE_vide = T("Rien dans la source", "Nothing in the source", "Nada en el origen"),
+            .ctlDetBalance = T("Écarts de la balance, compte par compte ({0})", "Trial balance differences, account by account ({0})", "Diferencias de la balanza, cuenta por cuenta ({0})"),
+            .ctlDetPieces = T("Pièces à regarder ({0})", "Documents to look at ({0})", "Documentos por revisar ({0})"),
+            .ctlCompte = T("Compte", "Account", "Cuenta"),
+            .ctlNom = T("Nom", "Name", "Nombre"),
+            .ctlSource = T("Source", "Source", "Origen"),
+            .ctl60 = "60secondes",
+            .ctlEcart = T("Écart", "Difference", "Diferencia"),
+            .ctlNonLie = T("non lié", "not linked", "no vinculada"),
+            .ctlNoteBalance = T("Soldes nets, débit positif et crédit négatif. Un écart sur deux comptes qui s'annulent vient souvent d'un compte de la source réparti autrement dans 60secondes (ex. TPS et TVQ séparées).",
+                                "Net balances, debit positive and credit negative. A difference on two accounts that cancel out often comes from a source account split differently in 60secondes (e.g. GST and QST kept separate).",
+                                "Saldos netos, débito positivo y crédito negativo. Una diferencia en dos cuentas que se anulan suele venir de una cuenta del origen repartida de otra forma en 60secondes (p. ej. TPS y TVQ separadas)."),
+            .ctlType = T("Type", "Type", "Tipo"),
+            .ctlNumero = T("Numéro", "Number", "Número"),
+            .ctlDate = T("Date", "Date", "Fecha"),
+            .ctlTiers = T("Tiers", "Party", "Tercero"),
+            .ctlMotif = T("Motif", "Reason", "Motivo"),
             .lang = CurrentLang
         }
     End Function

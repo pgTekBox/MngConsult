@@ -194,6 +194,36 @@
 #imp2 .carte .btn.dec{background:#6d5bd0}
 #imp2 .carte .btn.dec:hover{background:#5340b8}
 #imp2 .carte .btn[disabled]{background:#9fd3b6}
+/* étape 7 : le contrôle de la reprise */
+#imp2 .ctl{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px}
+#imp2 .ctl.tout-ok{border-color:var(--ok)}
+#imp2 .ctl-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#imp2 .ctl-hd h3{margin:0;font-size:1.1rem}
+#imp2 .ctl .sub{margin:2px 0 0;color:var(--muted);font-size:.85rem}
+#imp2 .ctl-verdict{margin:12px 0 8px;font-weight:800}
+#imp2 .ctl.tout-ok .ctl-verdict{color:var(--ok)}
+#imp2 .ctl-liste{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#imp2 .ctl-liste li{display:flex;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+#imp2 .ctl-liste li p{margin:3px 0 0;font-size:.84rem;line-height:1.45;color:var(--text)}
+#imp2 .ctl-ico{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:.8rem;color:#fff;background:var(--muted)}
+#imp2 .ctl-liste li.ok .ctl-ico{background:var(--ok)}
+#imp2 .ctl-liste li.ecart{border-color:#f0b4b4;background:var(--bad-soft)}
+#imp2 .ctl-liste li.ecart .ctl-ico{background:var(--bad)}
+#imp2 .ctl-liste li.attention{border-color:#f2d26b;background:var(--act-soft)}
+#imp2 .ctl-liste li.attention .ctl-ico{background:#c99a00}
+#imp2 .ctl-liste li.vide{opacity:.75}
+#imp2 .ctl-etat{font-size:.72rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-left:4px}
+#imp2 .ctl-det{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+#imp2 .ctl-det summary{cursor:pointer;font-weight:800}
+#imp2 .ctl-tab{max-height:340px;overflow:auto;margin-top:8px}
+#imp2 .ctl-tab table{width:100%;border-collapse:collapse;font-size:.82rem}
+#imp2 .ctl-tab th{position:sticky;top:0;background:var(--soft);text-align:left;padding:6px 8px;font-weight:800}
+#imp2 .ctl-tab td{padding:5px 8px;border-top:1px solid var(--line)}
+#imp2 .ctl-tab .n{text-align:right;white-space:nowrap}
+#imp2 .ctl-tab td.e{font-weight:800;color:var(--bad)}
+#imp2 .ctl-tab tr.normal td{color:var(--muted)}
+#imp2 .ctl-tag{font-size:.7rem;font-weight:800;background:var(--bad-soft);color:var(--bad);border-radius:999px;padding:1px 7px}
+#imp2 .ctl-note{margin:8px 0 0;font-size:.78rem;color:var(--muted)}
 #imp2 .carte .barre3{height:5px;margin:0 -12px;background:var(--soft)}
 #imp2 .carte .barre3 i{display:block;height:100%;background:var(--primary);transition:width .5s}
 #imp2 .carte.fait .barre3 i{background:var(--ok)}
@@ -1168,6 +1198,50 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<div class="barre3"><i style="width:' + pct + '%"></i></div></article>';
   }
 
+  /* ===== Étape 7 : le contrôle de la reprise (op=controle, lecture seule) ===== */
+  var CTL_ICO = { ok: '✓', ecart: '!', attention: '•', vide: '–' };
+  function controler() {
+    var z = $('i2Ctl'); if (!z) return;
+    z.innerHTML = '<section class="ctl"><div class="ctl-hd"><div><h3>' + esc(L.ctlTitre) + '</h3><p class="sub">' + esc(L.ctlEnCours) + '</p></div></div></section>';
+    poster('controle').then(function (j) {
+      if (!j || !j.ok) { z.innerHTML = '<section class="ctl"><p class="sub">' + esc((j && j.erreur) || L.ctlErreur) + '</p></section>'; return; }
+      rendreControle(j);
+    }).catch(function () { z.innerHTML = '<section class="ctl"><p class="sub">' + esc(L.ctlErreur) + '</p></section>'; });
+  }
+  function rendreControle(j) {
+    var z = $('i2Ctl'); if (!z) return;
+    var verdict = j.aRegarder > 0 ? f(L.ctlARegarder, { 0: j.aRegarder }) : L.ctlTousOk;
+    var h = '<section class="ctl' + (j.aRegarder > 0 ? '' : ' tout-ok') + '">' +
+      '<div class="ctl-hd"><div><h3>' + esc(L.ctlTitre) + '</h3><p class="sub">' + esc(L.ctlSous) + ' · ' + esc(j.quand) + '</p></div>' +
+      '<button class="btn ghost" type="button" id="i2CtlRelancer">' + esc(L.ctlRelancer) + '</button></div>' +
+      '<p class="ctl-verdict">' + esc(verdict) + '</p><ul class="ctl-liste">' +
+      (j.verifs || []).map(function (v) {
+        return '<li class="' + esc(v.etat) + '"><span class="ctl-ico">' + (CTL_ICO[v.etat] || '') + '</span><div><b>' + esc(v.titre) +
+          '</b> <span class="ctl-etat">' + esc(L['ctlE_' + v.etat] || '') + '</span><p>' + esc(v.texte) + '</p></div></li>';
+      }).join('') + '</ul>';
+    if (j.ecartsBalance && j.ecartsBalance.length) {
+      h += '<details class="ctl-det"><summary>' + esc(f(L.ctlDetBalance, { 0: j.ecartsBalance.length })) + '</summary><div class="ctl-tab"><table><thead><tr><th>' +
+        esc(L.ctlCompte) + '</th><th>' + esc(L.ctlNom) + '</th><th class="n">' + esc(L.ctlSource) + '</th><th class="n">' + esc(L.ctl60) + '</th><th class="n">' + esc(L.ctlEcart) + '</th></tr></thead><tbody>' +
+        j.ecartsBalance.map(function (r) {
+          return '<tr><td>' + esc(r.compte) + '</td><td>' + esc(r.nom) + (r.nonLie ? ' <span class="ctl-tag">' + esc(L.ctlNonLie) + '</span>' : '') +
+            '</td><td class="n">' + esc(r.source) + '</td><td class="n">' + esc(r.soixante) + '</td><td class="n e">' + esc(r.ecart) + '</td></tr>';
+        }).join('') + '</tbody></table></div><p class="ctl-note">' + esc(L.ctlNoteBalance) + '</p></details>';
+    }
+    if (j.pieces && j.pieces.length) {
+      h += '<details class="ctl-det"><summary>' + esc(f(L.ctlDetPieces, { 0: j.pieces.length })) + '</summary><div class="ctl-tab"><table><thead><tr><th>' +
+        esc(L.ctlType) + '</th><th>' + esc(L.ctlNumero) + '</th><th>' + esc(L.ctlDate) + '</th><th>' + esc(L.ctlTiers) + '</th><th class="n">' + esc(L.ctlSource) + '</th><th class="n">' + esc(L.ctl60) + '</th><th>' + esc(L.ctlMotif) + '</th></tr></thead><tbody>' +
+        j.pieces.map(function (r) {
+          return '<tr' + (r.grave ? '' : ' class="normal"') + '><td>' + esc(r.genre) + '</td><td>' + esc(r.numero) + '</td><td>' + esc(r.dt) + '</td><td>' + esc(r.tiers) +
+            '</td><td class="n">' + esc(r.source) + '</td><td class="n">' + esc(r.soixante) + '</td><td>' + esc(r.motif) + '</td></tr>';
+        }).join('') + '</tbody></table></div></details>';
+    }
+    h += '</section>';
+    z.innerHTML = h;
+    $('i2CtlRelancer').addEventListener('click', controler);
+    if (j.aRegarder > 0) dire('action', etapeN(7), verdict, L.ctlTitre, 'act');
+    else dire('regle', etapeN(7), L.ctlTousOk, L.ctlTitre, 'ok');
+  }
+
   function rendreTableau() {
     var t = TAB, cartes = t.cartes || [], parK = {};
     cartes.forEach(function (c) { parK[c.k] = c; });
@@ -1181,6 +1255,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       ? '<div class="t3date">' + esc(L.exercice) + ' : <b>' + esc(t.bascule) + '</b></div>'
       : '';
     $('i2Main').innerHTML = dateDebut + '<div class="cartes">' + cartes.map(function (c) { return carteHtml(c, c === suivante); }).join('') + '</div>' +
+      '<div id="i2Ctl"></div>' +
       '<div class="t3note"><p class="note" style="margin:0">' + esc(L.t3Ordre) + ' <button class="link" type="button" id="i2Retour" data-lecture="1">' + esc(L.modifierReglages) + '</button></p>' +
       '<button class="btn ghost" type="button" id="i2Recharger">' + esc(L.t3Recharger) + '</button></div>';
     Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .btn[data-k]'), function (b) { b.addEventListener('click', function () { agir(parK[b.getAttribute('data-k')], b); }); });
@@ -1198,6 +1273,8 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       if (ok < g.length && courante === 7) courante = n;
     }
     etapes(courante, sous);
+    // Toutes les cartes faites : l'étape 7, le contrôle de la reprise.
+    if (courante === 7) controler();
 
     /* bande marine */
     var ring = document.querySelector('#imp2 .ring .val');
