@@ -232,6 +232,7 @@
 #imp2 .fenCtl .ctl-verdict{margin:6px 0 12px}
 #imp2 .fenCtl .ctl-verdict.ok{color:var(--ok)}
 #imp2 .ctl-charge{margin:18px 0;color:var(--muted)}
+#imp2 .ctl-appr{margin:4px 0 10px;padding:8px 12px;border-radius:10px;background:var(--ok-soft);color:#14663b;font-weight:800;border:1px solid #b5e5c7}
 #imp2 .ctl-filtre{display:flex;align-items:center;gap:6px;font-weight:700;font-size:.85rem;cursor:pointer}
 #imp2 .ctl-tab tr.grp-suite td{border-top-style:dashed}
 #imp2 .ctl-tab tr.avec-ecart td{background:#fff7f7}
@@ -1177,7 +1178,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       comptaFermer();
       if (!j || !j.ok) return erreur(j && j.erreur, etapeN(3));
       TAB = j.tableau; rendreTableau();
-      if (compta === true) CTLP.then(function (c) { if (c && c.aRegarder > 0) ouvrirControle(); else toutPret(); });
+      if (compta === true) CTLP.then(function (c) { if (c && c.aRegarder > 0 && !c.approbation) ouvrirControle(); else toutPret(); });
     }).catch(function () { comptaFermer(); erreur(null, etapeN(3)); });
   }
 
@@ -1239,10 +1240,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       return CTL;
     }).catch(function () { CTL = { erreur: L.ctlErreur }; return CTL; }).then(function (c) {
       majCarte12(); majFenControle();
-      if (c && !c.erreur) {
-        if (c.aRegarder > 0) dire('action', etapeN(7), f(L.ctlARegarder, { 0: c.aRegarder }), L.ctlTitre, 'act');
-        else dire('regle', etapeN(7), L.ctlTousOk, L.ctlTitre, 'ok');
-      }
+      if (c && !c.erreur) direControle(c);
       return c && !c.erreur ? c : null;
     });
     return CTLP;
@@ -1267,16 +1265,17 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       if (nEc) c.puces.push({ t: f(L.c12Ecarts, { 0: nEc }), c: 'bad' });
       if (nAt) c.puces.push({ t: f(L.c12ATerminer, { 0: nAt }), c: 'act' });
       if (nVi) c.puces.push({ t: f(L.c12Vides, { 0: nVi }), c: '' });
-      c.etat = CTL.aRegarder > 0 ? 'afaire' : 'fait';
+      c.etat = (CTL.aRegarder > 0 && !CTL.approbation) ? 'afaire' : 'fait';
       c.n = nOk; c.unite = f(L.c12Unite, { 0: v.length });
-      c.pct = v.length ? Math.round(100 * (nOk + nVi) / v.length) : 0;
+      c.pct = CTL.approbation ? 100 : (v.length ? Math.round(100 * (nOk + nVi) / v.length) : 0);
+      if (CTL.approbation) c.puces.unshift({ t: f(L.c12Approuve, { 0: CTL.approbation.par, 1: CTL.approbation.le }), c: 'ok' });
       c.bouton.actif = true;
     }
     return c;
   }
   function majCarte12() {
     var z = $('i2C12'); if (!z) return;
-    z.innerHTML = carteHtml(carte12(), CTL && CTL !== 'charge' && !CTL.erreur && CTL.aRegarder > 0);
+    z.innerHTML = carteHtml(carte12(), CTL && CTL !== 'charge' && !CTL.erreur && CTL.aRegarder > 0 && !CTL.approbation);
     var b = z.querySelector('.btn[data-k]');
     if (b) b.addEventListener('click', function () { if (CTL && CTL.erreur) controler(); ouvrirControle(); });
   }
@@ -1310,22 +1309,52 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   /* Le popup du contrôle : le verdict et les six vérifications. */
   function ouvrirControle(retour) {
     if ($('i2FenCtl')) return;
-    fenControle('i2FenCtl', '', '✓', L.ctlTitre, L.ctlSous, '', '<button class="btn ghost" type="button" id="i2CtlRelancer">' + esc(L.ctlRelancer) + '</button>', retour);
+    fenControle('i2FenCtl', '', '✓', L.ctlTitre, L.ctlSous, '', '<button class="btn ghost" type="button" id="i2CtlRelancer">' + esc(L.ctlRelancer) + '</button>' +
+      '<button class="btn" type="button" id="i2CtlApprouver" hidden></button>', retour);
     $('i2CtlRelancer').addEventListener('click', controler);
+    $('i2CtlApprouver').addEventListener('click', approuverControle);
     majFenControle();
+  }
+  /* « Approuver le contrôle comme fait » (op=approuver, s1081) ou retirer
+     l'approbation (op=desapprouver, s1083). Un nouvel import la retire aussi. */
+  function approuverControle() {
+    if (!CTL || CTL === 'charge' || CTL.erreur) return;
+    var b = $('i2CtlApprouver'), retirer = !!CTL.approbation;
+    if (b) b.disabled = true;
+    poster(retirer ? 'desapprouver' : 'approuver').then(function (j) {
+      if (b) b.disabled = false;
+      if (!j || !j.ok) return erreur(j && j.erreur, etapeN(7));
+      CTL.approbation = retirer ? null : j.approbation;
+      majCarte12(); majFenControle(); direControle(CTL);
+    }).catch(function () { if (b) b.disabled = false; erreur(null, etapeN(7)); });
+  }
+  function texteApprobation(a) {
+    return f(L.ctlApprouve, { 0: a.par, 1: a.le }) + (a.nb > 0 ? ' ' + f(L.ctlApprouveReste, { 0: a.nb }) : '');
+  }
+  function direControle(c) {
+    if (c.approbation) dire('regle', etapeN(7), texteApprobation(c.approbation), L.ctlApprouveCourt, 'ok');
+    else if (c.aRegarder > 0) dire('action', etapeN(7), f(L.ctlARegarder, { 0: c.aRegarder }), L.ctlTitre, 'act');
+    else dire('regle', etapeN(7), L.ctlTousOk, L.ctlTitre, 'ok');
   }
   function majFenControle() {
     var v = $('i2FenCtl'); if (!v) return;
     var corps = v.querySelector('.corps'), st = v.querySelector('.st');
     var rel = $('i2CtlRelancer'); if (rel) rel.disabled = CTL === 'charge';
-    v.classList.remove('ecart'); v.querySelector('.tete .ico').textContent = (CTL && CTL.aRegarder > 0) ? '!' : '✓';
+    var ap = $('i2CtlApprouver');
+    if (ap) {
+      var pret = CTL && CTL !== 'charge' && !CTL.erreur;
+      ap.hidden = !pret;
+      if (pret) { ap.textContent = CTL.approbation ? L.ctlDesapprouver : L.ctlApprouver; ap.className = 'btn' + (CTL.approbation ? ' ghost' : ''); }
+    }
+    v.classList.remove('ecart'); v.querySelector('.tete .ico').textContent = (CTL && CTL.aRegarder > 0 && !CTL.approbation) ? '!' : '✓';
     if (CTL === null || CTL === 'charge') { corps.innerHTML = '<p class="ctl-charge">' + esc(L.ctlEnCours) + '</p>'; st.textContent = L.ctlSous; return; }
     if (CTL.erreur) { corps.innerHTML = '<p class="ctl-charge">' + esc(CTL.erreur) + '</p>'; return; }
     var j = CTL;
     st.textContent = L.ctlSous + ' · ' + j.quand;
-    if (j.aRegarder > 0) v.classList.add('ecart');
+    if (j.aRegarder > 0 && !j.approbation) v.classList.add('ecart');
     var verdict = j.aRegarder > 0 ? f(L.ctlARegarder, { 0: j.aRegarder }) : L.ctlTousOk;
-    corps.innerHTML = '<p class="ctl-verdict' + (j.aRegarder > 0 ? '' : ' ok') + '">' + esc(verdict) + '</p><ul class="ctl-liste">' +
+    corps.innerHTML = (j.approbation ? '<p class="ctl-appr">✓ ' + esc(texteApprobation(j.approbation)) + '</p>' : '') +
+      '<p class="ctl-verdict' + (j.aRegarder > 0 ? '' : ' ok') + '">' + esc(verdict) + '</p><ul class="ctl-liste">' +
       (j.verifs || []).map(function (x) {
         var nb = x.k === 'balance' ? (j.ecartsBalance || []).length : (x.k === 'factures' ? (j.pieces || []).length : 0);
         var voir = nb ? '<span class="ctl-voir">' + esc(f(x.k === 'balance' ? L.ctlVoirEcarts : L.ctlVoirPieces, { 0: nb })) + ' ›</span>' : '';
@@ -1350,14 +1379,16 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     return '<td class="n' + (cls || '') + '"><label class="ctl-mt"><span>' + esc(texte) + '</span><input type="checkbox" class="ctl-som" data-i="' + i + '" data-c="' + c + '"' +
       (coche ? ' checked' : '') + ' aria-label="' + esc(L.ctlInclure) + '"></label></td>';
   }
-  function piedSommes(colspan) {
-    return '<tfoot><tr><th colspan="' + colspan + '">' + esc(L.ctlTotalCoches) + '</th><th class="n tot-s"></th><th class="n tot-x"></th><th class="n tot-e"></th></tr></tfoot>';
+  function piedSommes(colspan, sansEcart) {
+    return '<tfoot><tr><th colspan="' + colspan + '">' + esc(L.ctlTotalCoches) + '</th><th class="n tot-s"></th><th class="n tot-x"></th>' +
+      (sansEcart ? '<th></th>' : '<th class="n tot-e"></th>') + '</tr></tfoot>';
   }
   function majPiedSommes(corps, t, culture) {
     var p = corps.querySelector('tfoot'); if (!p) return;
     p.querySelector('.tot-s').textContent = fmtMontant(t.s, culture);
     p.querySelector('.tot-x').textContent = fmtMontant(t.x, culture);
-    var te = p.querySelector('.tot-e'); te.textContent = fmtMontant(t.e, culture); te.classList.toggle('e', Math.abs(t.e) >= 0.005);
+    var te = p.querySelector('.tot-e');
+    if (te) { te.textContent = fmtMontant(t.e, culture); te.classList.toggle('e', Math.abs(t.e) >= 0.005); }
   }
   /* Branche les cases d'un popup : lignes() rend les objets { r } affichés (r.coche),
      totaux() recalcule le pied ; le bouton bascule toutes les cases de rangs(). */
@@ -1398,33 +1429,33 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
             celluleSomme(i, 's', r.source, true) + celluleSomme(i, 'x', r.soixante, true) + celluleSomme(i, 'e', r.ecart, true, ' e') + '</tr>';
         }).join('') + '</tbody>' + piedSommes(2) + '</table></div><p class="ctl-note">' + esc(L.ctlNoteBalance) + ' ' + esc(L.ctlNoteCoches) + '</p>';
     } else {
+      j.pieces.forEach(function (r) { r.coche = { s: true, x: true, e: false }; });
       h = '<div class="ctl-tab"><table><thead><tr><th>' +
-        esc(L.ctlType) + '</th><th>' + esc(L.ctlNumero) + '</th><th>' + esc(L.ctlDate) + '</th><th>' + esc(L.ctlTiers) + '</th><th class="n">' + esc(L.ctlSource) + '</th><th class="n">' + esc(L.ctl60) + '</th><th>' + esc(L.ctlMotif) + '</th></tr></thead><tbody>' +
-        j.pieces.map(function (r) {
-          return '<tr' + (r.grave ? '' : ' class="normal"') + '><td>' + esc(r.genre) + '</td><td>' + esc(r.numero) + '</td><td>' + esc(r.dt) + '</td><td>' + esc(r.tiers) +
-            '</td><td class="n">' + esc(r.source) + '</td><td class="n">' + esc(r.soixante) + '</td><td>' + esc(r.motif) + '</td></tr>';
-        }).join('') + '</tbody></table></div><p class="ctl-note">' + esc(L.ctlNotePieces) + '</p>';
+        esc(L.ctlType) + '</th><th>' + esc(L.ctlNumero) + '</th><th>' + esc(L.ctlDate) + '</th><th>' + esc(L.ctlTiers) + '</th><th class="n">' + esc(nomSrc) + '</th><th class="n">' + esc(L.ctl60) + '</th><th>' + esc(L.ctlMotif) + '</th></tr></thead><tbody>' +
+        j.pieces.map(function (r, i) {
+          return '<tr' + (r.grave ? '' : ' class="normal"') + '><td>' + esc(r.genre) + '</td><td>' + esc(r.numero) + '</td><td>' + esc(r.dt) + '</td><td>' + esc(r.tiers) + '</td>' +
+            celluleSomme(i, 's', r.source, true) + celluleSomme(i, 'x', r.soixante, true) + '<td>' + esc(r.motif) + '</td></tr>';
+        }).join('') + '</tbody>' + piedSommes(4, true) + '</table></div><p class="ctl-note">' + esc(L.ctlNotePieces) + ' ' + esc(L.ctlNoteCoches) + '</p>';
     }
     var nb = bal ? j.ecartsBalance.length : j.pieces.length;
     var v = fenControle('', bal ? 'ecart' : '', bal ? '!' : '≡', f(bal ? L.ctlDetBalance : L.ctlDetPieces, { 0: nb }), bal ? L.ctlFenBalance : L.ctlFenPieces, h,
-      bal ? '<button class="btn ghost" type="button" data-comptes="1">' + esc(L.ctlVoirComptes) + '</button>' + boutonTout() : '', retour);
+      bal ? '<button class="btn ghost" type="button" data-comptes="1">' + esc(L.ctlVoirComptes) + '</button>' + boutonTout() : boutonTout(), retour);
     var bc = v.querySelector('[data-comptes]');
     if (bc) bc.addEventListener('click', function () { ouvrirComptes(bc); });
-    if (bal) {
-      var corps = v.querySelector('.corps');
-      var lignes = function () { return j.ecartsBalance.map(function (r) { return { r: r }; }); };
-      var totaux = function () {
-        var t = { s: 0, x: 0, e: 0 };
-        j.ecartsBalance.forEach(function (r) {
-          if (r.coche.s) t.s += r.vs || 0;
-          if (r.coche.x) t.x += r.v60 || 0;
-          if (r.coche.e) t.e += r.ve || 0;
-        });
-        majPiedSommes(corps, t, j.culture);
-      };
-      brancherSommes(v, corps, lignes, function () { return j.ecartsBalance; }, totaux);
-      totaux();
-    }
+    var rangs = bal ? j.ecartsBalance : j.pieces;
+    var corps = v.querySelector('.corps');
+    var lignes = function () { return rangs.map(function (r) { return { r: r }; }); };
+    var totaux = function () {
+      var t = { s: 0, x: 0, e: 0 };
+      rangs.forEach(function (r) {
+        if (r.coche.s && r.source) t.s += r.vs || 0;
+        if (r.coche.x && r.soixante) t.x += r.v60 || 0;
+        if (r.coche.e && r.ecart) t.e += r.ve || 0;
+      });
+      majPiedSommes(corps, t, j.culture);
+    };
+    brancherSommes(v, corps, lignes, function () { return rangs; }, totaux);
+    totaux();
   }
 
   /* Tous les comptes de la source face à leur compte de 60secondes (op=comptes, s1080). */

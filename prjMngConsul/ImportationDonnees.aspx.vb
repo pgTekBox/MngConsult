@@ -238,6 +238,7 @@ Public Class ImportationDonnees
         p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
         p.Add(New SqlClient.SqlParameter("@Confirmation", "RECOMMENCER"))
         Dim ds As DataSet = ExecuteSQLds("s1027RecommencerReprise", p)
+        AnnulerApprobation()
 
         ToutOublier()
         Session.Remove(Cle("lienSurs"))
@@ -263,6 +264,7 @@ Public Class ImportationDonnees
         p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
         p.Add(New SqlClient.SqlParameter("@Confirmation", "REINITIALISER"))
         Dim ds As DataSet = ExecuteSQLds("s1026ReinitialiserReprise", p)
+        AnnulerApprobation()
         ' Départ neuf : les propositions sûres se relieront à la prochaine arrivée au tableau.
         Session.Remove(Cle("lienSurs"))
 
@@ -345,6 +347,8 @@ Public Class ImportationDonnees
                 Case "recommencer" : res = Recommencer()
                 Case "controle" : res = Controle()
                 Case "comptes" : res = ControleComptes()
+                Case "approuver" : res = ApprouverControle()
+                Case "desapprouver" : AnnulerApprobation() : res = New With {.ok = True}
                 Case Else : res = New With {.ok = False, .erreur = T("Action inconnue.", "Unknown action.", "Acción desconocida.")}
             End Select
         Catch ex As Exception
@@ -529,6 +533,7 @@ Public Class ImportationDonnees
         pR.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
         pR.Add(New SqlClient.SqlParameter("@Confirmation", "IMPORTER"))
         ExecuteSQLds("s1035ReinitialiserAvantImport", pR)
+        AnnulerApprobation()
         Session.Remove(Cle("lienSurs"))
 
         ' La date de début est celle de l'exercice, mémorisée (T411). La balance est
@@ -1725,6 +1730,38 @@ Public Class ImportationDonnees
     ''' </summary>
     ''' <summary>Contrôle de la reprise : tous les comptes de la source face à leur compte
     ''' de 60secondes, à la date de la balance (s1080). Lecture seule.</summary>
+    ''' <summary>L'approbation du contrôle (s1082), ou Nothing.</summary>
+    Private Function LireApprobation() As Object
+        Dim r As DataRow = Nothing
+        Try
+            r = Rang0(Table(Lire("s1082GetApprobationControle"), 0))
+        Catch
+        End Try
+        If r Is Nothing Then Return Nothing
+        Return New With {.par = Txt(r, "ApprouveParNom"), .le = Convert.ToDateTime(r("ApprouveLe")).ToString("yyyy-MM-dd HH:mm"),
+                         .nb = Ent(r, "NbARegarder")}
+    End Function
+
+    ''' <summary>Approuve le contrôle comme fait (s1081) : le contrôle est refait pour
+    ''' noter combien de vérifications restaient à regarder.</summary>
+    Private Function ApprouverControle() As Object
+        Dim nb As Integer = 0
+        Try
+            Dim c As Object = Controle()
+            nb = CInt(c.GetType().GetProperty("aRegarder").GetValue(c))
+        Catch
+        End Try
+        Lire("s1081SaveApprobationControle", New SqlClient.SqlParameter("@UserId", UserId), New SqlClient.SqlParameter("@NbARegarder", nb))
+        Return New With {.ok = True, .approbation = LireApprobation()}
+    End Function
+
+    Private Sub AnnulerApprobation()
+        Try
+            Lire("s1083AnnulerApprobationControle")
+        Catch
+        End Try
+    End Sub
+
     Private Function ControleComptes() As Object
         Dim balFin As String = ""
         Try
@@ -1878,7 +1915,8 @@ Public Class ImportationDonnees
                 pieces.Add(New With {.genre = NomTypePiece(Ent(r, "DocumentTypeId")), .numero = Txt(r, "Numero"),
                                      .dt = If(IsDBNull(r("DateDocument")), "", Convert.ToDateTime(r("DateDocument")).ToString("yyyy-MM-dd")),
                                      .tiers = Txt(r, "TiersNom"), .source = Montant(Dec(r, "TotalSource")),
-                                     .soixante = If(IsDBNull(r("Total60")), "—", Montant(Dec(r, "Total60"))), .motif = libMotif,
+                                     .soixante = If(IsDBNull(r("Total60")), "", Montant(Dec(r, "Total60"))), .motif = libMotif,
+                                     .vs = Dec(r, "TotalSource"), .v60 = Dec(r, "Total60"),
                                      .grave = motif <> "NON_COMPTA" OrElse Not apres})
             Next
         End If
@@ -1962,7 +2000,7 @@ Public Class ImportationDonnees
             If e = "ecart" OrElse e = "attention" Then aRegarder += 1
         Next
         Return New With {.ok = True, .verifs = verifs, .ecartsBalance = ecartsBal, .pieces = pieces, .aRegarder = aRegarder,
-                         .quand = Date.Now.ToString("yyyy-MM-dd HH:mm"), .logiciel = NomSource().Split(","c)(0),
+                         .quand = Date.Now.ToString("yyyy-MM-dd HH:mm"), .logiciel = NomSource().Split(","c)(0), .approbation = LireApprobation(),
                          .culture = If(CurrentLang = "en", "en-CA", "fr-CA")}
     End Function
 
@@ -2432,6 +2470,12 @@ Public Class ImportationDonnees
             .ctlNoteCoches = T("La case à côté de chaque montant le compte dans le total du bas ; décochez-la pour l'en retirer.", "The box next to each amount counts it in the total at the bottom; uncheck it to leave it out.", "La casilla junto a cada importe lo cuenta en el total de abajo; desmárquela para quitarlo."),
             .ctlToutDecocher = T("Tout décocher", "Uncheck all", "Desmarcar todo"),
             .ctlToutCocher = T("Tout cocher", "Check all", "Marcar todo"),
+            .ctlApprouver = T("Approuver le contrôle comme fait", "Approve the review as done", "Aprobar el control como hecho"),
+            .ctlDesapprouver = T("Retirer l'approbation", "Withdraw the approval", "Retirar la aprobación"),
+            .ctlApprouve = T("Contrôle approuvé comme fait par {0} le {1}.", "Review approved as done by {0} on {1}.", "Control aprobado como hecho por {0} el {1}."),
+            .ctlApprouveReste = T("{0} contrôle(s) restaient à regarder.", "{0} check(s) were still to look at.", "{0} control(es) quedaban por revisar."),
+            .ctlApprouveCourt = T("Approuvé", "Approved", "Aprobado"),
+            .c12Approuve = T("Approuvé par {0} le {1}", "Approved by {0} on {1}", "Aprobado por {0} el {1}"),
             .c12Titre = T("Contrôle", "Review", "Control"),
             .c12Src = T("La source face à 60secondes", "The source against 60secondes", "El origen frente a 60secondes"),
             .c12Voir = T("Voir le contrôle", "See the review", "Ver el control"),
