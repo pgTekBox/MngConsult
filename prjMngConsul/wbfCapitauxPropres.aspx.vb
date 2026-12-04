@@ -5,7 +5,7 @@ Public Class wbfCapitauxPropres
 
     ' ═════════════════════════════════════════════════════════════════════
     ' État des variations des capitaux propres.
-    ' Trois colonnes fixes, comme les autres états : mois précédent, mois courant,
+    ' Deux colonnes fixes : mois précédent, puis
     ' exercice au complet. Pour chaque colonne :
     '   capitaux propres au début  = comptes de la section CP + résultat cumulé (s0086 la veille)
     '   + capital-actions émis, apports (variation des sous-classes CP-ACT, CP-APP)
@@ -127,7 +127,6 @@ Public Class wbfCapitauxPropres
 
         Dim cols As New List(Of Colonne) From {
             New Colonne With {.Titre = "Mois précédent", .Debut = moisCourant.AddMonths(-1), .Fin = moisCourant.AddDays(-1)},
-            New Colonne With {.Titre = "Mois courant", .Debut = moisCourant, .Fin = moisCourant.AddMonths(1).AddDays(-1)},
             New Colonne With {.Titre = titreEx, .Debut = exDebut, .Fin = exFin}
         }
         For Each c As Colonne In cols
