@@ -1152,7 +1152,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   function carteHtml(c, suivante) {
     var rond = c.etat === 'fait' ? '<span class="rond fait">✓</span>' : (c.etat === 'decider' ? '<span class="rond decider">?</span>' : '<span class="rond"></span>');
     var b = c.bouton || {}, pct = Math.max(0, Math.min(100, c.pct || 0));
-    var bouton = (c.etat === 'vide' || b.cache) ? '' :
+    var bouton = (c.etat === 'vide' || b.cache || b.op === 'page') ? '' :   // les boutons « Voir… / Vérifier… » (page de détail) sont retirés
       '<button class="btn' + (b.op === 'fenetre' ? ' dec' : '') + '" type="button" data-k="' + esc(c.k) + '"' + (b.actif ? '' : ' disabled') + (b.info ? ' title="' + esc(b.info) + '"' : '') + ' data-lecture="1">' + esc(b.t) + '</button>';
     return '<article class="carte ' + esc(c.etat) + (suivante ? ' suivante' : '') + '">' +
       '<div class="hd"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICO[c.ico] || '') + '</svg></span>' +
