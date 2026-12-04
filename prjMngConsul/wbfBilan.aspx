@@ -305,7 +305,7 @@
         @media print { .report-body { border-radius: 0; padding: 0 !important } .fc-rubrique { display: none } }
 
     </style>
-    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120407" />
+    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120408" />
 </asp:Content>
 
 <asp:Content ID="cMain" ContentPlaceHolderID="MainContent" runat="server">
@@ -328,6 +328,8 @@
             <telerik:RadDatePicker ID="dpDateBilan" runat="server" RenderMode="Lightweight"
                 Width="150px" DateInput-DateFormat="yyyy-MM-dd" />
             <asp:Button ID="btnGenerate" runat="server" CssClass="btn" Text="Générer" />
+            <asp:Button ID="btnMoisPrec" runat="server" ClientIDMode="Static" CausesValidation="false" Text="" />
+            <asp:Button ID="btnMoisSuiv" runat="server" ClientIDMode="Static" CausesValidation="false" Text="" />
         </div>
     </div>
 
@@ -350,5 +352,17 @@
 
     </div>
 
-    <script src="js/rapports-60s.js?v=2026120407"></script>
+    <%-- T458 : le détail d'un solde (solde reporté + écritures du compte jusqu'à la date). --%>
+    <telerik:RadWindow ID="rwDetail" runat="server" ClientIDMode="Static" Modal="true" VisibleOnPageLoad="false"
+        Behaviors="Close,Move,Resize,Maximize" DestroyOnClose="false" ReloadOnShow="true" Title="Comment ce solde est construit" />
+    <script>
+        function erMois(d) { var b = document.getElementById(d < 0 ? 'btnMoisPrec' : 'btnMoisSuiv'); if (b) b.click(); }
+        function erDetail(id, du, au, titre) {
+            var w = $find('rwDetail'); if (!w) return;
+            w.setUrl('wbfDetailCompte.aspx?o=1&c=' + id + '&du=' + du + '&au=' + au + '&t=' + encodeURIComponent(titre));
+            w.set_width(Math.min(window.innerWidth - 40, 920)); w.set_height(Math.min(window.innerHeight - 40, 620));
+            w.show(); w.center();
+        }
+    </script>
+    <script src="js/rapports-60s.js?v=2026120409"></script>
 </asp:Content>

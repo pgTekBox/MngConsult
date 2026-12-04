@@ -37,8 +37,34 @@ Public Class wbfBilan
     End Sub
 
     Protected Sub btnGenerate_Click(sender As Object, e As EventArgs) Handles btnGenerate.Click
+        ' Un autre exercice : on revient au mois précédent.
+        Decalage = 0
         BuildReport()
     End Sub
+
+    ''' <summary>Décalage en mois de la colonne « Mois précédent » (flèches ◀ ▶ de l'en-tête).</summary>
+    Private Property Decalage As Integer
+        Get
+            Return If(ViewState("Decalage") Is Nothing, 0, CInt(ViewState("Decalage")))
+        End Get
+        Set(value As Integer)
+            ViewState("Decalage") = value
+        End Set
+    End Property
+
+    Protected Sub btnMoisPrec_Click(sender As Object, e As EventArgs) Handles btnMoisPrec.Click
+        Decalage -= 1
+        BuildReport()
+    End Sub
+
+    Protected Sub btnMoisSuiv_Click(sender As Object, e As EventArgs) Handles btnMoisSuiv.Click
+        Decalage += 1
+        BuildReport()
+    End Sub
+
+    ''' <summary>Le début de l'exercice affiché (le détail d'un solde part de là, T458).</summary>
+    Private mExDebut As Date
+    Private mPeutReculer As Boolean, mPeutAvancer As Boolean
 
     ''' <summary>Une colonne du bilan : son titre, sa date, ses soldes par compte, son bénéfice net.</summary>
     Private Class Colonne
@@ -68,10 +94,23 @@ Public Class wbfBilan
         Dim auj As Date = Date.Today
         Dim ref As Date = If(auj < exDebut, exDebut, If(auj > exFin, exFin, auj))
         Dim moisCourant As New Date(ref.Year, ref.Month, 1)
+        mExDebut = exDebut
 
-        ' Ordre des colonnes : fin du mois précédent, puis fin de l'exercice.
+        ' Les flèches ◀ ▶ déplacent la colonne d'un mois, de la veille de l'exercice
+        ' (soldes d'ouverture) à son dernier mois.
+        Dim borneBasse As Date = New Date(exDebut.Year, exDebut.Month, 1).AddMonths(-1)
+        Dim borneHaute As New Date(exFin.Year, exFin.Month, 1)
+        Dim defaut As Date = moisCourant.AddMonths(-1)
+        Dim choisi As Date = defaut.AddMonths(Decalage)
+        If choisi < borneBasse Then choisi = borneBasse
+        If choisi > borneHaute Then choisi = borneHaute
+        Decalage = (choisi.Year - defaut.Year) * 12 + choisi.Month - defaut.Month
+        mPeutReculer = choisi > borneBasse
+        mPeutAvancer = choisi < borneHaute
+
+        ' Ordre des colonnes : fin du mois précédent (ou choisi), puis fin de l'exercice.
         Dim cols As New List(Of Colonne) From {
-            New Colonne With {.Titre = "Mois précédent", .DateBilan = moisCourant.AddDays(-1)},
+            New Colonne With {.Titre = If(Decalage = 0, "Mois précédent", "Mois choisi"), .DateBilan = choisi.AddMonths(1).AddDays(-1)},
             New Colonne With {.Titre = titreEx, .DateBilan = exFin}
         }
 
@@ -108,8 +147,15 @@ Public Class wbfBilan
 
         ' Une colonne par date : son titre et sa date en tête.
         sb.AppendLine("<tr class=""bi-cols""><td colspan=""2""></td>")
-        For Each c As Colonne In cols
-            sb.AppendFormat("  <td class=""bi-amount"">{0}<br><span>au {1}</span></td>", c.Titre, FormatDate(c.DateBilan)).AppendLine()
+        ' Les flèches ◀ ▶ encadrent le titre de la colonne du mois.
+        For i As Integer = 0 To n - 1
+            Dim c As Colonne = cols(i)
+            Dim avant As String = "", apres As String = ""
+            If i = 0 Then
+                avant = String.Format("<button type=""button"" class=""er-nav"" title=""Reculer d'un mois"" onclick=""erMois(-1)""{0}>&#9664;</button>", If(mPeutReculer, "", " disabled"))
+                apres = String.Format("<button type=""button"" class=""er-nav"" title=""Avancer d'un mois"" onclick=""erMois(1)""{0}>&#9654;</button>", If(mPeutAvancer, "", " disabled"))
+            End If
+            sb.AppendFormat("  <td class=""bi-amount"">{2}{0}{3}<br><span>au {1}</span></td>", c.Titre, FormatDate(c.DateBilan), avant, apres).AppendLine()
         Next
         sb.AppendLine("</tr>")
 
@@ -278,7 +324,17 @@ Public Class wbfBilan
                     Dim solde As Decimal = 0D
                     cols(i).Soldes.TryGetValue(id, solde)
                     subTotal(i) += solde
-                    sb.AppendFormat("  <td class=""bi-amount {0}"">{1}</td>", GetAmountClass(solde), FormatMontant(solde)).AppendLine()
+                    If solde = 0D Then
+                        sb.AppendFormat("  <td class=""bi-amount {0}"">{1}</td>", GetAmountClass(solde), FormatMontant(solde)).AppendLine()
+                    Else
+                        ' T458 : le solde ouvre son détail — solde reporté au début de
+                        ' l'exercice, puis les écritures jusqu'à la date de la colonne.
+                        Dim dCol As Date = cols(i).DateBilan
+                        Dim du As Date = If(mExDebut <= dCol, mExDebut, New Date(dCol.Year, dCol.Month, 1))
+                        sb.AppendFormat("  <td class=""bi-amount {0}""><a href=""#"" class=""er-lien"" title=""Voir comment ce solde est construit"" onclick=""erDetail({2},'{3}','{4}','{5}');return false;"">{1}</a></td>",
+                                        GetAmountClass(solde), FormatMontant(solde), id, du.ToString("yyyy-MM-dd"), dCol.ToString("yyyy-MM-dd"),
+                                        HttpUtility.JavaScriptStringEncode(cols(i).Titre)).AppendLine()
+                    End If
                 Next
                 sb.AppendLine("</tr>")
             Next

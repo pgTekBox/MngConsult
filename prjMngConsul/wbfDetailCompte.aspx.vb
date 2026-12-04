@@ -6,6 +6,8 @@ Imports System.Text
 ''' d'écriture validées du compte pour la période (s1090), leurs débits et crédits,
 ''' et le calcul du solde selon le sens du compte.
 ''' Paramètres : c = Id du compte, du / au = dates (aaaa-mm-jj), t = titre de la colonne.
+''' o=1 (bilan, T458) : le solde est cumulatif ; on ajoute le solde reporté (lignes
+''' datées avant « du », s1091) aux lignes de la période.
 ''' </summary>
 Public Class wbfDetailCompte
     Inherits clsData
@@ -41,14 +43,45 @@ Public Class wbfDetailCompte
         Dim c As DataRow = ds.Tables(0).Rows(0)
         Dim sensCredit As Boolean = Convert.ToString(c("Sens")) = "C"
         Dim titre As String = Request.QueryString("t")
+        Dim cumul As Boolean = Request.QueryString("o") = "1"
         Dim sb As New StringBuilder()
+
+        ' Le genre du compte, d'après sa section (pour la phrase d'explication).
+        Dim genre As String
+        Select Case Convert.ToString(c("ClasseParentCode"))
+            Case "REV" : genre = "de revenu"
+            Case "ACT-CT", "ACT-LT" : genre = "d'actif"
+            Case "PAS-CT", "PAS-LT" : genre = "de passif"
+            Case "CP" : genre = "de capitaux propres"
+            Case Else : genre = "de charge"
+        End Select
 
         sb.Append("<div class=""tete""><div>")
         sb.AppendFormat("<div class=""compte""><span class=""num"">{0}</span>{1}</div>", H(c("Numero")), H(c("Nom")))
-        sb.AppendFormat("<div class=""sous"">{0} · compte {1}</div>", H(c("SousClasseDescription")), If(sensCredit, "créditeur (revenu)", "débiteur (charge)"))
+        sb.AppendFormat("<div class=""sous"">{0} · compte {1}</div>", H(c("SousClasseDescription")), If(sensCredit, "créditeur", "débiteur") & " · compte " & genre)
         sb.Append("</div>")
-        sb.AppendFormat("<div class=""periode"">{0}{1} – {2}</div></div>",
-                        If(String.IsNullOrWhiteSpace(titre), "", H(titre) & " · "), FormatDate(du), FormatDate(au))
+        If cumul Then
+            sb.AppendFormat("<div class=""periode"">{0}au {1}</div></div>", If(String.IsNullOrWhiteSpace(titre), "", H(titre) & " · "), FormatDate(au))
+        Else
+            sb.AppendFormat("<div class=""periode"">{0}{1} – {2}</div></div>",
+                            If(String.IsNullOrWhiteSpace(titre), "", H(titre) & " · "), FormatDate(du), FormatDate(au))
+        End If
+
+        ' Bilan : le solde reporté, fait des lignes datées avant le début de la période.
+        Dim report As Decimal = 0D, nbAvant As Integer = 0
+        If cumul Then
+            Dim pa As New Collection
+            pa.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
+            pa.Add(New SqlClient.SqlParameter("@PlanComptableId", compteId))
+            pa.Add(New SqlClient.SqlParameter("@Date", du))
+            Dim dsa As DataSet = ExecuteSQLds("s1091GetSoldeCompteAvant", pa)
+            If dsa IsNot Nothing AndAlso dsa.Tables.Count > 0 AndAlso dsa.Tables(0).Rows.Count > 0 Then
+                Dim ra As DataRow = dsa.Tables(0).Rows(0)
+                Dim oD As Decimal = CDec(ra("TotalDebit")), oC As Decimal = CDec(ra("TotalCredit"))
+                report = If(sensCredit, oC - oD, oD - oC)
+                nbAvant = CInt(ra("NbLignes"))
+            End If
+        End If
 
         Dim lignes As DataTable = ds.Tables(1)
         Dim totD As Decimal = 0D, totC As Decimal = 0D
@@ -56,10 +89,13 @@ Public Class wbfDetailCompte
             totD += CDec(r("MontantDebit"))
             totC += CDec(r("MontantCredit"))
         Next
-        Dim solde As Decimal = If(sensCredit, totC - totD, totD - totC)
+        Dim solde As Decimal = report + If(sensCredit, totC - totD, totD - totC)
 
         ' Le calcul, dans le sens du compte.
         sb.Append("<div class=""formule"">")
+        If cumul Then
+            Bloc(sb, "Solde au " & FormatDate(du.AddDays(-1)), report) : sb.Append("<span class=""op"">+</span>")
+        End If
         If sensCredit Then
             Bloc(sb, "Crédits", totC) : sb.Append("<span class=""op"">−</span>") : Bloc(sb, "Débits", totD)
         Else
@@ -67,10 +103,10 @@ Public Class wbfDetailCompte
         End If
         sb.Append("<span class=""op"">=</span>")
         sb.AppendFormat("<div class=""bloc res""><div class=""k"">Montant du rapport</div><div class=""v"">{0}</div></div>", FormatMontant(solde))
-        sb.AppendFormat("<div class=""note"">{0} ligne(s) d'écriture validée(s) datée(s) de la période. {1}</div>",
-                        lignes.Rows.Count,
-                        If(sensCredit, "Compte de revenu : les crédits l'augmentent, les débits (retours, corrections) le diminuent.",
-                                       "Compte de charge : les débits l'augmentent, les crédits (remboursements, corrections) le diminuent."))
+        sb.AppendFormat("<div class=""note"">{0}{1} ligne(s) d'écriture validée(s) datée(s) du {2} au {3}. Compte {4} : les {5} l'augmentent, les {6} le diminuent.</div>",
+                        If(cumul, String.Format("Solde reporté : {0} ligne(s) antérieure(s) au {1}. ", nbAvant, FormatDate(du)), ""),
+                        lignes.Rows.Count, FormatDate(du), FormatDate(au), genre,
+                        If(sensCredit, "crédits", "débits"), If(sensCredit, "débits", "crédits"))
         sb.Append("</div>")
 
         If lignes.Rows.Count = 0 Then

@@ -143,12 +143,26 @@
     kpis(body, html, 's60-kpis-pivot');
     var g = body.querySelector('.s60-kpis-pivot'); if (g) g.style.gridTemplateColumns = 'repeat(' + idx.length + ', minmax(0, 1fr))';
   }
+  // Sommaire pivoté : une colonne par période (ses dates en tête, l'exercice d'abord),
+  // une ligne par indicateur ; liste(c) rend les tuiles d'une colonne.
+  function kpisPivot(body, t, p, liste) {
+    var cols = t.querySelector('tr.' + p + '-cols');
+    if (!cols) { kpis(body, liste(0).join('')); return; }
+    var tetes = cols.querySelectorAll('.' + p + '-amount'), idx = [];
+    for (var i = tetes.length - 1; i >= 0; i--) if (!tetes[i].classList.contains('col-ecart')) idx.push(i);
+    var listes = idx.map(liste), html = '';
+    idx.forEach(function (c) { html += '<div class="s60-kpi-per">' + titreColonne(tetes[c]) + '</div>'; });
+    var nb = listes.length ? listes[0].length : 0;
+    for (var m = 0; m < nb; m++) listes.forEach(function (l) { html += l[m]; });
+    kpis(body, html, 's60-kpis-pivot');
+    var g = body.querySelector('.s60-kpis-pivot'); if (g) g.style.gridTemplateColumns = 'repeat(' + idx.length + ', minmax(0, 1fr))';
+  }
   function summaryBI(body, t) {
     var g = t.querySelectorAll('tr.bi-grand-total');
-    kpisColonnes(body, t, 'bi', function (c) {
-      var html = '';
-      for (var i = 0; i < g.length && i < 3; i++) html += tile(rowLabel(g[i]).replace(/^TOTAL (DE L'|DU |DES )?/i, '').toLowerCase().replace(/^./, function (x) { return x.toUpperCase(); }), colVal(g[i], c), i === g.length - 1 ? 'main' : '');
-      return html;
+    kpisPivot(body, t, 'bi', function (c) {
+      var l = [];
+      for (var i = 0; i < g.length && i < 3; i++) l.push(tile(rowLabel(g[i]).replace(/^TOTAL (DE L'|DU |DES )?/i, '').toLowerCase().replace(/^./, function (x) { return x.toUpperCase(); }), colVal(g[i], c), i === g.length - 1 ? 'main' : ''));
+      return l;
     });
   }
   function summaryFT(body, t) {
