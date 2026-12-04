@@ -636,6 +636,9 @@
     <Content Include="InvoicePdf.ashx" />
     <Content Include="InvoicePhoto.ashx" />
     <Content Include="MailAttachment.ashx" />
+    <Content Include="note.dat">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
     <None Include="Scripts\jquery-3.7.0.intellisense.js" />
     <Content Include="Scripts\jquery-3.7.0.js" />
     <Content Include="Scripts\jquery-3.7.0.min.js" />
@@ -703,12 +706,6 @@
     <Content Include="wbfFluxTresorerie.aspx" />
     <Content Include="wbfGenerateHash.aspx" />
     <Content Include="wbfInvoiceEdit.aspx" />
-    
-    
-    
-    
-    
-    
     <Content Include="wbfJournal.aspx" />
     <Content Include="wbfJournalEntryEdit.aspx" />
     <Content Include="wbfJournalList.aspx" />
@@ -949,7 +946,9 @@
       <DependentUpon>CorrespondanceComptes.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="ImportComptableBase.vb" />
+    <Compile Include="ImportComptableBase.vb">
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
     <Compile Include="ApideckExtraction.vb" />
     <Compile Include="ImportPlanComptable.aspx.designer.vb">
       <DependentUpon>ImportPlanComptable.aspx</DependentUpon>
@@ -964,13 +963,15 @@
     <Compile Include="ValiderFactures.aspx.vb">
       <DependentUpon>ValiderFactures.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
-    </Compile>    <Compile Include="ValiderSociete.aspx.vb">
+    </Compile>
+    <Compile Include="ValiderSociete.aspx.vb">
       <DependentUpon>ValiderSociete.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="ValiderSociete.aspx.designer.vb">
       <DependentUpon>ValiderSociete.aspx</DependentUpon>
-    </Compile>    <Compile Include="ValiderListes.aspx.vb">
+    </Compile>
+    <Compile Include="ValiderListes.aspx.vb">
       <DependentUpon>ValiderListes.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
@@ -1084,13 +1085,15 @@
     </Compile>
     <Compile Include="ValiderFactures.aspx.designer.vb">
       <DependentUpon>ValiderFactures.aspx</DependentUpon>
-    </Compile>    <Compile Include="ImportApideck.aspx.vb">
+    </Compile>
+    <Compile Include="ImportApideck.aspx.vb">
       <DependentUpon>ImportApideck.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="ImportApideck.aspx.designer.vb">
       <DependentUpon>ImportApideck.aspx</DependentUpon>
-    </Compile>    <Compile Include="ImportClients.aspx.vb">
+    </Compile>
+    <Compile Include="ImportClients.aspx.vb">
       <DependentUpon>ImportClients.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
@@ -1525,18 +1528,6 @@
       <DependentUpon>wbfInvoiceEdit.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
     </Compile>
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
     <Compile Include="wbfJournal.aspx.designer.vb">
       <DependentUpon>wbfJournal.aspx</DependentUpon>
     </Compile>
