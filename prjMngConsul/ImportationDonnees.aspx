@@ -1233,6 +1233,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   var CTL_ICO = { ok: '✓', ecart: '!', attention: '•', vide: '–' };
   var CTL = null;          // null : pas lancé · 'charge' · { erreur } · le résultat
   var CTLP = Promise.resolve(null);
+  var ETAPES = null;       // { c: étape en cours, sous } du dernier rendu du tableau
   function controler() {
     CTL = 'charge'; majCarte12(); majFenControle();
     CTLP = poster('controle').then(function (j) {
@@ -1274,6 +1275,8 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     return c;
   }
   function majCarte12() {
+    // Le fil des étapes : le 7 « Contrôle » passe au crochet vert une fois le contrôle approuvé.
+    if (ETAPES && ETAPES.c === 7) etapes(CTL && CTL !== 'charge' && CTL.approbation ? 8 : 7, ETAPES.sous);
     var z = $('i2C12'); if (!z) return;
     z.innerHTML = carteHtml(carte12(), CTL && CTL !== 'charge' && !CTL.erreur && CTL.aRegarder > 0 && !CTL.approbation);
     var b = z.querySelector('.btn[data-k]');
@@ -1536,7 +1539,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       sous[n] = ok + '/' + g.length;
       if (ok < g.length && courante === 7) courante = n;
     }
-    etapes(courante, sous);
+    ETAPES = { c: courante, sous: sous }; etapes(courante, sous);
     // Toutes les cartes faites : l'étape 7, le contrôle de la reprise (carte 12).
     if (courante === 7) controler(); else { CTL = null; CTLP = Promise.resolve(null); majCarte12(); }
 
