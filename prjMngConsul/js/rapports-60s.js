@@ -107,7 +107,8 @@
     var cols = t.querySelector('tr.' + p + '-cols');
     if (!cols) { kpis(body, tuiles(0)); return; }
     var tetes = cols.querySelectorAll('.' + p + '-amount'), html = '';
-    for (var i = 0; i < tetes.length; i++) {
+    // Ordre inverse du tableau, comme l'état des résultats : l'exercice (dernière colonne) d'abord.
+    for (var i = tetes.length - 1; i >= 0; i--) {
       if (tetes[i].classList.contains('col-ecart')) continue;   // l'écart / la variation n'a pas ses propres tuiles
       html += '<div class="s60-kpi-groupe"><div class="s60-kpi-per">' + tetes[i].innerHTML.replace(/<br\s*\/?>/i, ' ') + '</div>' + tuiles(i) + '</div>';
     }

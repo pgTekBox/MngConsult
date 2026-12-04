@@ -325,7 +325,7 @@
         @media print { .report-body { border-radius: 0; padding: 0 !important } .fc-rubrique { display: none } }
 
     </style>
-    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120406" />
+    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120407" />
 </asp:Content>
 
 <asp:Content ID="cMain" ContentPlaceHolderID="MainContent" runat="server">
@@ -373,5 +373,5 @@
 
     </div>
 
-    <script src="js/rapports-60s.js?v=2026120406"></script>
+    <script src="js/rapports-60s.js?v=2026120407"></script>
 </asp:Content>

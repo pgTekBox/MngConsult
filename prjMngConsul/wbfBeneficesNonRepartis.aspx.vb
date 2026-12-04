@@ -3,8 +3,12 @@
 Public Class wbfBeneficesNonRepartis
     Inherits clsData
 
-    ''' <summary>T455 : clé des périodes ajoutées mémorisées (par usager et compagnie).</summary>
-    Private Const CleRapport As String = "BNR_PERIODES"
+    ''' <summary>Les dates du rapport s'écrivent « 2 sept. 2026 ».</summary>
+    Private Shared ReadOnly CultureDates As Globalization.CultureInfo = Globalization.CultureInfo.GetCultureInfo("fr-CA")
+
+    Private Shared Function FormatDate(d As Date) As String
+        Return d.ToString("d MMM yyyy", CultureDates)
+    End Function
 
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Not isAuthenticated Then
@@ -19,27 +23,27 @@ Public Class wbfBeneficesNonRepartis
         If Not String.IsNullOrWhiteSpace(CompanyName) Then lblCompanyName.Text = Server.HtmlEncode(CompanyName)
 
         If Not IsPostBack Then
-
+            ' L'exercice courant au complet (sans exercice : l'année civile).
+            ' Les dates sont cachées : seule la liste « Exercice » les change.
             dpDateDebut.SelectedDate = New DateTime(DateTime.Now.Year, 1, 1)
             dpDateFin.SelectedDate = New DateTime(DateTime.Now.Year, 12, 31)
-            DatesExerciceParDefaut(dpDateDebut, dpDateFin, True)   ' T454 : début de l'exercice courant (pas forcément le 1er janvier)
-            hfPeriodes.Value = PeriodesRapportMemorisees(CleRapport)   ' T455 : les périodes de la dernière visite
+            DatesExerciceParDefaut(dpDateDebut, dpDateFin, True)
             BuildReport()
         End If
     End Sub
 
-    ' T454 : la liste des exercices, choisie selon les dates affichées (après le clic « Générer »).
+    ' T454 : la liste des exercices ; un choix remplit les dates cachées et relance le rapport.
     Private Sub Page_PreRender_Exercice(sender As Object, e As EventArgs) Handles Me.PreRender
         litExercice.Text = SelecteurExercice(dpDateDebut, dpDateFin, btnGenerate)
-        litPeriodes.Text = InterfacePeriodes(hfPeriodes, btnGenerate, dpDateDebut, dpDateFin, False, "anneePrec")
     End Sub
 
     Protected Sub btnGenerate_Click(sender As Object, e As EventArgs) Handles btnGenerate.Click
         BuildReport()
     End Sub
 
-    ''' <summary>Une colonne : sa période et les montants de s0088.</summary>
+    ''' <summary>Une colonne : son titre, sa période et les montants de s0088.</summary>
     Private Class Colonne
+        Public Titre As String
         Public Debut As Date
         Public Fin As Date
         Public Ligne As DataRow
@@ -49,18 +53,29 @@ Public Class wbfBeneficesNonRepartis
 
     Private Sub BuildReport()
 
-        Dim dateDebut As DateTime = If(dpDateDebut.SelectedDate.HasValue, dpDateDebut.SelectedDate.Value, New DateTime(DateTime.Now.Year, 1, 1))
-        Dim dateFin As DateTime = If(dpDateFin.SelectedDate.HasValue, dpDateFin.SelectedDate.Value, New DateTime(DateTime.Now.Year, 12, 31))
-
-        lblPeriodeFin.Text = dateFin.ToString("yyyy-MM-dd")
-
-        ' La période principale, puis les périodes ajoutées (T455), mémorisées au besoin.
-        Dim cols As New List(Of Colonne)
-        cols.Add(New Colonne With {.Debut = dateDebut.Date, .Fin = dateFin.Date})
-        For Each per As PeriodeRapport In LirePeriodesAjoutees(hfPeriodes, False)
-            cols.Add(New Colonne With {.Debut = per.Debut, .Fin = per.Fin})
+        ' L'exercice choisi (dates cachées, remplies par la liste « Exercice »).
+        Dim exDebut As Date = If(dpDateDebut.SelectedDate.HasValue, dpDateDebut.SelectedDate.Value, New DateTime(DateTime.Now.Year, 1, 1)).Date
+        Dim exFin As Date = If(dpDateFin.SelectedDate.HasValue, dpDateFin.SelectedDate.Value, New DateTime(DateTime.Now.Year, 12, 31)).Date
+        If exFin < exDebut Then exFin = exDebut.AddYears(1).AddDays(-1)
+        Dim titreEx As String = "Exercice"
+        For Each r As DataRow In ExercicesCompagnie().Rows
+            If CDate(r("DateDebut")).Date = exDebut Then titreEx = "Exercice " & Convert.ToString(r("Annee")) : Exit For
         Next
-        If IsPostBack Then MemoriserPeriodesRapport(CleRapport, hfPeriodes.Value)
+
+        lblPeriodeFin.Text = FormatDate(exFin)
+
+        ' Le mois courant (pour un autre exercice que celui en cours : son dernier
+        ' mois, ou son premier s'il n'est pas commencé) et le mois d'avant.
+        Dim auj As Date = Date.Today
+        Dim ref As Date = If(auj < exDebut, exDebut, If(auj > exFin, exFin, auj))
+        Dim moisCourant As New Date(ref.Year, ref.Month, 1)
+
+        ' Ordre des colonnes : mois précédent, mois courant, exercice au complet (dernière).
+        Dim cols As New List(Of Colonne) From {
+            New Colonne With {.Titre = "Mois précédent", .Debut = moisCourant.AddMonths(-1), .Fin = moisCourant.AddDays(-1)},
+            New Colonne With {.Titre = "Mois courant", .Debut = moisCourant, .Fin = moisCourant.AddMonths(1).AddDays(-1)},
+            New Colonne With {.Titre = titreEx, .Debut = exDebut, .Fin = exFin}
+        }
 
         ' Récupérer les données, une fois par période
         For Each c As Colonne In cols
@@ -109,7 +124,7 @@ Public Class wbfBeneficesNonRepartis
         If multi Then
             sb.AppendLine("<tr class=""bnr-cols""><td></td>")
             For Each c As Colonne In cols
-                sb.AppendFormat("  <td class=""bnr-amount"">{0}<br><span>au {1}</span></td>", c.Debut.ToString("yyyy-MM-dd"), c.Fin.ToString("yyyy-MM-dd")).AppendLine()
+                sb.AppendFormat("  <td class=""bnr-amount"">{0}<br><span>{1} – {2}</span></td>", c.Titre, FormatDate(c.Debut), FormatDate(c.Fin)).AppendLine()
             Next
             sb.AppendLine("</tr>")
         End If
@@ -121,7 +136,7 @@ Public Class wbfBeneficesNonRepartis
         If multi Then
             sb.AppendLine("  <td>Bénéfices non répartis au début de l'exercice</td>")
         Else
-            sb.AppendFormat("  <td>Bénéfices non répartis au début de l'exercice ({0})</td>", dateDebut.ToString("yyyy-MM-dd")).AppendLine()
+            sb.AppendFormat("  <td>Bénéfices non répartis au début de l'exercice ({0})</td>", FormatDate(exDebut)).AppendLine()
         End If
         sb.AppendLine(Cellules(bnrOuverture, False, AddressOf FormatMontant))
         sb.AppendLine("</tr>")
@@ -230,7 +245,7 @@ Public Class wbfBeneficesNonRepartis
         If multi Then
             sb.AppendLine("  <td>Bénéfices non répartis à la fin de l'exercice</td>")
         Else
-            sb.AppendFormat("  <td>Bénéfices non répartis à la fin de l'exercice ({0})</td>", dateFin.ToString("yyyy-MM-dd")).AppendLine()
+            sb.AppendFormat("  <td>Bénéfices non répartis à la fin de l'exercice ({0})</td>", FormatDate(exFin)).AppendLine()
         End If
         sb.AppendLine(Cellules(bnrCloture, False, AddressOf FormatMontant))
         sb.AppendLine("</tr>")
@@ -243,7 +258,7 @@ Public Class wbfBeneficesNonRepartis
             For i As Integer = 0 To n - 1
                 If bnrSoldeReel(i) = 0 Then Continue For
                 Dim ecart As Decimal = bnrCloture(i) - bnrSoldeReel(i)
-                If ecart <> 0 Then ecarts.Add(If(multi, "au " & cols(i).Fin.ToString("yyyy-MM-dd") & " : ", "") & FormatMontant(ecart))
+                If ecart <> 0 Then ecarts.Add(If(multi, "au " & FormatDate(cols(i).Fin) & " : ", "") & FormatMontant(ecart))
             Next
             Dim checkClass As String = If(ecarts.Count = 0, "bnr-check-ok", "bnr-check-err")
             Dim checkMsg As String
@@ -271,8 +286,8 @@ Public Class wbfBeneficesNonRepartis
                     Dim ecart As Decimal = bnrOuverture(j) - bnrCloture(i)
                     If ecart <> 0 Then
                         ruptures.Add(String.Format("clôture au {0} {1} ≠ ouverture au {2} {3} (écart {4})",
-                                                   cols(i).Fin.ToString("yyyy-MM-dd"), FormatMontant(bnrCloture(i)),
-                                                   cols(j).Debut.ToString("yyyy-MM-dd"), FormatMontant(bnrOuverture(j)),
+                                                   FormatDate(cols(i).Fin), FormatMontant(bnrCloture(i)),
+                                                   FormatDate(cols(j).Debut), FormatMontant(bnrOuverture(j)),
                                                    FormatMontant(ecart)))
                     End If
                 Next
@@ -290,7 +305,7 @@ Public Class wbfBeneficesNonRepartis
         sb.AppendLine("</table>")
 
         litReport.Text = sb.ToString()
-        lblInfo.Text = String.Format("Exercice terminé le {0}", dateFin.ToString("yyyy-MM-dd"))
+        lblInfo.Text = String.Format("Exercice terminé le {0}", FormatDate(exFin))
     End Sub
 
     ' ── Helpers ──

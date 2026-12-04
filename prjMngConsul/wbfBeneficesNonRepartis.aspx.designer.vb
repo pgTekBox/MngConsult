@@ -54,15 +54,7 @@ Partial Public Class wbfBeneficesNonRepartis
     '''</summary>
     Protected WithEvents litExercice As Global.System.Web.UI.WebControls.Literal
 
-    '''<summary>
-    '''Contrôle hfPeriodes (T455 : périodes ajoutées, une colonne chacune).
-    '''</summary>
-    Protected WithEvents hfPeriodes As Global.System.Web.UI.WebControls.HiddenField
 
-    '''<summary>
-    '''Contrôle litPeriodes (T455 : bouton « + Ajouter » et liste des périodes).
-    '''</summary>
-    Protected WithEvents litPeriodes As Global.System.Web.UI.WebControls.Literal
 
     '''<summary>
     '''lblCompanyName control.

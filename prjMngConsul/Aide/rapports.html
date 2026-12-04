@@ -180,7 +180,7 @@
                 <h3>Boutons et actions</h3>
                 <ul>
                     <li><b>Exercice :</b> la liste des exercices de la compagnie ; en choisir un refait le bilan sur cet exercice.</li>
-                    <li>Les tuiles du haut se répètent pour chaque colonne, une rangée par colonne avec son titre et sa date à gauche.</li>
+                    <li>Les tuiles du haut se répètent pour chaque colonne, une rangée par colonne avec son titre et sa date à gauche, dans cet ordre : l’exercice d’abord, puis le mois courant, puis le mois précédent.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (en haut à droite, avec le nombre de lignes à zéro) : masque ou réaffiche les comptes dont le solde est nul. Affichage seulement : les totaux et le contrôle d’équilibre ne changent pas.</li>
                     <li><kbd>Imprimer / PDF</kbd> : impression ou enregistrement en PDF.</li>
                 </ul>
@@ -239,7 +239,7 @@
                 <h3>Boutons et actions</h3>
                 <ul>
                     <li><b>Exercice :</b> la liste des exercices de la compagnie ; en choisir un refait l’état sur cet exercice.</li>
-                    <li>Les tuiles du haut se répètent pour chaque colonne, une rangée par colonne avec son titre et ses dates à gauche.</li>
+                    <li>Les tuiles du haut se répètent pour chaque colonne, une rangée par colonne avec son titre et ses dates à gauche, dans cet ordre : l’exercice d’abord, puis le mois courant, puis le mois précédent.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (en haut à droite, avec le nombre de lignes à zéro) : masque ou réaffiche les lignes dont le montant est nul. Affichage seulement : les totaux ne changent pas.</li>
                     <li><kbd>Imprimer / PDF</kbd> : impression ou enregistrement en PDF.</li>
                 </ul>
@@ -285,19 +285,12 @@
                 <p>Passage des bénéfices non répartis (BNR) du début à la fin de l’exercice (<span class="chemin">Rapports › État des bénéfices non répartis</span>).</p>
                 <h3>Ce que ce rapport signifie pour un dirigeant</h3>
                 <p>Les bénéfices non répartis sont les profits accumulés depuis la création de l’entreprise et laissés dans celle-ci, après les dividendes ou les retraits des propriétaires. Cet état montre, pour l’exercice, ce que vous avez gagné, ce que vous avez sorti (dividendes, retraits) et ce qui reste réinvesti dans l’entreprise. C’est l’indicateur de la « réserve » que vous vous constituez. Des BNR qui diminuent d’année en année signifient que vous retirez plus que vous ne gagnez.</p>
-                <h3>Filtres et recherche</h3>
-                <table>
-                    <thead><tr><th>Champ</th><th>Obligatoire</th><th>Détails</th></tr></thead>
-                    <tbody>
-                        <tr><td>Exercice du :</td><td>Non</td><td>Début de l’exercice. Par défaut le début de l’exercice en cours (le 1er janvier si l’exercice suit l’année civile).</td></tr>
-                        <tr><td>au :</td><td>Non</td><td>Fin de l’exercice. Par défaut la fin de l’exercice en cours.</td></tr>
-                    </tbody>
-                </table>
+                <h3>Colonnes du rapport</h3>
+                <p>Il n’y a aucune date à saisir. L’état montre toujours trois colonnes, dans cet ordre : <b>Mois précédent</b>, <b>Mois courant</b> (du 1er au dernier jour du mois), puis l’<b>exercice au complet</b> en dernière colonne (par exemple « Exercice 2026 »). Chaque colonne a ses bénéfices non répartis d’ouverture, son bénéfice net, ses distributions, ses ajustements et sa clôture ; la vérification avec le compte 3300 se fait pour chacune. Les dates en tête s’écrivent comme « 1 déc. 2026 – 31 déc. 2026 ». L’exercice affiché est l’exercice en cours ; pour un autre exercice, le mois courant devient son dernier mois. Cet état n’a pas de tuiles en haut.</p>
                 <h3>Boutons et actions</h3>
                 <ul>
-                    <li><kbd>Générer</kbd> : reconstruit l’état pour l’exercice saisi.</li>
-                    <li><kbd>+ Ajouter une période</kbd> : ajoute une colonne à côté de l’exercice principal ; la nouvelle période propose l’exercice précédent (mêmes dates un an plus tôt). Chaque colonne a ses bénéfices non répartis d’ouverture, son bénéfice net, ses distributions, ses ajustements et sa clôture ; la vérification avec le compte 3300 se fait pour chacune. <kbd>✕</kbd> retire une période ; jusqu’à 6 périodes ajoutées. Cet état n’a pas de tuiles en haut.</li>
-                    <li><b>Vérification d’enchaînement</b> : quand une période commence le lendemain de la fin d’une autre (par exemple l’exercice 2025, puis 2026), les bénéfices non répartis d’ouverture de la seconde doivent égaler ceux de clôture de la première. Une ligne « ✓ Enchaînement » le confirme ; sinon « ✗ Enchaînement rompu » donne les deux montants et l’écart, à vérifier dans les écritures de clôture et les corrections d’exercice antérieur. Cet état n’a pas de colonne d’écart.</li>
+                    <li><b>Exercice :</b> la liste des exercices de la compagnie ; en choisir un refait l’état sur cet exercice.</li>
+                    <li><b>Vérification d’enchaînement</b> : le mois courant commence le lendemain de la fin du mois précédent ; ses bénéfices non répartis d’ouverture doivent donc égaler la clôture du mois précédent. Une ligne « ✓ Enchaînement » le confirme ; sinon « ✗ Enchaînement rompu » donne les deux montants et l’écart, à vérifier dans les écritures de clôture et les corrections d’exercice antérieur.</li>
                     <li><kbd>Imprimer / PDF</kbd> : impression ou enregistrement en PDF.</li>
                 </ul>
                 <h3>Structure du rapport</h3>
@@ -698,7 +691,7 @@
                 <h3>Buttons and actions</h3>
                 <ul>
                     <li><b>Exercice :</b> (Fiscal year) the company’s fiscal years; choosing one rebuilds the balance sheet for that year.</li>
-                    <li>The tiles at the top repeat for each column, one row per column with its title and date on the left.</li>
+                    <li>The tiles at the top repeat for each column, one row per column with its title and date on the left, in this order: the fiscal year first, then the current month, then the previous month.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (top right, with the number of zero lines): hides or shows again the accounts whose balance is zero. Display only: totals and the balance check do not change.</li>
                     <li><kbd>Imprimer / PDF</kbd>: print or save as PDF.</li>
                 </ul>
@@ -757,7 +750,7 @@
                 <h3>Buttons and actions</h3>
                 <ul>
                     <li><b>Exercice :</b> (Fiscal year) the company’s fiscal years; choosing one rebuilds the statement for that year.</li>
-                    <li>The tiles at the top repeat for each column, one row per column with its title and dates on the left.</li>
+                    <li>The tiles at the top repeat for each column, one row per column with its title and dates on the left, in this order: the fiscal year first, then the current month, then the previous month.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (top right, with the number of zero lines): hides or shows again the lines whose amount is zero. Display only: totals do not change.</li>
                     <li><kbd>Imprimer / PDF</kbd>: print or save as PDF.</li>
                 </ul>
@@ -803,19 +796,12 @@
                 <p>Movement of retained earnings from the beginning to the end of the fiscal year (<span class="chemin">Reports › Retained earnings statement</span>).</p>
                 <h3>What this report means for a business owner</h3>
                 <p>Retained earnings are the profits accumulated since the company was created and left in it, after dividends or owner withdrawals. This statement shows, for the year, what you earned, what you took out (dividends, withdrawals) and what stays reinvested in the business. It is the measure of the “reserve” you are building. Retained earnings that shrink year after year mean you are taking out more than you earn.</p>
-                <h3>Filters and search</h3>
-                <table>
-                    <thead><tr><th>Field</th><th>Required</th><th>Details</th></tr></thead>
-                    <tbody>
-                        <tr><td>Exercice du : (Fiscal year from)</td><td>No</td><td>Start of the fiscal year. Defaults to the start of the current fiscal year (January 1 if it follows the calendar year).</td></tr>
-                        <tr><td>au : (to)</td><td>No</td><td>End of the fiscal year. Defaults to the end of the current fiscal year.</td></tr>
-                    </tbody>
-                </table>
+                <h3>Report columns</h3>
+                <p>There are no dates to enter. The statement always shows three columns, in this order: <b>Mois précédent</b> (previous month), <b>Mois courant</b> (current month, from the 1st to the last day), then the <b>whole fiscal year</b> as the last column (for example “Exercice 2026”). Each column has its own opening retained earnings, net income, distributions, adjustments and closing; the check against account 3300 is done for each one. The dates at the top are written like “1 déc. 2026 – 31 déc. 2026”. The fiscal year shown is the current one; for another fiscal year, the current month becomes its last month. This statement has no tiles at the top.</p>
                 <h3>Buttons and actions</h3>
                 <ul>
-                    <li><kbd>Générer</kbd>: rebuilds the statement for the fiscal year entered.</li>
-                    <li><kbd>+ Ajouter une période</kbd> (Add a period): adds a column next to the main fiscal year; the new period proposes the previous fiscal year (same dates one year earlier). Each column has its own opening retained earnings, net income, distributions, adjustments and closing; the check against account 3300 is done for each one. <kbd>✕</kbd> removes a period; up to 6 added periods. This statement has no tiles at the top.</li>
-                    <li><b>Continuity check</b>: when a period starts the day after another one ends (for example fiscal 2025, then 2026), the opening retained earnings of the second must equal the closing retained earnings of the first. A “✓ Enchaînement” line confirms it; otherwise “✗ Enchaînement rompu” gives both amounts and the difference, to be checked in the closing entries and prior-period corrections. This statement has no difference column.</li>
+                    <li><b>Exercice :</b> (Fiscal year) the company’s fiscal years; choosing one rebuilds the statement for that year.</li>
+                    <li><b>Continuity check</b>: the current month starts the day after the previous month ends, so its opening retained earnings must equal the previous month’s closing. A “✓ Enchaînement” line confirms it; otherwise “✗ Enchaînement rompu” gives both amounts and the difference, to be checked in the closing entries and prior-period corrections.</li>
                     <li><kbd>Imprimer / PDF</kbd>: print or save as PDF.</li>
                 </ul>
                 <h3>Report structure</h3>
@@ -1216,7 +1202,7 @@
                 <h3>Botones y acciones</h3>
                 <ul>
                     <li><b>Exercice :</b> (Ejercicio) los ejercicios de la empresa; elegir uno rehace el balance para ese ejercicio.</li>
-                    <li>Los mosaicos de arriba se repiten para cada columna, una fila por columna con su título y su fecha a la izquierda.</li>
+                    <li>Los mosaicos de arriba se repiten para cada columna, una fila por columna con su título y su fecha a la izquierda, en este orden: primero el ejercicio, luego el mes en curso y luego el mes anterior.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (arriba a la derecha, con el número de líneas en cero): oculta o vuelve a mostrar las cuentas cuyo saldo es nulo. Solo visualización: los totales y el control de equilibrio no cambian.</li>
                     <li><kbd>Imprimer / PDF</kbd>: impresión o guardado en PDF.</li>
                 </ul>
@@ -1275,7 +1261,7 @@
                 <h3>Botones y acciones</h3>
                 <ul>
                     <li><b>Exercice :</b> (Ejercicio) los ejercicios de la empresa; elegir uno rehace el estado para ese ejercicio.</li>
-                    <li>Los mosaicos de arriba se repiten para cada columna, una fila por columna con su título y sus fechas a la izquierda.</li>
+                    <li>Los mosaicos de arriba se repiten para cada columna, una fila por columna con su título y sus fechas a la izquierda, en este orden: primero el ejercicio, luego el mes en curso y luego el mes anterior.</li>
                     <li><kbd>Masquer les comptes à zéro</kbd> / <kbd>Afficher les comptes à zéro</kbd> (arriba a la derecha, con el número de líneas en cero): oculta o vuelve a mostrar las líneas cuyo importe es nulo. Solo visualización: los totales no cambian.</li>
                     <li><kbd>Imprimer / PDF</kbd>: impresión o guardado en PDF.</li>
                 </ul>
@@ -1321,19 +1307,12 @@
                 <p>Movimiento de los resultados acumulados (utilidades retenidas) del inicio al fin del ejercicio (<span class="chemin">Informes › Estado de resultados acumulados</span>).</p>
                 <h3>Qué significa este informe para un dirigente</h3>
                 <p>Los resultados acumulados son las utilidades acumuladas desde la creación de la empresa y dejadas en ella, después de los dividendos o los retiros de los propietarios. Este estado muestra, para el ejercicio, lo que ganó, lo que sacó (dividendos, retiros) y lo que queda reinvertido en la empresa. Es el indicador de la «reserva» que usted está constituyendo. Unos resultados acumulados que disminuyen año tras año significan que retira más de lo que gana.</p>
-                <h3>Filtros y búsqueda</h3>
-                <table>
-                    <thead><tr><th>Campo</th><th>Obligatorio</th><th>Detalles</th></tr></thead>
-                    <tbody>
-                        <tr><td>Exercice du : (Ejercicio del)</td><td>No</td><td>Inicio del ejercicio. Por defecto el inicio del ejercicio en curso (el 1 de enero si sigue el año civil).</td></tr>
-                        <tr><td>au : (al)</td><td>No</td><td>Fin del ejercicio. Por defecto el fin del ejercicio en curso.</td></tr>
-                    </tbody>
-                </table>
+                <h3>Columnas del informe</h3>
+                <p>No hay fechas que introducir. El estado muestra siempre tres columnas, en este orden: <b>Mois précédent</b> (mes anterior), <b>Mois courant</b> (mes en curso, del 1 al último día) y luego el <b>ejercicio completo</b> como última columna (por ejemplo «Exercice 2026»). Cada columna tiene sus utilidades retenidas iniciales, su utilidad neta, sus distribuciones, sus ajustes y su cierre; la verificación con la cuenta 3300 se hace para cada una. Las fechas de arriba se escriben como «1 déc. 2026 – 31 déc. 2026». El ejercicio mostrado es el ejercicio en curso; para otro ejercicio, el mes en curso pasa a ser su último mes. Este estado no tiene mosaicos arriba.</p>
                 <h3>Botones y acciones</h3>
                 <ul>
-                    <li><kbd>Générer</kbd>: reconstruye el estado para el ejercicio introducido.</li>
-                    <li><kbd>+ Ajouter une période</kbd> (Agregar un período): agrega una columna junto al ejercicio principal; el nuevo período propone el ejercicio anterior (mismas fechas un año antes). Cada columna tiene sus utilidades retenidas iniciales, su utilidad neta, sus distribuciones, sus ajustes y su cierre; la verificación con la cuenta 3300 se hace para cada una. <kbd>✕</kbd> quita un período; hasta 6 períodos agregados. Este estado no tiene mosaicos arriba.</li>
-                    <li><b>Verificación de encadenamiento</b>: cuando un período empieza el día siguiente al fin de otro (por ejemplo el ejercicio 2025 y luego 2026), las utilidades retenidas iniciales del segundo deben igualar las de cierre del primero. Una línea «✓ Enchaînement» lo confirma; si no, «✗ Enchaînement rompu» da ambos montos y la diferencia, a revisar en los asientos de cierre y las correcciones de ejercicios anteriores. Este estado no tiene columna de diferencia.</li>
+                    <li><b>Exercice :</b> (Ejercicio) los ejercicios de la empresa; elegir uno rehace el estado para ese ejercicio.</li>
+                    <li><b>Verificación de encadenamiento</b>: el mes en curso empieza el día siguiente al fin del mes anterior; sus utilidades retenidas iniciales deben igualar el cierre del mes anterior. Una línea «✓ Enchaînement» lo confirma; si no, «✗ Enchaînement rompu» da ambos montos y la diferencia, a revisar en los asientos de cierre y las correcciones de ejercicios anteriores.</li>
                     <li><kbd>Imprimer / PDF</kbd>: impresión o guardado en PDF.</li>
                 </ul>
                 <h3>Estructura del informe</h3>
