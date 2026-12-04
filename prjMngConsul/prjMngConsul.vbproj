@@ -688,6 +688,7 @@
     <Content Include="wbfAutoPaySchedule.aspx" />
     <Content Include="wbfBalanceVerification.aspx" />
     <Content Include="wbfBeneficesNonRepartis.aspx" />
+    <Content Include="wbfCapitauxPropres.aspx" />
     <Content Include="wbfBilan.aspx" />
     <Content Include="wbfCustomerEdit.aspx" />
     <Content Include="wbfCustomers.aspx" />
@@ -1411,6 +1412,13 @@
     <Compile Include="wbfBalanceVerification.aspx.vb">
       <DependentUpon>wbfBalanceVerification.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="wbfCapitauxPropres.aspx.designer.vb">
+      <DependentUpon>wbfCapitauxPropres.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="wbfCapitauxPropres.aspx.vb">
+      <DependentUpon>wbfCapitauxPropres.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="wbfBeneficesNonRepartis.aspx.designer.vb">
       <DependentUpon>wbfBeneficesNonRepartis.aspx</DependentUpon>
