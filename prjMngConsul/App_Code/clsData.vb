@@ -1331,6 +1331,9 @@ Public Class clsData
         Dim dD As Date? = If(debut IsNot Nothing AndAlso debut.SelectedDate.HasValue, debut.SelectedDate.Value.Date, CType(Nothing, Date?))
         Dim dF As Date? = If(fin IsNot Nothing AndAlso fin.SelectedDate.HasValue, fin.SelectedDate.Value.Date, CType(Nothing, Date?))
         Dim fmt As String = "yyyy-MM-dd", inv = Globalization.CultureInfo.InvariantCulture
+        ' Dates affichées dans la liste : « 1 janv. 2026 » (la valeur reste aaaa-mm-jj).
+        Dim fmtAff As String = "d MMM yyyy"
+        Dim cultAff As Globalization.CultureInfo = Globalization.CultureInfo.GetCultureInfo(If(lang = "en", "en-CA", If(lang = "es", "es-ES", "fr-CA")))
         Dim opts As New System.Text.StringBuilder(), trouve As Boolean = False
         For Each r As DataRow In t.Rows
             Dim deb As Date = CDate(r("DateDebut")), fn As Date = CDate(r("DateFin"))
@@ -1351,7 +1354,7 @@ Public Class clsData
             If choisi Then trouve = True
             opts.Append("<option value=""").Append(deb.ToString(fmt, inv)).Append("|").Append(fn.ToString(fmt, inv)).Append("""")
             If choisi Then opts.Append(" selected")
-            opts.Append(">").Append(System.Web.HttpUtility.HtmlEncode(Convert.ToString(r("Annee")) & " · " & deb.ToString(fmt, inv) & " → " & fn.ToString(fmt, inv) & " · " & etat)).Append("</option>")
+            opts.Append(">").Append(System.Web.HttpUtility.HtmlEncode(Convert.ToString(r("Annee")) & " · " & deb.ToString(fmtAff, cultAff) & " → " & fn.ToString(fmtAff, cultAff) & " · " & etat)).Append("</option>")
         Next
         opts.Append("<option value=""""").Append(If(trouve, "", " selected")).Append(">").Append(System.Web.HttpUtility.HtmlEncode(T3("Dates choisies", "Chosen dates", "Fechas elegidas"))).Append("</option>")
 
