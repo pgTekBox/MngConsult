@@ -213,9 +213,21 @@
 #imp2 .ctl-liste li.attention .ctl-ico{background:#c99a00}
 #imp2 .ctl-liste li.vide{opacity:.75}
 #imp2 .ctl-etat{font-size:.72rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-left:4px}
-#imp2 .ctl-det{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
-#imp2 .ctl-det summary{cursor:pointer;font-weight:800}
-#imp2 .ctl-tab{max-height:340px;overflow:auto;margin-top:8px}
+#imp2 .ctl-liste li.clic{cursor:pointer;transition:box-shadow .15s,transform .15s}
+#imp2 .ctl-liste li.clic:hover,#imp2 .ctl-liste li.clic:focus-visible{box-shadow:var(--ring);outline:0;transform:translateY(-1px)}
+#imp2 .ctl-voir{display:inline-block;margin-top:5px;font-size:.8rem;font-weight:800;color:var(--primary)}
+#imp2 .fenCtl{position:fixed;inset:0;background:rgba(14,31,61,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:2200;animation:imp2lecFinVoile .2s ease}
+#imp2 .fenCtl .fen{width:min(980px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(14,31,61,.5);animation:imp2lecFinCarte .3s cubic-bezier(.2,.9,.3,1.2)}
+#imp2 .fenCtl .tete{flex-shrink:0;display:flex;align-items:center;gap:14px;padding:18px 22px;background:linear-gradient(135deg,var(--soft2) 0%,#fff 70%);border-bottom:1px solid var(--line)}
+#imp2 .fenCtl .tete .ico{width:44px;height:44px;border-radius:13px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;flex-shrink:0}
+#imp2 .fenCtl.ecart .tete{background:linear-gradient(135deg,var(--bad-soft) 0%,#fff 70%);border-bottom-color:#f0b4b4}
+#imp2 .fenCtl.ecart .tete .ico{background:var(--bad)}
+#imp2 .fenCtl .tete h2{margin:0;font-size:19px;font-weight:800;color:var(--text)}
+#imp2 .fenCtl .tete p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+#imp2 .fenCtl .tete .x{margin-left:auto;align-self:flex-start;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:18px;cursor:pointer;flex-shrink:0}
+#imp2 .fenCtl .corps{flex:1;min-height:0;overflow:auto;padding:12px 22px 16px}
+#imp2 .fenCtl .pied{flex-shrink:0;display:flex;justify-content:flex-end;padding:12px 22px;border-top:1px solid var(--line)}
+#imp2 .ctl-tab{margin:0}
 #imp2 .ctl-tab table{width:100%;border-collapse:collapse;font-size:.82rem}
 #imp2 .ctl-tab th{position:sticky;top:0;background:var(--soft);text-align:left;padding:6px 8px;font-weight:800}
 #imp2 .ctl-tab td{padding:5px 8px;border-top:1px solid var(--line)}
@@ -1216,30 +1228,57 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<button class="btn ghost" type="button" id="i2CtlRelancer">' + esc(L.ctlRelancer) + '</button></div>' +
       '<p class="ctl-verdict">' + esc(verdict) + '</p><ul class="ctl-liste">' +
       (j.verifs || []).map(function (v) {
-        return '<li class="' + esc(v.etat) + '"><span class="ctl-ico">' + (CTL_ICO[v.etat] || '') + '</span><div><b>' + esc(v.titre) +
-          '</b> <span class="ctl-etat">' + esc(L['ctlE_' + v.etat] || '') + '</span><p>' + esc(v.texte) + '</p></div></li>';
+        var nb = v.k === 'balance' ? (j.ecartsBalance || []).length : (v.k === 'factures' ? (j.pieces || []).length : 0);
+        var voir = nb ? '<span class="ctl-voir">' + esc(f(v.k === 'balance' ? L.ctlVoirEcarts : L.ctlVoirPieces, { 0: nb })) + ' ›</span>' : '';
+        return '<li class="' + esc(v.etat) + (nb ? ' clic" role="button" tabindex="0" data-det="' + esc(v.k) : '') + '"><span class="ctl-ico">' + (CTL_ICO[v.etat] || '') + '</span><div><b>' + esc(v.titre) +
+          '</b> <span class="ctl-etat">' + esc(L['ctlE_' + v.etat] || '') + '</span><p>' + esc(v.texte) + '</p>' + voir + '</div></li>';
       }).join('') + '</ul>';
-    if (j.ecartsBalance && j.ecartsBalance.length) {
-      h += '<details class="ctl-det"><summary>' + esc(f(L.ctlDetBalance, { 0: j.ecartsBalance.length })) + '</summary><div class="ctl-tab"><table><thead><tr><th>' +
+    h += '</section>';
+    z.innerHTML = h;
+    $('i2CtlRelancer').addEventListener('click', controler);
+    Array.prototype.forEach.call(z.querySelectorAll('li.clic'), function (li) {
+      var ouvrir = function () { ouvrirDetailControle(li.getAttribute('data-det'), j, li); };
+      li.addEventListener('click', ouvrir);
+      li.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrir(); } });
+    });
+    if (j.aRegarder > 0) dire('action', etapeN(7), verdict, L.ctlTitre, 'act');
+    else dire('regle', etapeN(7), L.ctlTousOk, L.ctlTitre, 'ok');
+  }
+  /* Le popup du détail d'une vérification : écarts de balance ou pièces à regarder.
+     ✕, Échap, clic à côté ou Fermer le ferment. */
+  function ouvrirDetailControle(k, j, retour) {
+    var bal = k === 'balance', h;
+    if (bal) {
+      h = '<div class="ctl-tab"><table><thead><tr><th>' +
         esc(L.ctlCompte) + '</th><th>' + esc(L.ctlNom) + '</th><th class="n">' + esc(L.ctlSource) + '</th><th class="n">' + esc(L.ctl60) + '</th><th class="n">' + esc(L.ctlEcart) + '</th></tr></thead><tbody>' +
         j.ecartsBalance.map(function (r) {
           return '<tr><td>' + esc(r.compte) + '</td><td>' + esc(r.nom) + (r.nonLie ? ' <span class="ctl-tag">' + esc(L.ctlNonLie) + '</span>' : '') +
             '</td><td class="n">' + esc(r.source) + '</td><td class="n">' + esc(r.soixante) + '</td><td class="n e">' + esc(r.ecart) + '</td></tr>';
-        }).join('') + '</tbody></table></div><p class="ctl-note">' + esc(L.ctlNoteBalance) + '</p></details>';
-    }
-    if (j.pieces && j.pieces.length) {
-      h += '<details class="ctl-det"><summary>' + esc(f(L.ctlDetPieces, { 0: j.pieces.length })) + '</summary><div class="ctl-tab"><table><thead><tr><th>' +
+        }).join('') + '</tbody></table></div><p class="ctl-note">' + esc(L.ctlNoteBalance) + '</p>';
+    } else {
+      h = '<div class="ctl-tab"><table><thead><tr><th>' +
         esc(L.ctlType) + '</th><th>' + esc(L.ctlNumero) + '</th><th>' + esc(L.ctlDate) + '</th><th>' + esc(L.ctlTiers) + '</th><th class="n">' + esc(L.ctlSource) + '</th><th class="n">' + esc(L.ctl60) + '</th><th>' + esc(L.ctlMotif) + '</th></tr></thead><tbody>' +
         j.pieces.map(function (r) {
           return '<tr' + (r.grave ? '' : ' class="normal"') + '><td>' + esc(r.genre) + '</td><td>' + esc(r.numero) + '</td><td>' + esc(r.dt) + '</td><td>' + esc(r.tiers) +
             '</td><td class="n">' + esc(r.source) + '</td><td class="n">' + esc(r.soixante) + '</td><td>' + esc(r.motif) + '</td></tr>';
-        }).join('') + '</tbody></table></div></details>';
+        }).join('') + '</tbody></table></div><p class="ctl-note">' + esc(L.ctlNotePieces) + '</p>';
     }
-    h += '</section>';
-    z.innerHTML = h;
-    $('i2CtlRelancer').addEventListener('click', controler);
-    if (j.aRegarder > 0) dire('action', etapeN(7), verdict, L.ctlTitre, 'act');
-    else dire('regle', etapeN(7), L.ctlTousOk, L.ctlTitre, 'ok');
+    var nb = bal ? j.ecartsBalance.length : j.pieces.length;
+    var v = document.createElement('div');
+    v.className = 'fenCtl' + (bal ? ' ecart' : '');
+    v.innerHTML = '<div class="fen" role="dialog" aria-modal="true" aria-labelledby="ctlFenTitre">' +
+      '<div class="tete"><div class="ico" aria-hidden="true">' + (bal ? '!' : '≡') + '</div><div><h2 id="ctlFenTitre">' + esc(f(bal ? L.ctlDetBalance : L.ctlDetPieces, { 0: nb })) + '</h2><p>' + esc(bal ? L.ctlFenBalance : L.ctlFenPieces) + '</p></div>' +
+      '<button type="button" class="x" aria-label="' + esc(L.ctlFermer) + '">✕</button></div>' +
+      '<div class="corps">' + h + '</div>' +
+      '<div class="pied"><button type="button" class="btn retour">' + esc(L.ctlFermer) + '</button></div></div>';
+    var fermer = function () { document.removeEventListener('keydown', clavier, true); v.remove(); if (retour) retour.focus(); };
+    var clavier = function (e) { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } };
+    v.querySelector('.x').addEventListener('click', fermer);
+    v.querySelector('.retour').addEventListener('click', fermer);
+    v.addEventListener('click', function (e) { if (e.target === v) fermer(); });
+    document.addEventListener('keydown', clavier, true);
+    $('imp2').appendChild(v);
+    v.querySelector('.retour').focus();
   }
 
   function rendreTableau() {

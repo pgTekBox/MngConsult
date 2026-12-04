@@ -2370,6 +2370,12 @@ Public Class ImportationDonnees
             .ctlDate = T("Date", "Date", "Fecha"),
             .ctlTiers = T("Tiers", "Party", "Tercero"),
             .ctlMotif = T("Motif", "Reason", "Motivo"),
+            .ctlVoirEcarts = T("Voir les écarts ({0})", "See the differences ({0})", "Ver las diferencias ({0})"),
+            .ctlVoirPieces = T("Voir les pièces à regarder ({0})", "See the documents to look at ({0})", "Ver los documentos por revisar ({0})"),
+            .ctlFenBalance = T("La balance de la source face au grand livre de 60secondes, à la même date.", "The source trial balance against the 60secondes general ledger, at the same date.", "La balanza del origen frente al libro mayor de 60secondes, a la misma fecha."),
+            .ctlFenPieces = T("Les pièces de la source non reprises, de montant différent ou non comptabilisées.", "Source documents not brought over, with a different amount or not posted.", "Documentos del origen no retomados, de importe diferente o no contabilizados."),
+            .ctlNotePieces = T("Les lignes en gris sont normales : par exemple une facture datée après la fin de l'exercice, laissée en brouillon.", "Greyed rows are normal: for example an invoice dated after the fiscal year end, left as a draft.", "Las filas en gris son normales: por ejemplo una factura con fecha posterior al fin del ejercicio, dejada en borrador."),
+            .ctlFermer = T("Fermer", "Close", "Cerrar"),
             .lang = CurrentLang
         }
     End Function
