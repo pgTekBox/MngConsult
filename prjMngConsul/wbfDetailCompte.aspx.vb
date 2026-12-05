@@ -115,7 +115,7 @@ Public Class wbfDetailCompte
             sb.Append("<table><tr><th>Date</th><th>Pièce</th><th>Journal</th><th>Libellé</th><th class=""m"">Débit</th><th class=""m"">Crédit</th></tr>")
             For Each r As DataRow In lignes.Rows
                 sb.AppendFormat("<tr><td class=""d"">{0}</td><td>{1}</td><td>{2}</td><td>{3}</td><td class=""m"">{4}</td><td class=""m"">{5}</td></tr>",
-                                FormatDate(CDate(r("DateEcriture"))), H(r("NumeroPiece")), H(r("JournalCode")), H(r("Libelle")),
+                                FormatDate(CDate(r("DateEcriture"))), LiensPiece(r), H(r("JournalCode")), H(r("Libelle")),
                                 MontantCellule(CDec(r("MontantDebit"))), MontantCellule(CDec(r("MontantCredit"))))
             Next
             sb.AppendFormat("<tr class=""tot""><td colspan=""4"">Total</td><td class=""m"">{0}</td><td class=""m"">{1}</td></tr>", FormatMontant(totD), FormatMontant(totC))
@@ -124,6 +124,30 @@ Public Class wbfDetailCompte
 
         litDetail.Text = sb.ToString()
     End Sub
+
+    ''' <summary>
+    ''' T459 : la pièce ouvre son document d'origine (facture client ou fournisseur,
+    ''' mêmes pages que le rapport de taxes) ; le lien « écriture » ouvre l'écriture
+    ''' comptable (lecture seule une fois validée). Les deux s'ouvrent dans une seconde
+    ''' fenêtre du rapport (erPiece), ou dans un onglet à défaut.
+    ''' </summary>
+    Private Function LiensPiece(r As DataRow) As String
+        Dim num As String = If(IsDBNull(r("NumeroPiece")), "", Convert.ToString(r("NumeroPiece")).Trim())
+        Dim src As String = If(IsDBNull(r("SourceType")), "", Convert.ToString(r("SourceType")))
+        Dim srcId As Integer = If(IsDBNull(r("SourceId")), 0, CInt(r("SourceId")))
+        Dim ecr As Integer = CInt(r("EcritureId"))
+        Dim lienEcr As String = String.Format("<a href=""wbfJournalEntryEdit.aspx?Id={0}"" class=""lien-ecr"" title=""Ouvrir l'écriture comptable"" onclick=""return ouvrirPiece(this.href, 'Écriture {1}');"">écriture</a>",
+                                              ecr, HttpUtility.JavaScriptStringEncode(If(num = "", ecr.ToString(), num)))
+        If srcId > 0 AndAlso (src = "FACTURE_CLIENT" OrElse src = "FACTURE_FOURN") Then
+            Dim page As String = If(src = "FACTURE_CLIENT", "wbfInvoiceEdit.aspx", "wbfSupplierInvoinceEdit.aspx")
+            Dim titre As String = If(src = "FACTURE_CLIENT", "Facture client ", "Facture fournisseur ") & num
+            Return String.Format("<a href=""{0}?Id={1}"" class=""lien-piece"" title=""Ouvrir la {4}"" onclick=""return ouvrirPiece(this.href, '{3}');"">{2}</a> {5}",
+                                 page, srcId, If(num = "", "(sans numéro)", H(num)), HttpUtility.JavaScriptStringEncode(titre),
+                                 If(src = "FACTURE_CLIENT", "facture client", "facture fournisseur"), lienEcr)
+        End If
+        Return String.Format("<a href=""wbfJournalEntryEdit.aspx?Id={0}"" class=""lien-piece"" title=""Ouvrir l'écriture comptable"" onclick=""return ouvrirPiece(this.href, 'Écriture {2}');"">{1}</a>",
+                             ecr, If(num = "", "(sans numéro)", H(num)), HttpUtility.JavaScriptStringEncode(If(num = "", ecr.ToString(), num)))
+    End Function
 
     Private Shared Sub Bloc(sb As StringBuilder, k As String, v As Decimal)
         sb.AppendFormat("<div class=""bloc""><div class=""k"">{0}</div><div class=""v"">{1}</div></div>", k, FormatMontant(v))

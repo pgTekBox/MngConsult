@@ -332,7 +332,7 @@
         @media print { .report-body { border-radius: 0; padding: 0 !important } .fc-rubrique { display: none } }
 
     </style>
-    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120408" />
+    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120501" />
 </asp:Content>
 
 <asp:Content ID="cMain" ContentPlaceHolderID="MainContent" runat="server">
@@ -394,5 +394,8 @@
             w.show(); w.center();
         }
     </script>
-    <script src="js/rapports-60s.js?v=2026120409"></script>
+    <%-- T459 : une pièce (facture, écriture) ouverte depuis la fenêtre de détail. --%>
+    <telerik:RadWindow ID="rwPiece" runat="server" ClientIDMode="Static" Modal="true" VisibleOnPageLoad="false"
+        Behaviors="Close,Move,Resize,Maximize" DestroyOnClose="false" ReloadOnShow="true" Title="Pièce" />
+    <script src="js/rapports-60s.js?v=2026120501"></script>
 </asp:Content>

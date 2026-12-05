@@ -29,6 +29,10 @@
         td.m, th.m { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
         td.d { white-space: nowrap; }
         tr.tot td { font-weight: 800; background: #F8FAFC; border-top: 2px solid #D5DDE8; }
+        a.lien-piece { color: #1B4F9C; font-weight: 700; text-decoration: none; border-bottom: 1px dotted #1B4F9C; }
+        a.lien-piece:hover { border-bottom-style: solid; }
+        a.lien-ecr { color: #5B6B86; font-size: 11px; text-decoration: none; margin-left: 4px; white-space: nowrap; }
+        a.lien-ecr:hover { color: #1B4F9C; text-decoration: underline; }
         .vide { padding: 24px; text-align: center; color: #5B6B86; background: #fff; border: 1px solid #D5DDE8; border-radius: 12px; }
     </style>
 </head>
@@ -38,5 +42,13 @@
             <asp:Literal ID="litDetail" runat="server" />
         </div>
     </form>
+    <script>
+        // T459 : la pièce s'ouvre dans une seconde fenêtre du rapport (erPiece), sinon dans un onglet.
+        function ouvrirPiece(url, titre) {
+            try { if (window.parent && window.parent !== window && window.parent.erPiece) { window.parent.erPiece(url, titre); return false; } } catch (e) { }
+            window.open(url, '_blank');
+            return false;
+        }
+    </script>
 </body>
 </html>

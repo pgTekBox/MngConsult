@@ -116,4 +116,13 @@ Partial Public Class wbfEtatResultats
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents rwDetail As Global.Telerik.Web.UI.RadWindow
+
+    '''<summary>
+    '''rwPiece control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents rwPiece As Global.Telerik.Web.UI.RadWindow
 End Class

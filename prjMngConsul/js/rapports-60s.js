@@ -195,6 +195,14 @@
   try { if (window.Sys && Sys.WebForms && Sys.WebForms.PageRequestManager) Sys.WebForms.PageRequestManager.getInstance().add_endRequest(run); } catch (e) {}
   var root0 = document.getElementById('divMain');
   if (root0 && window.MutationObserver) { var busy = false; new MutationObserver(function () { if (busy) return; busy = true; setTimeout(function () { run(); busy = false; }, 60); }).observe(root0, { childList: true, subtree: true }); }
+  // T459 : ouvre une pièce (facture, écriture) dans la fenêtre rwPiece de la page, par-dessus le détail.
+  window.erPiece = function (url, titre) {
+    var w = window.$find ? $find('rwPiece') : null;
+    if (!w) { window.open(url, '_blank'); return; }
+    w.setUrl(url); w.set_title(titre || 'Pièce');
+    w.set_width(Math.min(window.innerWidth - 40, 1100)); w.set_height(Math.min(window.innerHeight - 40, 760));
+    w.show(); w.center();
+  };
   window.s60Rapports = { run: run, frAmounts: frAmounts, parseAmount: parseAmount };
 })();
 
