@@ -16,6 +16,9 @@
     .fc-rubrique { font-size: 14px; font-weight: 800; color: #1B4F9C; text-transform: uppercase; letter-spacing: .06em }
     .fc-tete h1 { margin: 2px 0 0; font-size: 30px; font-weight: 800; line-height: 1.15; color: #0E1F3D }
     .fc-tete p { margin: 4px 0 0; font-size: 17px; color: #44536E }
+    .fc-btn, input.fc-btn { min-height: 44px; padding: 0 16px; border: 1px solid #AEBBCD; border-radius: 999px; background: #fff; color: #0E1F3D; font-weight: 700; font-size: 14px; font-family: inherit; cursor: pointer }
+    .fc-btn.primaire, input.fc-btn.primaire { padding: 0 20px; border-color: #1B4F9C; background: #1B4F9C; color: #fff; font-weight: 800 }
+    .fc-btn.primaire:hover, input.fc-btn.primaire:hover { background: #143A73 }
 
     .fc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px }
     .fc-kpi { padding: 14px 16px; border-radius: 22px; display: flex; flex-direction: column; gap: 2px; background: #fff; color: #0E1F3D }
@@ -110,6 +113,8 @@
                 <h1><asp:Literal ID="litTitre" runat="server" /></h1>
                 <p><asp:Literal ID="litSousTitre" runat="server" /></p>
             </div>
+            <asp:Button ID="btnNouveau" runat="server" CssClass="fc-btn primaire" CausesValidation="false"
+                OnClientClick="ouvrirSoumission(null, 0); return false;" />
         </div>
 
         <%-- Les indicateurs : ouvertes, expirées, facturées, taux de conversion. --%>
@@ -132,6 +137,16 @@
 
     </asp:Panel>
 
+    <%-- La fiche d'une soumission (création, modification, statut, conversion en facture). --%>
+    <telerik:RadWindow ID="rwSoumission" runat="server"
+        Modal="true"
+        VisibleOnPageLoad="false"
+        Behaviors="Close,Move,Resize"
+        DestroyOnClose="false"
+        OnClientClose="rwSoumission_OnClose"
+        ClientIDMode="Static">
+    </telerik:RadWindow>
+
     <%-- La facture tirée d'une soumission s'ouvre dans la fiche facture habituelle. --%>
     <telerik:RadWindow ID="rwFacture" runat="server"
         Modal="true"
@@ -146,6 +161,8 @@
         <script type="text/javascript">
             // L id client réel du gestionnaire Ajax (un ClientIDMode="Static" ferait un envoi complet).
             var RAM_ID = "<%= Ram1.ClientID %>";
+            var L_SOUMISSION = "<%= L("winSoumission") %>";
+            var L_NOUVELLE = "<%= L("winNouvelle") %>";
         </script>
     </telerik:RadCodeBlock>
 
@@ -169,6 +186,26 @@
         }
         function rwFacture_OnClose(sender, args) {
             sender.setUrl("about:blank");
+        }
+        // La fiche d'une soumission (0 = nouvelle).
+        function ouvrirSoumission(ev, id, numero) {
+            if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+            var w = $find("rwSoumission");
+            if (!w) { return; }
+            w.set_title(id ? L_SOUMISSION + " " + (numero || "") : L_NOUVELLE);
+            w.set_width(Math.min(window.innerWidth - 20, 1100));
+            w.set_height(Math.min(window.innerHeight - 20, 860));
+            w.setUrl("wbfSoumissionEdit.aspx?Id=" + id);
+            w.show();
+            w.center();
+        }
+        // À la fermeture : la liste se recharge ; après une conversion, la facture créée s'ouvre.
+        function rwSoumission_OnClose(sender, args) {
+            sender.setUrl("about:blank");
+            var arg = args.get_argument();
+            var am = $find(RAM_ID);
+            if (am) { am.ajaxRequest("refresh"); }
+            if (arg && arg.facture) { setTimeout(function () { ouvrirFacture(null, arg.facture, arg.titre); }, 50); }
         }
     </script>
 </asp:Content>

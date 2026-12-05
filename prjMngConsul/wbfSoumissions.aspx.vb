@@ -38,6 +38,7 @@ Public Class wbfSoumissions
         litSousTitre.Text = L("sousTitre")
         litTitreListe.Text = L("titreListe")
         tbSearch.Attributes("placeholder") = L("searchPh")
+        btnNouveau.Text = L("nouveau")
         btnClear.ToolTip = L("clear")
         Page.Title = L("titre")
         If Not IsPostBack Then
@@ -189,6 +190,9 @@ Public Class wbfSoumissions
             sb.Append(Server.HtmlEncode(System.Web.HttpUtility.JavaScriptStringEncode(titre, True))).Append(")"">")
             sb.Append(Server.HtmlEncode(L("facture") & " " & fno)).Append("</button>")
         End If
+        ' Ouvrir la fiche (modifier, changer le statut, convertir en facture).
+        sb.Append("<button type=""button"" class=""sm-fact"" onclick=""ouvrirSoumission(event, ").Append(Convert.ToInt32(r("Id"))).Append(", ")
+        sb.Append(Server.HtmlEncode(System.Web.HttpUtility.JavaScriptStringEncode(numero, True))).Append(")"">").Append(Server.HtmlEncode(L("ouvrir"))).Append("</button>")
         sb.Append("</summary>")
 
         ' Le détail.
@@ -246,6 +250,10 @@ Public Class wbfSoumissions
             Case "rubrique" : Return Choose3(lang, "Revenus", "Revenue", "Ingresos")
             Case "titre" : Return Choose3(lang, "Soumissions", "Quotes", "Presupuestos")
             Case "sousTitre" : Return Choose3(lang, "Les soumissions envoyées à vos clients, et ce qu'elles sont devenues.", "The quotes sent to your customers, and what became of them.", "Los presupuestos enviados a sus clientes, y lo que fue de ellos.")
+            Case "nouveau" : Return Choose3(lang, "+ Nouvelle soumission", "+ New quote", "+ Nuevo presupuesto")
+            Case "winNouvelle" : Return Choose3(lang, "Nouvelle soumission", "New quote", "Nuevo presupuesto")
+            Case "winSoumission" : Return Choose3(lang, "Soumission", "Quote", "Presupuesto")
+            Case "ouvrir" : Return Choose3(lang, "Ouvrir", "Open", "Abrir")
             Case "titreListe" : Return Choose3(lang, "Vos soumissions", "Your quotes", "Sus presupuestos")
             Case "searchPh" : Return Choose3(lang, "Chercher un client, un numéro ou un article", "Search a customer, a number or an item", "Buscar un cliente, un número o un artículo")
             Case "clear" : Return Choose3(lang, "Effacer", "Clear", "Borrar")
@@ -284,7 +292,7 @@ Public Class wbfSoumissions
             Case "total" : Return Choose3(lang, "Total", "Total", "Total")
             Case "origineQbo" : Return Choose3(lang, "Importée de QuickBooks Online.", "Imported from QuickBooks Online.", "Importado de QuickBooks Online.")
             Case "vide" : Return Choose3(lang, "Aucune soumission ne correspond.", "No quote matches.", "Ningún presupuesto coincide.")
-            Case "aucune" : Return Choose3(lang, "Aucune soumission pour l'instant. Les soumissions importées de votre ancienne comptabilité apparaissent ici.", "No quotes yet. The quotes imported from your former accounting appear here.", "Todavía no hay presupuestos. Los presupuestos importados de su antigua contabilidad aparecen aquí.")
+            Case "aucune" : Return Choose3(lang, "Aucune soumission pour l'instant. Créez-en une avec « + Nouvelle soumission » ; celles importées de votre ancienne comptabilité apparaissent aussi ici.", "No quotes yet. Create one with '+ New quote'; the ones imported from your former accounting also appear here.", "Todavía no hay presupuestos. Cree uno con «+ Nuevo presupuesto»; los importados de su antigua contabilidad también aparecen aquí.")
             Case "pied" : Return Choose3(lang, "{0} sur {1} soumissions", "{0} of {1} quotes", "{0} de {1} presupuestos")
             Case Else : Return ""
         End Select

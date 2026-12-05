@@ -34,6 +34,12 @@ Partial Public Class wbfSoumissions
     '''<summary>litSousTitre control.</summary>
     Protected WithEvents litSousTitre As Global.System.Web.UI.WebControls.Literal
 
+    '''<summary>btnNouveau control.</summary>
+    Protected WithEvents btnNouveau As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>rwSoumission control.</summary>
+    Protected WithEvents rwSoumission As Global.Telerik.Web.UI.RadWindow
+
     '''<summary>litKpis control.</summary>
     Protected WithEvents litKpis As Global.System.Web.UI.WebControls.Literal
 

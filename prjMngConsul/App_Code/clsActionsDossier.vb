@@ -45,7 +45,7 @@ Public NotInheritable Class clsActionsDossier
     ' Page (nom de fichier, sans extension, en minuscules) → action. Une page
     ' absente de la table n'est soumise à aucune action (accueil, messages…).
     Private Shared ReadOnly PageAction As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {
-        {"wbfcustomers", "revenus"}, {"wbfcustomeredit", "revenus"}, {"wbfcustomersinvoices", "revenus"}, {"wbfsoumissions", "revenus"},
+        {"wbfcustomers", "revenus"}, {"wbfcustomeredit", "revenus"}, {"wbfcustomersinvoices", "revenus"}, {"wbfsoumissions", "revenus"}, {"wbfsoumissionedit", "revenus"},
         {"wbfinvoiceedit", "revenus"}, {"wbfencaissements", "revenus"}, {"wbfaisale", "revenus"},
         {"wbfcustomerpaymentlink", "revenus"},
         {"wbfsuppliers", "paiements"}, {"wbfsupplieredit", "paiements"}, {"wbfsuppliersinvoices", "paiements"},

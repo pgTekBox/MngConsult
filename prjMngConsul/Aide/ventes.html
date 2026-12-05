@@ -170,7 +170,7 @@
             <section id="fr-soumissions">
                 <h2>Soumissions</h2>
                 <h3>But</h3>
-                <p>L’écran <span class="chemin">Revenus › Soumissions</span> liste les soumissions (devis) envoyées à vos clients et dit ce que chacune est devenue : en attente, expirée, acceptée, devenue facture, refusée ou annulée. Une soumission n’est pas une pièce comptable : elle ne passe aucune écriture au grand livre et n’entre ni dans les comptes clients ni dans les états financiers.</p>
+                <p>L’écran <span class="chemin">Revenus › Soumissions</span> liste les soumissions (devis) envoyées à vos clients et dit ce que chacune est devenue : en attente, expirée, acceptée, devenue facture, refusée ou annulée. C’est aussi d’ici que vous créez une soumission, suivez la réponse du client et la convertissez en facture. Une soumission n’est pas une pièce comptable : elle ne passe aucune écriture au grand livre et n’entre ni dans les comptes clients ni dans les états financiers.</p>
                 <h3>D’où viennent les soumissions</h3>
                 <p>Les soumissions de votre ancienne comptabilité (QuickBooks Online), lues par l’<a href="importation.html">importation des données</a>, sont recopiées dans l’écran à son ouverture : une seule fois chacune, avec leur client, leurs lignes et leurs totaux. Une soumission que QuickBooks a transformée en facture est reliée à la facture importée et porte le statut « Facturée ». Les autres gardent leur statut d’origine : en attente → « Ouverte », refusée → « Refusée », fermée sans facture → « Annulée ».</p>
                 <h3>Indicateurs</h3>
@@ -183,6 +183,23 @@
                         <tr><td>Taux de conversion</td><td>Les soumissions gagnées (facturées ou acceptées) sur celles qui ont eu une réponse ou sont expirées. Les soumissions annulées et celles encore en attente n’y comptent pas.</td></tr>
                     </tbody>
                 </table>
+                <h3>Boutons et actions</h3>
+                <ul>
+                    <li><kbd>+ Nouvelle soumission</kbd> (pastille bleue, en haut) : ouvre une fiche vide, numérotée à la suite (le plus grand numéro + 1), datée du jour et valide 30 jours.</li>
+                    <li><kbd>Ouvrir</kbd> (au bout de chaque ligne) : ouvre la fiche de la soumission. Un clic ailleurs sur la ligne la déplie seulement.</li>
+                    <li>À la fermeture de la fiche, la liste et les indicateurs se rechargent ; après une conversion, la facture créée s’ouvre aussitôt.</li>
+                </ul>
+                <h3>Fiche de soumission</h3>
+                <ul>
+                    <li><strong>Client</strong> (obligatoire), <strong>Numéro</strong> (modifiable ; vide = le suivant), <strong>Date</strong> et <strong>Valide jusqu’au</strong>.</li>
+                    <li><strong>Lignes</strong> : choisissez un produit (sa description, son prix et sa taxe se remplissent ; la description reste modifiable) ou écrivez une ligne libre « (sans produit) » ; quantité, prix unitaire, case <strong>Tx</strong> (TPS et TVQ) ; <kbd>×</kbd> retire la ligne, <kbd>+ Ajouter une ligne</kbd> en ajoute une. Une ligne sans description, sans produit et sans prix est ignorée. Le sous-total, la TPS, la TVQ et le total se calculent en direct, aux mêmes taux et avec le même arrondi par ligne que les factures.</li>
+                    <li><strong>Note au client</strong> : conditions, délais, ce qui est inclus.</li>
+                    <li><kbd>Enregistrer</kbd> : enregistre la fiche, qui reste ouverte.</li>
+                    <li><kbd>Convertir en facture</kbd> (vert) : après confirmation, enregistre la soumission puis crée une <strong>facture brouillon</strong> avec le même client et les mêmes lignes (le compte de revenu vient du produit ; une ligne sans produit prend le compte de ventes par défaut de la compagnie). La soumission passe « Facturée » et ne se modifie plus ; la fiche se ferme et la facture s’ouvre : vérifiez-la, puis comptabilisez-la comme d’habitude. Impossible pour une soumission refusée ou annulée (rouvrez-la d’abord).</li>
+                    <li><kbd>Acceptée par le client</kbd>, <kbd>Refusée</kbd> : enregistrent la fiche et changent le statut. <kbd>Rouvrir</kbd> remet une soumission acceptée, refusée ou annulée à « Ouverte ».</li>
+                    <li><kbd>Annuler la soumission</kbd> (rouge) : après confirmation, la soumission passe « Annulée » ; elle reste dans la liste, en lecture seule, et peut être rouverte.</li>
+                    <li>Une soumission <strong>facturée</strong> est en lecture seule ; le bouton <kbd>Voir la facture</kbd> ouvre la facture tirée.</li>
+                </ul>
                 <h3>Filtres et recherche</h3>
                 <ul>
                     <li>Les <strong>puces de statut</strong> (Toutes, Ouvertes, Expirées, Acceptées, Facturées, Refusées, Annulées) montrent chacune leur nombre ; une puce sans soumission n’est pas affichée. Une seule à la fois.</li>
@@ -533,7 +550,8 @@
             <!-- ---------------------------------------------------------- FAQ -->
             <section id="fr-faq">
                 <h2>Questions fréquentes</h2>
-                <details><summary>Puis-je créer une soumission ou la transformer en facture ici ?</summary><p>Pas encore : l’écran <span class="chemin">Revenus › Soumissions</span> montre les soumissions reprises de votre ancienne comptabilité et ce qu’elles sont devenues. Pour facturer un client, créez la facture dans <span class="chemin">Revenus › Factures clients</span>.</p></details>
+                <details><summary>Comment transformer une soumission acceptée en facture ?</summary><p>Ouvrez-la dans <span class="chemin">Revenus › Soumissions</span> et cliquez sur <kbd>Convertir en facture</kbd>. Une facture brouillon est créée avec le même client et les mêmes lignes ; elle s’ouvre aussitôt pour que vous la vérifiiez et la comptabilisiez. La soumission passe « Facturée ».</p></details>
+                <details><summary>Pourquoi la case Tx d’une ligne n’est-elle pas cochée quand je choisis un produit ?</summary><p>La case suit le statut de taxe du produit (<span class="chemin">Produits</span>). Si le produit est réglé « Exempté » alors qu’il est taxable, corrigez le produit, ou cochez la case sur la ligne.</p></details>
                 <details><summary>Pourquoi ma facture porte-t-elle un numéro « BRO-… » ?</summary><p>C’est le numéro provisoire d’un brouillon. Le numéro officiel n’est attribué qu’à la comptabilisation, selon le format réglé dans <span class="chemin">Administration › Paramètres › Facture</span>. Le préfixe « BRO » est lui aussi réglable.</p></details>
                 <details><summary>Je ne peux plus modifier une facture, pourquoi ?</summary><p>Elle est comptabilisée (pastille verte « Comptabilisée » et bandeau « Facture comptabilisée : elle est en lecture seule. »). Une facture comptabilisée est en lecture seule ; seul <kbd>Envoyer au client</kbd> reste possible. Pour corriger, passez par une écriture d’ajustement en <a href="comptabilite.html">Comptabilité</a>.</p></details>
                 <details><summary>L’envoi échoue avec « Aucun courriel de facturation pour ce client. »</summary><p>Ouvrez la fiche du client, ajoutez ou modifiez une adresse de type « Facturation » et renseignez son champ « Courriel », puis cliquez sur <kbd>Enregistrer</kbd> dans la barre du bas de la fiche.</p></details>
@@ -720,7 +738,7 @@
             <section id="en-quotes">
                 <h2>Quotes</h2>
                 <h3>Purpose</h3>
-                <p>The <span class="chemin">Revenus › Soumissions</span> (Revenue › Quotes) screen lists the quotes sent to your customers and tells what became of each one: awaiting an answer, expired, accepted, turned into an invoice, declined or cancelled. A quote is not an accounting document: it posts nothing to the general ledger and is not counted in receivables or in the financial statements.</p>
+                <p>The <span class="chemin">Revenus › Soumissions</span> (Revenue › Quotes) screen lists the quotes sent to your customers and tells what became of each one: awaiting an answer, expired, accepted, turned into an invoice, declined or cancelled. It is also where you create a quote, record the customer’s answer and convert it into an invoice. A quote is not an accounting document: it posts nothing to the general ledger and is not counted in receivables or in the financial statements.</p>
                 <h3>Where the quotes come from</h3>
                 <p>The quotes of your former accounting (QuickBooks Online), read by the <a href="importation.html">data import</a>, are copied into the screen when it opens: once each, with their customer, lines and totals. A quote that QuickBooks turned into an invoice is linked to the imported invoice and shows “Invoiced”. The others keep their original status: pending → “Open”, rejected → “Declined”, closed without an invoice → “Cancelled”.</p>
                 <h3>Indicators</h3>
@@ -733,6 +751,23 @@
                         <tr><td>Conversion rate</td><td>The quotes won (invoiced or accepted) out of those answered or expired. Cancelled quotes and those still pending are not counted.</td></tr>
                     </tbody>
                 </table>
+                <h3>Buttons and actions</h3>
+                <ul>
+                    <li><kbd>+ Nouvelle soumission</kbd> (New quote, blue pill, at the top): opens an empty form, numbered next in line (the highest number + 1), dated today and valid 30 days.</li>
+                    <li><kbd>Ouvrir</kbd> (Open, at the end of each row): opens the quote form. Clicking elsewhere on the row only expands it.</li>
+                    <li>When the form closes, the list and indicators reload; after a conversion, the new invoice opens right away.</li>
+                </ul>
+                <h3>Quote form</h3>
+                <ul>
+                    <li><strong>Client</strong> (Customer, required), <strong>Numéro</strong> (Number, editable; empty = the next one), <strong>Date</strong> and <strong>Valide jusqu’au</strong> (Valid until).</li>
+                    <li><strong>Lines</strong>: choose a product (its description, price and tax fill in; the description stays editable) or write a free line “(sans produit)”; quantity, unit price, <strong>Tx</strong> box (GST and QST); <kbd>×</kbd> removes the line, <kbd>+ Ajouter une ligne</kbd> adds one. A line with no description, product or price is ignored. Subtotal, GST, QST and total are computed live, with the same rates and per-line rounding as invoices.</li>
+                    <li><strong>Note au client</strong> (Note to the customer): terms, timing, what is included.</li>
+                    <li><kbd>Enregistrer</kbd> (Save): saves the form, which stays open.</li>
+                    <li><kbd>Convertir en facture</kbd> (Convert to invoice, green): after confirmation, saves the quote then creates a <strong>draft invoice</strong> with the same customer and lines (the revenue account comes from the product; a line without a product takes the company’s default sales account). The quote becomes “Invoiced” and can no longer be changed; the form closes and the invoice opens: check it, then post it as usual. Not possible for a declined or cancelled quote (reopen it first).</li>
+                    <li><kbd>Acceptée par le client</kbd> (Accepted by the customer), <kbd>Refusée</kbd> (Declined): save the form and change the status. <kbd>Rouvrir</kbd> (Reopen) sets an accepted, declined or cancelled quote back to “Open”.</li>
+                    <li><kbd>Annuler la soumission</kbd> (Cancel the quote, red): after confirmation, the quote becomes “Cancelled”; it stays in the list, read-only, and can be reopened.</li>
+                    <li>An <strong>invoiced</strong> quote is read-only; the <kbd>Voir la facture</kbd> (View invoice) button opens the resulting invoice.</li>
+                </ul>
                 <h3>Filters and search</h3>
                 <ul>
                     <li>The <strong>status chips</strong> (All, Open, Expired, Accepted, Invoiced, Declined, Cancelled) each show their count; a chip with no quote is hidden. One at a time.</li>
@@ -1083,7 +1118,8 @@
             <!-- ---------------------------------------------------------- FAQ -->
             <section id="en-faq">
                 <h2>Frequently asked questions</h2>
-                <details><summary>Can I create a quote or turn it into an invoice here?</summary><p>Not yet: the <span class="chemin">Revenus › Soumissions</span> screen shows the quotes taken over from your former accounting and what became of them. To bill a customer, create the invoice in <span class="chemin">Revenus › Factures clients</span>.</p></details>
+                <details><summary>How do I turn an accepted quote into an invoice?</summary><p>Open it in <span class="chemin">Revenus › Soumissions</span> and click <kbd>Convertir en facture</kbd>. A draft invoice is created with the same customer and lines; it opens right away so you can check and post it. The quote becomes “Invoiced”.</p></details>
+                <details><summary>Why is a line’s Tx box unchecked when I choose a product?</summary><p>The box follows the product’s tax status (<span class="chemin">Produits</span>). If the product is set to “Exempt” although it is taxable, fix the product, or check the box on the line.</p></details>
                 <details><summary>Why does my invoice have a “BRO-…” number?</summary><p>It is the provisional number of a draft. The official number is assigned only at posting, following the format set in <span class="chemin">Administration › Settings › Invoice</span>. The “BRO” prefix can be changed too.</p></details>
                 <details><summary>I can no longer edit an invoice. Why?</summary><p>It is posted (green “Posted” pill and “Posted invoice: it is read-only.” banner). A posted invoice is read-only; only <kbd>Envoyer au client</kbd> remains available. To correct it, make an adjusting entry in <a href="comptabilite.html">Accounting</a>.</p></details>
                 <details><summary>Sending fails with « Aucun courriel de facturation pour ce client. »</summary><p>Open the customer record, add or edit a “Facturation” address, fill its “Courriel” field, then click <kbd>Enregistrer</kbd> in the bottom bar of the record.</p></details>
@@ -1270,7 +1306,7 @@
             <section id="es-presupuestos">
                 <h2>Presupuestos</h2>
                 <h3>Objetivo</h3>
-                <p>La pantalla <span class="chemin">Revenus › Soumissions</span> (Ingresos › Presupuestos) lista los presupuestos enviados a sus clientes e indica qué fue de cada uno: en espera de respuesta, vencido, aceptado, convertido en factura, rechazado o anulado. Un presupuesto no es un documento contable: no registra ningún asiento en el libro mayor y no cuenta en las cuentas por cobrar ni en los estados financieros.</p>
+                <p>La pantalla <span class="chemin">Revenus › Soumissions</span> (Ingresos › Presupuestos) lista los presupuestos enviados a sus clientes e indica qué fue de cada uno: en espera de respuesta, vencido, aceptado, convertido en factura, rechazado o anulado. También es donde crea un presupuesto, registra la respuesta del cliente y lo convierte en factura. Un presupuesto no es un documento contable: no registra ningún asiento en el libro mayor y no cuenta en las cuentas por cobrar ni en los estados financieros.</p>
                 <h3>De dónde vienen los presupuestos</h3>
                 <p>Los presupuestos de su antigua contabilidad (QuickBooks Online), leídos por la <a href="importation.html">importación de datos</a>, se copian en la pantalla al abrirla: una sola vez cada uno, con su cliente, sus líneas y sus totales. Un presupuesto que QuickBooks convirtió en factura queda vinculado a la factura importada y muestra «Facturado». Los demás conservan su estado de origen: pendiente → «Abierto», rechazado → «Rechazado», cerrado sin factura → «Anulado».</p>
                 <h3>Indicadores</h3>
@@ -1283,6 +1319,23 @@
                         <tr><td>Tasa de conversión</td><td>Los presupuestos ganados (facturados o aceptados) sobre los que recibieron respuesta o vencieron. Los anulados y los aún pendientes no cuentan.</td></tr>
                     </tbody>
                 </table>
+                <h3>Botones y acciones</h3>
+                <ul>
+                    <li><kbd>+ Nouvelle soumission</kbd> (Nuevo presupuesto, etiqueta azul, arriba): abre una ficha vacía, numerada a continuación (el número más alto + 1), con la fecha de hoy y válida 30 días.</li>
+                    <li><kbd>Ouvrir</kbd> (Abrir, al final de cada línea): abre la ficha del presupuesto. Un clic en otra parte de la línea solo la despliega.</li>
+                    <li>Al cerrar la ficha, la lista y los indicadores se recargan; tras una conversión, la factura creada se abre enseguida.</li>
+                </ul>
+                <h3>Ficha de presupuesto</h3>
+                <ul>
+                    <li><strong>Client</strong> (Cliente, obligatorio), <strong>Numéro</strong> (Número, modificable; vacío = el siguiente), <strong>Date</strong> (Fecha) y <strong>Valide jusqu’au</strong> (Válido hasta).</li>
+                    <li><strong>Líneas</strong>: elija un producto (su descripción, precio e impuesto se rellenan; la descripción sigue siendo modificable) o escriba una línea libre «(sans produit)»; cantidad, precio unitario, casilla <strong>Tx</strong> (TPS y TVQ); <kbd>×</kbd> quita la línea, <kbd>+ Ajouter une ligne</kbd> añade una. Una línea sin descripción, producto ni precio se ignora. El subtotal, la TPS, la TVQ y el total se calculan en directo, con las mismas tasas y el mismo redondeo por línea que las facturas.</li>
+                    <li><strong>Note au client</strong> (Nota al cliente): condiciones, plazos, lo que incluye.</li>
+                    <li><kbd>Enregistrer</kbd> (Guardar): guarda la ficha, que sigue abierta.</li>
+                    <li><kbd>Convertir en facture</kbd> (Convertir en factura, verde): tras confirmar, guarda el presupuesto y crea una <strong>factura borrador</strong> con el mismo cliente y las mismas líneas (la cuenta de ingresos viene del producto; una línea sin producto toma la cuenta de ventas predeterminada de la compañía). El presupuesto pasa a «Facturado» y ya no se modifica; la ficha se cierra y se abre la factura: revísela y contabilícela como de costumbre. No es posible para un presupuesto rechazado o anulado (reábralo primero).</li>
+                    <li><kbd>Acceptée par le client</kbd> (Aceptado por el cliente), <kbd>Refusée</kbd> (Rechazado): guardan la ficha y cambian el estado. <kbd>Rouvrir</kbd> (Reabrir) devuelve un presupuesto aceptado, rechazado o anulado a «Abierto».</li>
+                    <li><kbd>Annuler la soumission</kbd> (Anular el presupuesto, rojo): tras confirmar, el presupuesto pasa a «Anulado»; sigue en la lista, de solo lectura, y puede reabrirse.</li>
+                    <li>Un presupuesto <strong>facturado</strong> es de solo lectura; el botón <kbd>Voir la facture</kbd> (Ver la factura) abre la factura generada.</li>
+                </ul>
                 <h3>Filtros y búsqueda</h3>
                 <ul>
                     <li>Las <strong>etiquetas de estado</strong> (Todos, Abiertos, Vencidos, Aceptados, Facturados, Rechazados, Anulados) muestran cada una su número; una etiqueta sin presupuesto no se muestra. Una sola a la vez.</li>
@@ -1633,7 +1686,8 @@
             <!-- ---------------------------------------------------------- FAQ -->
             <section id="es-faq">
                 <h2>Preguntas frecuentes</h2>
-                <details><summary>¿Puedo crear un presupuesto o convertirlo en factura aquí?</summary><p>Todavía no: la pantalla <span class="chemin">Revenus › Soumissions</span> muestra los presupuestos recuperados de su antigua contabilidad y lo que fue de ellos. Para facturar a un cliente, cree la factura en <span class="chemin">Revenus › Factures clients</span>.</p></details>
+                <details><summary>¿Cómo convierto un presupuesto aceptado en factura?</summary><p>Ábralo en <span class="chemin">Revenus › Soumissions</span> y haga clic en <kbd>Convertir en facture</kbd>. Se crea una factura borrador con el mismo cliente y las mismas líneas; se abre enseguida para que la revise y la contabilice. El presupuesto pasa a «Facturado».</p></details>
+                <details><summary>¿Por qué la casilla Tx de una línea no está marcada al elegir un producto?</summary><p>La casilla sigue el estado de impuesto del producto (<span class="chemin">Produits</span>). Si el producto está como «Exento» aunque sea gravable, corrija el producto o marque la casilla en la línea.</p></details>
                 <details><summary>¿Por qué mi factura lleva un número « BRO-… »?</summary><p>Es el número provisional de un borrador. El número oficial solo se asigna al contabilizar, según el formato definido en <span class="chemin">Administración › Parámetros › Factura</span>. El prefijo « BRO » también es ajustable.</p></details>
                 <details><summary>Ya no puedo modificar una factura, ¿por qué?</summary><p>Está contabilizada (píldora verde « Contabilizada » y franja « Factura contabilizada: es de solo lectura. »). Una factura contabilizada es de solo lectura; solo <kbd>Envoyer au client</kbd> sigue disponible. Para corregir, haga un asiento de ajuste en <a href="comptabilite.html">Contabilidad</a>.</p></details>
                 <details><summary>El envío falla con « Aucun courriel de facturation pour ce client. »</summary><p>Abra la ficha del cliente, añada o modifique una dirección de tipo « Facturation » y rellene su campo « Courriel »; luego haga clic en <kbd>Enregistrer</kbd> en la barra inferior de la ficha.</p></details>

@@ -698,6 +698,7 @@
     <Content Include="wbfCustomers.aspx" />
     <Content Include="wbfEncaissements.aspx" />
     <Content Include="wbfSoumissions.aspx" />
+    <Content Include="wbfSoumissionEdit.aspx" />
     <Content Include="wbfEmployees.aspx" />
     <Content Include="wbfEmployeeEdit.aspx" />
     <Content Include="wbfMailboxReset.aspx" />
@@ -1472,6 +1473,13 @@
     </Compile>
     <Compile Include="wbfMailboxReset.aspx.vb">
       <DependentUpon>wbfMailboxReset.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="wbfSoumissionEdit.aspx.designer.vb">
+      <DependentUpon>wbfSoumissionEdit.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="wbfSoumissionEdit.aspx.vb">
+      <DependentUpon>wbfSoumissionEdit.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="wbfSoumissions.aspx.designer.vb">
