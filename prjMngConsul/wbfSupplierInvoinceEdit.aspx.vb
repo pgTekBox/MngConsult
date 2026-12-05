@@ -547,6 +547,8 @@ Public Class wbfSupplierInvoinceEdit
         oCom.Parameters.Add(ParamPost)
         oCom.Parameters.Add(ParamInvoiceId)
         oCom.Parameters.Add(ParamItems)
+        ' T463 : la compagnie de session ; s0040 refuse une facture ou un fournisseur d'une autre compagnie.
+        oCom.Parameters.Add(New SqlClient.SqlParameter("@CompanyGUID", SqlDbType.UniqueIdentifier) With {.Value = Company})
 
         oCom.Connection.Open()
         'oCom.ExecuteNonQuery()
