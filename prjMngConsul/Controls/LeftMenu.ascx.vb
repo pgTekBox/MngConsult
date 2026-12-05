@@ -174,6 +174,7 @@ Namespace Controls
 
             sb.Append(GroupStart(Ico("receipt"), "sales"))
             sb.Append(Child("~/wbfCustomers.aspx", "customers"))
+            sb.Append(Child("~/wbfSoumissions.aspx", "quotes"))
             sb.Append(Child("~/wbfCustomersInvoices.aspx", "customerInvoices"))
             sb.Append(Child("~/wbfEncaissements.aspx", "cashIns"))
             sb.Append(GroupEnd)
@@ -366,6 +367,7 @@ Namespace Controls
                 Case "approvals" : Return Choose3(lang, "Tâches à approuver", "Tasks to approve", "Tareas por aprobar")
                 Case "sales" : Return Choose3(lang, "Revenus", "Revenue", "Ingresos")
                 Case "customers" : Return Choose3(lang, "Clients", "Customers", "Clientes")
+                Case "quotes" : Return Choose3(lang, "Soumissions", "Quotes", "Presupuestos")
                 Case "customerInvoices" : Return Choose3(lang, "Factures clients", "Customer invoices", "Facturas de clientes")
                 Case "scannedDocs" : Return Choose3(lang, "Documents scannés", "Scanned documents", "Documentos escaneados")
                 Case "cashIns" : Return Choose3(lang, "Encaissements", "Cash receipts", "Cobros")

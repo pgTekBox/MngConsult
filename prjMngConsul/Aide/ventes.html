@@ -23,7 +23,7 @@
         <!-- ============================================================ FR -->
         <article class="langue" lang="fr">
             <h1>Ventes</h1>
-            <p class="intro">La section <span class="chemin">Revenus</span> regroupe tout ce qui touche vos clients et l’argent qu’ils vous doivent : la liste des clients et leur fiche, les factures clients (brouillon, comptabilisation, envoi par courriel), l’encaissement en ligne par Square, le PDF de facture et le dépôt de PDF numérisés que l’IA transforme en factures. Toute l’intégration de paiement client passe par Square : le compte Square de la compagnie est connecté une seule fois dans <span class="chemin">Administration › Processeur de paiement</span> et le jeton est renouvelé automatiquement par la suite.</p>
+            <p class="intro">La section <span class="chemin">Revenus</span> regroupe tout ce qui touche vos clients et l’argent qu’ils vous doivent : la liste des clients et leur fiche, les soumissions, les factures clients (brouillon, comptabilisation, envoi par courriel), l’encaissement en ligne par Square, le PDF de facture et le dépôt de PDF numérisés que l’IA transforme en factures. Toute l’intégration de paiement client passe par Square : le compte Square de la compagnie est connecté une seule fois dans <span class="chemin">Administration › Processeur de paiement</span> et le jeton est renouvelé automatiquement par la suite.</p>
 
             <!-- ---------------------------------------------------------- Clients -->
             <section id="fr-clients">
@@ -167,6 +167,32 @@
             </section>
 
             <!-- ---------------------------------------------------------- Factures clients -->
+            <section id="fr-soumissions">
+                <h2>Soumissions</h2>
+                <h3>But</h3>
+                <p>L’écran <span class="chemin">Revenus › Soumissions</span> liste les soumissions (devis) envoyées à vos clients et dit ce que chacune est devenue : en attente, expirée, acceptée, devenue facture, refusée ou annulée. Une soumission n’est pas une pièce comptable : elle ne passe aucune écriture au grand livre et n’entre ni dans les comptes clients ni dans les états financiers.</p>
+                <h3>D’où viennent les soumissions</h3>
+                <p>Les soumissions de votre ancienne comptabilité (QuickBooks Online), lues par l’<a href="importation.html">importation des données</a>, sont recopiées dans l’écran à son ouverture : une seule fois chacune, avec leur client, leurs lignes et leurs totaux. Une soumission que QuickBooks a transformée en facture est reliée à la facture importée et porte le statut « Facturée ». Les autres gardent leur statut d’origine : en attente → « Ouverte », refusée → « Refusée », fermée sans facture → « Annulée ».</p>
+                <h3>Indicateurs</h3>
+                <table>
+                    <thead><tr><th>Indicateur</th><th>Contenu</th></tr></thead>
+                    <tbody>
+                        <tr><td>En attente de réponse</td><td>La somme des soumissions ouvertes et non expirées, et leur nombre.</td></tr>
+                        <tr><td>Expirées</td><td>La somme des soumissions ouvertes dont la date d’expiration est passée — à relancer ou à fermer.</td></tr>
+                        <tr><td>Devenues factures</td><td>La somme des soumissions transformées en facture, et leur nombre.</td></tr>
+                        <tr><td>Taux de conversion</td><td>Les soumissions gagnées (facturées ou acceptées) sur celles qui ont eu une réponse ou sont expirées. Les soumissions annulées et celles encore en attente n’y comptent pas.</td></tr>
+                    </tbody>
+                </table>
+                <h3>Filtres et recherche</h3>
+                <ul>
+                    <li>Les <strong>puces de statut</strong> (Toutes, Ouvertes, Expirées, Acceptées, Facturées, Refusées, Annulées) montrent chacune leur nombre ; une puce sans soumission n’est pas affichée. Une seule à la fois.</li>
+                    <li>Le champ « Chercher un client, un numéro ou un article » cherche dans le numéro de la soumission, le nom du client, le numéro de la facture tirée et le texte des lignes ; loupe ou touche Entrée, <kbd>✕</kbd> vide la recherche.</li>
+                </ul>
+                <h3>Lignes</h3>
+                <p>Chaque soumission montre son <strong>numéro</strong>, le <strong>client</strong> en gras avec le premier article (et le nombre d’autres lignes), la <strong>date</strong> et la date d’expiration, le <strong>total</strong> taxes comprises et une pastille de statut : <strong>Ouverte</strong> (bleu), <strong>Expirée</strong> (ambre), <strong>Acceptée</strong> ou <strong>Facturée</strong> (vert), <strong>Refusée</strong> (rouge), <strong>Annulée</strong> (gris, montant barré). Un clic sur la ligne la déplie : articles, description, quantité, prix unitaire et montant, puis sous-total, taxes et total. Quand la soumission est devenue facture, le bouton <kbd>Facture n°</kbd> ouvre cette facture dans la fiche facture habituelle.</p>
+                <div class="note" data-titre="Bon à savoir">« Expirée » n’est pas enregistré : c’est une soumission ouverte dont la date d’expiration est passée. Elle redevient « Ouverte » si la date est repoussée.</div>
+            </section>
+
             <section id="fr-factures">
                 <h2>Factures clients</h2>
                 <h3>But</h3>
@@ -507,6 +533,7 @@
             <!-- ---------------------------------------------------------- FAQ -->
             <section id="fr-faq">
                 <h2>Questions fréquentes</h2>
+                <details><summary>Puis-je créer une soumission ou la transformer en facture ici ?</summary><p>Pas encore : l’écran <span class="chemin">Revenus › Soumissions</span> montre les soumissions reprises de votre ancienne comptabilité et ce qu’elles sont devenues. Pour facturer un client, créez la facture dans <span class="chemin">Revenus › Factures clients</span>.</p></details>
                 <details><summary>Pourquoi ma facture porte-t-elle un numéro « BRO-… » ?</summary><p>C’est le numéro provisoire d’un brouillon. Le numéro officiel n’est attribué qu’à la comptabilisation, selon le format réglé dans <span class="chemin">Administration › Paramètres › Facture</span>. Le préfixe « BRO » est lui aussi réglable.</p></details>
                 <details><summary>Je ne peux plus modifier une facture, pourquoi ?</summary><p>Elle est comptabilisée (pastille verte « Comptabilisée » et bandeau « Facture comptabilisée : elle est en lecture seule. »). Une facture comptabilisée est en lecture seule ; seul <kbd>Envoyer au client</kbd> reste possible. Pour corriger, passez par une écriture d’ajustement en <a href="comptabilite.html">Comptabilité</a>.</p></details>
                 <details><summary>L’envoi échoue avec « Aucun courriel de facturation pour ce client. »</summary><p>Ouvrez la fiche du client, ajoutez ou modifiez une adresse de type « Facturation » et renseignez son champ « Courriel », puis cliquez sur <kbd>Enregistrer</kbd> dans la barre du bas de la fiche.</p></details>
@@ -525,6 +552,7 @@
             <section id="fr-glossaire">
                 <h2>Glossaire</h2>
                 <dl>
+                    <dt>Soumission</dt><dd>Devis envoyé à un client avant la vente ; il ne passe rien au grand livre. Accepté, il devient une facture.</dd>
                     <dt>Brouillon</dt><dd>Facture non comptabilisée, modifiable, portant un numéro provisoire (« BRO-{Id} » par défaut).</dd>
                     <dt>Comptabilisation</dt><dd>Opération qui attribue le numéro officiel, fixe les dates, passe l’écriture au journal des ventes et verrouille la facture.</dd>
                     <dt>Adresse de facturation</dt><dd>Adresse de type « Facturation » sur la fiche client ; son courriel reçoit les factures et préremplit la page de paiement Square.</dd>
@@ -545,7 +573,7 @@
         <!-- ============================================================ EN -->
         <article class="langue" lang="en">
             <h1>Sales</h1>
-            <p class="intro">The <span class="chemin">Revenue</span> section covers everything related to your customers and the money they owe you: the customer list and record, customer invoices (draft, posting, sending by email), online collection through Square, the invoice PDF, and the drop zone for scanned PDFs that the AI turns into invoices. All customer payment integration goes through Square: the company’s Square account is connected once in <span class="chemin">Administration › Payment processor</span>, and the token is renewed automatically afterwards.</p>
+            <p class="intro">The <span class="chemin">Revenue</span> section covers everything related to your customers and the money they owe you: the customer list and record, quotes, customer invoices (draft, posting, sending by email), online collection through Square, the invoice PDF, and the drop zone for scanned PDFs that the AI turns into invoices. All customer payment integration goes through Square: the company’s Square account is connected once in <span class="chemin">Administration › Payment processor</span>, and the token is renewed automatically afterwards.</p>
 
             <!-- ---------------------------------------------------------- Customers -->
             <section id="en-customers">
@@ -689,6 +717,32 @@
             </section>
 
             <!-- ---------------------------------------------------------- Customer invoices -->
+            <section id="en-quotes">
+                <h2>Quotes</h2>
+                <h3>Purpose</h3>
+                <p>The <span class="chemin">Revenus › Soumissions</span> (Revenue › Quotes) screen lists the quotes sent to your customers and tells what became of each one: awaiting an answer, expired, accepted, turned into an invoice, declined or cancelled. A quote is not an accounting document: it posts nothing to the general ledger and is not counted in receivables or in the financial statements.</p>
+                <h3>Where the quotes come from</h3>
+                <p>The quotes of your former accounting (QuickBooks Online), read by the <a href="importation.html">data import</a>, are copied into the screen when it opens: once each, with their customer, lines and totals. A quote that QuickBooks turned into an invoice is linked to the imported invoice and shows “Invoiced”. The others keep their original status: pending → “Open”, rejected → “Declined”, closed without an invoice → “Cancelled”.</p>
+                <h3>Indicators</h3>
+                <table>
+                    <thead><tr><th>Indicator</th><th>Content</th></tr></thead>
+                    <tbody>
+                        <tr><td>Awaiting an answer</td><td>The sum of open, unexpired quotes, and their number.</td></tr>
+                        <tr><td>Expired</td><td>The sum of open quotes whose expiry date has passed — to follow up or close.</td></tr>
+                        <tr><td>Turned into invoices</td><td>The sum of quotes turned into an invoice, and their number.</td></tr>
+                        <tr><td>Conversion rate</td><td>The quotes won (invoiced or accepted) out of those answered or expired. Cancelled quotes and those still pending are not counted.</td></tr>
+                    </tbody>
+                </table>
+                <h3>Filters and search</h3>
+                <ul>
+                    <li>The <strong>status chips</strong> (All, Open, Expired, Accepted, Invoiced, Declined, Cancelled) each show their count; a chip with no quote is hidden. One at a time.</li>
+                    <li>The “Search a customer, a number or an item” field searches the quote number, the customer name, the number of the resulting invoice and the text of the lines; magnifier or Enter key, <kbd>✕</kbd> clears the search.</li>
+                </ul>
+                <h3>Rows</h3>
+                <p>Each quote shows its <strong>number</strong>, the <strong>customer</strong> in bold with the first item (and the number of other lines), the <strong>date</strong> and expiry date, the <strong>total</strong> including taxes and a status pill: <strong>Open</strong> (blue), <strong>Expired</strong> (amber), <strong>Accepted</strong> or <strong>Invoiced</strong> (green), <strong>Declined</strong> (red), <strong>Cancelled</strong> (grey, amount struck through). Clicking the row expands it: items, description, quantity, unit price and amount, then subtotal, taxes and total. When the quote became an invoice, the <kbd>Invoice no.</kbd> button opens that invoice in the usual invoice form.</p>
+                <div class="note" data-titre="Good to know">“Expired” is not stored: it is an open quote whose expiry date has passed. It becomes “Open” again if the date is pushed back.</div>
+            </section>
+
             <section id="en-invoices">
                 <h2>Customer invoices</h2>
                 <h3>Purpose</h3>
@@ -1029,6 +1083,7 @@
             <!-- ---------------------------------------------------------- FAQ -->
             <section id="en-faq">
                 <h2>Frequently asked questions</h2>
+                <details><summary>Can I create a quote or turn it into an invoice here?</summary><p>Not yet: the <span class="chemin">Revenus › Soumissions</span> screen shows the quotes taken over from your former accounting and what became of them. To bill a customer, create the invoice in <span class="chemin">Revenus › Factures clients</span>.</p></details>
                 <details><summary>Why does my invoice have a “BRO-…” number?</summary><p>It is the provisional number of a draft. The official number is assigned only at posting, following the format set in <span class="chemin">Administration › Settings › Invoice</span>. The “BRO” prefix can be changed too.</p></details>
                 <details><summary>I can no longer edit an invoice. Why?</summary><p>It is posted (green “Posted” pill and “Posted invoice: it is read-only.” banner). A posted invoice is read-only; only <kbd>Envoyer au client</kbd> remains available. To correct it, make an adjusting entry in <a href="comptabilite.html">Accounting</a>.</p></details>
                 <details><summary>Sending fails with « Aucun courriel de facturation pour ce client. »</summary><p>Open the customer record, add or edit a “Facturation” address, fill its “Courriel” field, then click <kbd>Enregistrer</kbd> in the bottom bar of the record.</p></details>
@@ -1047,6 +1102,7 @@
             <section id="en-glossary">
                 <h2>Glossary</h2>
                 <dl>
+                    <dt>Quote (Soumission)</dt><dd>An estimate sent to a customer before the sale; it posts nothing to the general ledger. Once accepted, it becomes an invoice.</dd>
                     <dt>Draft (Brouillon)</dt><dd>An unposted, editable invoice with a provisional number (“BRO-{Id}” by default).</dd>
                     <dt>Posting (Comptabilisation)</dt><dd>The operation that assigns the official number, fixes the dates, records the entry in the sales journal and locks the invoice.</dd>
                     <dt>Billing address (Adresse de facturation)</dt><dd>An address of type “Facturation” on the customer record; its email receives invoices and pre-fills the Square payment page.</dd>
@@ -1067,7 +1123,7 @@
         <!-- ============================================================ ES -->
         <article class="langue" lang="es">
             <h1>Ventas</h1>
-            <p class="intro">La sección <span class="chemin">Ingresos</span> reúne todo lo relativo a sus clientes y al dinero que le deben: la lista de clientes y su ficha, las facturas de clientes (borrador, contabilización, envío por correo electrónico), el cobro en línea mediante Square, el PDF de la factura y la zona de depósito de PDF escaneados que la IA convierte en facturas. Toda la integración de pagos de clientes pasa por Square: la cuenta Square de la empresa se conecta una sola vez en <span class="chemin">Administración › Procesador de pagos</span> y el token se renueva automáticamente después.</p>
+            <p class="intro">La sección <span class="chemin">Ingresos</span> reúne todo lo relativo a sus clientes y al dinero que le deben: la lista de clientes y su ficha, los presupuestos, las facturas de clientes (borrador, contabilización, envío por correo electrónico), el cobro en línea mediante Square, el PDF de la factura y la zona de depósito de PDF escaneados que la IA convierte en facturas. Toda la integración de pagos de clientes pasa por Square: la cuenta Square de la empresa se conecta una sola vez en <span class="chemin">Administración › Procesador de pagos</span> y el token se renueva automáticamente después.</p>
 
             <!-- ---------------------------------------------------------- Clientes -->
             <section id="es-clientes">
@@ -1211,6 +1267,32 @@
             </section>
 
             <!-- ---------------------------------------------------------- Facturas de clientes -->
+            <section id="es-presupuestos">
+                <h2>Presupuestos</h2>
+                <h3>Objetivo</h3>
+                <p>La pantalla <span class="chemin">Revenus › Soumissions</span> (Ingresos › Presupuestos) lista los presupuestos enviados a sus clientes e indica qué fue de cada uno: en espera de respuesta, vencido, aceptado, convertido en factura, rechazado o anulado. Un presupuesto no es un documento contable: no registra ningún asiento en el libro mayor y no cuenta en las cuentas por cobrar ni en los estados financieros.</p>
+                <h3>De dónde vienen los presupuestos</h3>
+                <p>Los presupuestos de su antigua contabilidad (QuickBooks Online), leídos por la <a href="importation.html">importación de datos</a>, se copian en la pantalla al abrirla: una sola vez cada uno, con su cliente, sus líneas y sus totales. Un presupuesto que QuickBooks convirtió en factura queda vinculado a la factura importada y muestra «Facturado». Los demás conservan su estado de origen: pendiente → «Abierto», rechazado → «Rechazado», cerrado sin factura → «Anulado».</p>
+                <h3>Indicadores</h3>
+                <table>
+                    <thead><tr><th>Indicador</th><th>Contenido</th></tr></thead>
+                    <tbody>
+                        <tr><td>En espera de respuesta</td><td>La suma de los presupuestos abiertos y no vencidos, y su número.</td></tr>
+                        <tr><td>Vencidos</td><td>La suma de los presupuestos abiertos cuya fecha de vencimiento ya pasó — por relanzar o cerrar.</td></tr>
+                        <tr><td>Convertidos en facturas</td><td>La suma de los presupuestos convertidos en factura, y su número.</td></tr>
+                        <tr><td>Tasa de conversión</td><td>Los presupuestos ganados (facturados o aceptados) sobre los que recibieron respuesta o vencieron. Los anulados y los aún pendientes no cuentan.</td></tr>
+                    </tbody>
+                </table>
+                <h3>Filtros y búsqueda</h3>
+                <ul>
+                    <li>Las <strong>etiquetas de estado</strong> (Todos, Abiertos, Vencidos, Aceptados, Facturados, Rechazados, Anulados) muestran cada una su número; una etiqueta sin presupuesto no se muestra. Una sola a la vez.</li>
+                    <li>El campo «Buscar un cliente, un número o un artículo» busca en el número del presupuesto, el nombre del cliente, el número de la factura generada y el texto de las líneas; lupa o tecla Intro, <kbd>✕</kbd> borra la búsqueda.</li>
+                </ul>
+                <h3>Líneas</h3>
+                <p>Cada presupuesto muestra su <strong>número</strong>, el <strong>cliente</strong> en negrita con el primer artículo (y el número de otras líneas), la <strong>fecha</strong> y la fecha de vencimiento, el <strong>total</strong> con impuestos y una etiqueta de estado: <strong>Abierto</strong> (azul), <strong>Vencido</strong> (ámbar), <strong>Aceptado</strong> o <strong>Facturado</strong> (verde), <strong>Rechazado</strong> (rojo), <strong>Anulado</strong> (gris, importe tachado). Un clic en la línea la despliega: artículos, descripción, cantidad, precio unitario e importe, luego subtotal, impuestos y total. Cuando el presupuesto se convirtió en factura, el botón <kbd>Factura n.º</kbd> abre esa factura en la ficha de factura habitual.</p>
+                <div class="note" data-titre="Bueno saber">«Vencido» no se guarda: es un presupuesto abierto cuya fecha de vencimiento ya pasó. Vuelve a «Abierto» si se aplaza la fecha.</div>
+            </section>
+
             <section id="es-facturas">
                 <h2>Facturas de clientes</h2>
                 <h3>Objetivo</h3>
@@ -1551,6 +1633,7 @@
             <!-- ---------------------------------------------------------- FAQ -->
             <section id="es-faq">
                 <h2>Preguntas frecuentes</h2>
+                <details><summary>¿Puedo crear un presupuesto o convertirlo en factura aquí?</summary><p>Todavía no: la pantalla <span class="chemin">Revenus › Soumissions</span> muestra los presupuestos recuperados de su antigua contabilidad y lo que fue de ellos. Para facturar a un cliente, cree la factura en <span class="chemin">Revenus › Factures clients</span>.</p></details>
                 <details><summary>¿Por qué mi factura lleva un número « BRO-… »?</summary><p>Es el número provisional de un borrador. El número oficial solo se asigna al contabilizar, según el formato definido en <span class="chemin">Administración › Parámetros › Factura</span>. El prefijo « BRO » también es ajustable.</p></details>
                 <details><summary>Ya no puedo modificar una factura, ¿por qué?</summary><p>Está contabilizada (píldora verde « Contabilizada » y franja « Factura contabilizada: es de solo lectura. »). Una factura contabilizada es de solo lectura; solo <kbd>Envoyer au client</kbd> sigue disponible. Para corregir, haga un asiento de ajuste en <a href="comptabilite.html">Contabilidad</a>.</p></details>
                 <details><summary>El envío falla con « Aucun courriel de facturation pour ce client. »</summary><p>Abra la ficha del cliente, añada o modifique una dirección de tipo « Facturation » y rellene su campo « Courriel »; luego haga clic en <kbd>Enregistrer</kbd> en la barra inferior de la ficha.</p></details>
@@ -1569,6 +1652,7 @@
             <section id="es-glosario">
                 <h2>Glosario</h2>
                 <dl>
+                    <dt>Presupuesto (Soumission)</dt><dd>Cotización enviada a un cliente antes de la venta; no registra nada en el libro mayor. Aceptado, se convierte en factura.</dd>
                     <dt>Borrador (Brouillon)</dt><dd>Factura no contabilizada, modificable, con un número provisional (« BRO-{Id} » de forma predeterminada).</dd>
                     <dt>Contabilización (Comptabilisation)</dt><dd>Operación que asigna el número oficial, fija las fechas, registra el asiento en el diario de ventas y bloquea la factura.</dd>
                     <dt>Dirección de facturación (Adresse de facturation)</dt><dd>Dirección de tipo « Facturation » en la ficha de cliente; su correo recibe las facturas y rellena previamente la página de pago Square.</dd>
