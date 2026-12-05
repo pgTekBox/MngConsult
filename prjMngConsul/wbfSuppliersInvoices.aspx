@@ -161,7 +161,7 @@
 
 <asp:Content ID="cMain" ContentPlaceHolderID="MainContent" runat="server">
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Metro"></telerik:RadAjaxLoadingPanel>
-    <telerik:RadAjaxPanel ID="RAP1" runat="server" LoadingPanelID="RadAjaxLoadingPanel1" ClientIDMode="Static">
+    <telerik:RadAjaxPanel ID="RAP1" runat="server" LoadingPanelID="RadAjaxLoadingPanel1" ClientIDMode="Static" ClientEvents-OnResponseEnd="fcRestaurerDefilement">
     <telerik:RadWindowManager ID="rwmSuppliersInvoices" runat="server" EnableShadow="true"></telerik:RadWindowManager>
 
         <asp:HiddenField ID="hfInvoiceDirty" runat="server" ClientIDMode="Static" Value="0" />
@@ -507,10 +507,37 @@
         }
 
 
+        // À la fermeture d'une pièce, la liste est rechargée (refreshgrid) : on garde la
+        // position de défilement (fenêtre et conteneurs) pour retrouver la ligne ouverte.
+        var fcDefilement = null;
+        function fcMemoriserDefilement() {
+            var l = [{ el: null, x: window.scrollX, y: window.scrollY }];
+            var e = document.getElementById("RAP1");
+            while (e) {
+                if (e.scrollTop > 0 || e.scrollLeft > 0) l.push({ el: e, x: e.scrollLeft, y: e.scrollTop });
+                e = e.parentElement;
+            }
+            fcDefilement = l;
+        }
+        function fcRestaurerDefilement() {
+            var l = fcDefilement;
+            fcDefilement = null;
+            if (!l) return;
+            var appliquer = function () {
+                l.forEach(function (p) {
+                    if (p.el) { p.el.scrollTop = p.y; p.el.scrollLeft = p.x; }
+                    else window.scrollTo(p.x, p.y);
+                });
+            };
+            appliquer();
+            requestAnimationFrame(appliquer);   // après la mise en page de la nouvelle liste
+        }
+
         function rwInvoice_OnInvoiceClose(sender, args) {
             setInvoiceClean();
             var ajaxManager = $find("RAP1");
             if (ajaxManager) {
+                fcMemoriserDefilement();
 
                 ajaxManager.ajaxRequest("refreshgrid");
             }

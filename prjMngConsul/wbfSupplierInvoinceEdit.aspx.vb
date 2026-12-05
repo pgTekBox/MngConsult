@@ -753,8 +753,22 @@ Public Class wbfSupplierInvoinceEdit
         End If
         Dim rdTaxeStatus As RadDropDownList = TryCast(e.Item.FindControl("rdTaxeStatus"), Telerik.Web.UI.RadDropDownList)
         If rdTaxeStatus IsNot Nothing Then
-            SetDDL(rdTaxeStatus, "ShortName", "Id", "s0092GetTaxeSatus")
-            rdTaxeStatus.SelectedValue = DataBinder.Eval(e.Item.DataItem, "TaxeStatus")
+            ' T464 : les 3 statuts de la compagnie (T068 est copiée par compagnie) ; la
+            ' ligne peut pointer sur le statut d'une autre compagnie (modèle) : on choisit
+            ' celui de même code (Choisi).
+            Dim pt As New Collection
+            pt.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
+            Dim courant As Object = DataBinder.Eval(e.Item.DataItem, "TaxeStatus")
+            pt.Add(New SqlClient.SqlParameter("@Courant", If(courant Is Nothing OrElse IsDBNull(courant), CType(DBNull.Value, Object), courant)))
+            Dim dsTx As DataSet = ExecuteSQLds("s0092GetTaxeSatus", pt)
+            rdTaxeStatus.Items.Clear()
+            If dsTx IsNot Nothing AndAlso dsTx.Tables.Count > 0 Then
+                For Each rTx As DataRow In dsTx.Tables(0).Rows
+                    Dim itTx As New DropDownListItem(rTx("ShortName").ToString(), rTx("Id").ToString())
+                    itTx.Selected = CBool(rTx("Choisi"))
+                    rdTaxeStatus.Items.Add(itTx)
+                Next
+            End If
 
         End If
         'lblProduct.Text = "ProductId: " & Convert.ToString(DataBinder.Eval(e.Item.DataItem, "ProductId")) ' juste pour debug
