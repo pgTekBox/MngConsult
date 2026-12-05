@@ -253,7 +253,7 @@
          sinon chaque rebind AJAX le re-rend et laisse un fond modal orphelin qui
          bloque les clics (l'envoi « fonctionne une fois puis plus »). --%>
     <telerik:RadWindowManager ID="rwmCustomersInvoices" runat="server" EnableShadow="true"></telerik:RadWindowManager>
-    <telerik:RadAjaxPanel ID="RAP1" runat="server" LoadingPanelID="RadAjaxLoadingPanel1" ClientIDMode="Static">
+    <telerik:RadAjaxPanel ID="RAP1" runat="server" LoadingPanelID="RadAjaxLoadingPanel1">
 
         <asp:HiddenField ID="hfInvoiceDirty" runat="server" ClientIDMode="Static" Value="0" />
 
@@ -429,7 +429,7 @@
         Modal="true"
         VisibleOnPageLoad="false"
         Behaviors="Close,Move,Resize"
-        DestroyOnClose="true"
+        DestroyOnClose="false"
         Title="Ajouter / Modifier une Facture"
         OnClientPageLoad="rwInvoice_PageLoad"
         OnClientBeforeClose="rwInvoice_BeforeClose"
@@ -442,7 +442,7 @@
      Modal="true"
      VisibleOnPageLoad="false"
      Behaviors="Close,Move,Resize"
-     DestroyOnClose="true"
+     DestroyOnClose="false"
      Title="Ajouter / Modifier unencaissement"
       OnClientPageLoad="rwInvoice_PageLoad"
   OnClientBeforeClose="rwInvoice_BeforeClose"
@@ -455,7 +455,7 @@
         Modal="true"
         VisibleOnPageLoad="false"
         Behaviors="Close,Move"
-        DestroyOnClose="true"
+        DestroyOnClose="false"
         Width="620"
         Height="560"
         Title="Encaisser (Square)"
@@ -472,6 +472,11 @@
          donc aucun bloc de code inline ne doit être enfant direct de cMain (cf. mémoire i18n). --%>
     <telerik:RadCodeBlock ID="rcbLang" runat="server">
         <script type="text/javascript">
+            // L'identifiant réel du RadAjaxPanel. Il ne doit PAS être en ClientIDMode="Static" :
+            // l'id « RAP1 » ne correspond plus à son nom serveur (ctl00$MainContent$RAP1), le
+            // PageRequestManager ne le reconnaît pas et ajaxRequest() devient un envoi complet
+            // du formulaire (page rechargée, retour en haut de la liste).
+            var RAP1_ID = "<%= RAP1.ClientID %>";
             // Titres localisés des fenêtres modales (RadWindow)
             var L_EDIT_INVOICE = "<%= L("winEditInvoice") %>";
             var L_VIEW_INVOICE = "<%= L("winViewInvoice") %>";
@@ -584,7 +589,11 @@
 
         function rwInvoice_OnInvoiceClose(sender, args) {
             setInvoiceClean();
-            var ajaxManager = $find("RAP1");
+            // La fenêtre est réutilisée (DestroyOnClose="false") : la liste est maintenant
+            // rafraîchie par Ajax, sans recharger la page qui recréait les fenêtres détruites.
+            // On vide son cadre pour ne pas garder la pièce fermée en mémoire.
+            if (sender && sender.setUrl) sender.setUrl("about:blank");
+            var ajaxManager = $find(RAP1_ID);
             if (ajaxManager) {
 
                 ajaxManager.ajaxRequest("refreshgrid");
@@ -731,7 +740,7 @@
             var p = mediaChecked("chkInclPhotos", "rowInclPhotos") ? 1 : 0;
             var g = mediaChecked("chkInclGeo", "rowInclGeo") ? 1 : 0;
             closeSendEmailDialog();
-            var mgr = $find("RAP1");
+            var mgr = $find(RAP1_ID);
             if (mgr) {
                 mgr.ajaxRequest("sendmail|" + _sendEmailInvoiceId + "|" + includeSquare +
                                 "|" + p + "|" + g);
@@ -758,7 +767,7 @@
         // Photos : aller-retour serveur (la grille ne connaît que le nombre, pas les
         // identifiants). Le serveur remplit la visionneuse puis appelle showPhotos().
         function openPhotos(id) {
-            var mgr = $find("RAP1");
+            var mgr = $find(RAP1_ID);
             if (mgr) { mgr.ajaxRequest("photos|" + id); }
         }
         // Recopie le contenu produit par le serveur (#photoData, dans le panneau AJAX)

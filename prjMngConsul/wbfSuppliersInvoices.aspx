@@ -161,7 +161,7 @@
 
 <asp:Content ID="cMain" ContentPlaceHolderID="MainContent" runat="server">
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Metro"></telerik:RadAjaxLoadingPanel>
-    <telerik:RadAjaxPanel ID="RAP1" runat="server" LoadingPanelID="RadAjaxLoadingPanel1" ClientIDMode="Static" ClientEvents-OnResponseEnd="fcRestaurerDefilement">
+    <telerik:RadAjaxPanel ID="RAP1" runat="server" LoadingPanelID="RadAjaxLoadingPanel1" ClientEvents-OnResponseEnd="fcRestaurerDefilement">
     <telerik:RadWindowManager ID="rwmSuppliersInvoices" runat="server" EnableShadow="true"></telerik:RadWindowManager>
 
         <asp:HiddenField ID="hfInvoiceDirty" runat="server" ClientIDMode="Static" Value="0" />
@@ -334,7 +334,7 @@
         Modal="true"
         VisibleOnPageLoad="false"
         Behaviors="Close,Move,Resize"
-        DestroyOnClose="true"
+        DestroyOnClose="false"
         Title="Ajouter / Modifier une Facture Fournisseur"
         OnClientPageLoad="rwInvoice_PageLoad"
         OnClientBeforeClose="rwInvoice_BeforeClose"
@@ -347,7 +347,7 @@
      Modal="true"
      VisibleOnPageLoad="false"
      Behaviors="Close,Move,Resize"
-     DestroyOnClose="true"
+     DestroyOnClose="false"
      Title="Ajouter / Modifier un décaissement"
       OnClientPageLoad="rwInvoice_PageLoad"
   OnClientBeforeClose="rwInvoice_BeforeClose"
@@ -360,7 +360,7 @@
         Modal="true"
         VisibleOnPageLoad="false"
         Behaviors="Close,Move"
-        DestroyOnClose="true"
+        DestroyOnClose="false"
         Width="720"
         Height="780"
         Title="Payer le fournisseur"
@@ -373,7 +373,7 @@
         Modal="true"
         VisibleOnPageLoad="false"
         Behaviors="Close,Move"
-        DestroyOnClose="true"
+        DestroyOnClose="false"
         Width="720"
         Height="780"
         Title="Payer via DreamPaiement (EFT)"
@@ -386,7 +386,7 @@
         Modal="true"
         VisibleOnPageLoad="false"
         Behaviors="Close,Move"
-        DestroyOnClose="true"
+        DestroyOnClose="false"
         Width="720"
         Height="720"
         Title="Payer via Interac e-Transfer"
@@ -399,7 +399,7 @@
         Modal="true"
         VisibleOnPageLoad="false"
         Behaviors="Close,Move"
-        DestroyOnClose="true"
+        DestroyOnClose="false"
         Width="640"
         Height="580"
         Title="Programmer paiement automatique"
@@ -414,6 +414,11 @@
 
     <telerik:RadCodeBlock ID="rcbInvoicesJs" runat="server">
     <script type="text/javascript">
+        // L'identifiant réel du RadAjaxPanel. Il ne doit PAS être en ClientIDMode="Static" :
+        // l'id « RAP1 » ne correspond plus à son nom serveur (ctl00$MainContent$RAP1), le
+        // PageRequestManager ne le reconnaît pas et ajaxRequest() devient un envoi complet
+        // du formulaire (page rechargée, retour en haut de la liste).
+        var RAP1_ID = "<%= RAP1.ClientID %>";
         // Un indicateur ou une puce de filtre : « groupe|valeur » dans le champ caché,
         // puis le bouton caché renvoie au serveur (btnChip_Click) par le RadAjaxPanel.
         function fcChip(g, v) {
@@ -512,7 +517,7 @@
         var fcDefilement = null;
         function fcMemoriserDefilement() {
             var l = [{ el: null, x: window.scrollX, y: window.scrollY }];
-            var e = document.getElementById("RAP1");
+            var e = document.getElementById(RAP1_ID);
             while (e) {
                 if (e.scrollTop > 0 || e.scrollLeft > 0) l.push({ el: e, x: e.scrollLeft, y: e.scrollTop });
                 e = e.parentElement;
@@ -535,7 +540,11 @@
 
         function rwInvoice_OnInvoiceClose(sender, args) {
             setInvoiceClean();
-            var ajaxManager = $find("RAP1");
+            // La fenêtre est réutilisée (DestroyOnClose="false") : la liste est maintenant
+            // rafraîchie par Ajax, sans recharger la page qui recréait les fenêtres détruites.
+            // On vide son cadre pour ne pas garder la pièce fermée en mémoire.
+            if (sender && sender.setUrl) sender.setUrl("about:blank");
+            var ajaxManager = $find(RAP1_ID);
             if (ajaxManager) {
                 fcMemoriserDefilement();
 
