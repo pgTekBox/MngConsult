@@ -46,6 +46,7 @@
     .fc-recherche .btn-icon { width: 34px; height: 34px; border: 0; background-color: transparent !important; border-radius: 50% }
     .fc-recherche .btn-icon-search { margin-left: auto }
     .fc-recherche .btn-icon:hover { background-color: #F2F5F9 !important }
+    .badge-depense { display: inline-block; margin-top: 3px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #6D28D9; background: #F3E8FF; border-radius: 999px; padding: 1px 8px; }
     .fc-groupes { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: flex-end }
     .fc-groupe { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 800; color: #5B6B86 }
     .fc-chips { display: flex; flex-wrap: wrap; gap: 6px }
@@ -238,7 +239,7 @@
                                  si l'échéance est passée), reste (avec le payé), total, état, puis les actions. --%>
                             <div class="c-num"><%# NumeroFactureLien(Eval("Id"), Eval("DocumentNumber"), "rwSupplierInvoices", "wbfSupplierInvoinceEdit.aspx") %></div>
                             <div class="c-ech"><%# EcheanceCell(Eval("DueDate"), Eval("DocumentDate")) %></div>
-                            <div class="c-client"><%# Eval("Name") %></div>
+                            <div class="c-client"><%# Eval("Name") %><%# BadgeType(Eval("DocumentTypeId")) %></div>
                             <div><%# PayPill(Eval("StatutPaiement"), Eval("DueDate"), Eval("ComptabilisationStatus")) %></div>
                             <div class='<%# ResteClass(Eval("StatutPaiement"), Eval("DueDate"), Eval("ComptabilisationStatus")) %>'><%# ResteCell(Eval("ResteAPayer"), Eval("DejaPaye")) %></div>
                             <div class="c-total"><%# Eval("Total", "{0:C2}") %></div>

@@ -61,6 +61,23 @@ Public Class wbfSuppliersInvoices
         End Set
     End Property
 
+    ''' <summary>T461 : le type de pièces listées — vide = factures fournisseurs et reçus,
+    ''' « 6 » = dépenses (réglées à la saisie, dont celles de la reprise), « 2,5,6 » = tout.</summary>
+    Private Property TypesCsv As String
+        Get
+            Return If(TryCast(Session("SuppInv.Types"), String), "")
+        End Get
+        Set(value As String)
+            Session("SuppInv.Types") = value
+        End Set
+    End Property
+
+    ''' <summary>La pastille « Dépense » à côté du fournisseur.</summary>
+    Public Function BadgeType(typeId As Object) As String
+        If typeId Is Nothing OrElse IsDBNull(typeId) OrElse CInt(typeId) <> 6 Then Return ""
+        Return "<span class=""badge-depense"">" & Server.HtmlEncode(L("typeDepense")) & "</span>"
+    End Function
+
     Private Shared Function LireCsv(csv As String) As HashSet(Of String)
         Dim s As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
         For Each v As String In If(csv, "").Split(New Char() {","c}, StringSplitOptions.RemoveEmptyEntries)
@@ -91,6 +108,7 @@ Public Class wbfSuppliersInvoices
         Select Case groupe
             Case "etat" : EtatsCsv = Basculer(EtatsCsv, valeur)
             Case "pay" : PaiementsCsv = Basculer(PaiementsCsv, valeur)
+            Case "type" : TypesCsv = valeur      ' un seul choix à la fois
             Case "kpi-etat"
                 If EtatsCsv = valeur AndAlso PaiementsCsv = "" Then
                     EtatsCsv = ""
@@ -178,7 +196,25 @@ Public Class wbfSuppliersInvoices
             Tuple.Create("PARTIELLE", L("payPartial"), rows.Where(Function(r) PayDe(r) = "PARTIELLE").Count(), "#E3B341"),
             Tuple.Create("OUVERTE", L("payOpen"), rows.Where(Function(r) PayDe(r) = "OUVERTE").Count(), "#1B4F9C"),
             Tuple.Create("PAYEE", L("payPaid"), lPayees.Count, "#43B47A")}
-        litChips.Text = Groupe(L("colEtat"), "etat", EtatsCsv, etats) & Groupe(L("colPaiement"), "pay", PaiementsCsv, pays)
+        ' T461 : le type de pièces (les indicateurs restent sur les factures et reçus).
+        Dim nDepenses As Integer = 0
+        Try
+            Dim p6 As New Collection
+            p6.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
+            p6.Add(New SqlClient.SqlParameter("@Search", ""))
+            p6.Add(New SqlClient.SqlParameter("@Etats", ""))
+            p6.Add(New SqlClient.SqlParameter("@StatutsPaiement", ""))
+            p6.Add(New SqlClient.SqlParameter("@Types", "6"))
+            Dim ds6 As DataSet = ExecuteSQLds("s0023GetSuppliersInvoices", p6)
+            If ds6 IsNot Nothing AndAlso ds6.Tables.Count > 0 Then nDepenses = ds6.Tables(0).Rows.Count
+        Catch
+        End Try
+        Dim types As New List(Of Tuple(Of String, String, Integer, String)) From {
+            Tuple.Create("", L("chipFactures"), rows.Count, ""),
+            Tuple.Create("6", L("chipDepenses"), nDepenses, "#6D28D9"),
+            Tuple.Create("2,5,6", L("chipTout"), rows.Count + nDepenses, "")}
+        litChips.Text = Groupe(L("colType"), "type", TypesCsv, types) &
+                        Groupe(L("colEtat"), "etat", EtatsCsv, etats) & Groupe(L("colPaiement"), "pay", PaiementsCsv, pays)
     End Sub
 
     Private Function Kpi(groupe As String, valeurs As String, lab As String, val As String, sub_ As String, point As String) As String
@@ -433,6 +469,11 @@ Public Class wbfSuppliersInvoices
             Case "kpiACompta" : Return Choose3(lang, "à comptabiliser", "to post", "por contabilizar")
             Case "kpiPayees" : Return Choose3(lang, "Payées", "Paid", "Pagadas")
             Case "chipToutes" : Return Choose3(lang, "Toutes", "All", "Todas")
+            Case "colType" : Return Choose3(lang, "Type", "Type", "Tipo")
+            Case "chipFactures" : Return Choose3(lang, "Factures et reçus", "Invoices and receipts", "Facturas y recibos")
+            Case "chipDepenses" : Return Choose3(lang, "Dépenses", "Expenses", "Gastos")
+            Case "chipTout" : Return Choose3(lang, "Tout", "All", "Todo")
+            Case "typeDepense" : Return Choose3(lang, "Dépense", "Expense", "Gasto")
             Case "chipTous" : Return Choose3(lang, "Tous", "All", "Todos")
             Case "chipBrouillons" : Return Choose3(lang, "Brouillons", "Drafts", "Borradores")
             Case "chipComptabilisees" : Return Choose3(lang, "Comptabilisées", "Posted", "Contabilizadas")
@@ -489,6 +530,7 @@ Public Class wbfSuppliersInvoices
         Dim avecRetard As Boolean = pays.Remove("RETARD")
         p.Add(New SqlClient.SqlParameter("@Etats", EtatsCsv))
         p.Add(New SqlClient.SqlParameter("@StatutsPaiement", If(avecRetard, "", EcrireCsv(pays))))
+        p.Add(New SqlClient.SqlParameter("@Types", TypesCsv))
         Dim ds As DataSet = ExecuteSQLds("s0023GetSuppliersInvoices", p)
         If ds Is Nothing OrElse ds.Tables.Count = 0 Then Return Nothing
 
