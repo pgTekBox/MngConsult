@@ -554,6 +554,7 @@ public class SalesController : ControllerBase
 		await using (var cmd = new SqlCommand("s0038GetInvoiceById", conn) { CommandType = CommandType.StoredProcedure })
 		{
 			cmd.Parameters.AddWithValue("@InvoiceId", id);
+			cmd.Parameters.AddWithValue("@CompanyGUID", CompanyGuid);   // T462 : la facture de cette compagnie seulement
 			await using var reader = await cmd.ExecuteReaderAsync();
 			var cols = ColumnSet(reader);
 			if (await reader.ReadAsync())

@@ -389,8 +389,15 @@ Public Class wbfInvoiceEdit
         If InvoiceId > 0 Then
             Dim p As New Collection
             p.Add(New SqlClient.SqlParameter("@InvoiceId", InvoiceId))
+            ' T462 : seulement une facture de la compagnie de session ; un numéro d'une
+            ' autre compagnie (adresse modifiée à la main) ne rend rien.
+            p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
             Dim ds As DataSet = ExecuteSQLds("s0038GetInvoiceById", p)
-            If ds Is Nothing OrElse ds.Tables.Count = 0 Then Return
+            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
+                ' Introuvable pour cette compagnie : on n'affiche ni ne modifie rien.
+                InvoiceId = 0
+                Return
+            End If
             Dim orow As DataRow = ds.Tables(0).Rows(0)
 
             'ddlCustomer.Items.Clear()
