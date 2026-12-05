@@ -62,6 +62,23 @@ Public Class wbfInvoiceEdit
             ViewState("Comptabilise") = Value
         End Set
     End Property
+    ''' <summary>T467 : les Id de statut « Taxable » de toutes les compagnies (T068 est copiée
+    ''' par compagnie ; l'Id 1 n'est que celui de la compagnie modèle), en tableau JavaScript.</summary>
+    Public Function TaxableIdsJs() As String
+        Dim ids As New List(Of String)
+        Try
+            Dim ds As DataSet = ExecuteSQLds("s0092GetTaxeSatus", New Collection)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then
+                For Each r As DataRow In ds.Tables(0).Rows
+                    If String.Equals(Convert.ToString(r("TaxStatus")), "TAXABLE", StringComparison.OrdinalIgnoreCase) Then ids.Add(CInt(r("Id")).ToString())
+                Next
+            End If
+        Catch
+        End Try
+        If ids.Count = 0 Then ids.Add("1")
+        Return "[" & String.Join(",", ids) & "]"
+    End Function
+
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
 
         ' Cet écran n'exigeait aucune connexion : un visiteur pouvait ouvrir la

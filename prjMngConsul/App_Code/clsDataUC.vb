@@ -701,6 +701,8 @@ Public Class clsDataUC
         ' normaliser
         value = value.Trim()
         value = value.Replace(",", ".")
+        ' T468 : garder le signe moins (remboursement, note de crédit) ; il était retiré.
+        Dim negatif As Boolean = value.StartsWith("-")
 
         ' garder seulement chiffres et .
         Dim clean As String = ""
@@ -725,6 +727,8 @@ Public Class clsDataUC
             clean = left & "." & right
 
         End If
+
+        If negatif AndAlso clean <> "" Then clean = "-" & clean
 
         Dim n As Double
 

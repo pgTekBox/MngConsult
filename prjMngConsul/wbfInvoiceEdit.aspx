@@ -1025,6 +1025,8 @@
             }
 
             function fixNumber(el) {
+                // T468 : garder un signe moins en tête (remboursement, note de crédit).
+                const neg = /^\s*-/.test(el.value || "");
                 let v = (el.value || "").replace(/,/g, ".");
                 v = v.replace(/[^0-9.]/g, "");
                 const firstDot = v.indexOf(".");
@@ -1034,11 +1036,13 @@
                     right = right.substring(0, 2);
                     v = left + "." + right;
                 }
-                el.value = v;
+                el.value = (neg ? "-" : "") + v;
             }
 
             var TAX_TPS = 0.05;
             var TAX_TVQ = 0.09975;
+            // T467 : Id des statuts « Taxable » (un par compagnie), pas seulement l'Id 1.
+            var TAXABLE_IDS = <%= TaxableIdsJs() %>;
 
             function toNum(v) {
                 if (v == null) return 0;
@@ -1103,7 +1107,7 @@
                     
 
                     // 🔥 seulement TAXABLE (1)
-                    if (taxStatus === 1) {
+                    if (TAXABLE_IDS.indexOf(taxStatus) >= 0) {
                         taxableSubtotal += amount;
                     }
 
