@@ -84,6 +84,7 @@ Public Class wbfDetailCompte
         End If
 
         Dim lignes As DataTable = ds.Tables(1)
+        lignesOntType = lignes.Columns.Contains("DocumentTypeId")
         Dim totD As Decimal = 0D, totC As Decimal = 0D
         For Each r As DataRow In lignes.Rows
             totD += CDec(r("MontantDebit"))
@@ -131,6 +132,8 @@ Public Class wbfDetailCompte
     ''' comptable (lecture seule une fois validée). Les deux s'ouvrent dans une seconde
     ''' fenêtre du rapport (erPiece), ou dans un onglet à défaut.
     ''' </summary>
+    Private lignesOntType As Boolean
+
     Private Function LiensPiece(r As DataRow) As String
         Dim num As String = If(IsDBNull(r("NumeroPiece")), "", Convert.ToString(r("NumeroPiece")).Trim())
         Dim src As String = If(IsDBNull(r("SourceType")), "", Convert.ToString(r("SourceType")))
@@ -140,10 +143,23 @@ Public Class wbfDetailCompte
                                               ecr, HttpUtility.JavaScriptStringEncode(If(num = "", ecr.ToString(), num)))
         If srcId > 0 AndAlso (src = "FACTURE_CLIENT" OrElse src = "FACTURE_FOURN") Then
             Dim page As String = If(src = "FACTURE_CLIENT", "wbfInvoiceEdit.aspx", "wbfSupplierInvoinceEdit.aspx")
-            Dim titre As String = If(src = "FACTURE_CLIENT", "Facture client ", "Facture fournisseur ") & num
-            Return String.Format("<a href=""{0}?Id={1}"" class=""lien-piece"" title=""Ouvrir la {4}"" onclick=""return ouvrirPiece(this.href, '{3}');"">{2}</a> {5}",
+            ' T460 : le genre réel du document (une dépense importée n'est pas une facture
+            ' fournisseur et n'apparaît pas dans la liste des factures fournisseurs).
+            Dim typeId As Integer = If(lignesOntType AndAlso Not IsDBNull(r("DocumentTypeId")), CInt(r("DocumentTypeId")), If(src = "FACTURE_CLIENT", 1, 2))
+            Dim genre As String
+            Select Case typeId
+                Case 1 : genre = "facture client"
+                Case 3 : genre = "note de crédit client"
+                Case 4 : genre = "note de crédit fournisseur"
+                Case 5 : genre = "reçu"
+                Case 6 : genre = "dépense"
+                Case 7 : genre = "reçu de vente"
+                Case Else : genre = "facture fournisseur"
+            End Select
+            Dim titre As String = Char.ToUpper(genre(0)) & genre.Substring(1) & " " & num
+            Return String.Format("<a href=""{0}?Id={1}"" class=""lien-piece"" title=""Ouvrir la pièce ({4})"" onclick=""return ouvrirPiece(this.href, '{3}');"">{2}</a> <span class=""genre"">{4}</span> {5}",
                                  page, srcId, If(num = "", "(sans numéro)", H(num)), HttpUtility.JavaScriptStringEncode(titre),
-                                 If(src = "FACTURE_CLIENT", "facture client", "facture fournisseur"), lienEcr)
+                                 genre, lienEcr)
         End If
         Return String.Format("<a href=""wbfJournalEntryEdit.aspx?Id={0}"" class=""lien-piece"" title=""Ouvrir l'écriture comptable"" onclick=""return ouvrirPiece(this.href, 'Écriture {2}');"">{1}</a>",
                              ecr, If(num = "", "(sans numéro)", H(num)), HttpUtility.JavaScriptStringEncode(If(num = "", ecr.ToString(), num)))

@@ -31,6 +31,7 @@
         tr.tot td { font-weight: 800; background: #F8FAFC; border-top: 2px solid #D5DDE8; }
         a.lien-piece { color: #1B4F9C; font-weight: 700; text-decoration: none; border-bottom: 1px dotted #1B4F9C; }
         a.lien-piece:hover { border-bottom-style: solid; }
+        .genre { display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #6D28D9; background: #F3E8FF; border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
         a.lien-ecr { color: #5B6B86; font-size: 11px; text-decoration: none; margin-left: 4px; white-space: nowrap; }
         a.lien-ecr:hover { color: #1B4F9C; text-decoration: underline; }
         .vide { padding: 24px; text-align: center; color: #5B6B86; background: #fff; border: 1px solid #D5DDE8; border-radius: 12px; }
