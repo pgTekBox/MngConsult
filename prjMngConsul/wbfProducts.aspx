@@ -111,7 +111,7 @@
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Metro"></telerik:RadAjaxLoadingPanel>
     <telerik:RadWindowManager ID="rwmProducts" runat="server" EnableShadow="true" />
 
-    <telerik:RadAjaxPanel ID="RAP1" runat="server" LoadingPanelID="RadAjaxLoadingPanel1" ClientIDMode="Static">
+    <telerik:RadAjaxPanel ID="RAP1" runat="server" LoadingPanelID="RadAjaxLoadingPanel1">
 
         <%-- Le titre pose sur le fond de la page, comme dans le gabarit : la rubrique,
              le titre, le sous-titre, et à droite les trois boutons en pastille. --%>
