@@ -570,7 +570,7 @@
                                     <telerik:RadDatePicker  Width="160px"  ID="dpIssueDate" runat="server" />
                                 </div>
 
-                                <div  style="width:160px">
+                                <div id="divDueDate" runat="server" style="width:160px">
                                     <label><asp:Literal ID="litLblDueDate" runat="server" /></label>
                                     <telerik:RadDatePicker   ID="dpDueDate" runat="server" />
                                 </div>
@@ -595,7 +595,7 @@
                                     <label><asp:Literal ID="litLblRefNo" runat="server" /></label>
                                     <telerik:RadTextBox ID="txtRefNo" runat="server" EmptyMessage="Référence fournisseur…" MaxLength="200" />
                                 </div>
-                                <div>
+                                <div id="divPoNumber" runat="server">
                                     <label><asp:Literal ID="litLblPoNumber" runat="server" /></label>
                                     <telerik:RadTextBox ID="txtPoNumber" runat="server" EmptyMessage="PO-…" MaxLength="50" />
                                 </div>

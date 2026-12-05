@@ -12,6 +12,41 @@ Public Class wbfSupplierInvoinceEdit
     Inherits clsData
 
 
+    ''' <summary>Le genre de la pièce ouverte (T060.DocumentTypeId) : 2 facture fournisseur,
+    ''' 4 note de crédit fournisseur, 5 reçu, 6 dépense. Une nouvelle pièce = facture (2).</summary>
+    Property GenreDoc() As Integer
+        Get
+            Return If(ViewState("GenreDoc") Is Nothing, 2, CInt(ViewState("GenreDoc")))
+        End Get
+        Set(value As Integer)
+            ViewState("GenreDoc") = value
+        End Set
+    End Property
+
+    ''' <summary>Une pièce au total négatif (remboursement importé).</summary>
+    Property EstRemboursement() As Boolean
+        Get
+            Return ViewState("EstRemb") IsNot Nothing AndAlso CBool(ViewState("EstRemb"))
+        End Get
+        Set(value As Boolean)
+            ViewState("EstRemb") = value
+        End Set
+    End Property
+
+    ''' <summary>Le nom du genre de la pièce, dans la langue de l'usager.</summary>
+    Private Function NomGenre() As String
+        Dim lg As String = CurrentLang
+        Dim nom As String
+        Select Case GenreDoc
+            Case 4 : nom = Choose3(lg, "Note de crédit fournisseur", "Supplier credit note", "Nota de crédito de proveedor")
+            Case 5 : nom = Choose3(lg, "Reçu", "Receipt", "Recibo")
+            Case 6 : nom = Choose3(lg, "Dépense", "Expense", "Gasto")
+            Case Else : nom = Choose3(lg, "Facture fournisseur", "Supplier invoice", "Factura de proveedor")
+        End Select
+        If EstRemboursement Then nom &= Choose3(lg, " — remboursement", " — refund", " — reembolso")
+        Return nom
+    End Function
+
     Property InvoiceId() As Integer
         Get
             Try
@@ -386,6 +421,9 @@ Public Class wbfSupplierInvoinceEdit
             Dim ds2 As DataSet = ExecuteSQLds("s0035Get_Customer_List4DDL", p2)
 
             SupplierGUID = orow("PartyGUID")
+            ' Le genre réel de la pièce : une dépense ou un reçu s'ouvre aussi ici.
+            If ds.Tables(0).Columns.Contains("DocumentTypeId") AndAlso Not IsDBNull(orow("DocumentTypeId")) Then GenreDoc = CInt(orow("DocumentTypeId"))
+            EstRemboursement = ds.Tables(0).Columns.Contains("Total") AndAlso Not IsDBNull(orow("Total")) AndAlso CDec(orow("Total")) < 0
             lblSupplier.Text = orow("Name").ToString()
             lblSupplier.Attributes.Add("onclick", "openSupplierPicker(this," & InvoiceId.ToString & ")")
             rdLabel.Text = orow("FullName").ToString()
@@ -1067,8 +1105,17 @@ Public Class wbfSupplierInvoinceEdit
 ''' <summary>Signature « Portail du client » : rubrique de l'en-tête (css/edition-60s.css).</summary>
     Private Sub F60_PreRender(sender As Object, e As EventArgs) Handles Me.PreRender
         Dim lg As String = CurrentLang
-        litRubrique.Text = Server.HtmlEncode(If(lg = "en", "Purchases · Supplier invoice", If(lg = "es", "Compras · Factura de proveedor", "Achats · Facture fournisseur")))
-        litTitreDoc.Text = Server.HtmlEncode(If(lg = "en", "Supplier invoice", If(lg = "es", "Factura de proveedor", "Facture fournisseur")))
+        ' Le titre suit le genre de la pièce : une dépense n'est pas une facture fournisseur
+        ' (réglée à la saisie, sans échéance ni reste à payer).
+        Dim genre As String = NomGenre()
+        litRubrique.Text = Server.HtmlEncode(Choose3(lg, "Achats", "Purchases", "Compras") & " · " & genre)
+        litTitreDoc.Text = Server.HtmlEncode(genre)
+        Page.Title = genre
+        Dim depense As Boolean = (GenreDoc = 6)
+        divDueDate.Visible = Not depense      ' payée à la saisie : pas d'échéance
+        divPoNumber.Visible = Not depense     ' ni de bon de commande
+        If depense Then SetLiteral(Me, "litLblRefNo", Choose3(lg, "Référence", "Reference", "Referencia"))
+        If depense Then SetLiteral(Me, "litLblInvoiceDate", Choose3(lg, "Date de la dépense", "Expense date", "Fecha del gasto"))
     End Sub
 
 End Class

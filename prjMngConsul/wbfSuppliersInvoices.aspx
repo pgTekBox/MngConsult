@@ -461,6 +461,11 @@
 
         function rwInvoice_PageLoad(sender, args) {
             wireDirtyTracking(); // iframe prête ✔
+            // Le titre de la fenêtre suit le genre de la pièce (Dépense, Reçu, Facture fournisseur…).
+            try {
+                var t = sender.get_contentFrame().contentWindow.document.title;
+                if (t && t.trim() && t !== "about:blank") sender.set_title(t.trim());
+            } catch (e) { }
         }
         function wireDirtyTracking() {
             var oWnd = $find("rwSupplierInvoices");

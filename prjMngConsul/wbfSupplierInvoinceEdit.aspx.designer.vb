@@ -122,6 +122,24 @@ Partial Public Class wbfSupplierInvoinceEdit
     Protected WithEvents dpDueDate As Global.Telerik.Web.UI.RadDatePicker
 
     '''<summary>
+    '''divDueDate control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents divDueDate As Global.System.Web.UI.HtmlControls.HtmlGenericControl
+
+    '''<summary>
+    '''divPoNumber control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents divPoNumber As Global.System.Web.UI.HtmlControls.HtmlGenericControl
+
+    '''<summary>
     '''dpReceivedDate control.
     '''</summary>
     '''<remarks>
