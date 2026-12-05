@@ -116,4 +116,13 @@ Partial Public Class wbfBalanceVerification
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents litReport As Global.System.Web.UI.WebControls.Literal
+
+    '''<summary>
+    '''rwDetail control.
+    '''</summary>
+    '''<remarks>
+    '''Auto-generated field.
+    '''To modify move field declaration from designer file to code-behind file.
+    '''</remarks>
+    Protected WithEvents rwDetail As Global.Telerik.Web.UI.RadWindow
 End Class

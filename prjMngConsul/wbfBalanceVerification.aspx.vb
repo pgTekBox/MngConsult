@@ -56,6 +56,17 @@ Public Class wbfBalanceVerification
 
         Dim dt As DataTable = ds.Tables(0)
 
+        ' T458 : le détail d'un solde part du début de l'exercice qui contient la date
+        ' (solde reporté avant, puis les écritures jusqu'à la date).
+        Dim exDebut As Date = New Date(dateBV.Year, 1, 1)
+        For Each r As DataRow In ExercicesCompagnie().Rows
+            If CDate(r("DateDebut")).Date <= dateBV.Date AndAlso CDate(r("DateFin")).Date >= dateBV.Date Then
+                exDebut = CDate(r("DateDebut")).Date
+                Exit For
+            End If
+        Next
+        Dim duTxt As String = exDebut.ToString("yyyy-MM-dd"), auTxt As String = dateBV.ToString("yyyy-MM-dd")
+
         Dim sb As New StringBuilder()
         Dim grandTotalDebit As Decimal = 0
         Dim grandTotalCredit As Decimal = 0
@@ -108,10 +119,12 @@ Public Class wbfBalanceVerification
 
                 sectionLines.AppendLine("<tr>")
                 sectionLines.AppendFormat("  <td class=""col-num"">{0}</td>", numero).AppendLine()
-                sectionLines.AppendFormat("  <td class=""col-nom"">{0}</td>", nom).AppendLine()
+                ' Le nom et le solde ouvrent le détail du compte (T458).
+                Dim lien As String = String.Format("onclick=""erDetail({0},'{1}','{2}');return false;""", CInt(row("Id")), duTxt, auTxt)
+                sectionLines.AppendFormat("  <td class=""col-nom""><a href=""#"" class=""er-lien"" title=""Voir le détail du compte"" {1}>{0}</a></td>", Server.HtmlEncode(nom), lien).AppendLine()
                 sectionLines.AppendFormat("  <td class=""col-classe"">{0}</td>", sousClasse).AppendLine()
-                sectionLines.AppendFormat("  <td class=""col-debit {0}"">{1}</td>", debitClass, FormatMontantBV(soldeDebit)).AppendLine()
-                sectionLines.AppendFormat("  <td class=""col-credit {0}"">{1}</td>", creditClass, FormatMontantBV(soldeCredit)).AppendLine()
+                sectionLines.AppendFormat("  <td class=""col-debit {0}"">{1}</td>", debitClass, If(soldeDebit = 0, FormatMontantBV(soldeDebit), String.Format("<a href=""#"" class=""er-lien"" title=""Voir comment ce solde est construit"" {1}>{0}</a>", FormatMontantBV(soldeDebit), lien))).AppendLine()
+                sectionLines.AppendFormat("  <td class=""col-credit {0}"">{1}</td>", creditClass, If(soldeCredit = 0, FormatMontantBV(soldeCredit), String.Format("<a href=""#"" class=""er-lien"" title=""Voir comment ce solde est construit"" {1}>{0}</a>", FormatMontantBV(soldeCredit), lien))).AppendLine()
                 sectionLines.AppendLine("</tr>")
 
                 sectionDebit += soldeDebit

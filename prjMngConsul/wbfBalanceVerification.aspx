@@ -265,7 +265,7 @@
         @media print { .report-body { border-radius: 0; padding: 0 !important } .fc-rubrique { display: none } }
 
     </style>
-    <link rel="stylesheet" href="css/rapports-60s.css?v=2026102006" />
+    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120409" />
 </asp:Content>
 
 <asp:Content ID="cMain" ContentPlaceHolderID="MainContent" runat="server">
@@ -332,5 +332,16 @@
 
     </div>
 
-    <script src="js/rapports-60s.js?v=20261020"></script>
+    <%-- T458 : le détail d'un compte (solde reporté au début de l'exercice + écritures jusqu'à la date). --%>
+    <telerik:RadWindow ID="rwDetail" runat="server" ClientIDMode="Static" Modal="true" VisibleOnPageLoad="false"
+        Behaviors="Close,Move,Resize,Maximize" DestroyOnClose="false" ReloadOnShow="true" Title="Détail du compte" />
+    <script>
+        function erDetail(id, du, au) {
+            var w = $find('rwDetail'); if (!w) return;
+            w.setUrl('wbfDetailCompte.aspx?o=1&c=' + id + '&du=' + du + '&au=' + au + '&t=' + encodeURIComponent('Balance de vérification'));
+            w.set_width(Math.min(window.innerWidth - 40, 920)); w.set_height(Math.min(window.innerHeight - 40, 620));
+            w.show(); w.center();
+        }
+    </script>
+    <script src="js/rapports-60s.js?v=2026120409"></script>
 </asp:Content>
