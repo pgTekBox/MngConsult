@@ -92,6 +92,15 @@ Partial Public Class wbfBilan
     '''</remarks>
     Protected WithEvents btnMoisSuiv As Global.System.Web.UI.WebControls.Button
 
+    '''<summary>litMois control.</summary>
+    Protected WithEvents litMois As Global.System.Web.UI.WebControls.Literal
+
+    '''<summary>hidMois control.</summary>
+    Protected WithEvents hidMois As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>btnMoisChoisi control.</summary>
+    Protected WithEvents btnMoisChoisi As Global.System.Web.UI.WebControls.Button
+
     '''<summary>
     '''rwDetail control.
     '''</summary>

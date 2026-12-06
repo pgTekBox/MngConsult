@@ -65,6 +65,45 @@ Public Class wbfEtatResultats
         BuildReport()
     End Sub
 
+    ''' <summary>Un mois choisi dans la liste du haut (valeur aaaa-mm) : le décalage depuis le mois de référence.</summary>
+    Protected Sub btnMoisChoisi_Click(sender As Object, e As EventArgs) Handles btnMoisChoisi.Click
+        Dim m As Date
+        If Date.TryParseExact(hidMois.Value & "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, m) Then
+            Dim ref As Date = MoisReference()
+            Decalage = (m.Year - ref.Year) * 12 + m.Month - ref.Month
+        End If
+        BuildReport()
+    End Sub
+
+    ''' <summary>Un libellé dans la langue de la session.</summary>
+    Private Function T3(fr As String, en As String, es As String) As String
+        Return If(CurrentLang = "en", en, If(CurrentLang = "es", es, fr))
+    End Function
+
+    ''' <summary>Le HTML du choix du mois (barre du haut), bâti par BuildReport.</summary>
+    Private MoisHtml As String = ""
+
+    Private Sub Page_PreRender_Mois(sender As Object, e As EventArgs) Handles Me.PreRender
+        litMois.Text = MoisHtml
+    End Sub
+
+    ''' <summary>L'exercice choisi (dates cachées, remplies par la liste « Exercice »).</summary>
+    Private Sub LireExercice(ByRef exDebut As Date, ByRef exFin As Date)
+        exDebut = If(dpDateDebut.SelectedDate.HasValue, dpDateDebut.SelectedDate.Value, New DateTime(DateTime.Now.Year, 1, 1)).Date
+        exFin = If(dpDateFin.SelectedDate.HasValue, dpDateFin.SelectedDate.Value, New DateTime(DateTime.Now.Year, 12, 31)).Date
+        If exFin < exDebut Then exFin = exDebut.AddYears(1).AddDays(-1)
+    End Sub
+
+    ''' <summary>Le mois courant de l'exercice (pour un autre exercice : son dernier mois, ou
+    ''' son premier s'il n'est pas commencé) ; le décalage se compte à partir de lui.</summary>
+    Private Function MoisReference() As Date
+        Dim exDebut, exFin As Date
+        LireExercice(exDebut, exFin)
+        Dim auj As Date = Date.Today
+        Dim ref As Date = If(auj < exDebut, exDebut, If(auj > exFin, exFin, auj))
+        Return New Date(ref.Year, ref.Month, 1)
+    End Function
+
     ''' <summary>Une colonne du rapport : sa période, son titre et ses soldes.</summary>
     Private Class Periode
         Public Debut As Date
@@ -83,16 +122,12 @@ Public Class wbfEtatResultats
 
     Private Sub BuildReport()
 
-        ' L'exercice choisi (dates cachées, remplies par la liste « Exercice »).
-        Dim exDebut As Date = If(dpDateDebut.SelectedDate.HasValue, dpDateDebut.SelectedDate.Value, New DateTime(DateTime.Now.Year, 1, 1)).Date
-        Dim exFin As Date = If(dpDateFin.SelectedDate.HasValue, dpDateFin.SelectedDate.Value, New DateTime(DateTime.Now.Year, 12, 31)).Date
-        If exFin < exDebut Then exFin = exDebut.AddYears(1).AddDays(-1)
+        Dim exDebut, exFin As Date
+        LireExercice(exDebut, exFin)
 
         ' Le mois courant (pour un autre exercice que celui en cours : son dernier
         ' mois, ou son premier s'il n'est pas commencé) et le mois d'avant.
-        Dim auj As Date = Date.Today
-        Dim ref As Date = If(auj < exDebut, exDebut, If(auj > exFin, exFin, auj))
-        Dim moisCourant As New Date(ref.Year, ref.Month, 1)
+        Dim moisCourant As Date = MoisReference()
         ' Les flèches ◀ ▶ déplacent les deux mois, sans sortir de l'exercice.
         Dim premierMois As New Date(exDebut.Year, exDebut.Month, 1)
         Dim dernierMois As New Date(exFin.Year, exFin.Month, 1)
@@ -103,6 +138,23 @@ Public Class wbfEtatResultats
         Dim peutReculer As Boolean = choisi > premierMois, peutAvancer As Boolean = choisi < dernierMois
         moisCourant = choisi
         Dim moisPrecedent As Date = moisCourant.AddMonths(-1)
+
+        ' Le choix du mois, dans la barre du haut à côté de l'exercice : ◀ liste des mois ▶.
+        Dim cult As CultureInfo = CultureInfo.GetCultureInfo(If(CurrentLang = "en", "en-CA", If(CurrentLang = "es", "es-ES", "fr-CA")))
+        Dim hm As New StringBuilder()
+        hm.Append("<span class=""er-mois""><label for=""selMois"">").Append(Server.HtmlEncode(T3("Mois :", "Month:", "Mes:"))).Append("</label>")
+        hm.AppendFormat("<button type=""button"" class=""er-nav"" title=""{0}"" onclick=""erMois(-1)""{1}>&#9664;</button>", Server.HtmlEncode(T3("Mois précédent", "Previous month", "Mes anterior")), If(peutReculer, "", " disabled"))
+        hm.Append("<select id=""selMois"" onchange=""erChoisirMois(this)"">")
+        Dim m As Date = premierMois
+        While m <= dernierMois
+            Dim nom As String = m.ToString("MMMM yyyy", cult)
+            nom = Char.ToUpper(nom(0)) & nom.Substring(1)
+            hm.Append("<option value=""").Append(m.ToString("yyyy-MM", CultureInfo.InvariantCulture)).Append("""").Append(If(m = moisCourant, " selected", "")).Append(">").Append(Server.HtmlEncode(nom)).Append("</option>")
+            m = m.AddMonths(1)
+        End While
+        hm.Append("</select>")
+        hm.AppendFormat("<button type=""button"" class=""er-nav"" title=""{0}"" onclick=""erMois(1)""{1}>&#9654;</button></span>", Server.HtmlEncode(T3("Mois suivant", "Next month", "Mes siguiente")), If(peutAvancer, "", " disabled"))
+        MoisHtml = hm.ToString()
 
         ' Ordre des colonnes : mois précédent, mois courant, exercice au complet (dernière).
         Dim periodes As New List(Of Periode) From {
@@ -141,13 +193,10 @@ Public Class wbfEtatResultats
 
         ' Une colonne par période : son titre et ses dates en tête.
         sb.AppendLine("<tr class=""er-cols""><td colspan=""2""></td>")
-        ' Les flèches : ◀ devant « Mois précédent », ▶ après le mois courant (ou choisi).
+        ' (Le choix du mois est dans la barre du haut, à côté de l'exercice.)
         For i As Integer = 0 To n - 1
             Dim per As Periode = periodes(i)
-            Dim avant As String = "", apres As String = ""
-            If i = 0 Then avant = String.Format("<button type=""button"" class=""er-nav"" title=""Reculer d'un mois"" onclick=""erMois(-1)""{0}>&#9664;</button>", If(peutReculer, "", " disabled"))
-            If i = 1 Then apres = String.Format("<button type=""button"" class=""er-nav"" title=""Avancer d'un mois"" onclick=""erMois(1)""{0}>&#9654;</button>", If(peutAvancer, "", " disabled"))
-            sb.AppendFormat("  <td class=""er-amount"">{3}{0}{4}<br><span>{1} – {2}</span></td>", per.Titre, FormatDate(per.Debut), FormatDate(per.Fin), avant, apres).AppendLine()
+            sb.AppendFormat("  <td class=""er-amount"">{0}<br><span>{1} – {2}</span></td>", per.Titre, FormatDate(per.Debut), FormatDate(per.Fin)).AppendLine()
         Next
         sb.AppendLine("</tr>")
 

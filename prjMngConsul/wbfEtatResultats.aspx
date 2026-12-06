@@ -224,13 +224,10 @@
         .er-cols td { font-size: 12px; font-weight: 800; color: #5B6B86; border-bottom: 1px solid var(--mc-stroke, #D5DDE8); }
         .er-cols td span { font-weight: 600; }
         .er-multi .er-amount { width: 120px; }
-        /* T457 : flèches ◀ ▶ des mois et lien sur les montants des comptes */
-        .er-cols .er-nav { border: 1px solid #D5DDE8; background: #fff; color: #1B4F9C; border-radius: 6px; width: 20px; height: 20px; padding: 0; margin: 0 4px; font-size: 9px; line-height: 18px; cursor: pointer; vertical-align: middle; }
-        .er-cols .er-nav:hover { background: #EEF3FA; }
-        .er-cols .er-nav:disabled { opacity: .35; cursor: default; background: #fff; }
+        /* Lien sur les montants des comptes (le choix du mois est stylé dans css/rapports-60s.css) */
         a.er-lien { color: inherit; text-decoration: none; border-bottom: 1px dotted currentColor; cursor: pointer; }
         a.er-lien:hover { color: #1B4F9C; border-bottom-style: solid; }
-        @media print { .er-cols .er-nav { display: none; } a.er-lien { border-bottom: 0; } }
+        @media print { a.er-lien { border-bottom: 0; } }
         .filter-period .btn.ghost { background: #fff !important; color: #1B4F9C !important; }
         .filter-period .btn.ghost:hover { background: #EEF3FA !important; }
         .filter-period .btn.ghost:disabled { opacity: .5; cursor: default; }
@@ -332,7 +329,7 @@
         @media print { .report-body { border-radius: 0; padding: 0 !important } .fc-rubrique { display: none } }
 
     </style>
-    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120501" />
+    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120601" />
 </asp:Content>
 
 <asp:Content ID="cMain" ContentPlaceHolderID="MainContent" runat="server">
@@ -351,6 +348,8 @@
          Aucune date à saisir : la liste « Exercice » remplit les dates cachées et relance le rapport. --%>
     <div class="filter-period">
         <asp:Literal ID="litExercice" runat="server" />
+        <%-- Le mois des colonnes « Mois précédent » et « Mois courant » : ◀ liste ▶, sans sortir de l'exercice. --%>
+        <asp:Literal ID="litMois" runat="server" />
         <div style="display:none">
             <telerik:RadDatePicker ID="dpDateDebut" runat="server" RenderMode="Lightweight"
                 Width="150px" DateInput-DateFormat="yyyy-MM-dd" />
@@ -359,6 +358,8 @@
             <asp:Button ID="btnGenerate" runat="server" CssClass="btn" Text="Générer" />
             <asp:Button ID="btnMoisPrec" runat="server" ClientIDMode="Static" CausesValidation="false" Text="" />
             <asp:Button ID="btnMoisSuiv" runat="server" ClientIDMode="Static" CausesValidation="false" Text="" />
+            <asp:HiddenField ID="hidMois" runat="server" ClientIDMode="Static" />
+            <asp:Button ID="btnMoisChoisi" runat="server" ClientIDMode="Static" CausesValidation="false" Text="" />
         </div>
 
     </div>
@@ -387,6 +388,7 @@
         Behaviors="Close,Move,Resize,Maximize" DestroyOnClose="false" ReloadOnShow="true" Title="Comment ce montant est construit" />
     <script>
         function erMois(d) { var b = document.getElementById(d < 0 ? 'btnMoisPrec' : 'btnMoisSuiv'); if (b) b.click(); }
+        function erChoisirMois(s) { document.getElementById('hidMois').value = s.value; document.getElementById('btnMoisChoisi').click(); }
         function erDetail(id, du, au, titre) {
             var w = $find('rwDetail'); if (!w) return;
             w.setUrl('wbfDetailCompte.aspx?c=' + id + '&du=' + du + '&au=' + au + '&t=' + encodeURIComponent(titre));

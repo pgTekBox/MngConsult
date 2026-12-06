@@ -305,7 +305,7 @@
         @media print { .report-body { border-radius: 0; padding: 0 !important } .fc-rubrique { display: none } }
 
     </style>
-    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120501" />
+    <link rel="stylesheet" href="css/rapports-60s.css?v=2026120601" />
 </asp:Content>
 
 <asp:Content ID="cMain" ContentPlaceHolderID="MainContent" runat="server">
@@ -324,12 +324,16 @@
          Aucune date à saisir : la liste « Exercice » remplit la date cachée et relance le rapport. --%>
     <div class="filter-period">
         <asp:Literal ID="litExercice" runat="server" />
+        <%-- Le mois de la colonne « Mois précédent » : ◀ liste ▶, de la veille de l'exercice à son dernier mois. --%>
+        <asp:Literal ID="litMois" runat="server" />
         <div style="display:none">
             <telerik:RadDatePicker ID="dpDateBilan" runat="server" RenderMode="Lightweight"
                 Width="150px" DateInput-DateFormat="yyyy-MM-dd" />
             <asp:Button ID="btnGenerate" runat="server" CssClass="btn" Text="Générer" />
             <asp:Button ID="btnMoisPrec" runat="server" ClientIDMode="Static" CausesValidation="false" Text="" />
             <asp:Button ID="btnMoisSuiv" runat="server" ClientIDMode="Static" CausesValidation="false" Text="" />
+            <asp:HiddenField ID="hidMois" runat="server" ClientIDMode="Static" />
+            <asp:Button ID="btnMoisChoisi" runat="server" ClientIDMode="Static" CausesValidation="false" Text="" />
         </div>
     </div>
 
@@ -357,6 +361,7 @@
         Behaviors="Close,Move,Resize,Maximize" DestroyOnClose="false" ReloadOnShow="true" Title="Comment ce solde est construit" />
     <script>
         function erMois(d) { var b = document.getElementById(d < 0 ? 'btnMoisPrec' : 'btnMoisSuiv'); if (b) b.click(); }
+        function erChoisirMois(s) { document.getElementById('hidMois').value = s.value; document.getElementById('btnMoisChoisi').click(); }
         function erDetail(id, du, au, titre) {
             var w = $find('rwDetail'); if (!w) return;
             w.setUrl('wbfDetailCompte.aspx?o=1&c=' + id + '&du=' + du + '&au=' + au + '&t=' + encodeURIComponent(titre));

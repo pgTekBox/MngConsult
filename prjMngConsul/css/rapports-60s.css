@@ -86,13 +86,17 @@
 #divMain .s60-kpis-pivot .s60-kpi-per { display: block; padding: 0 4px 2px; }
 #divMain .s60-kpis-pivot .s60-kpi-per span { display: block; }
 #divMain .s60-kpis-pivot .s60-kpi .v { font-size: 19px; }
-/* Flèches ◀ ▶ des mois (en-tête des colonnes) et lien sur les montants des comptes (T457/T458) */
-#divMain tr.bi-cols .er-nav, #divMain tr.er-cols .er-nav { border: 0; background: #1B4F9C; color: #fff; border-radius: 999px; width: 28px; height: 28px; padding: 0; margin: 0 6px; font-size: 12px; line-height: 28px; cursor: pointer; vertical-align: middle; box-shadow: 0 2px 6px rgba(27,79,156,.35); transition: transform .12s, background .12s; }
-#divMain tr.bi-cols .er-nav:hover, #divMain tr.er-cols .er-nav:hover { background: #F59E0B; transform: scale(1.12); }
-#divMain tr.bi-cols .er-nav:disabled, #divMain tr.er-cols .er-nav:disabled { background: #CBD5E1; box-shadow: none; transform: none; cursor: default; }
+/* Choix du mois dans la barre du haut, à côté de l'exercice : ◀ liste ▶ (état des résultats, bilan) */
+#divMain .er-mois { display: inline-flex; align-items: center; gap: 6px; }
+#divMain .er-mois label { font-size: 13px; font-weight: 800; color: #5B6B86; text-transform: uppercase; letter-spacing: .05em; margin-left: 6px; }
+#divMain .er-mois select { height: 34px; border: 1px solid var(--mc-line, #D5DDE8); border-radius: 8px; padding: 0 8px; font: inherit; min-width: 170px; }
+/* Flèches ◀ ▶ des mois et lien sur les montants des comptes (T457/T458) */
+#divMain .er-mois .er-nav, #divMain tr.bi-cols .er-nav, #divMain tr.er-cols .er-nav { border: 0; background: #1B4F9C; color: #fff; border-radius: 999px; width: 28px; height: 28px; padding: 0; margin: 0 6px; font-size: 12px; line-height: 28px; cursor: pointer; vertical-align: middle; box-shadow: 0 2px 6px rgba(27,79,156,.35); transition: transform .12s, background .12s; }
+#divMain .er-mois .er-nav:hover, #divMain tr.bi-cols .er-nav:hover, #divMain tr.er-cols .er-nav:hover { background: #F59E0B; transform: scale(1.12); }
+#divMain .er-mois .er-nav:disabled, #divMain tr.bi-cols .er-nav:disabled, #divMain tr.er-cols .er-nav:disabled { background: #CBD5E1; box-shadow: none; transform: none; cursor: default; }
 #divMain a.er-lien { color: inherit; text-decoration: none; border-bottom: 1px dotted currentColor; cursor: pointer; }
 #divMain a.er-lien:hover { color: #1B4F9C; border-bottom-style: solid; }
-@media print { #divMain .er-nav { display: none; } #divMain a.er-lien { border-bottom: 0; } }
+@media print { #divMain .er-nav, #divMain .er-mois { display: none; } #divMain a.er-lien { border-bottom: 0; } }
 /* Bilan (3 tuiles) : la grille s'ajuste au nombre de tuiles */
 #divMain .s60-kpi-groupe { grid-template-columns: 150px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 /* En-tête des colonnes de comparaison (bilan, flux de trésorerie, BNR) */
