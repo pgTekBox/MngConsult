@@ -250,13 +250,13 @@
      <%-- BARRE DE FILTRES --%>
      <div class="topbar">
          <div class="filterbar">
-             <div class="filter-field" style="width: 140px">
+             <div class="filter-field" style="width: 150px">
                  <label><asp:Literal ID="litLblDateFrom" runat="server" /></label>
-                 <telerik:RadDatePicker ID="dpDateFrom" runat="server" />
+                 <telerik:RadDatePicker ID="dpDateFrom" runat="server" Width="150px" />
              </div>
-             <div class="filter-field" style="width: 140px">
+             <div class="filter-field" style="width: 150px">
                  <label><asp:Literal ID="litLblDateTo" runat="server" /></label>
-                 <telerik:RadDatePicker ID="dpDateTo" runat="server" />
+                 <telerik:RadDatePicker ID="dpDateTo" runat="server" Width="150px" />
              </div>
              <div class="filter-field" style="width: 200px">
                  <label><asp:Literal ID="litLblJournal" runat="server" /></label>
