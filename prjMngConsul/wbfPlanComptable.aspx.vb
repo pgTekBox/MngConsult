@@ -54,7 +54,6 @@ Public Class wbfPlanComptable
     Private Sub rlvComptes_PreRender(sender As Object, e As EventArgs) Handles rlvComptes.PreRender
         SetLiteral(rlvComptes, "litColNumero", L("colNumero"))
         SetLiteral(rlvComptes, "litColNom", L("colNom"))
-        SetLiteral(rlvComptes, "litColClasse", L("colClasse"))
         SetLiteral(rlvComptes, "litColType", L("colType"))
         SetLiteral(rlvComptes, "litColSens", L("colSens"))
         SetLiteral(rlvComptes, "litColActif", L("colActif"))

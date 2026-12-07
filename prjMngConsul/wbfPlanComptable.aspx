@@ -86,8 +86,8 @@
     .fc-liste .empty-state { padding: 20px 6px; color: #44536E; font-weight: 700 }
     .fc-pied { padding: 12px 6px 0; color: #44536E; font-size: 14px }
     /* Les colonnes : numéro, nom, classe, type, sens, état, actions. */
-    .fc-liste .listview-list { min-width: 960px }
-    .fc-liste .listview-list-head, .fc-liste .listview-row { grid-template-columns: 96px minmax(0, 2fr) minmax(0, 1.4fr) 120px 110px 110px 70px 100px }
+    .fc-liste .listview-list { min-width: 820px }
+    .fc-liste .listview-list-head, .fc-liste .listview-row { grid-template-columns: 96px minmax(0, 2fr) 120px 110px 110px 70px 100px }
     /* T472 : les groupes, comme dans l'ancien rapport — la classe (bandeau foncé) puis la sous-classe. */
     .pc-classe { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; margin-top: 18px; padding: 10px 14px; background: linear-gradient(135deg, #1e293b, #334155); color: #fff; border-radius: 12px; font-weight: 800; font-size: 15px }
     .listview-list-body > .pc-classe:first-child { margin-top: 6px }
@@ -178,7 +178,6 @@
                             <div class="listview-list-head">
                                 <div><asp:Literal ID="litColNumero" runat="server" /></div>
                                 <div><asp:Literal ID="litColNom" runat="server" /></div>
-                                <div class="col-classe"><asp:Literal ID="litColClasse" runat="server" /></div>
                                 <div class="col-type"><asp:Literal ID="litColType" runat="server" /></div>
                                 <div class="col-sens"><asp:Literal ID="litColSens" runat="server" /></div>
                                 <div class="col-plage"><asp:Literal ID="litColActif" runat="server" /></div>
@@ -199,7 +198,6 @@
                                  pastilles, l'état, puis les actions. --%>
                             <div class="c-num"><%# Server.HtmlEncode(Convert.ToString(Eval("Numero"))) %></div>
                             <div class="c-nom"><%# NomCell(Eval("Nom"), Eval("ClasseCode")) %></div>
-                            <div class="col-classe c-classe"><%# Server.HtmlEncode(Convert.ToString(Eval("ClasseDescription"))) %></div>
                             <div class="col-type"><%# TypePill(Eval("GroupeEtatFinancier")) %></div>
                             <div class="col-sens"><%# SensPill(Eval("Sens")) %></div>
                             <div class="col-plage"><%# ActifCell(Eval("Actif")) %></div>
