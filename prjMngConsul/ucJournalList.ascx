@@ -400,6 +400,9 @@
                      <span class="taille">
                          <asp:Literal ID="litParPage" runat="server" />
                          <asp:DropDownList ID="ddlTaille" runat="server" AutoPostBack="true">
+                             <asp:ListItem Value="8">8</asp:ListItem>
+                             <asp:ListItem Value="15">15</asp:ListItem>
+                             <asp:ListItem Value="20">20</asp:ListItem>
                              <asp:ListItem Value="25">25</asp:ListItem>
                              <asp:ListItem Value="50" Selected="True">50</asp:ListItem>
                              <asp:ListItem Value="100">100</asp:ListItem>
