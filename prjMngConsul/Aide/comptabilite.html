@@ -127,7 +127,7 @@
                 <h2>Écriture</h2>
                 <p>Fenêtre « Nouvelle écriture » ou « Modifier l’écriture », ouverte depuis <span class="chemin">Comptabilité › Journaux</span>. Son en-tête blanc affiche la rubrique « Comptabilité · Écriture » au-dessus du titre « Écriture de journal ».</p>
                 <h3>But</h3>
-                <p>Saisir ou modifier une écriture en partie double : un en-tête (journal, période, date, pièce, libellé) et des lignes (compte, libellé, débit ou crédit).</p>
+                <p>Saisir ou modifier une écriture en partie double : un en-tête (journal, date, pièce, libellé) et des lignes (compte, libellé, débit ou crédit).</p>
                 <h3>Boutons et actions</h3>
                 <ul>
                     <li><kbd>📋 Charger un template</kbd> : ouvre la liste des modèles <strong>actifs</strong>. Chaque carte affiche Code · Journal, plus la mention « 💰 pré-rempli » si le modèle contient des montants. Une recherche instantanée « Rechercher un template... » filtre la liste ; le bouton <kbd>✕</kbd> (Fermer) la referme. S’il n’existe aucun modèle actif, la liste affiche « Aucun template défini. »
@@ -146,7 +146,6 @@
                     <thead><tr><th>Champ</th><th>Obligatoire</th><th>Détails</th></tr></thead>
                     <tbody>
                         <tr><td>Journal</td><td>Oui</td><td>Journal de rattachement. Un modèle chargé l’impose.</td></tr>
-                        <tr><td>Période</td><td>Oui</td><td>La liste ne contient que les <strong>périodes ouvertes</strong>.</td></tr>
                         <tr><td>Date écriture</td><td>Oui</td><td>Par défaut, aujourd’hui.</td></tr>
                         <tr><td>Case « Valider l’écriture »</td><td>Non</td><td>Cochée, l’écriture est enregistrée au statut Validée (définitif).</td></tr>
                         <tr><td>No pièce</td><td>Non</td><td>50 caractères au maximum. Aide « (auto si laissé vide) » : un numéro est attribué automatiquement.</td></tr>
@@ -171,7 +170,7 @@
                 <h3>Règles</h3>
                 <p>Vérifiées à l’enregistrement, dans cet ordre :</p>
                 <ol>
-                    <li>Journal, période, date et libellé renseignés.</li>
+                    <li>Journal, date et libellé renseignés ; la date doit tomber dans un exercice ouvert.</li>
                     <li>Au moins 2 lignes.</li>
                     <li>Chaque ligne a un compte.</li>
                     <li>Chaque ligne a un montant au débit <strong>ou</strong> au crédit, jamais les deux.</li>
@@ -183,7 +182,7 @@
                 <p>Pour saisir une écriture manuelle :</p>
                 <ol>
                     <li>Dans <span class="chemin">Comptabilité › Journaux</span>, cliquez sur <kbd>+</kbd>.</li>
-                    <li>Choisissez le journal et la période, ajustez la date, tapez le libellé.</li>
+                    <li>Choisissez le journal, ajustez la date, tapez le libellé.</li>
                     <li>Sur chaque ligne, choisissez un compte et saisissez un débit ou un crédit. Ajoutez des lignes avec <kbd>+ Ajouter une ligne</kbd>.</li>
                     <li>Vérifiez que le badge indique « Équilibré ✓ ».</li>
                     <li>Laissez « Valider l’écriture » décochée si vous voulez pouvoir la retoucher, puis cliquez sur <kbd>Enregistrer l’écriture</kbd>.</li>
@@ -191,7 +190,7 @@
                 <h3>Messages</h3>
                 <ul class="messages">
                     <li><span class="msg">« Veuillez sélectionner un journal. »</span> — choisissez un journal dans la liste.</li>
-                    <li><span class="msg">« Veuillez sélectionner une période. »</span> — choisissez une période ouverte.</li>
+                    <li><span class="msg">« Aucune période comptable ouverte pour le AAAA-MM-JJ : l’exercice de cette date est fermé ou n’existe pas encore. »</span> — la date tombe dans un exercice fermé, ou trop loin dans le futur ; corrigez la date.</li>
                     <li><span class="msg">« Veuillez saisir une date. »</span> — la date est vide ou invalide.</li>
                     <li><span class="msg">« Le libellé de l’écriture est obligatoire. »</span> — tapez une description.</li>
                     <li><span class="msg">« Une écriture doit comporter au moins 2 lignes. »</span> — ajoutez une ligne.</li>
@@ -204,7 +203,7 @@
                 </ul>
                 <h3>Trucs et pièges</h3>
                 <div class="attention" data-titre="Attention">Cocher « Valider l’écriture » puis enregistrer rend l’écriture <strong>définitive</strong>. Aucun écran ne permet de la dévalider ni de l’extourner. En cas de doute, enregistrez en brouillon.</div>
-                <div class="piege" data-titre="Piège">L’écran ne vérifie pas que la date tombe dans la période choisie. Vérifiez-le vous-même avant d’enregistrer.</div>
+                <div class="note" data-titre="Bon à savoir">Il n’y a pas de période à choisir, comme dans QuickBooks Online : la période comptable (le mois de l’exercice) est déduite de la date de l’écriture à l’enregistrement, comme pour les écritures automatiques des factures et des paiements. Elle sert à la fermeture d’année ; les rapports, eux, se basent sur la date. Si la date tombe dans l’exercice qui suit immédiatement le dernier, cet exercice s’ouvre de lui-même.</div>
                 <div class="piege" data-titre="Piège">Supprimez les lignes vides avant d’enregistrer : une ligne sans montant bloque l’enregistrement.</div>
                 <div class="astuce" data-titre="Astuce">Pour les écritures qui reviennent chaque mois (amortissement, frais bancaires), créez un <a href="#fr-modeles">modèle</a> : un clic sur <kbd>Charger un template</kbd> remplit toutes les lignes.</div>
             </section>
@@ -616,7 +615,7 @@
                 <details><summary>Pourquoi mon écriture n’apparaît-elle pas dans les Journaux comptables ?</summary><p>La liste s’ouvre sur le mois courant, ou sur les dernières dates choisies. Élargissez « Date de » et « Date à », mettez le journal et le statut à « (Tous) », videz « No pièce de / à », puis cliquez sur <kbd>Filtrer</kbd>.</p></details>
                 <details><summary>Comment corriger une écriture validée ?</summary><p>Une écriture validée est définitive : aucun écran ne permet de la dévalider ni de l’extourner. Saisissez une nouvelle écriture manuelle qui inverse les montants (crédit à la place du débit et vice-versa), puis l’écriture correcte.</p></details>
                 <details><summary>Pourquoi la corbeille n’apparaît-elle pas sur une écriture ?</summary><p>Seules les écritures au statut Brouillon peuvent être supprimées. Les écritures validées ou extournées n’ont pas de corbeille.</p></details>
-                <details><summary>Pourquoi « Enregistrer l’écriture » refuse-t-il ma saisie ?</summary><p>Lisez le message : il désigne la règle en cause (journal, période, date, libellé, moins de 2 lignes, compte manquant, ligne sans montant ou avec les deux, déséquilibre, total nul). Le cas le plus fréquent est une ligne vide oubliée : supprimez-la.</p></details>
+                <details><summary>Pourquoi « Enregistrer l’écriture » refuse-t-il ma saisie ?</summary><p>Lisez le message : il désigne la règle en cause (journal, date hors d’un exercice ouvert, libellé, moins de 2 lignes, compte manquant, ligne sans montant ou avec les deux, déséquilibre, total nul). Le cas le plus fréquent est une ligne vide oubliée : supprimez-la.</p></details>
                 <details><summary>Pourquoi ne puis-je pas supprimer un compte ?</summary><p>Il est utilisé quelque part (écritures, factures, produits, clients, banque, paramètres…) ; la fenêtre « Suppression impossible » donne la liste. Décochez plutôt « Compte actif » dans sa fiche : il ne sera plus proposé et l’historique reste juste.</p></details>
                 <details><summary>Mon modèle n’est pas proposé dans « Charger un template ». Pourquoi ?</summary><p>Seuls les modèles actifs y sont listés. Dans <span class="chemin">Comptabilité › Modèles de journaux</span>, décochez « Seulement les actifs », ouvrez le modèle et cochez « Actif ».</p></details>
                 <details><summary>Quelle différence entre un modèle « pré-rempli » et un modèle « structure » ?</summary><p>Le modèle pré-rempli mémorise les montants et doit être équilibré ; le modèle structure ne mémorise que les comptes et leur sens, et vous saisissez les montants à chaque utilisation.</p></details>
@@ -764,7 +763,7 @@
                 <h2>Entry</h2>
                 <p>“New entry” or “Edit entry” window, opened from <span class="chemin">Accounting › Journals</span>. Its white header shows the section label “Accounting · Entry” above the title “Journal entry”.</p>
                 <h3>Purpose</h3>
-                <p>Key in or edit a double-entry transaction: a header (journal, period, date, voucher number, description) and lines (account, description, debit or credit).</p>
+                <p>Key in or edit a double-entry transaction: a header (journal, date, voucher number, description) and lines (account, description, debit or credit).</p>
                 <h3>Buttons and actions</h3>
                 <ul>
                     <li><kbd>📋 Load a template</kbd>: opens the list of <strong>active</strong> templates. Each card shows Code · Journal, plus “💰 pre-filled” if the template contains amounts. An instant search “Search for a template...” filters the list; the <kbd>✕</kbd> (Close) button closes it. If no active template exists, the list shows “No template defined.”
@@ -783,7 +782,6 @@
                     <thead><tr><th>Field</th><th>Required</th><th>Details</th></tr></thead>
                     <tbody>
                         <tr><td>Journal</td><td>Yes</td><td>Journal the entry belongs to. A loaded template forces it.</td></tr>
-                        <tr><td>Period</td><td>Yes</td><td>The list only contains <strong>open periods</strong>.</td></tr>
                         <tr><td>Entry date</td><td>Yes</td><td>Defaults to today.</td></tr>
                         <tr><td>“Validate the entry” checkbox</td><td>No</td><td>When checked, the entry is saved with the Validated status (final).</td></tr>
                         <tr><td>Voucher no.</td><td>No</td><td>50 characters maximum. Hint “(auto if left blank)”: a number is assigned automatically.</td></tr>
@@ -808,7 +806,7 @@
                 <h3>Rules</h3>
                 <p>Checked when saving, in this order:</p>
                 <ol>
-                    <li>Journal, period, date and description filled in.</li>
+                    <li>Journal, date and description filled in; the date must fall in an open fiscal year.</li>
                     <li>At least 2 lines.</li>
                     <li>Every line has an account.</li>
                     <li>Every line has an amount on the debit <strong>or</strong> the credit side, never both.</li>
@@ -820,7 +818,7 @@
                 <p>To key in a manual entry:</p>
                 <ol>
                     <li>In <span class="chemin">Accounting › Journals</span>, click <kbd>+</kbd>.</li>
-                    <li>Choose the journal and the period, adjust the date, type the description.</li>
+                    <li>Choose the journal, adjust the date, type the description.</li>
                     <li>On each line, pick an account and enter a debit or a credit. Add lines with <kbd>+ Add a line</kbd>.</li>
                     <li>Check that the badge reads “Balanced ✓”.</li>
                     <li>Leave “Validate the entry” unchecked if you want to be able to edit it later, then click <kbd>Save entry</kbd>.</li>
@@ -828,7 +826,7 @@
                 <h3>Messages</h3>
                 <ul class="messages">
                     <li><span class="msg">“Please select a journal.”</span> — pick a journal from the list.</li>
-                    <li><span class="msg">“Please select a period.”</span> — pick an open period.</li>
+                    <li><span class="msg">“Aucune période comptable ouverte pour le YYYY-MM-DD : l’exercice de cette date est fermé ou n’existe pas encore.”</span> (no open accounting period for that date) — the date falls in a closed fiscal year, or too far in the future; correct the date.</li>
                     <li><span class="msg">“Please enter a date.”</span> — the date is empty or invalid.</li>
                     <li><span class="msg">“The entry description is required.”</span> — type a description.</li>
                     <li><span class="msg">“An entry must have at least 2 lines.”</span> — add a line.</li>
@@ -841,7 +839,7 @@
                 </ul>
                 <h3>Tips and pitfalls</h3>
                 <div class="attention" data-titre="Warning">Checking “Validate the entry” and saving makes the entry <strong>final</strong>. No screen lets you unvalidate or reverse it. When in doubt, save as a draft.</div>
-                <div class="piege" data-titre="Pitfall">The screen does not check that the date falls inside the chosen period. Check it yourself before saving.</div>
+                <div class="note" data-titre="Good to know">There is no period to choose, as in QuickBooks Online: the accounting period (the month of the fiscal year) is derived from the entry date on saving, as for the automatic entries of invoices and payments. It is used for the year-end closing; reports rely on the date. If the date falls in the fiscal year right after the last one, that year opens by itself.</div>
                 <div class="piege" data-titre="Pitfall">Delete empty lines before saving: a line without an amount blocks the save.</div>
                 <div class="astuce" data-titre="Tip">For entries that come back every month (depreciation, bank fees), create a <a href="#en-templates">template</a>: one click on <kbd>Load a template</kbd> fills all the lines.</div>
             </section>
@@ -1253,7 +1251,7 @@
                 <details><summary>Why doesn’t my entry show in Accounting journals?</summary><p>The list opens on the current month, or on the dates you last chose. Widen “Date from” and “Date to”, set journal and status to “(All)”, clear “Voucher no. from / to”, then click <kbd>Filter</kbd>.</p></details>
                 <details><summary>How do I fix a validated entry?</summary><p>A validated entry is final: no screen lets you unvalidate or reverse it. Key in a new manual entry that inverts the amounts (credit instead of debit and vice versa), then the correct entry.</p></details>
                 <details><summary>Why is there no trash icon on an entry?</summary><p>Only entries with the Draft status can be deleted. Validated or reversed entries have no trash icon.</p></details>
-                <details><summary>Why does “Save entry” reject my input?</summary><p>Read the message: it names the rule at fault (journal, period, date, description, fewer than 2 lines, missing account, line without an amount or with both, unbalanced, zero total). The most frequent case is a forgotten empty line: delete it.</p></details>
+                <details><summary>Why does “Save entry” reject my input?</summary><p>Read the message: it names the rule at fault (journal, date outside an open fiscal year, description, fewer than 2 lines, missing account, line without an amount or with both, unbalanced, zero total). The most frequent case is a forgotten empty line: delete it.</p></details>
                 <details><summary>Why can’t I delete an account?</summary><p>It is used somewhere (entries, invoices, products, customers, bank, settings…); the “Cannot delete” window lists where. Uncheck “Active account” in its form instead: it will no longer be offered and the history stays correct.</p></details>
                 <details><summary>My template is not offered in “Load a template”. Why?</summary><p>Only active templates are listed there. In <span class="chemin">Accounting › Journal templates</span>, uncheck “Active only”, open the template and check “Active”.</p></details>
                 <details><summary>What is the difference between a “pre-filled” and a “structure” template?</summary><p>A pre-filled template stores the amounts and must be balanced; a structure template only stores the accounts and their side, and you enter the amounts at each use.</p></details>
@@ -1401,7 +1399,7 @@
                 <h2>Asiento</h2>
                 <p>Ventana «Nuevo asiento» o «Editar asiento», abierta desde <span class="chemin">Contabilidad › Diarios</span>. Su encabezado blanco muestra la rúbrica «Contabilidad · Asiento» encima del título «Asiento de diario».</p>
                 <h3>Objetivo</h3>
-                <p>Introducir o modificar un asiento por partida doble: una cabecera (diario, período, fecha, comprobante, descripción) y líneas (cuenta, descripción, débito o crédito).</p>
+                <p>Introducir o modificar un asiento por partida doble: una cabecera (diario, fecha, comprobante, descripción) y líneas (cuenta, descripción, débito o crédito).</p>
                 <h3>Botones y acciones</h3>
                 <ul>
                     <li><kbd>📋 Cargar una plantilla</kbd>: abre la lista de plantillas <strong>activas</strong>. Cada tarjeta muestra Código · Diario, más la mención «💰 pre-rellenado» si la plantilla contiene importes. Una búsqueda instantánea «Buscar una plantilla...» filtra la lista; el botón <kbd>✕</kbd> (Cerrar) la cierra. Si no existe ninguna plantilla activa, la lista muestra «Ninguna plantilla definida.»
@@ -1420,7 +1418,6 @@
                     <thead><tr><th>Campo</th><th>Obligatorio</th><th>Detalles</th></tr></thead>
                     <tbody>
                         <tr><td>Diario</td><td>Sí</td><td>Diario al que pertenece el asiento. Una plantilla cargada lo impone.</td></tr>
-                        <tr><td>Período</td><td>Sí</td><td>La lista solo contiene los <strong>períodos abiertos</strong>.</td></tr>
                         <tr><td>Fecha de asiento</td><td>Sí</td><td>Por defecto, hoy.</td></tr>
                         <tr><td>Casilla «Validar el asiento»</td><td>No</td><td>Marcada, el asiento se guarda con el estado Validado (definitivo).</td></tr>
                         <tr><td>N.º de comprobante</td><td>No</td><td>50 caracteres como máximo. Ayuda «(automático si se deja vacío)»: se asigna un número automáticamente.</td></tr>
@@ -1445,7 +1442,7 @@
                 <h3>Reglas</h3>
                 <p>Comprobadas al guardar, en este orden:</p>
                 <ol>
-                    <li>Diario, período, fecha y descripción rellenados.</li>
+                    <li>Diario, fecha y descripción rellenados; la fecha debe caer en un ejercicio abierto.</li>
                     <li>Al menos 2 líneas.</li>
                     <li>Cada línea tiene una cuenta.</li>
                     <li>Cada línea tiene un importe al débito <strong>o</strong> al crédito, nunca ambos.</li>
@@ -1457,7 +1454,7 @@
                 <p>Para introducir un asiento manual:</p>
                 <ol>
                     <li>En <span class="chemin">Contabilidad › Diarios</span>, haga clic en <kbd>+</kbd>.</li>
-                    <li>Elija el diario y el período, ajuste la fecha, escriba la descripción.</li>
+                    <li>Elija el diario, ajuste la fecha, escriba la descripción.</li>
                     <li>En cada línea, elija una cuenta e introduzca un débito o un crédito. Añada líneas con <kbd>+ Agregar una línea</kbd>.</li>
                     <li>Compruebe que la insignia indica «Cuadrado ✓».</li>
                     <li>Deje «Validar el asiento» sin marcar si quiere poder retocarlo, y haga clic en <kbd>Guardar asiento</kbd>.</li>
@@ -1465,7 +1462,7 @@
                 <h3>Mensajes</h3>
                 <ul class="messages">
                     <li><span class="msg">«Seleccione un diario.»</span> — elija un diario de la lista.</li>
-                    <li><span class="msg">«Seleccione un período.»</span> — elija un período abierto.</li>
+                    <li><span class="msg">«Aucune période comptable ouverte pour le AAAA-MM-DD : l’exercice de cette date est fermé ou n’existe pas encore.»</span> (ningún período contable abierto para esa fecha) — la fecha cae en un ejercicio cerrado, o demasiado lejos en el futuro; corrija la fecha.</li>
                     <li><span class="msg">«Ingrese una fecha.»</span> — la fecha está vacía o no es válida.</li>
                     <li><span class="msg">«La descripción del asiento es obligatoria.»</span> — escriba una descripción.</li>
                     <li><span class="msg">«Un asiento debe tener al menos 2 líneas.»</span> — añada una línea.</li>
@@ -1478,7 +1475,7 @@
                 </ul>
                 <h3>Trucos y trampas</h3>
                 <div class="attention" data-titre="Atención">Marcar «Validar el asiento» y guardar hace el asiento <strong>definitivo</strong>. Ninguna pantalla permite desvalidarlo ni revertirlo. En caso de duda, guarde como borrador.</div>
-                <div class="piege" data-titre="Trampa">La pantalla no comprueba que la fecha esté dentro del período elegido. Compruébelo usted mismo antes de guardar.</div>
+                <div class="note" data-titre="Bueno saber">No hay período que elegir, como en QuickBooks Online: el período contable (el mes del ejercicio) se deduce de la fecha del asiento al guardar, como en los asientos automáticos de facturas y pagos. Sirve para el cierre del ejercicio; los informes se basan en la fecha. Si la fecha cae en el ejercicio que sigue inmediatamente al último, ese ejercicio se abre solo.</div>
                 <div class="piege" data-titre="Trampa">Elimine las líneas vacías antes de guardar: una línea sin importe bloquea el guardado.</div>
                 <div class="astuce" data-titre="Consejo">Para los asientos que se repiten cada mes (amortización, comisiones bancarias), cree una <a href="#es-plantillas">plantilla</a>: un clic en <kbd>Cargar una plantilla</kbd> rellena todas las líneas.</div>
             </section>
@@ -1890,7 +1887,7 @@
                 <details><summary>¿Por qué mi asiento no aparece en Diarios contables?</summary><p>La lista se abre en el mes en curso, o en las últimas fechas que eligió. Amplíe «Fecha desde» y «Fecha hasta», ponga diario y estado en «(Todos)», vacíe «N.º comprobante desde / hasta» y haga clic en <kbd>Filtrar</kbd>.</p></details>
                 <details><summary>¿Cómo corrijo un asiento validado?</summary><p>Un asiento validado es definitivo: ninguna pantalla permite desvalidarlo ni revertirlo. Introduzca un nuevo asiento manual que invierta los importes (haber en lugar de debe y viceversa) y después el asiento correcto.</p></details>
                 <details><summary>¿Por qué no aparece la papelera en un asiento?</summary><p>Solo los asientos con estado Borrador pueden eliminarse. Los asientos validados o revertidos no tienen papelera.</p></details>
-                <details><summary>¿Por qué «Guardar asiento» rechaza mi entrada?</summary><p>Lea el mensaje: indica la regla en cuestión (diario, período, fecha, descripción, menos de 2 líneas, cuenta ausente, línea sin importe o con ambos, descuadre, total nulo). El caso más frecuente es una línea vacía olvidada: elimínela.</p></details>
+                <details><summary>¿Por qué «Guardar asiento» rechaza mi entrada?</summary><p>Lea el mensaje: indica la regla en cuestión (diario, fecha fuera de un ejercicio abierto, descripción, menos de 2 líneas, cuenta ausente, línea sin importe o con ambos, descuadre, total nulo). El caso más frecuente es una línea vacía olvidada: elimínela.</p></details>
                 <details><summary>¿Por qué no puedo eliminar una cuenta?</summary><p>Se usa en algún lugar (asientos, facturas, productos, clientes, banco, parámetros…); la ventana «No se puede eliminar» da la lista. Desmarque mejor «Cuenta activa» en su ficha: ya no se propondrá y el historial queda correcto.</p></details>
                 <details><summary>Mi plantilla no se propone en «Cargar una plantilla». ¿Por qué?</summary><p>Solo se listan las plantillas activas. En <span class="chemin">Contabilidad › Plantillas de diarios</span>, desmarque «Solo las activas», abra la plantilla y marque «Activo».</p></details>
                 <details><summary>¿Qué diferencia hay entre una plantilla «pre-rellenada» y una plantilla «estructura»?</summary><p>La plantilla pre-rellenada memoriza los importes y debe estar cuadrada; la plantilla estructura solo memoriza las cuentas y su sentido, y usted introduce los importes en cada uso.</p></details>

@@ -122,15 +122,6 @@ Partial Public Class wbfJournalEntryEdit
     Protected WithEvents cbJournal As Global.Telerik.Web.UI.RadComboBox
 
     '''<summary>
-    '''cbPeriode control.
-    '''</summary>
-    '''<remarks>
-    '''Auto-generated field.
-    '''To modify move field declaration from designer file to code-behind file.
-    '''</remarks>
-    Protected WithEvents cbPeriode As Global.Telerik.Web.UI.RadComboBox
-
-    '''<summary>
     '''dpDateEcriture control.
     '''</summary>
     '''<remarks>

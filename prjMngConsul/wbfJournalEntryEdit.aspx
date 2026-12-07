@@ -194,7 +194,7 @@
         .card-body { padding: 14px; }
 
         .row2 { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
-        .row4 { display: grid; gap: 12px; grid-template-columns: 200px 200px 220px 1fr; }
+        .row4 { display: grid; gap: 12px; grid-template-columns: 200px 220px 1fr; }
 
         .qty-right input { text-align: right !important; }
 
@@ -400,13 +400,6 @@
                                     <label><asp:Literal ID="litLblJournal" runat="server" /></label>
                                     <telerik:RadComboBox ID="cbJournal" runat="server"
                                         DataTextField="DisplayName" DataValueField="Id"
-                                        EmptyMessage="Sélectionner..." />
-                                </div>
-
-                                <div>
-                                    <label><asp:Literal ID="litLblPeriode" runat="server" /></label>
-                                    <telerik:RadComboBox ID="cbPeriode" runat="server"
-                                        DataTextField="Libelle" DataValueField="Id"
                                         EmptyMessage="Sélectionner..." />
                                 </div>
 

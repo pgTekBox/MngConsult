@@ -63,7 +63,6 @@ Public Class wbfJournalEntryEdit
 
             ' Charger les combos avant tout le reste (pour pouvoir les pré-sélectionner)
             LoadJournauxCombo()
-            LoadPeriodesCombo()
 
             If EcritureId > 0 Then
                 LoadEcritureFromBD()
@@ -98,13 +97,11 @@ Public Class wbfJournalEntryEdit
 
         ' Combos / placeholders en-tête
         cbJournal.EmptyMessage = L("phSelect")
-        cbPeriode.EmptyMessage = L("phSelect")
         txtNumeroPiece.EmptyMessage = L("phNumeroPiece")
         txtLibelle.EmptyMessage = L("phLibelle")
 
         ' Libellés statiques (Literal — pas de <%= %> à cause du RadAjaxManager)
         SetLiteral(Me, "litLblJournal", L("journal"))
-        SetLiteral(Me, "litLblPeriode", L("periode"))
         SetLiteral(Me, "litLblDate", L("dateEcriture"))
         SetLiteral(Me, "litLblValider", L("validerEcriture"))
         SetLiteral(Me, "litLblNoPiece", L("noPiece"))
@@ -136,14 +133,6 @@ Public Class wbfJournalEntryEdit
         cbJournal.DataBind()
     End Sub
 
-    Sub LoadPeriodesCombo()
-        Dim p As New Collection
-        p.Add(New SqlParameter("@CompanyGUID", Company))
-        Dim ds As DataSet = ExecuteSQLds("s0115Get_PeriodesOuvertes", p)
-        If ds Is Nothing OrElse ds.Tables.Count = 0 Then Return
-        cbPeriode.DataSource = ds.Tables(0)
-        cbPeriode.DataBind()
-    End Sub
 
     ' =========================================================
     '  TABLE EN MÉMOIRE DES LIGNES — VERSION UI (12 colonnes)
@@ -245,7 +234,6 @@ Public Class wbfJournalEntryEdit
         Dim orow As DataRow = ds.Tables(0).Rows(0)
 
         cbJournal.SelectedValue = orow("JournauxId").ToString()
-        cbPeriode.SelectedValue = orow("PeriodeId").ToString()
         dpDateEcriture.SelectedDate = Convert.ToDateTime(orow("DateEcriture"))
         txtNumeroPiece.Text = If(IsDBNull(orow("NumeroPiece")), "", orow("NumeroPiece").ToString())
         txtLibelle.Text = If(IsDBNull(orow("Libelle")), "", orow("Libelle").ToString())
@@ -355,7 +343,6 @@ Public Class wbfJournalEntryEdit
             chkValider.Enabled = False
             pnlMain.CssClass &= " readonly"
             cbJournal.Enabled = False
-            cbPeriode.Enabled = False
             dpDateEcriture.Enabled = False
             txtNumeroPiece.Enabled = False
             txtLibelle.Enabled = False
@@ -439,10 +426,6 @@ Public Class wbfJournalEntryEdit
             RegisterAlert(L("alertJournal"))
             Return
         End If
-        If String.IsNullOrEmpty(cbPeriode.SelectedValue) Then
-            RegisterAlert(L("alertPeriode"))
-            Return
-        End If
         If Not dpDateEcriture.SelectedDate.HasValue Then
             RegisterAlert(L("alertDate"))
             Return
@@ -497,7 +480,8 @@ Public Class wbfJournalEntryEdit
         oCom.Parameters.Add(New SqlParameter("@EcritureId", SqlDbType.Int) With {.Value = EcritureId})
         oCom.Parameters.Add(New SqlParameter("@CompanyGUID", SqlDbType.UniqueIdentifier) With {.Value = Company})
         oCom.Parameters.Add(New SqlParameter("@JournauxId", SqlDbType.Int) With {.Value = CInt(cbJournal.SelectedValue)})
-        oCom.Parameters.Add(New SqlParameter("@PeriodeId", SqlDbType.Int) With {.Value = CInt(cbPeriode.SelectedValue)})
+        ' T474 : la période n'est plus choisie ; sp_SaveEcriture la déduit de la date.
+        oCom.Parameters.Add(New SqlParameter("@PeriodeId", SqlDbType.Int) With {.Value = DBNull.Value})
         oCom.Parameters.Add(New SqlParameter("@PartyId", SqlDbType.Int) With {.Value = DBNull.Value})
         oCom.Parameters.Add(New SqlParameter("@DateEcriture", SqlDbType.Date) With {.Value = dpDateEcriture.SelectedDate.Value})
         oCom.Parameters.Add(New SqlParameter("@NumeroPiece", SqlDbType.VarChar, 50) With {.Value = If(String.IsNullOrEmpty(txtNumeroPiece.Text), CType(DBNull.Value, Object), txtNumeroPiece.Text.Trim())})
