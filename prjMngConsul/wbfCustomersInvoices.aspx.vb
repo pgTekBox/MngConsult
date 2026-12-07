@@ -435,7 +435,6 @@ Public Class wbfCustomersInvoices
         ChargerIndicateurs()
         Dim dt As DataTable = GetData()
         rlvClientsFactures.DataSource = pgListe.Decouper(dt)
-        litPied.Text = Server.HtmlEncode(String.Format(L("pied"), If(dt Is Nothing, 0, dt.Rows.Count), TotalFactures))
     End Sub
 
 

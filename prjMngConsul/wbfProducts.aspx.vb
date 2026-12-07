@@ -167,8 +167,7 @@ Public Class wbfProducts
     Private Sub rlvProducts_NeedDataSource(sender As Object, e As RadListViewNeedDataSourceEventArgs) Handles rlvProducts.NeedDataSource
         ChargerIndicateurs()
         Dim dt As DataTable = FiltrerEtTrier(GetData())
-        rlvProducts.DataSource = dt
-        litPied.Text = Server.HtmlEncode(String.Format(L("pied"), If(dt Is Nothing, 0, dt.Rows.Count), TotalProduits))
+        rlvProducts.DataSource = pgListe.Decouper(dt)
     End Sub
 
     Private Sub rlvProducts_ItemCommand(sender As Object, e As RadListViewCommandEventArgs) Handles rlvProducts.ItemCommand
@@ -209,16 +208,24 @@ Public Class wbfProducts
     ' ── Filtre catégorie ──
 
     Protected Sub rddlFilterCat_SelectedIndexChanged(sender As Object, e As DropDownListEventArgs) Handles rddlFilterCat.SelectedIndexChanged
+        pgListe.Reinitialiser()
         rlvProducts.Rebind()
     End Sub
 
     ' ── Recherche ──
 
     Protected Sub btnSearch_Click(sender As Object, e As EventArgs) Handles btnSearch.Click
+        pgListe.Reinitialiser()
+        rlvProducts.Rebind()
+    End Sub
+
+    ''' <summary>Un clic dans la pagination (page ou « Par page ») : la liste est reliée.</summary>
+    Private Sub pgListe_PageChanged(sender As Object, e As EventArgs) Handles pgListe.PageChanged
         rlvProducts.Rebind()
     End Sub
 
     Protected Sub btnClear_Click(sender As Object, e As EventArgs) Handles btnClear.Click
+        pgListe.Reinitialiser()
         tbSearch.Text = ""
         rddlFilterCat.ClearSelection()
         FiltreCourant = ""
@@ -379,6 +386,7 @@ Public Class wbfProducts
             Case "tri"
                 If valeur = "nom" OrElse valeur = "cat" OrElse valeur = "prix" Then TriCourant = valeur
         End Select
+        pgListe.Reinitialiser()
         rlvProducts.Rebind()
     End Sub
 

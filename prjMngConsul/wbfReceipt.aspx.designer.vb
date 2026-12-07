@@ -91,9 +91,6 @@ Partial Public Class wbfReceipt
     '''<summary>pnlRecherche control.</summary>
     Protected WithEvents pnlRecherche As Global.System.Web.UI.WebControls.Panel
 
-    '''<summary>litPied control.</summary>
-    Protected WithEvents litPied As Global.System.Web.UI.WebControls.Literal
-
     '''<summary>
     '''jsonViewer control.
     '''</summary>

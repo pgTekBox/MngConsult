@@ -227,7 +227,6 @@
                 </telerik:RadListView>
 
                 <pg:Pagination ID="pgListe" runat="server" Cle="CLIENTS_TAILLE_PAGE" />
-                <div class="fc-pied"><asp:Literal ID="litPied" runat="server" /></div>
 
             </div>
         </div>

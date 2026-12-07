@@ -94,9 +94,6 @@ Partial Public Class wbfProductCategory
     '''<summary>pnlRecherche control.</summary>
     Protected WithEvents pnlRecherche As Global.System.Web.UI.WebControls.Panel
 
-    '''<summary>litPied control.</summary>
-    Protected WithEvents litPied As Global.System.Web.UI.WebControls.Literal
-
     '''<summary>
     '''rlvCategories control.
     '''</summary>
@@ -114,4 +111,7 @@ Partial Public Class wbfProductCategory
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents rwCategory As Global.Telerik.Web.UI.RadWindow
+
+    '''<summary>pgListe control (pagination de la liste).</summary>
+    Protected WithEvents pgListe As Global.MngConsul.ucPagination
 End Class

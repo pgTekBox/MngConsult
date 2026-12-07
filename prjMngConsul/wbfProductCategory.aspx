@@ -1,4 +1,5 @@
 ﻿<%@ Page Title="" Language="vb" AutoEventWireup="false" MasterPageFile="~/Site.Master" CodeBehind="wbfProductCategory.aspx.vb" Inherits="MngConsul.wbfProductCategory" %>
+<%@ Register Src="~/Controls/ucPagination.ascx" TagPrefix="pg" TagName="Pagination" %>
 
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server">
     <%= L("pageTitle") %>
@@ -202,7 +203,7 @@
                     </EmptyDataTemplate>
                 </telerik:RadListView>
 
-                <div class="fc-pied"><asp:Literal ID="litPied" runat="server" /></div>
+                <pg:Pagination ID="pgListe" runat="server" Cle="CATEGORIES_PRODUITS_TAILLE_PAGE" />
 
             </div>
         </div>

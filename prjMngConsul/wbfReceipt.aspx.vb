@@ -46,7 +46,6 @@ Public Class wbfReceipt
             Next
         End If
         RadReceipt.DataSource = pgListe.Decouper(dt)
-        litPied.Text = Server.HtmlEncode(String.Format(L("pied"), If(dt Is Nothing, 0, dt.Rows.Count), TotalRecus))
 
         'lblInfo.Visible = True
         'lblInfo.Text = $"{If(dt IsNot Nothing, dt.Rows.Count, 0)} reçu(s)"

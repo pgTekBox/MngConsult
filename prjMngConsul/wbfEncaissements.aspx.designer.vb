@@ -58,9 +58,6 @@ Partial Public Class wbfEncaissements
     '''<summary>litLignes control.</summary>
     Protected WithEvents litLignes As Global.System.Web.UI.WebControls.Literal
 
-    '''<summary>litPied control.</summary>
-    Protected WithEvents litPied As Global.System.Web.UI.WebControls.Literal
-
     '''<summary>rwEncaissement control.</summary>
     Protected WithEvents rwEncaissement As Global.Telerik.Web.UI.RadWindow
 

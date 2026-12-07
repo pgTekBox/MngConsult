@@ -139,7 +139,6 @@
             </div>
             <asp:Literal ID="litLignes" runat="server" />
             <pg:Pagination ID="pgListe" runat="server" Cle="SOUMISSIONS_TAILLE_PAGE" />
-            <div class="fc-pied"><asp:Literal ID="litPied" runat="server" /></div>
         </section>
 
     </asp:Panel>

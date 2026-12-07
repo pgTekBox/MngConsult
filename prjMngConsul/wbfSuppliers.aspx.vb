@@ -360,7 +360,6 @@ Public Class wbfSuppliers
         ChargerPastilles()
         Dim dt As DataTable = GetData()
         rlvSuppliers.DataSource = pgListe.Decouper(dt)
-        litPied.Text = Server.HtmlEncode(String.Format(L("pied"), If(dt Is Nothing, 0, dt.Rows.Count), TotalFournisseurs))
 
     End Sub
 

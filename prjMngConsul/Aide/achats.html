@@ -39,7 +39,7 @@
                 <ul>
                     <li>Champ « Chercher un nom, un courriel ou un téléphone », loupe ou touche Entrée : la recherche porte sur le nom, le courriel, le téléphone et l’adresse de facturation.</li>
                     <li>Les trois pastilles du filtre, à droite du champ : <strong>Tous</strong>, <strong>Avec un solde</strong> (les fournisseurs à qui vous devez quelque chose), <strong>En retard</strong> (au moins une facture échue). Chaque pastille porte son nombre ; la pastille choisie est blanche. Le filtre est mémorisé pour la session.</li>
-                    <li><kbd>✕</kbd> (effacer) : vide la recherche <strong>et remet la pastille sur Tous</strong>. Le pied de la liste dit combien de fournisseurs sont montrés sur le total.</li>
+                    <li><kbd>✕</kbd> (effacer) : vide la recherche <strong>et remet la pastille sur Tous</strong>.</li>
                 </ul>
                 <h3>Colonnes</h3>
                 <p>Un clic sur un en-tête trie la liste (Fournisseur, Délai, À payer, Stripe) ; un second clic inverse l’ordre (▲/▼). Tri par défaut : Fournisseur croissant.</p>
@@ -61,7 +61,7 @@
                 <div class="piege" data-titre="Piège"><kbd>Supprimer</kbd> agit tout de suite, sans demander de confirmation. Vérifiez la ligne avant de cliquer.</div>
                 <div class="astuce" data-titre="Astuce">Le solde « À payer » se met à jour dès qu’une facture fournisseur est comptabilisée ou réglée. Pour voir le détail, ouvrez <span class="chemin">Paiements › Factures fournisseurs</span> et recherchez le fournisseur.</div>
                 <h3>Pagination</h3>
-                <p>Sous la liste, « 1–50 sur 192 » indique les lignes affichées ; <kbd>‹</kbd> et <kbd>›</kbd> passent à la page précédente ou suivante, et les numéros mènent à une page (la première, la dernière et les voisines de la page courante ; « … » marque les pages sautées). « Par page » choisit 8, 15, 20, 25, 50 (par défaut), 100 ou 200 lignes ; ce choix est mémorisé pour vous, pour cette compagnie et pour cet écran. Changer la recherche, un filtre ou le tri ramène à la page 1 ; fermer une fiche garde la page. Les indicateurs et le pied de la liste comptent toutes les lignes, pas seulement la page affichée.</p>
+                <p>Sous la liste, « 1–50 sur 192 » indique les lignes affichées ; <kbd>‹</kbd> et <kbd>›</kbd> passent à la page précédente ou suivante, et les numéros mènent à une page (la première, la dernière et les voisines de la page courante ; « … » marque les pages sautées). « Par page » choisit 8, 15, 20, 25, 50 (par défaut), 100 ou 200 lignes ; ce choix est mémorisé pour vous, pour cette compagnie et pour cet écran. Changer la recherche, un filtre ou le tri ramène à la page 1 ; fermer une fiche garde la page. Les indicateurs comptent toutes les lignes, pas seulement la page affichée.</p>
             </section>
 
             <section id="fr-fiche-fournisseur">
@@ -188,7 +188,7 @@
                     <li>Les <strong>puces de filtre</strong> de la carte « recherche » : <strong>État</strong> — Toutes, Brouillons, Comptabilisées ; <strong>Paiement</strong> — Tous, En retard, Partielle, Ouverte, Payée. Chaque puce porte son nombre ; une puce cliquée s’allume (fond bleu marine) et se combine aux autres de son groupe ; « Toutes » et « Tous » enlèvent le filtre du groupe. Les filtres sont <strong>mémorisés pendant la session</strong>.</li>
                     <li>le groupe de puces <strong>Type</strong> (le premier) choisit les pièces listées : <strong>Factures et reçus</strong> (par défaut), <strong>Dépenses</strong> ou <strong>Tout</strong>. Une dépense est une pièce réglée à sa saisie, directement par la banque ou une carte de crédit, sans passer par les comptes fournisseurs — par exemple les dépenses créées par la reprise de données. Elle porte une pastille violette « Dépense », apparaît toujours comme <strong>Payée</strong> (il ne reste rien à payer) et n’entre pas dans les indicateurs, qui ne comptent que les factures et reçus. Un seul type à la fois ; le choix reste actif jusqu’à la fin de la session.</li>
                     <li>la fiche qui s’ouvre porte le nom du <strong>genre de la pièce</strong> : <strong>Facture fournisseur</strong>, <strong>Reçu</strong>, <strong>Note de crédit fournisseur</strong> ou <strong>Dépense</strong> (titre de la fenêtre, en-tête et rubrique « Achats · … »). Un remboursement importé s’affiche « Dépense — remboursement », avec des montants négatifs. Sur une dépense, réglée à sa saisie, la date d’échéance et le n° de bon de commande sont masqués ; la date devient « Date de la dépense » et le numéro « Référence ».</li>
-                    <li>Champ « Chercher un fournisseur ou des n° de facture », loupe ou touche Entrée : la recherche porte sur le nom du fournisseur <strong>et le numéro de facture</strong>. Plusieurs numéros séparés par une virgule (ex. <code>FFD-0012, FFD-0018</code>) montrent exactement ces factures. <kbd>✕</kbd> vide la recherche <strong>et enlève les deux filtres</strong>. Le pied de la liste dit combien de factures sont montrées sur le total.</li>
+                    <li>Champ « Chercher un fournisseur ou des n° de facture », loupe ou touche Entrée : la recherche porte sur le nom du fournisseur <strong>et le numéro de facture</strong>. Plusieurs numéros séparés par une virgule (ex. <code>FFD-0012, FFD-0018</code>) montrent exactement ces factures. <kbd>✕</kbd> vide la recherche <strong>et enlève les deux filtres</strong>.</li>
                     <li>Depuis le tableau de bord, <kbd>Préparer le paiement</kbd> d’une activité fournisseur ouvre cette liste déjà filtrée sur les factures concernées.</li>
                 </ul>
                 <h3>Colonnes</h3>
@@ -213,7 +213,7 @@
                 <div class="piege" data-titre="Piège"><kbd>Supprimer</kbd> ne demande aucune confirmation sur une facture en brouillon. Seules les factures comptabilisées sont protégées (cadenas).</div>
                 <div class="astuce" data-titre="Astuce">Pour retrouver rapidement ce qu’il reste à payer, cliquez sur l’indicateur « À payer » ; pour ce qui presse, sur « En retard ». La sélection reste active jusqu’à la fin de votre session.</div>
                 <h3>Pagination</h3>
-                <p>Sous la liste, « 1–50 sur 192 » indique les lignes affichées ; <kbd>‹</kbd> et <kbd>›</kbd> passent à la page précédente ou suivante, et les numéros mènent à une page (la première, la dernière et les voisines de la page courante ; « … » marque les pages sautées). « Par page » choisit 8, 15, 20, 25, 50 (par défaut), 100 ou 200 lignes ; ce choix est mémorisé pour vous, pour cette compagnie et pour cet écran. Changer la recherche, un filtre ou le tri ramène à la page 1 ; fermer une fiche garde la page. Les indicateurs et le pied de la liste comptent toutes les lignes, pas seulement la page affichée.</p>
+                <p>Sous la liste, « 1–50 sur 192 » indique les lignes affichées ; <kbd>‹</kbd> et <kbd>›</kbd> passent à la page précédente ou suivante, et les numéros mènent à une page (la première, la dernière et les voisines de la page courante ; « … » marque les pages sautées). « Par page » choisit 8, 15, 20, 25, 50 (par défaut), 100 ou 200 lignes ; ce choix est mémorisé pour vous, pour cette compagnie et pour cet écran. Changer la recherche, un filtre ou le tri ramène à la page 1 ; fermer une fiche garde la page. Les indicateurs comptent toutes les lignes, pas seulement la page affichée.</p>
             </section>
 
             <section id="fr-facture-fournisseur">
@@ -513,7 +513,7 @@
                 <h3>Filtres et recherche</h3>
                 <ul>
                     <li>Trois indicateurs sous le titre : <strong>À lire par l’IA</strong> (les reçus en attente de lecture ; point ambre s’il y en a), <strong>Lus par l’IA</strong> (résultat à contrôler ou à comptabiliser) et <strong>Reçus en {mois}</strong> (les fichiers arrivés ce mois).</li>
-                    <li>Champ « Chercher un fournisseur, un fichier ou un statut », loupe ou touche Entrée : la recherche filtre la liste sur le nom du fichier, le fournisseur reconnu et le statut. <kbd>✕</kbd> vide la recherche. Le pied de la liste dit combien de reçus sont montrés sur le total.</li>
+                    <li>Champ « Chercher un fournisseur, un fichier ou un statut », loupe ou touche Entrée : la recherche filtre la liste sur le nom du fichier, le fournisseur reconnu et le statut. <kbd>✕</kbd> vide la recherche.</li>
                 </ul>
                 <h3>Colonnes et boutons</h3>
                 <table>
@@ -573,7 +573,7 @@
                 <div class="note" data-titre="Bon à savoir">Les reçus arrivent aussi par l’application mobile (photo) et par courriel (pièces jointes envoyées à la boîte de la compagnie).</div>
                 <div class="piege" data-titre="Piège">La corbeille supprime le reçu immédiatement, sans confirmation.</div>
                 <h3>Pagination</h3>
-                <p>Sous la liste, « 1–50 sur 192 » indique les lignes affichées ; <kbd>‹</kbd> et <kbd>›</kbd> passent à la page précédente ou suivante, et les numéros mènent à une page (la première, la dernière et les voisines de la page courante ; « … » marque les pages sautées). « Par page » choisit 8, 15, 20, 25, 50 (par défaut), 100 ou 200 lignes ; ce choix est mémorisé pour vous, pour cette compagnie et pour cet écran. Changer la recherche, un filtre ou le tri ramène à la page 1 ; fermer une fiche garde la page. Les indicateurs et le pied de la liste comptent toutes les lignes, pas seulement la page affichée.</p>
+                <p>Sous la liste, « 1–50 sur 192 » indique les lignes affichées ; <kbd>‹</kbd> et <kbd>›</kbd> passent à la page précédente ou suivante, et les numéros mènent à une page (la première, la dernière et les voisines de la page courante ; « … » marque les pages sautées). « Par page » choisit 8, 15, 20, 25, 50 (par défaut), 100 ou 200 lignes ; ce choix est mémorisé pour vous, pour cette compagnie et pour cet écran. Changer la recherche, un filtre ou le tri ramène à la page 1 ; fermer une fiche garde la page. Les indicateurs comptent toutes les lignes, pas seulement la page affichée.</p>
             </section>
 
             <section id="fr-faq">
@@ -635,7 +635,7 @@
                 <ul>
                     <li>“Chercher un nom, un courriel ou un téléphone” field, magnifier or Enter key: the search covers name, email, phone and billing address.</li>
                     <li>The three filter pills to the right of the field: <strong>Tous</strong> (All), <strong>Avec un solde</strong> (suppliers you owe something to), <strong>En retard</strong> (at least one overdue invoice). Each pill carries its count; the chosen pill is white. The filter is remembered for the session.</li>
-                    <li><kbd>✕</kbd> (clear): empties the search <strong>and puts the pill back on Tous</strong>. The list footer says how many suppliers are shown out of the total.</li>
+                    <li><kbd>✕</kbd> (clear): empties the search <strong>and puts the pill back on Tous</strong>.</li>
                 </ul>
                 <h3>Columns</h3>
                 <p>Clicking a header sorts the list (Supplier, Terms, Payable, Stripe); a second click reverses the order (▲/▼). Default sort: Supplier ascending.</p>
@@ -657,7 +657,7 @@
                 <div class="piege" data-titre="Pitfall"><kbd>Delete</kbd> acts immediately, without asking for confirmation. Check the row before clicking.</div>
                 <div class="astuce" data-titre="Tip">The “Payable” balance updates as soon as a supplier invoice is posted or settled. For details, open <span class="chemin">Payments › Supplier invoices</span> and search for the supplier.</div>
                 <h3>Paging</h3>
-                <p>Under the list, “1–50 of 192” shows which rows are displayed; <kbd>‹</kbd> and <kbd>›</kbd> go to the previous or next page, and the numbers jump to a page (the first, the last and the neighbours of the current page; “…” marks skipped pages). “Per page” picks 8, 15, 20, 25, 50 (default), 100 or 200 rows; the choice is remembered for you, for this company and for this screen. Changing the search, a filter or the sort order brings you back to page 1; closing a record keeps the page. The indicators and the list footer count every row, not just the page shown.</p>
+                <p>Under the list, “1–50 of 192” shows which rows are displayed; <kbd>‹</kbd> and <kbd>›</kbd> go to the previous or next page, and the numbers jump to a page (the first, the last and the neighbours of the current page; “…” marks skipped pages). “Per page” picks 8, 15, 20, 25, 50 (default), 100 or 200 rows; the choice is remembered for you, for this company and for this screen. Changing the search, a filter or the sort order brings you back to page 1; closing a record keeps the page. The indicators count every row, not just the page shown.</p>
             </section>
 
             <section id="en-supplier-record">
@@ -784,7 +784,7 @@
                     <li>The <strong>filter chips</strong> of the “search” card: <strong>État</strong> (Status) — Toutes, Brouillons, Comptabilisées; <strong>Paiement</strong> (Payment) — Tous, En retard, Partielle, Ouverte, Payée. Each chip carries its count; a clicked chip lights up (navy background) and combines with the others of its group; “Toutes” and “Tous” remove the group’s filter. Filters are <strong>remembered for the session</strong>.</li>
                     <li>the <strong>Type</strong> chip group (the first one) chooses which documents are listed: <strong>Factures et reçus</strong> (Invoices and receipts, the default), <strong>Dépenses</strong> (Expenses) or <strong>Tout</strong> (All). An expense is a document settled when it was entered, directly by the bank or a credit card, without going through accounts payable — for example the expenses created by the data takeover. It carries a purple “Dépense” pill, always shows as <strong>Payée</strong> (nothing left to pay) and is not counted in the indicators, which only count invoices and receipts. One type at a time; the choice stays active until the end of the session.</li>
                     <li>the form that opens is named after the <strong>kind of document</strong>: <strong>Supplier invoice</strong>, <strong>Receipt</strong>, <strong>Supplier credit note</strong> or <strong>Expense</strong> (window title, header and “Purchases · …” heading). An imported refund shows as “Expense — refund”, with negative amounts. On an expense, settled when entered, the due date and the PO number are hidden; the date becomes “Expense date” and the number “Reference”.</li>
-                    <li>“Search a supplier or invoice no.” field, magnifier or Enter key: the search covers the supplier name <strong>and the invoice number</strong>. Several numbers separated by commas (e.g. <code>FFD-0012, FFD-0018</code>) show exactly those invoices. <kbd>✕</kbd> clears the search <strong>and removes both filters</strong>. The list footer says how many invoices are shown out of the total.</li>
+                    <li>“Search a supplier or invoice no.” field, magnifier or Enter key: the search covers the supplier name <strong>and the invoice number</strong>. Several numbers separated by commas (e.g. <code>FFD-0012, FFD-0018</code>) show exactly those invoices. <kbd>✕</kbd> clears the search <strong>and removes both filters</strong>.</li>
                     <li>From the Dashboard, <kbd>Prepare the payment</kbd> on a supplier activity opens this list already filtered on the invoices concerned.</li>
                 </ul>
                 <h3>Columns</h3>
@@ -809,7 +809,7 @@
                 <div class="piege" data-titre="Pitfall"><kbd>Delete</kbd> asks for no confirmation on a draft invoice. Only posted invoices are protected (padlock).</div>
                 <div class="astuce" data-titre="Tip">To quickly find what remains to be paid, click the “À payer” indicator; for what is pressing, “En retard”. The selection stays active until the end of your session.</div>
                 <h3>Paging</h3>
-                <p>Under the list, “1–50 of 192” shows which rows are displayed; <kbd>‹</kbd> and <kbd>›</kbd> go to the previous or next page, and the numbers jump to a page (the first, the last and the neighbours of the current page; “…” marks skipped pages). “Per page” picks 8, 15, 20, 25, 50 (default), 100 or 200 rows; the choice is remembered for you, for this company and for this screen. Changing the search, a filter or the sort order brings you back to page 1; closing a record keeps the page. The indicators and the list footer count every row, not just the page shown.</p>
+                <p>Under the list, “1–50 of 192” shows which rows are displayed; <kbd>‹</kbd> and <kbd>›</kbd> go to the previous or next page, and the numbers jump to a page (the first, the last and the neighbours of the current page; “…” marks skipped pages). “Per page” picks 8, 15, 20, 25, 50 (default), 100 or 200 rows; the choice is remembered for you, for this company and for this screen. Changing the search, a filter or the sort order brings you back to page 1; closing a record keeps the page. The indicators count every row, not just the page shown.</p>
             </section>
 
             <section id="en-supplier-invoice">
@@ -1109,7 +1109,7 @@
                 <h3>Filters and search</h3>
                 <ul>
                     <li>Three indicators under the title: <strong>À lire par l’IA</strong> (receipts waiting to be read; amber dot when there are some), <strong>Lus par l’IA</strong> (result to check or to post) and <strong>Reçus en {month}</strong> (files received this month).</li>
-                    <li>“Chercher un fournisseur, un fichier ou un statut” field, magnifier or Enter key: the search filters the list on the file name, the recognized supplier and the status. <kbd>✕</kbd> clears the search. The list footer says how many receipts are shown out of the total.</li>
+                    <li>“Chercher un fournisseur, un fichier ou un statut” field, magnifier or Enter key: the search filters the list on the file name, the recognized supplier and the status. <kbd>✕</kbd> clears the search.</li>
                 </ul>
                 <h3>Columns and buttons</h3>
                 <table>
@@ -1169,7 +1169,7 @@
                 <div class="note" data-titre="Good to know">This screen’s search does not filter the list: all receipts stay displayed, and <kbd>Clear</kbd> does not empty the field. Receipts also arrive from the mobile app (photo) and by email (attachments sent to the company mailbox).</div>
                 <div class="piege" data-titre="Pitfall">The trash icon deletes the receipt immediately, without confirmation.</div>
                 <h3>Paging</h3>
-                <p>Under the list, “1–50 of 192” shows which rows are displayed; <kbd>‹</kbd> and <kbd>›</kbd> go to the previous or next page, and the numbers jump to a page (the first, the last and the neighbours of the current page; “…” marks skipped pages). “Per page” picks 8, 15, 20, 25, 50 (default), 100 or 200 rows; the choice is remembered for you, for this company and for this screen. Changing the search, a filter or the sort order brings you back to page 1; closing a record keeps the page. The indicators and the list footer count every row, not just the page shown.</p>
+                <p>Under the list, “1–50 of 192” shows which rows are displayed; <kbd>‹</kbd> and <kbd>›</kbd> go to the previous or next page, and the numbers jump to a page (the first, the last and the neighbours of the current page; “…” marks skipped pages). “Per page” picks 8, 15, 20, 25, 50 (default), 100 or 200 rows; the choice is remembered for you, for this company and for this screen. Changing the search, a filter or the sort order brings you back to page 1; closing a record keeps the page. The indicators count every row, not just the page shown.</p>
             </section>
 
             <section id="en-faq">
@@ -1231,7 +1231,7 @@
                 <ul>
                     <li>Campo «Chercher un nom, un courriel ou un téléphone», lupa o tecla Intro: la búsqueda cubre nombre, correo, teléfono y dirección de facturación.</li>
                     <li>Las tres píldoras del filtro, a la derecha del campo: <strong>Tous</strong> (Todos), <strong>Avec un solde</strong> (proveedores a los que debe algo), <strong>En retard</strong> (al menos una factura vencida). Cada píldora lleva su número; la elegida es blanca. El filtro se recuerda durante la sesión.</li>
-                    <li><kbd>✕</kbd> (borrar): vacía la búsqueda <strong>y devuelve la píldora a Tous</strong>. El pie de la lista dice cuántos proveedores se muestran del total.</li>
+                    <li><kbd>✕</kbd> (borrar): vacía la búsqueda <strong>y devuelve la píldora a Tous</strong>.</li>
                 </ul>
                 <h3>Columnas</h3>
                 <p>Un clic en un encabezado ordena la lista (Proveedor, Plazo, Por pagar, Stripe); un segundo clic invierte el orden (▲/▼). Orden predeterminado: Proveedor ascendente.</p>
@@ -1253,7 +1253,7 @@
                 <div class="piege" data-titre="Trampa"><kbd>Eliminar</kbd> actúa de inmediato, sin pedir confirmación. Verifique la fila antes de hacer clic.</div>
                 <div class="astuce" data-titre="Consejo">El saldo «Por pagar» se actualiza en cuanto una factura de proveedor se contabiliza o se paga. Para ver el detalle, abra <span class="chemin">Pagos › Facturas de proveedores</span> y busque el proveedor.</div>
                 <h3>Paginación</h3>
-                <p>Bajo la lista, «1–50 de 192» indica las líneas mostradas; <kbd>‹</kbd> y <kbd>›</kbd> pasan a la página anterior o siguiente, y los números llevan a una página (la primera, la última y las vecinas de la página actual; «…» marca las páginas omitidas). «Por página» elige 8, 15, 20, 25, 50 (por defecto), 100 o 200 líneas; la elección se recuerda para usted, para esta empresa y para esta pantalla. Cambiar la búsqueda, un filtro o el orden vuelve a la página 1; cerrar una ficha conserva la página. Los indicadores y el pie de la lista cuentan todas las líneas, no solo la página mostrada.</p>
+                <p>Bajo la lista, «1–50 de 192» indica las líneas mostradas; <kbd>‹</kbd> y <kbd>›</kbd> pasan a la página anterior o siguiente, y los números llevan a una página (la primera, la última y las vecinas de la página actual; «…» marca las páginas omitidas). «Por página» elige 8, 15, 20, 25, 50 (por defecto), 100 o 200 líneas; la elección se recuerda para usted, para esta empresa y para esta pantalla. Cambiar la búsqueda, un filtro o el orden vuelve a la página 1; cerrar una ficha conserva la página. Los indicadores cuentan todas las líneas, no solo la página mostrada.</p>
             </section>
 
             <section id="es-ficha-proveedor">
@@ -1380,7 +1380,7 @@
                     <li>Las <strong>píldoras de filtro</strong> de la tarjeta «búsqueda»: <strong>État</strong> (Estado) — Toutes, Brouillons, Comptabilisées; <strong>Paiement</strong> (Pago) — Tous, En retard, Partielle, Ouverte, Payée. Cada píldora lleva su número; una píldora pulsada se enciende (fondo azul marino) y se combina con las demás de su grupo; «Toutes» y «Tous» quitan el filtro del grupo. Los filtros se <strong>recuerdan durante la sesión</strong>.</li>
                     <li>el grupo de etiquetas <strong>Tipo</strong> (el primero) elige los documentos listados: <strong>Factures et reçus</strong> (Facturas y recibos, por defecto), <strong>Dépenses</strong> (Gastos) o <strong>Tout</strong> (Todo). Un gasto es un documento pagado al registrarlo, directamente por el banco o una tarjeta de crédito, sin pasar por las cuentas por pagar — por ejemplo los gastos creados por la recuperación de datos. Lleva una etiqueta violeta «Dépense», aparece siempre como <strong>Payée</strong> (no queda nada por pagar) y no entra en los indicadores, que solo cuentan facturas y recibos. Un solo tipo a la vez; la elección sigue activa hasta el final de la sesión.</li>
                     <li>la ficha que se abre lleva el nombre del <strong>tipo de documento</strong>: <strong>Factura de proveedor</strong>, <strong>Recibo</strong>, <strong>Nota de crédito de proveedor</strong> o <strong>Gasto</strong> (título de la ventana, encabezado y rúbrica «Compras · …»). Un reembolso importado aparece como «Gasto — reembolso», con importes negativos. En un gasto, pagado al registrarlo, la fecha de vencimiento y el n.º de orden de compra se ocultan; la fecha pasa a «Fecha del gasto» y el número a «Referencia».</li>
-                    <li>Campo «Buscar un proveedor o n.º de factura», lupa o tecla Intro: la búsqueda abarca el nombre del proveedor <strong>y el número de factura</strong>. Varios números separados por comas (p. ej. <code>FFD-0012, FFD-0018</code>) muestran exactamente esas facturas. <kbd>✕</kbd> vacía la búsqueda <strong>y quita los dos filtros</strong>. El pie de la lista dice cuántas facturas se muestran del total.</li>
+                    <li>Campo «Buscar un proveedor o n.º de factura», lupa o tecla Intro: la búsqueda abarca el nombre del proveedor <strong>y el número de factura</strong>. Varios números separados por comas (p. ej. <code>FFD-0012, FFD-0018</code>) muestran exactamente esas facturas. <kbd>✕</kbd> vacía la búsqueda <strong>y quita los dos filtros</strong>.</li>
                     <li>Desde el Panel de control, <kbd>Preparar el pago</kbd> de una actividad de proveedor abre esta lista ya filtrada en las facturas correspondientes.</li>
                 </ul>
                 <h3>Columnas</h3>
@@ -1405,7 +1405,7 @@
                 <div class="piege" data-titre="Trampa"><kbd>Eliminar</kbd> no pide ninguna confirmación en una factura en borrador. Solo las facturas contabilizadas están protegidas (candado).</div>
                 <div class="astuce" data-titre="Consejo">Para encontrar rápidamente lo que queda por pagar, haga clic en el indicador «À payer»; para lo urgente, en «En retard». La selección se mantiene activa hasta el final de su sesión.</div>
                 <h3>Paginación</h3>
-                <p>Bajo la lista, «1–50 de 192» indica las líneas mostradas; <kbd>‹</kbd> y <kbd>›</kbd> pasan a la página anterior o siguiente, y los números llevan a una página (la primera, la última y las vecinas de la página actual; «…» marca las páginas omitidas). «Por página» elige 8, 15, 20, 25, 50 (por defecto), 100 o 200 líneas; la elección se recuerda para usted, para esta empresa y para esta pantalla. Cambiar la búsqueda, un filtro o el orden vuelve a la página 1; cerrar una ficha conserva la página. Los indicadores y el pie de la lista cuentan todas las líneas, no solo la página mostrada.</p>
+                <p>Bajo la lista, «1–50 de 192» indica las líneas mostradas; <kbd>‹</kbd> y <kbd>›</kbd> pasan a la página anterior o siguiente, y los números llevan a una página (la primera, la última y las vecinas de la página actual; «…» marca las páginas omitidas). «Por página» elige 8, 15, 20, 25, 50 (por defecto), 100 o 200 líneas; la elección se recuerda para usted, para esta empresa y para esta pantalla. Cambiar la búsqueda, un filtro o el orden vuelve a la página 1; cerrar una ficha conserva la página. Los indicadores cuentan todas las líneas, no solo la página mostrada.</p>
             </section>
 
             <section id="es-factura-proveedor">
@@ -1705,7 +1705,7 @@
                 <h3>Filtros y búsqueda</h3>
                 <ul>
                     <li>Tres indicadores bajo el título: <strong>À lire par l’IA</strong> (recibos en espera de lectura; punto ámbar si los hay), <strong>Lus par l’IA</strong> (resultado por revisar o contabilizar) y <strong>Reçus en {mes}</strong> (archivos recibidos este mes).</li>
-                    <li>Campo «Chercher un fournisseur, un fichier ou un statut», lupa o tecla Intro: la búsqueda filtra la lista por nombre de archivo, proveedor reconocido y estado. <kbd>✕</kbd> vacía la búsqueda. El pie de la lista dice cuántos recibos se muestran del total.</li>
+                    <li>Campo «Chercher un fournisseur, un fichier ou un statut», lupa o tecla Intro: la búsqueda filtra la lista por nombre de archivo, proveedor reconocido y estado. <kbd>✕</kbd> vacía la búsqueda.</li>
                 </ul>
                 <h3>Columnas y botones</h3>
                 <table>
@@ -1765,7 +1765,7 @@
                 <div class="note" data-titre="Conviene saber">La búsqueda de esta pantalla no filtra la lista: todos los recibos siguen mostrándose, y <kbd>Borrar</kbd> no vacía el campo. Los recibos también llegan por la aplicación móvil (foto) y por correo (adjuntos enviados al buzón de la compañía).</div>
                 <div class="piege" data-titre="Trampa">La papelera elimina el recibo de inmediato, sin confirmación.</div>
                 <h3>Paginación</h3>
-                <p>Bajo la lista, «1–50 de 192» indica las líneas mostradas; <kbd>‹</kbd> y <kbd>›</kbd> pasan a la página anterior o siguiente, y los números llevan a una página (la primera, la última y las vecinas de la página actual; «…» marca las páginas omitidas). «Por página» elige 8, 15, 20, 25, 50 (por defecto), 100 o 200 líneas; la elección se recuerda para usted, para esta empresa y para esta pantalla. Cambiar la búsqueda, un filtro o el orden vuelve a la página 1; cerrar una ficha conserva la página. Los indicadores y el pie de la lista cuentan todas las líneas, no solo la página mostrada.</p>
+                <p>Bajo la lista, «1–50 de 192» indica las líneas mostradas; <kbd>‹</kbd> y <kbd>›</kbd> pasan a la página anterior o siguiente, y los números llevan a una página (la primera, la última y las vecinas de la página actual; «…» marca las páginas omitidas). «Por página» elige 8, 15, 20, 25, 50 (por defecto), 100 o 200 líneas; la elección se recuerda para usted, para esta empresa y para esta pantalla. Cambiar la búsqueda, un filtro o el orden vuelve a la página 1; cerrar una ficha conserva la página. Los indicadores cuentan todas las líneas, no solo la página mostrada.</p>
             </section>
 
             <section id="es-faq">

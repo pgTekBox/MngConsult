@@ -161,7 +161,6 @@ Public Class wbfSoumissions
             sb.Append("<p class=""sm-vide"">").Append(Server.HtmlEncode(If(tous.Count = 0, L("aucune"), L("vide")))).Append("</p>")
         End If
         litLignes.Text = sb.ToString()
-        litPied.Text = Server.HtmlEncode(String.Format(L("pied"), lignes.Count, tous.Count))
     End Sub
 
     Private Function Kpi(lab As String, val As String, sub_ As String) As String

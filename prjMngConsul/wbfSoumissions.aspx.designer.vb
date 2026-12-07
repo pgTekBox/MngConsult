@@ -64,9 +64,6 @@ Partial Public Class wbfSoumissions
     '''<summary>litLignes control.</summary>
     Protected WithEvents litLignes As Global.System.Web.UI.WebControls.Literal
 
-    '''<summary>litPied control.</summary>
-    Protected WithEvents litPied As Global.System.Web.UI.WebControls.Literal
-
     '''<summary>rwFacture control.</summary>
     Protected WithEvents rwFacture As Global.Telerik.Web.UI.RadWindow
 

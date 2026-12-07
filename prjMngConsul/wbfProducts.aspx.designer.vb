@@ -136,9 +136,6 @@ Partial Public Class wbfProducts
     '''<summary>litChips control.</summary>
     Protected WithEvents litChips As Global.System.Web.UI.WebControls.Literal
 
-    '''<summary>litPied control.</summary>
-    Protected WithEvents litPied As Global.System.Web.UI.WebControls.Literal
-
     '''<summary>
     '''rlvProducts control.
     '''</summary>
@@ -156,4 +153,7 @@ Partial Public Class wbfProducts
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents rwProduct As Global.Telerik.Web.UI.RadWindow
+
+    '''<summary>pgListe control (pagination de la liste).</summary>
+    Protected WithEvents pgListe As Global.MngConsul.ucPagination
 End Class

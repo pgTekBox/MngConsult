@@ -70,9 +70,6 @@ Partial Public Class wbfSuppliersInvoices
     '''<summary>litChips control.</summary>
     Protected WithEvents litChips As Global.System.Web.UI.WebControls.Literal
 
-    '''<summary>litPied control.</summary>
-    Protected WithEvents litPied As Global.System.Web.UI.WebControls.Literal
-
     '''<summary>
     '''litPageTitle control.
     '''</summary>

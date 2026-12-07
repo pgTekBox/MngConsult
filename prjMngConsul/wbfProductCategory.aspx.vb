@@ -118,8 +118,7 @@ Public Class wbfProductCategory
     Private Sub rlvCategories_NeedDataSource(sender As Object, e As RadListViewNeedDataSourceEventArgs) Handles rlvCategories.NeedDataSource
         ChargerIndicateurs()
         Dim dt As DataTable = Filtrer(GetData())
-        rlvCategories.DataSource = dt
-        litPied.Text = Server.HtmlEncode(String.Format(L("pied"), If(dt Is Nothing, 0, dt.Rows.Count), TotalCategories))
+        rlvCategories.DataSource = pgListe.Decouper(dt)
     End Sub
 
     Private Sub rlvCategories_ItemCommand(sender As Object, e As RadListViewCommandEventArgs) Handles rlvCategories.ItemCommand
@@ -155,10 +154,17 @@ Public Class wbfProductCategory
     ' ── Recherche ──
 
     Protected Sub btnSearch_Click(sender As Object, e As EventArgs) Handles btnSearch.Click
+        pgListe.Reinitialiser()
+        rlvCategories.Rebind()
+    End Sub
+
+    ''' <summary>Un clic dans la pagination (page ou « Par page ») : la liste est reliée.</summary>
+    Private Sub pgListe_PageChanged(sender As Object, e As EventArgs) Handles pgListe.PageChanged
         rlvCategories.Rebind()
     End Sub
 
     Protected Sub btnClear_Click(sender As Object, e As EventArgs) Handles btnClear.Click
+        pgListe.Reinitialiser()
         tbSearch.Text = ""
         FiltreCourant = ""
         rlvCategories.Rebind()
@@ -190,6 +196,7 @@ Public Class wbfProductCategory
         If i < 0 Then Return
         Dim valeur As String = v.Substring(i + 1).Trim().ToLowerInvariant()
         If v.Substring(0, i) = "kpi" Then FiltreCourant = If(FiltreCourant = valeur, "", valeur)
+        pgListe.Reinitialiser()
         rlvCategories.Rebind()
     End Sub
 
