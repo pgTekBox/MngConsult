@@ -191,7 +191,6 @@ Namespace Controls
             sb.Append(GroupEnd)
 
             sb.Append(GroupStart(Ico("chart"), "reports"))
-            sb.Append(Child("~/wbfRapportPlanComptable.aspx", "chartOfAccounts"))
             sb.Append(Child("~/wbfEtatResultats.aspx", "incomeStatement"))
             sb.Append(Child("~/wbfBilan.aspx", "balanceSheet"))
             sb.Append(Child("~/wbfFluxTresorerie.aspx", "cashFlow"))

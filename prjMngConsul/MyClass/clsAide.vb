@@ -69,7 +69,7 @@ Public NotInheritable Class clsAide
             Case "wbfproducts", "wbfproductedit", "wbfproductcategory", "wbfproductcategoryedit", "wbflieux", "wbflieuedit" : Return "produits"
             Case "wbfjournal", "wbfjournallist", "wbfjournalentryedit", "wbftemplate", "wbftemplatelist", "wbftemplateedit",
                  "plaidaccounts", "wbfreleve", "wbfrapporttaxe", "wbffermetureannee", "wbfplancomptable", "wbfplancomptableedit" : Return "comptabilite"
-            Case "wbfrapportplancomptable", "wbfetatresultats", "wbfbilan", "wbffluxtresorerie", "wbfbeneficesnonrepartis",
+            Case "wbfetatresultats", "wbfbilan", "wbffluxtresorerie", "wbfbeneficesnonrepartis",
                  "wbfbalanceverification", "wbfaipaiement", "wbfaisale" : Return "rapports"
             Case "correspondancecomptes" : Return "correspondance-comptes"
             Case "importations", "importationsancienne", "importation2", "importationdonnees", "importapideck", "importplancomptable", "appliquerplancomptable",

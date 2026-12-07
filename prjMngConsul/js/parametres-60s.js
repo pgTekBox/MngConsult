@@ -136,10 +136,10 @@
   }
   if (window.__s60PlanApercu) { noms = window.__s60PlanApercu; nommer(); COMPTES_CLES.forEach(function (k) { var i = saisie(k); if (i) i.addEventListener('blur', function () { setTimeout(nommer, 0); }); }); }
   else if (COMPTES_CLES.some(function (k) { return champs[k]; })) {
-    fetch('wbfRapportPlanComptable', { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (h) {
+    fetch('wbfPlanComptable', { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (h) {
       var d = new DOMParser().parseFromString(h, 'text/html'); noms = {};
-      [].slice.call(d.querySelectorAll('.comptes-table tbody tr')).forEach(function (tr) {
-        var n = tr.querySelector('.col-numero'), m = tr.querySelector('.col-nom'); if (n && m) noms[n.textContent.trim()] = m.textContent.trim(); });
+      [].slice.call(d.querySelectorAll('.listview-row')).forEach(function (tr) {
+        var n = tr.querySelector('.c-num'), m = tr.querySelector('.c-nom b'); if (n && m) noms[n.textContent.trim()] = m.textContent.trim(); });
       nommer();
     }).catch(function () {});
     COMPTES_CLES.forEach(function (k) { var i = saisie(k); if (i) i.addEventListener('blur', function () { setTimeout(nommer, 0); }); });

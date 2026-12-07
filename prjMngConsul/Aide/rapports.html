@@ -22,13 +22,13 @@
 
         <article class="langue" lang="fr">
             <h1>Rapports</h1>
-            <p class="intro">Les sept rapports comptables de 60Sec-AI (plan comptable, état des résultats, bilan, état des flux de trésorerie, état des bénéfices non répartis, état des variations des capitaux propres, balance de vérification) et les deux tableaux de bord « IA Paiement » et « IA Ventes ». Menu <span class="chemin">Rapports</span>. Le menu de gauche présente les écrans dans cet ordre : Plan comptable, État des résultats, Bilan, État des flux de trésorerie, État des bénéfices non répartis, État des capitaux propres, Balance de vérification, IA Paiement et IA Ventes.</p>
+            <p class="intro">Les six rapports comptables de 60Sec-AI (état des résultats, bilan, état des flux de trésorerie, état des bénéfices non répartis, état des variations des capitaux propres, balance de vérification) et les deux tableaux de bord « IA Paiement » et « IA Ventes ». Menu <span class="chemin">Rapports</span>. Le menu de gauche présente les écrans dans cet ordre : État des résultats, Bilan, État des flux de trésorerie, État des bénéfices non répartis, État des capitaux propres, Balance de vérification, IA Paiement et IA Ventes.</p>
 
             <section id="fr-regles">
                 <h2>Règles communes aux rapports comptables</h2>
                 <p>Les sept rapports comptables partagent le même fonctionnement. Ce qui suit s’applique à chacun d’eux, sauf mention contraire dans la section de l’écran.</p>
-                <p>Même présentation partout : en haut de la page, seule la rubrique « Rapports » apparaît à gauche, avec les boutons d’action à droite (<kbd>Imprimer / PDF</kbd> en pastille bleue ; le Plan comptable y ajoute <kbd>Tous</kbd>, <kbd>Bilan</kbd> et <kbd>Résultats</kbd> ; l’État des résultats, le Bilan et l’État des flux de trésorerie y ajoutent <kbd>Masquer les comptes à zéro</kbd>). Il n’y a plus de grand titre au-dessus du rapport. La période (ou la date) et son bouton <kbd>Générer</kbd> occupent une carte blanche ; le rapport lui-même occupe la carte suivante.</p>
-                <p><strong>En-tête de la carte du rapport</strong> : le nom réel de votre compagnie (le nom légal inscrit dans le profil de l’entreprise), puis le titre du rapport, et à droite une ou deux pastilles : la date ou la période du rapport, plus un compteur pour deux rapports (« N classe(s) · N compte(s) » pour le Plan comptable, « N compte(s) » pour la Balance de vérification). Les écrans « IA Paiement » et « IA Ventes » suivent la même tête : leur titre et leur sous-titre occupent une carte blanche juste sous la rubrique « Rapports ».</p>
+                <p>Même présentation partout : en haut de la page, seule la rubrique « Rapports » apparaît à gauche, avec les boutons d’action à droite (<kbd>Imprimer / PDF</kbd> en pastille bleue ; l’État des résultats, le Bilan et l’État des flux de trésorerie y ajoutent <kbd>Masquer les comptes à zéro</kbd>). Il n’y a plus de grand titre au-dessus du rapport. La période (ou la date) et son bouton <kbd>Générer</kbd> occupent une carte blanche ; le rapport lui-même occupe la carte suivante.</p>
+                <p><strong>En-tête de la carte du rapport</strong> : le nom réel de votre compagnie (le nom légal inscrit dans le profil de l’entreprise), puis le titre du rapport, et à droite une ou deux pastilles : la date ou la période du rapport, plus un compteur « N compte(s) » pour la Balance de vérification. Les écrans « IA Paiement » et « IA Ventes » suivent la même tête : leur titre et leur sous-titre occupent une carte blanche juste sous la rubrique « Rapports ».</p>
                 <h3>Accès et compagnie</h3>
                 <ul>
                     <li>Un utilisateur qui n’est pas connecté est renvoyé à la page de connexion.</li>
@@ -60,7 +60,7 @@
                     <li>Le nom de la compagnie est imprimé en entier dans l’en-tête, sans être coupé.</li>
                     <li>Une classe ou une section trop longue se poursuit sur la page suivante, au lieu de laisser son en-tête seul sur la première page.</li>
                     <li>Les titres de section et de sous-groupe restent avec leurs lignes, et un total ne se retrouve pas seul en haut d’une page.</li>
-                    <li>Pour le Plan comptable et la Balance de vérification, les en-têtes de colonnes se répètent sur chaque page.</li>
+                    <li>Pour la Balance de vérification, les en-têtes de colonnes se répètent sur chaque page.</li>
                     <li>Les lignes masquées par <kbd>Masquer les comptes à zéro</kbd> ne sont pas imprimées.</li>
                 </ul>
                 <h3>Présentation des dates et des montants</h3>
@@ -80,51 +80,7 @@
 
             <section id="fr-plan-comptable">
                 <h2>Plan comptable</h2>
-                <p>Liste structurée de tous les comptes de la compagnie, sur trois niveaux : classe, sous-classe, compte (<span class="chemin">Rapports › Plan comptable</span>). Ce rapport ne contient aucun montant : il sert à connaître et à documenter la structure du plan comptable.</p>
-                <h3>Ce que ce rapport signifie pour un dirigeant</h3>
-                <p>Le plan comptable est la « table des matières » de votre comptabilité. Chaque vente, chaque achat et chaque paiement est classé dans un de ces comptes. Un plan clair et bien découpé donne des états financiers lisibles ; un plan encombré de comptes inutiles ou mal classés donne des rapports difficiles à interpréter. Imprimez-le une fois par année et passez-le en revue avec votre comptable.</p>
-                <h3>Boutons et actions</h3>
-                <ul>
-                    <li><kbd>Tous</kbd> : affiche toutes les classes.</li>
-                    <li><kbd>Bilan</kbd> : n’affiche que les classes du groupe BILAN (actif, passif, capitaux propres).</li>
-                    <li><kbd>Résultats</kbd> : n’affiche que les classes du groupe RESULTAT (revenus, coûts, charges, impôts).</li>
-                    <li><kbd>Imprimer / PDF</kbd> : impression ou enregistrement en PDF.</li>
-                    <li><kbd>✎</kbd> (au bout de chaque ligne) : ouvre la fenêtre de modification du compte (nom, description, type, sens, code IGRF, actif). À la fermeture, le rapport est refait. Ce bouton ne s’imprime pas.</li>
-                </ul>
-                <h3>Filtres et recherche</h3>
-                <p>Il n’y a aucune date à saisir. Les trois boutons de filtre (<kbd>Tous</kbd>, <kbd>Bilan</kbd>, <kbd>Résultats</kbd>) sont les seuls paramètres.</p>
-                <h3>Présentation</h3>
-                <ul>
-                    <li><strong>En-tête de la carte</strong> : nom de la compagnie, titre « Plan comptable » et, à droite, la pastille de date (« Généré le AAAA-MM-JJ HH:mm ») et la pastille « N classe(s) · N compte(s) ».</li>
-                    <li>À l’impression, les en-têtes de colonnes se répètent sur chaque page, et une classe longue se poursuit sur la page suivante.</li>
-                    <li><strong>Bandeau de classe</strong> : code et description de la classe, plage de numéros « (début à fin) » et un badge BILAN ou RESULTAT.</li>
-                    <li><strong>Sous-classes</strong> : code, description et plage « début – fin ».</li>
-                    <li><strong>Pied de chaque classe</strong> : « N compte(s) ».</li>
-                    <li><strong>Carte « Sommaire »</strong> en bas de page : nombre de comptes par classe, puis une ligne « Total ».</li>
-                </ul>
-                <h3>Colonnes</h3>
-                <table>
-                    <thead><tr><th>Colonne</th><th>Contenu</th></tr></thead>
-                    <tbody>
-                        <tr><td>Numéro</td><td>Numéro du compte (par exemple 1000, 4010).</td></tr>
-                        <tr><td>Nom du compte</td><td>Libellé court du compte.</td></tr>
-                        <tr><td>Description</td><td>Description plus longue, si elle a été saisie.</td></tr>
-                        <tr><td>Type</td><td>Type du compte (nature comptable).</td></tr>
-                        <tr><td>Sens</td><td>Badge « D » pour un compte à solde normalement débiteur, « C » pour un compte à solde normalement créditeur.</td></tr>
-                        <tr><td>Actif</td><td>Pastille verte si le compte est actif, rouge s’il est inactif.</td></tr>
-                        <tr><td>IGRF</td><td>Code de l’Index général des renseignements financiers (IGRF) de l’ARC, 4 chiffres. En <i>italique gris</i> : code proposé automatiquement d’après la sous-classe et le numéro du compte ; en noir : code choisi dans la fenêtre de modification. Survolez le code pour voir lequel des deux.</td></tr>
-                    </tbody>
-                </table>
-                <h3>Règles</h3>
-                <ul>
-                    <li>Seules les classes et sous-classes actives de la compagnie courante sont affichées.</li>
-                    <li>Les comptes inactifs restent affichés, avec la pastille rouge.</li>
-                    <li>Les comptes sont triés selon l’ordre défini dans le plan comptable.</li>
-                </ul>
-                <h3>Trucs et pièges</h3>
-                <div class="piege" data-titre="Piège">Un compte rattaché directement à une classe principale, sans sous-classe, n’apparaît pas dans ce rapport. Si un compte « manque », vérifiez qu’il est bien rattaché à une sous-classe.</div>
-                <div class="note" data-titre="Bon à savoir">Une sous-classe qui ne contient aucun compte affiche son en-tête sans tableau. Ce n’est pas une erreur.</div>
-                <div class="piege" data-titre="Piège">Le bouton de filtre en cours (<kbd>Tous</kbd>, <kbd>Bilan</kbd> ou <kbd>Résultats</kbd>) n’est pas mis en évidence. Fiez-vous au contenu affiché et aux badges BILAN / RESULTAT pour savoir quel filtre est actif.</div>
+                <p>Le plan comptable ne fait plus partie du menu <span class="chemin">Rapports</span>. Il se consulte et se gère dans un seul écran, <span class="chemin">Comptabilité › Plan comptable</span>, qui présente les comptes regroupés par classe et sous-classe, avec leur code IGRF. Voyez <a href="comptabilite.html#fr-plan-comptable">Plan comptable</a> dans l’aide de la comptabilité.</p>
             </section>
 
             <section id="fr-etat-resultats">
@@ -528,7 +484,6 @@
                 <details><summary>Le bilan affiche « ✗ Écart de … — Le bilan n’est pas en équilibre ». Que faire ?</summary><p>Générez la Balance de vérification à la même date. Si elle affiche aussi un écart, une écriture est déséquilibrée : retrouvez-la dans le journal. Si elle est en équilibre, un compte est rattaché à la mauvaise classe (par exemple un compte de charges dans la plage de l’actif) : corrigez son classement dans le plan comptable.</p></details>
                 <details><summary>L’état des bénéfices non répartis signale un écart avec le compte 3300. Est-ce grave ?</summary><p>Avant la clôture de l’exercice, non : le bénéfice de l’année n’a pas encore été reporté dans le compte 3300, et l’écart correspond au bénéfice net moins les distributions. Après la clôture, cherchez une écriture passée directement au compte 3300.</p></details>
                 <details><summary>Mon état des résultats montre un bénéfice, mais je n’ai pas cet argent en banque. Pourquoi ?</summary><p>Le bénéfice comprend les factures émises et non encore encaissées, et exclut certains décaissements (achats d’équipement, remboursements d’emprunts, retraits). Consultez l’État des flux de trésorerie : il part du bénéfice net et explique où l’argent est allé.</p></details>
-                <details><summary>Un compte n’apparaît pas dans le rapport Plan comptable.</summary><p>Un compte rattaché directement à une classe principale, sans sous-classe, n’est pas affiché. Rattachez-le à une sous-classe. Les comptes inactifs, eux, restent affichés avec une pastille rouge.</p></details>
                 <details><summary>Une sous-classe manque dans l’état des résultats.</summary><p>Une sous-classe sans mouvement pendant la période n’est pas affichée. Ce n’est pas une erreur.</p></details>
                 <details><summary>Est-ce que « Payer tout » dans IA Paiement effectue vraiment les paiements ?</summary><p>Non. Pour l’instant, <kbd>Payer</kbd> et <kbd>Payer tout</kbd> n’affichent qu’un message. Aucun paiement n’est transmis. Pour payer un fournisseur, utilisez la section Achats.</p></details>
                 <details><summary>Pourquoi le solde bancaire d’IA Ventes affiche-t-il « Non configuré » ?</summary><p>Aucun compte bancaire n’est désigné dans les paramètres de la compagnie. Renseignez le paramètre « COMPTE_BANQUE » (catégorie « BANCAIRE ») dans l’administration.</p></details>
@@ -564,13 +519,13 @@
         </article>
         <article class="langue" lang="en">
             <h1>Reports</h1>
-            <p class="intro">The seven accounting reports of 60Sec-AI (chart of accounts, income statement, balance sheet, cash flow statement, statement of retained earnings, statement of changes in equity, trial balance) and the two dashboards “AI Payment” and “AI Sales”. Menu <span class="chemin">Reports</span>. The left-hand menu lists the screens in this order: Chart of accounts, Income statement, Balance sheet, Cash flow statement, Retained earnings statement, Statement of changes in equity, Trial balance, AI Payment and AI Sales.</p>
+            <p class="intro">The six accounting reports of 60Sec-AI (income statement, balance sheet, cash flow statement, statement of retained earnings, statement of changes in equity, trial balance) and the two dashboards “AI Payment” and “AI Sales”. Menu <span class="chemin">Reports</span>. The left-hand menu lists the screens in this order: Income statement, Balance sheet, Cash flow statement, Retained earnings statement, Statement of changes in equity, Trial balance, AI Payment and AI Sales.</p>
 
             <section id="en-common-rules">
                 <h2>Rules common to the accounting reports</h2>
                 <p>The seven accounting reports work the same way. Everything below applies to each of them, unless the screen’s own section says otherwise.</p>
-                <p>Same layout everywhere: at the top of the page, only the “Rapports” heading appears on the left, with the action buttons on the right (<kbd>Imprimer / PDF</kbd> as a blue pill; the Chart of Accounts adds <kbd>Tous</kbd>, <kbd>Bilan</kbd> and <kbd>Résultats</kbd>; the Income Statement, Balance Sheet and Cash Flow Statement add <kbd>Masquer les comptes à zéro</kbd>). There is no longer a large title above the report. The period (or date) and its <kbd>Générer</kbd> button take a white card; the report itself takes the next card.</p>
-                <p><strong>Report card header</strong>: your company’s real name (the legal name entered in the company profile), then the report title, and on the right one or two pills: the report’s date or period, plus a counter for two reports (“N classe(s) · N compte(s)” for the Chart of Accounts, “N compte(s)” for the Trial Balance). The “AI Payment” and “AI Sales” screens share the same header: their title and subtitle take a white card right under the “Rapports” heading.</p>
+                <p>Same layout everywhere: at the top of the page, only the “Rapports” heading appears on the left, with the action buttons on the right (<kbd>Imprimer / PDF</kbd> as a blue pill; the Income Statement, Balance Sheet and Cash Flow Statement add <kbd>Masquer les comptes à zéro</kbd>). There is no longer a large title above the report. The period (or date) and its <kbd>Générer</kbd> button take a white card; the report itself takes the next card.</p>
+                <p><strong>Report card header</strong>: your company’s real name (the legal name entered in the company profile), then the report title, and on the right one or two pills: the report’s date or period, plus an “N compte(s)” counter for the Trial Balance. The “AI Payment” and “AI Sales” screens share the same header: their title and subtitle take a white card right under the “Rapports” heading.</p>
                 <h3>Access and company</h3>
                 <ul>
                     <li>A user who is not signed in is sent back to the login page.</li>
@@ -602,7 +557,7 @@
                     <li>The company name is printed in full in the header, without being cut off.</li>
                     <li>A long class or section continues onto the next page, instead of leaving its header alone on the first page.</li>
                     <li>Section and sub-group titles stay with their lines, and a total does not end up alone at the top of a page.</li>
-                    <li>For the Chart of Accounts and the Trial Balance, column headers repeat on every page.</li>
+                    <li>For the Trial Balance, column headers repeat on every page.</li>
                     <li>Lines hidden with <kbd>Masquer les comptes à zéro</kbd> are not printed.</li>
                 </ul>
                 <h3>How dates and amounts are shown</h3>
@@ -621,52 +576,8 @@
             </section>
 
             <section id="en-chart-of-accounts">
-                <h2>Chart of Accounts</h2>
-                <p>Structured list of all the company’s accounts, on three levels: class, sub-class, account (<span class="chemin">Reports › Chart of accounts</span>). This report contains no amounts: it is used to know and document the structure of the chart of accounts.</p>
-                <h3>What this report means for a business owner</h3>
-                <p>The chart of accounts is the “table of contents” of your books. Every sale, purchase and payment is filed under one of these accounts. A clear, well-organized chart gives readable financial statements; a chart cluttered with useless or misfiled accounts gives reports that are hard to interpret. Print it once a year and review it with your accountant.</p>
-                <h3>Buttons and actions</h3>
-                <ul>
-                    <li><kbd>Tous</kbd> (All): shows every class.</li>
-                    <li><kbd>Bilan</kbd> (Balance sheet): shows only the classes of the BILAN group (assets, liabilities, equity).</li>
-                    <li><kbd>Résultats</kbd> (Income): shows only the classes of the RESULTAT group (revenues, costs, expenses, taxes).</li>
-                    <li><kbd>Imprimer / PDF</kbd>: print or save as PDF.</li>
-                    <li><kbd>✎</kbd> (at the end of each row): opens the account edit window (name, description, type, side, GIFI code, active). When it closes, the report is rebuilt. This button is not printed.</li>
-                </ul>
-                <h3>Filters and search</h3>
-                <p>There is no date to enter. The three filter buttons (<kbd>Tous</kbd>, <kbd>Bilan</kbd>, <kbd>Résultats</kbd>) are the only parameters.</p>
-                <h3>Layout</h3>
-                <ul>
-                    <li><strong>Card header</strong>: company name, title “Plan comptable” and, on the right, the date pill (“Généré le YYYY-MM-DD HH:mm”, generated on) and the “N classe(s) · N compte(s)” pill (classes and accounts).</li>
-                    <li>When printing, column headers repeat on every page, and a long class continues onto the next page.</li>
-                    <li><strong>Class banner</strong>: class code and description, number range “(start à end)” and a BILAN or RESULTAT badge.</li>
-                    <li><strong>Sub-classes</strong>: code, description and range “start – end”.</li>
-                    <li><strong>Footer of each class</strong>: “N compte(s)”.</li>
-                    <li><strong>“Sommaire” (Summary) card</strong> at the bottom: number of accounts per class, then a “Total” line.</li>
-                </ul>
-                <h3>Columns</h3>
-                <table>
-                    <thead><tr><th>Column</th><th>Content</th></tr></thead>
-                    <tbody>
-                        <tr><td>Numéro</td><td>Account number (for example 1000, 4010).</td></tr>
-                        <tr><td>Nom du compte</td><td>Short name of the account.</td></tr>
-                        <tr><td>Description</td><td>Longer description, if one was entered.</td></tr>
-                        <tr><td>Type</td><td>Account type (accounting nature).</td></tr>
-                        <tr><td>Sens</td><td>“D” badge for an account with a normal debit balance, “C” for a normal credit balance.</td></tr>
-                        <tr><td>Actif</td><td>Green dot if the account is active, red if it is inactive.</td></tr>
-                        <tr><td>IGRF</td><td>CRA General Index of Financial Information (GIFI) code, 4 digits. In <i>grey italics</i>: code proposed automatically from the account’s sub-class and number; in black: code chosen in the edit window. Hover the code to see which one.</td></tr>
-                    </tbody>
-                </table>
-                <h3>Rules</h3>
-                <ul>
-                    <li>Only the active classes and sub-classes of the current company are shown.</li>
-                    <li>Inactive accounts are still listed, with the red dot.</li>
-                    <li>Accounts are sorted in the order defined in the chart of accounts.</li>
-                </ul>
-                <h3>Tips and pitfalls</h3>
-                <div class="piege" data-titre="Pitfall">An account attached directly to a main class, without a sub-class, does not appear in this report. If an account is “missing”, check that it is attached to a sub-class.</div>
-                <div class="note" data-titre="Good to know">A sub-class with no accounts shows its header without a table. This is not an error.</div>
-                <div class="piege" data-titre="Pitfall">The current filter button (<kbd>Tous</kbd>, <kbd>Bilan</kbd> or <kbd>Résultats</kbd>) is not highlighted. Rely on the content shown and on the BILAN / RESULTAT badges to know which filter is active.</div>
+                <h2>Chart of accounts</h2>
+                <p>The chart of accounts is no longer in the <span class="chemin">Reports</span> menu. It is viewed and managed in a single screen, <span class="chemin">Accounting › Chart of accounts</span>, which shows the accounts grouped by class and sub-class, with their GIFI code. See <a href="comptabilite.html#en-chart-of-accounts">Chart of accounts</a> in the accounting help.</p>
             </section>
 
             <section id="en-income-statement">
@@ -1070,7 +981,6 @@
                 <details><summary>The balance sheet shows “✗ Écart de … — Le bilan n’est pas en équilibre”. What should I do?</summary><p>Generate the Trial Balance at the same date. If it also shows a difference, an entry is unbalanced: find it in the journal. If it balances, an account is attached to the wrong class (for example an expense account in the assets range): fix its filing in the chart of accounts.</p></details>
                 <details><summary>The statement of retained earnings flags a difference with account 3300. Is it serious?</summary><p>Before the year-end closing, no: the year’s income has not been transferred to account 3300 yet, and the difference equals net income minus distributions. After the closing, look for an entry posted directly to account 3300.</p></details>
                 <details><summary>My income statement shows a profit, but I do not have that money in the bank. Why?</summary><p>Profit includes invoices issued but not yet collected, and excludes some cash outflows (equipment purchases, loan repayments, withdrawals). Check the Cash Flow Statement: it starts from net income and explains where the money went.</p></details>
-                <details><summary>An account does not appear in the Chart of Accounts report.</summary><p>An account attached directly to a main class, without a sub-class, is not shown. Attach it to a sub-class. Inactive accounts, on the other hand, are still shown with a red dot.</p></details>
                 <details><summary>A sub-class is missing from the income statement.</summary><p>A sub-class with no activity during the period is not shown. This is not an error.</p></details>
                 <details><summary>Does “Payer tout” in AI Payment really make the payments?</summary><p>No. For now, <kbd>Payer</kbd> and <kbd>Payer tout</kbd> only show a message. No payment is transmitted. To pay a supplier, use the Purchases section.</p></details>
                 <details><summary>Why does the AI Sales bank balance say “Non configuré”?</summary><p>No bank account is designated in the company settings. Fill in the “COMPTE_BANQUE” parameter (“BANCAIRE” category) in Administration.</p></details>
@@ -1106,13 +1016,13 @@
         </article>
         <article class="langue" lang="es">
             <h1>Informes</h1>
-            <p class="intro">Los siete informes contables de 60Sec-AI (plan de cuentas, estado de resultados, balance general, estado de flujos de efectivo, estado de resultados acumulados, estado de cambios en el patrimonio, balance de comprobación) y los dos tableros «Pago con IA» y «Ventas con IA». Menú <span class="chemin">Informes</span>. El menú de la izquierda presenta las pantallas en este orden: Plan contable, Estado de resultados, Balance general, Estado de flujos de efectivo, Estado de resultados acumulados, Estado de cambios en el patrimonio, Balance de comprobación, Pago con IA y Ventas con IA.</p>
+            <p class="intro">Los seis informes contables de 60Sec-AI (estado de resultados, balance general, estado de flujos de efectivo, estado de resultados acumulados, estado de cambios en el patrimonio, balance de comprobación) y los dos tableros «Pago con IA» y «Ventas con IA». Menú <span class="chemin">Informes</span>. El menú de la izquierda presenta las pantallas en este orden: Estado de resultados, Balance general, Estado de flujos de efectivo, Estado de resultados acumulados, Estado de cambios en el patrimonio, Balance de comprobación, Pago con IA y Ventas con IA.</p>
 
             <section id="es-reglas">
                 <h2>Reglas comunes a los informes contables</h2>
                 <p>Los siete informes contables funcionan de la misma manera. Lo que sigue se aplica a cada uno de ellos, salvo indicación contraria en la sección de la pantalla.</p>
-                <p>Misma presentación en todas partes: en la parte superior de la página solo aparece la rúbrica «Rapports» a la izquierda, con los botones de acción a la derecha (<kbd>Imprimer / PDF</kbd> como píldora azul; el Plan contable añade <kbd>Tous</kbd>, <kbd>Bilan</kbd> y <kbd>Résultats</kbd>; el Estado de resultados, el Balance general y el Estado de flujos de efectivo añaden <kbd>Masquer les comptes à zéro</kbd>). Ya no hay un título grande encima del informe. El periodo (o la fecha) y su botón <kbd>Générer</kbd> ocupan una tarjeta blanca; el informe en sí ocupa la tarjeta siguiente.</p>
-                <p><strong>Encabezado de la tarjeta del informe</strong>: el nombre real de su empresa (el nombre legal registrado en el perfil de la empresa), luego el título del informe, y a la derecha una o dos píldoras: la fecha o el período del informe, más un contador en dos informes («N classe(s) · N compte(s)» para el Plan contable, «N compte(s)» para el Balance de comprobación). Las pantallas «Pago con IA» y «Ventas con IA» comparten la misma cabecera: su título y subtítulo ocupan una tarjeta blanca justo debajo de la rúbrica «Rapports».</p>
+                <p>Misma presentación en todas partes: en la parte superior de la página solo aparece la rúbrica «Rapports» a la izquierda, con los botones de acción a la derecha (<kbd>Imprimer / PDF</kbd> como píldora azul; el Estado de resultados, el Balance general y el Estado de flujos de efectivo añaden <kbd>Masquer les comptes à zéro</kbd>). Ya no hay un título grande encima del informe. El periodo (o la fecha) y su botón <kbd>Générer</kbd> ocupan una tarjeta blanca; el informe en sí ocupa la tarjeta siguiente.</p>
+                <p><strong>Encabezado de la tarjeta del informe</strong>: el nombre real de su empresa (el nombre legal registrado en el perfil de la empresa), luego el título del informe, y a la derecha una o dos píldoras: la fecha o el período del informe, más un contador «N compte(s)» para el Balance de comprobación. Las pantallas «Pago con IA» y «Ventas con IA» comparten la misma cabecera: su título y subtítulo ocupan una tarjeta blanca justo debajo de la rúbrica «Rapports».</p>
                 <h3>Acceso y empresa</h3>
                 <ul>
                     <li>Un usuario que no ha iniciado sesión es devuelto a la página de inicio de sesión.</li>
@@ -1144,7 +1054,7 @@
                     <li>El nombre de la empresa se imprime completo en el encabezado, sin cortarse.</li>
                     <li>Una clase o sección larga continúa en la página siguiente, en lugar de dejar su encabezado solo en la primera página.</li>
                     <li>Los títulos de sección y de subgrupo permanecen con sus líneas, y un total no queda solo al principio de una página.</li>
-                    <li>Para el Plan contable y el Balance de comprobación, los encabezados de columna se repiten en cada página.</li>
+                    <li>Para el Balance de comprobación, los encabezados de columna se repiten en cada página.</li>
                     <li>Las líneas ocultas con <kbd>Masquer les comptes à zéro</kbd> no se imprimen.</li>
                 </ul>
                 <h3>Presentación de fechas e importes</h3>
@@ -1164,51 +1074,7 @@
 
             <section id="es-plan-de-cuentas">
                 <h2>Plan contable</h2>
-                <p>Lista estructurada de todas las cuentas de la empresa, en tres niveles: clase, subclase, cuenta (<span class="chemin">Informes › Plan contable</span>). Este informe no contiene ningún importe: sirve para conocer y documentar la estructura del plan de cuentas.</p>
-                <h3>Qué significa este informe para un dirigente</h3>
-                <p>El plan de cuentas es el «índice» de su contabilidad. Cada venta, cada compra y cada pago se clasifica en una de estas cuentas. Un plan claro y bien dividido produce estados financieros legibles; un plan lleno de cuentas inútiles o mal clasificadas produce informes difíciles de interpretar. Imprímalo una vez al año y revíselo con su contador.</p>
-                <h3>Botones y acciones</h3>
-                <ul>
-                    <li><kbd>Tous</kbd> (Todos): muestra todas las clases.</li>
-                    <li><kbd>Bilan</kbd> (Balance): muestra solo las clases del grupo BILAN (activo, pasivo, patrimonio).</li>
-                    <li><kbd>Résultats</kbd> (Resultados): muestra solo las clases del grupo RESULTAT (ingresos, costos, gastos, impuestos).</li>
-                    <li><kbd>Imprimer / PDF</kbd>: impresión o guardado en PDF.</li>
-                    <li><kbd>✎</kbd> (al final de cada fila): abre la ventana de modificación de la cuenta (nombre, descripción, tipo, sentido, código IGRF, activa). Al cerrarla, el informe se rehace. Este botón no se imprime.</li>
-                </ul>
-                <h3>Filtros y búsqueda</h3>
-                <p>No hay ninguna fecha que introducir. Los tres botones de filtro (<kbd>Tous</kbd>, <kbd>Bilan</kbd>, <kbd>Résultats</kbd>) son los únicos parámetros.</p>
-                <h3>Presentación</h3>
-                <ul>
-                    <li><strong>Encabezado de la tarjeta</strong>: nombre de la empresa, título «Plan comptable» y, a la derecha, la píldora de fecha («Généré le AAAA-MM-DD HH:mm», generado el) y la píldora «N classe(s) · N compte(s)» (clases y cuentas).</li>
-                    <li>Al imprimir, los encabezados de columna se repiten en cada página, y una clase larga continúa en la página siguiente.</li>
-                    <li><strong>Banda de clase</strong>: código y descripción de la clase, rango de números «(inicio à fin)» y una insignia BILAN o RESULTAT.</li>
-                    <li><strong>Subclases</strong>: código, descripción y rango «inicio – fin».</li>
-                    <li><strong>Pie de cada clase</strong>: «N compte(s)».</li>
-                    <li><strong>Tarjeta «Sommaire» (Resumen)</strong> al final: número de cuentas por clase, y luego una línea «Total».</li>
-                </ul>
-                <h3>Columnas</h3>
-                <table>
-                    <thead><tr><th>Columna</th><th>Contenido</th></tr></thead>
-                    <tbody>
-                        <tr><td>Numéro</td><td>Número de la cuenta (por ejemplo 1000, 4010).</td></tr>
-                        <tr><td>Nom du compte</td><td>Nombre corto de la cuenta.</td></tr>
-                        <tr><td>Description</td><td>Descripción más larga, si se ha introducido.</td></tr>
-                        <tr><td>Type</td><td>Tipo de cuenta (naturaleza contable).</td></tr>
-                        <tr><td>Sens</td><td>Insignia «D» para una cuenta de saldo normalmente deudor, «C» para una cuenta de saldo normalmente acreedor.</td></tr>
-                        <tr><td>Actif</td><td>Punto verde si la cuenta está activa, rojo si está inactiva.</td></tr>
-                        <tr><td>IGRF</td><td>Código del Índice general de información financiera (IGRF/GIFI) de la ARC canadiense, 4 cifras. En <i>cursiva gris</i>: código propuesto automáticamente según la subclase y el número de la cuenta; en negro: código elegido en la ventana de modificación. Pase el cursor sobre el código para saber cuál.</td></tr>
-                    </tbody>
-                </table>
-                <h3>Reglas</h3>
-                <ul>
-                    <li>Solo se muestran las clases y subclases activas de la empresa actual.</li>
-                    <li>Las cuentas inactivas siguen apareciendo, con el punto rojo.</li>
-                    <li>Las cuentas se ordenan según el orden definido en el plan de cuentas.</li>
-                </ul>
-                <h3>Consejos y trampas</h3>
-                <div class="piege" data-titre="Trampa">Una cuenta vinculada directamente a una clase principal, sin subclase, no aparece en este informe. Si una cuenta «falta», compruebe que está vinculada a una subclase.</div>
-                <div class="note" data-titre="Conviene saber">Una subclase sin cuentas muestra su encabezado sin tabla. No es un error.</div>
-                <div class="piege" data-titre="Trampa">El botón de filtro en curso (<kbd>Tous</kbd>, <kbd>Bilan</kbd> o <kbd>Résultats</kbd>) no se resalta. Fíese del contenido mostrado y de las insignias BILAN / RESULTAT para saber qué filtro está activo.</div>
+                <p>El plan contable ya no está en el menú <span class="chemin">Informes</span>. Se consulta y gestiona en una sola pantalla, <span class="chemin">Contabilidad › Plan contable</span>, que presenta las cuentas agrupadas por clase y subclase, con su código IGRF. Vea <a href="comptabilite.html#es-plan-cuentas">Plan contable</a> en la ayuda de contabilidad.</p>
             </section>
 
             <section id="es-estado-de-resultados">
@@ -1612,7 +1478,6 @@
                 <details><summary>El balance muestra «✗ Écart de … — Le bilan n’est pas en équilibre». ¿Qué hacer?</summary><p>Genere el Balance de comprobación en la misma fecha. Si también muestra una diferencia, un asiento está descuadrado: encuéntrelo en el diario. Si está cuadrado, una cuenta está vinculada a la clase equivocada (por ejemplo una cuenta de gastos en el rango del activo): corrija su clasificación en el plan de cuentas.</p></details>
                 <details><summary>El estado de resultados acumulados señala una diferencia con la cuenta 3300. ¿Es grave?</summary><p>Antes del cierre del ejercicio, no: la utilidad del año aún no se ha trasladado a la cuenta 3300, y la diferencia corresponde a la utilidad neta menos las distribuciones. Después del cierre, busque un asiento registrado directamente en la cuenta 3300.</p></details>
                 <details><summary>Mi estado de resultados muestra una utilidad, pero no tengo ese dinero en el banco. ¿Por qué?</summary><p>La utilidad incluye las facturas emitidas y aún no cobradas, y excluye ciertos desembolsos (compras de equipos, reembolsos de préstamos, retiros). Consulte el Estado de flujos de efectivo: parte de la utilidad neta y explica adónde fue el dinero.</p></details>
-                <details><summary>Una cuenta no aparece en el informe Plan contable.</summary><p>Una cuenta vinculada directamente a una clase principal, sin subclase, no se muestra. Vincúlela a una subclase. Las cuentas inactivas, en cambio, siguen apareciendo con un punto rojo.</p></details>
                 <details><summary>Falta una subclase en el estado de resultados.</summary><p>Una subclase sin movimiento durante el período no se muestra. No es un error.</p></details>
                 <details><summary>¿«Payer tout» en Pago con IA efectúa realmente los pagos?</summary><p>No. Por ahora, <kbd>Payer</kbd> y <kbd>Payer tout</kbd> solo muestran un mensaje. No se transmite ningún pago. Para pagar a un proveedor, utilice la sección Compras.</p></details>
                 <details><summary>¿Por qué el saldo bancario de Ventas con IA muestra «Non configuré»?</summary><p>No hay ninguna cuenta bancaria designada en los parámetros de la empresa. Rellene el parámetro «COMPTE_BANQUE» (categoría «BANCAIRE») en Administración.</p></details>

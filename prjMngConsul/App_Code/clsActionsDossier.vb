@@ -57,7 +57,7 @@ Public NotInheritable Class clsActionsDossier
         {"wbfpaymentprocessors", "processeurs"}, {"wbfautopayauthorizations", "processeurs"},
         {"wbfautopayschedule", "processeurs"}, {"wbfautopayhistory", "processeurs"},
         {"wbfsupplierstripeonboarding", "processeurs"},
-        {"wbfrapportplancomptable", "rapports"}, {"wbfetatresultats", "rapports"}, {"wbfbilan", "rapports"},
+        {"wbfetatresultats", "rapports"}, {"wbfbilan", "rapports"},
         {"wbffluxtresorerie", "rapports"}, {"wbfbeneficesnonrepartis", "rapports"}, {"wbfbalanceverification", "rapports"},
         {"wbfjournal", "comptabilite"}, {"wbfjournallist", "comptabilite"}, {"wbfjournalentryedit", "comptabilite"},
         {"wbftemplate", "comptabilite"}, {"wbftemplatelist", "comptabilite"}, {"wbftemplateedit", "comptabilite"},

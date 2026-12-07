@@ -87,7 +87,20 @@
     .fc-pied { padding: 12px 6px 0; color: #44536E; font-size: 14px }
     /* Les colonnes : numéro, nom, classe, type, sens, état, actions. */
     .fc-liste .listview-list { min-width: 960px }
-    .fc-liste .listview-list-head, .fc-liste .listview-row { grid-template-columns: 96px minmax(0, 2fr) minmax(0, 1.4fr) 120px 110px 110px 100px }
+    .fc-liste .listview-list-head, .fc-liste .listview-row { grid-template-columns: 96px minmax(0, 2fr) minmax(0, 1.4fr) 120px 110px 110px 70px 100px }
+    /* T472 : les groupes, comme dans l'ancien rapport — la classe (bandeau foncé) puis la sous-classe. */
+    .pc-classe { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; margin-top: 18px; padding: 10px 14px; background: linear-gradient(135deg, #1e293b, #334155); color: #fff; border-radius: 12px; font-weight: 800; font-size: 15px }
+    .listview-list-body > .pc-classe:first-child { margin-top: 6px }
+    .pc-classe .plage { font-family: Consolas, 'Courier New', monospace; font-size: 13px; font-weight: 600; opacity: .7; margin-left: 6px }
+    .pc-classe .badge { padding: 2px 10px; border-radius: 6px; font-size: 12px; font-weight: 700 }
+    .pc-classe .badge.bilan { background: rgba(37,99,235,.3); color: #bfdbfe }
+    .pc-classe .badge.resultat { background: rgba(22,163,74,.3); color: #bbf7d0 }
+    .pc-classe .nb { font-size: 13px; font-weight: 600; opacity: .8 }
+    .pc-sc { display: grid; grid-template-columns: 96px 1fr auto; gap: 10px; align-items: center; margin-top: 6px; padding: 8px 6px 8px 12px; background: #F1F5F9; border-left: 3px solid #94A3B8; font-weight: 700; font-size: 14px; color: #334155 }
+    .pc-sc .sc-code { font-family: Consolas, 'Courier New', monospace; font-size: 13px; color: #44536E }
+    .pc-sc .sc-plage { font-family: Consolas, 'Courier New', monospace; font-size: 12px; color: #94A3B8 }
+    .fc-liste .c-igrf { font-family: Consolas, 'Courier New', monospace; font-weight: 700; color: #0E1F3D }
+    .fc-liste .c-igrf.propose { font-style: italic; font-weight: 400; color: #5B6B86 }
     .fc-liste .c-num { font-family: Consolas, 'Courier New', monospace; font-weight: 700; color: #0E1F3D }
     .fc-liste .c-nom { display: flex; flex-direction: column; min-width: 0 }
     .fc-liste .c-nom b { font-weight: 800; color: #0E1F3D }
@@ -169,6 +182,7 @@
                                 <div class="col-type"><asp:Literal ID="litColType" runat="server" /></div>
                                 <div class="col-sens"><asp:Literal ID="litColSens" runat="server" /></div>
                                 <div class="col-plage"><asp:Literal ID="litColActif" runat="server" /></div>
+                                <div class="col-igrf"><asp:Literal ID="litColIgrf" runat="server" /></div>
                                 <div class="adroite"><asp:Literal ID="litColAction" runat="server" /></div>
                             </div>
 
@@ -179,6 +193,7 @@
                     </LayoutTemplate>
 
                     <ItemTemplate>
+                        <%# EnteteGroupe(Container.DataItem) %>
                         <div class="listview-row">
                             <%-- Le numéro, le nom et le code de sous-classe, la classe, le type et le sens en
                                  pastilles, l'état, puis les actions. --%>
@@ -188,6 +203,7 @@
                             <div class="col-type"><%# TypePill(Eval("GroupeEtatFinancier")) %></div>
                             <div class="col-sens"><%# SensPill(Eval("Sens")) %></div>
                             <div class="col-plage"><%# ActifCell(Eval("Actif")) %></div>
+                            <div class="col-igrf"><%# IgrfCell(Eval("CodeIGRF"), Eval("IGRFPropose")) %></div>
 
                             <div class="listview-actions">
                                 <asp:Button ID="btnEdit" runat="server"

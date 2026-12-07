@@ -728,7 +728,6 @@
     <Content Include="wbfProducts.aspx" />
     <Content Include="merci.aspx" />
     <Content Include="SquareOAuth.aspx" />
-    <Content Include="wbfRapportPlanComptable.aspx" />
     <Content Include="wbfRapportTaxe.aspx" />
     <Content Include="wbfReceipt.aspx" />
     <Content Include="wbfReceiptEdit.aspx" />
@@ -1735,13 +1734,6 @@
     </Compile>
     <Compile Include="SquareOAuth.aspx.vb">
       <DependentUpon>SquareOAuth.aspx</DependentUpon>
-      <SubType>ASPXCodebehind</SubType>
-    </Compile>
-    <Compile Include="wbfRapportPlanComptable.aspx.designer.vb">
-      <DependentUpon>wbfRapportPlanComptable.aspx</DependentUpon>
-    </Compile>
-    <Compile Include="wbfRapportPlanComptable.aspx.vb">
-      <DependentUpon>wbfRapportPlanComptable.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="wbfRapportTaxe.aspx.designer.vb">

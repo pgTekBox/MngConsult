@@ -58,6 +58,7 @@ Public Class wbfPlanComptable
         SetLiteral(rlvComptes, "litColType", L("colType"))
         SetLiteral(rlvComptes, "litColSens", L("colSens"))
         SetLiteral(rlvComptes, "litColActif", L("colActif"))
+        SetLiteral(rlvComptes, "litColIgrf", "<span title=""" & Server.HtmlEncode(L("colIgrfTip")) & """>IGRF</span>")
         SetLiteral(rlvComptes, "litColAction", L("colAction"))
         SetLiteral(rlvComptes, "litEmpty", L("empty"))
     End Sub
@@ -84,6 +85,9 @@ Public Class wbfPlanComptable
             Case "colType" : Return Choose3(lang, "Type", "Type", "Tipo")
             Case "colSens" : Return Choose3(lang, "Sens", "Direction", "Sentido")
             Case "colActif" : Return Choose3(lang, "Actif", "Active", "Activo")
+            Case "colIgrfTip" : Return Choose3(lang, "Index général des renseignements financiers (ARC)", "General Index of Financial Information (CRA)", "Índice general de información financiera (ARC)")
+            Case "igrfPropose" : Return Choose3(lang, "Proposé selon la sous-classe — à confirmer dans la fiche du compte", "Suggested from the sub-class — confirm it in the account form", "Propuesto según la subclase — confírmelo en la ficha de la cuenta")
+            Case "plageA" : Return Choose3(lang, "à", "to", "a")
             Case "colAction" : Return Choose3(lang, "Action", "Action", "Acción")
             Case "empty" : Return Choose3(lang, "Aucun compte ne correspond.", "No account matches.", "Ninguna cuenta coincide.")
             Case "winTitle" : Return Choose3(lang, "Ajouter / Modifier un compte", "Add / Edit an account", "Agregar / Editar una cuenta")
@@ -231,6 +235,53 @@ Public Class wbfPlanComptable
                Server.HtmlEncode(If(ok, L("actifOui"), L("actifNon"))) & "</span>"
     End Function
 
+    ' ── T472 : les groupes (classe › sous-classe) et la colonne IGRF, comme dans l'ancien rapport ──
+
+    Private _derClasse As Integer = -1
+    Private _derSousClasse As Integer = -1
+    Private _nbParClasse As New Dictionary(Of Integer, Integer)
+
+    ''' <summary>Avant la ligne d'un compte : le bandeau de sa classe et de sa sous-classe quand elles changent.</summary>
+    Public Function EnteteGroupe(item As Object) As String
+        Dim r As DataRowView = TryCast(item, DataRowView)
+        If r Is Nothing Then Return ""
+        Dim sb As New StringBuilder()
+        Dim pid As Integer = Convert.ToInt32(r("ClasseParentId"))
+        Dim sid As Integer = Convert.ToInt32(r("ClasseId"))
+        If pid <> _derClasse Then
+            _derClasse = pid : _derSousClasse = -1
+            Dim g As String = Convert.ToString(r("GroupeEtatFinancier")).Trim().ToUpperInvariant()
+            Dim plage As String = FormerPlage(r("ParentDebut"), r("ParentFin"), " " & L("plageA") & " ")
+            Dim nb As Integer = If(_nbParClasse.ContainsKey(pid), _nbParClasse(pid), 0)
+            sb.Append("<div class=""pc-classe""><div>").Append(Server.HtmlEncode(Convert.ToString(r("ParentCode")) & " — " & Convert.ToString(r("ClasseDescription"))))
+            If plage <> "" Then sb.Append("<span class=""plage"">(").Append(Server.HtmlEncode(plage)).Append(")</span>")
+            sb.Append("</div><span class=""nb"">").Append(nb).Append(" ").Append(Server.HtmlEncode(L("compteCount"))).Append("</span>")
+            sb.Append("<span class=""badge ").Append(If(g = "BILAN", "bilan", "resultat")).Append(""">").Append(Server.HtmlEncode(If(g = "BILAN", L("filterBilan"), L("filterResultat")))).Append("</span></div>")
+        End If
+        If sid <> _derSousClasse Then
+            _derSousClasse = sid
+            sb.Append("<div class=""pc-sc""><span class=""sc-code"">").Append(Server.HtmlEncode(Convert.ToString(r("ClasseCode")))).Append("</span><span>")
+            sb.Append(Server.HtmlEncode(Convert.ToString(r("SousClasseDescription")))).Append("</span><span class=""sc-plage"">")
+            sb.Append(Server.HtmlEncode(FormerPlage(r("SousClasseDebut"), r("SousClasseFin"), " – "))).Append("</span></div>")
+        End If
+        Return sb.ToString()
+    End Function
+
+    Private Shared Function FormerPlage(debut As Object, fin As Object, sep As String) As String
+        Dim d As String = If(IsDBNull(debut), "", Convert.ToString(debut)).Trim()
+        Dim f As String = If(IsDBNull(fin), "", Convert.ToString(fin)).Trim()
+        If d = "" OrElse f = "" Then Return ""
+        Return d & sep & f
+    End Function
+
+    ''' <summary>Le code IGRF ; en italique, avec une bulle, quand il n'est que proposé.</summary>
+    Public Function IgrfCell(code As Object, propose As Object) As String
+        Dim c As String = If(code Is Nothing OrElse IsDBNull(code), "", Convert.ToString(code)).Trim()
+        If c = "" Then Return "<span class=""c-igrf propose"">—</span>"
+        If Vrai(propose) Then Return "<span class=""c-igrf propose"" title=""" & Server.HtmlEncode(L("igrfPropose")) & """>" & Server.HtmlEncode(c) & "</span>"
+        Return "<span class=""c-igrf"">" & Server.HtmlEncode(c) & "</span>"
+    End Function
+
     ''' <summary>Libellé Débit/Crédit selon le sens du compte (data-bound).</summary>
     Public Function SensLabel(sens As Object) As String
         If sens Is Nothing OrElse IsDBNull(sens) Then Return ""
@@ -241,6 +292,15 @@ Public Class wbfPlanComptable
     Private Sub rlvComptes_NeedDataSource(sender As Object, e As RadListViewNeedDataSourceEventArgs) Handles rlvComptes.NeedDataSource
         ChargerIndicateurs()
         Dim dt As DataTable = GetData()
+        ' T472 : les en-têtes de groupe repartent de zéro ; nombre de comptes (affichés) par classe.
+        _derClasse = -1 : _derSousClasse = -1
+        _nbParClasse = New Dictionary(Of Integer, Integer)
+        If dt IsNot Nothing Then
+            For Each r As DataRow In dt.Rows
+                Dim k As Integer = Convert.ToInt32(r("ClasseParentId"))
+                _nbParClasse(k) = If(_nbParClasse.ContainsKey(k), _nbParClasse(k), 0) + 1
+            Next
+        End If
         rlvComptes.DataSource = dt
         SetLiteral(Me, "litPied", Server.HtmlEncode(String.Format(L("pied"), If(dt Is Nothing, 0, dt.Rows.Count), TotalComptes)))
     End Sub
