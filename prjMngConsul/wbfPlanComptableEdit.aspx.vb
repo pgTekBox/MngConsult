@@ -162,11 +162,19 @@ Public Class wbfPlanComptableEdit
             Return
         End If
 
-        If CompteId = 0 Then
-            InsertCompte()
-        Else
-            UpdateCompte()
-        End If
+        Try
+            If CompteId = 0 Then
+                InsertCompte()
+            Else
+                UpdateCompte()
+            End If
+        Catch ex As Exception
+            ' Refus de la base (numéro déjà pris, classe d'une autre compagnie…) : on le dit, la fiche reste ouverte.
+            Dim er As Exception = ex
+            While er.InnerException IsNot Nothing : er = er.InnerException : End While
+            ShowMsg(er.Message, False)
+            Return
+        End Try
 
         ' Fermer la fenêtre
         Dim script As String = "function fw(){closeWin(); Sys.Application.remove_load(fw);}Sys.Application.add_load(fw);"

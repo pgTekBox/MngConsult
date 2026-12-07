@@ -68,6 +68,11 @@ Public Class wbfPlanComptable
         Select Case key
             Case "pageTitle" : Return Choose3(lang, "Plan comptable — 60Sec-AI", "Chart of accounts — 60Sec-AI", "Plan contable — 60Sec-AI")
             Case "pageTitleShort" : Return Choose3(lang, "Plan comptable", "Chart of accounts", "Plan contable")
+            Case "deleteTip" : Return Choose3(lang, "Supprimer ce compte (impossible s'il est utilisé)", "Delete this account (not possible if it is in use)", "Eliminar esta cuenta (imposible si está en uso)")
+            Case "deleteConf" : Return Choose3(lang, "Supprimer le compte {0} — {1} ?" & vbLf & vbLf & "Un compte utilisé (écritures, factures, produits, paramètres…) ne sera pas supprimé.", "Delete account {0} — {1}?" & vbLf & vbLf & "An account in use (entries, invoices, products, settings…) will not be deleted.", "¿Eliminar la cuenta {0} — {1}?" & vbLf & vbLf & "Una cuenta en uso (asientos, facturas, productos, parámetros…) no se eliminará.")
+            Case "deleteRefusTitre" : Return Choose3(lang, "Suppression impossible", "Cannot delete", "No se puede eliminar")
+            Case "deleteUtilise" : Return Choose3(lang, "Ce compte est utilisé ; il ne peut pas être supprimé :", "This account is in use; it cannot be deleted:", "Esta cuenta está en uso; no se puede eliminar:")
+            Case "deleteInactif" : Return Choose3(lang, "Pour ne plus le proposer, ouvrez sa fiche et décochez « Compte actif ».", "To stop offering it, open its form and uncheck 'Compte actif' (active account).", "Para dejar de proponerla, abra su ficha y desmarque «Compte actif» (cuenta activa).")
             Case "addCompte" : Return Choose3(lang, "+ Ajouter un compte", "+ Add an account", "+ Agregar una cuenta")
             Case "searchPh" : Return Choose3(lang, "Chercher un numéro ou un nom de compte", "Search an account number or name", "Buscar un número o un nombre de cuenta")
             Case "filterAll" : Return Choose3(lang, "Tous", "All", "Todos")
@@ -246,7 +251,11 @@ Public Class wbfPlanComptable
         Select Case e.CommandName
             Case "DeleteCompte"
                 Dim compteId As Integer = CInt(e.CommandArgument)
-                DeleteCompte(compteId)
+                Dim refus As String = DeleteCompte(compteId)
+                If refus <> "" Then
+                    RAP1.ResponseScripts.Add("showAppMessage(" & System.Web.HttpUtility.JavaScriptStringEncode(refus, True) & ", " &
+                                             System.Web.HttpUtility.JavaScriptStringEncode(L("deleteRefusTitre"), True) & ");")
+                End If
                 rlvComptes.Rebind()
         End Select
     End Sub
@@ -266,12 +275,42 @@ Public Class wbfPlanComptable
         Return ds.Tables(0)
     End Function
 
-    Private Sub DeleteCompte(compteId As Integer)
-        Dim p As New Collection
-        p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
-        p.Add(New SqlClient.SqlParameter("@Id", compteId))
-        ExecuteSQL("s0050DeletePlanComptableCompte", p)
-    End Sub
+    ''' <summary>
+    ''' Supprime un compte, sauf s'il est utilisé (T471) : rend alors le message du refus,
+    ''' qui dit où le compte sert (s1101). s0050 refait les contrôles côté base.
+    ''' </summary>
+    Private Function DeleteCompte(compteId As Integer) As String
+        Try
+            Dim pu As New Collection
+            pu.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
+            pu.Add(New SqlClient.SqlParameter("@Id", compteId))
+            pu.Add(New SqlClient.SqlParameter("@Lang", CurrentLang))
+            Dim ds As DataSet = ExecuteSQLds("s1101GetUtilisationsCompte", pu)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                Dim ou As New List(Of String)
+                For Each r As DataRow In ds.Tables(0).Rows
+                    ou.Add("• " & Convert.ToInt32(r("Nb")).ToString("N0") & " " & Convert.ToString(r("Ou")))
+                Next
+                Return L("deleteUtilise") & vbLf & vbLf & String.Join(vbLf, ou) & vbLf & vbLf & L("deleteInactif")
+            End If
+
+            Dim p As New Collection
+            p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlClient.SqlParameter("@Id", compteId))
+            ExecuteSQL("s0050DeletePlanComptableCompte", p)
+            Return ""
+        Catch ex As Exception
+            Dim e As Exception = ex
+            While e.InnerException IsNot Nothing : e = e.InnerException : End While
+            Return e.Message
+        End Try
+    End Function
+
+    ''' <summary>La confirmation avant de supprimer un compte (boîte maison, js/appPopup.js).</summary>
+    Protected Function ConfirmSuppression(numero As Object, nom As Object) As String
+        Dim q As String = String.Format(L("deleteConf"), Convert.ToString(numero), Convert.ToString(nom))
+        Return "if (!appConfirmClic(this, " & System.Web.HttpUtility.JavaScriptStringEncode(q, True) & ", { danger: true })) { return false; }"
+    End Function
 
     ' ── Filtres rapides ──
 

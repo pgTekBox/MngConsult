@@ -198,7 +198,9 @@
                                     CssClass="btn btn-icon btn-icon-delete"
                                     Text=""
                                     CommandName="DeleteCompte"
-                                    CommandArgument='<%# Eval("Id") %>' />
+                                    CommandArgument='<%# Eval("Id") %>'
+                                    ToolTip='<%# L("deleteTip") %>'
+                                    OnClientClick='<%# ConfirmSuppression(Eval("Numero"), Eval("Nom")) %>' />
                             </div>
                         </div>
                     </ItemTemplate>
