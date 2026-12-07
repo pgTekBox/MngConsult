@@ -42,9 +42,15 @@ Public Class ucPagination
         End Set
     End Property
 
+    ''' <summary>Lignes par page. La préférence est lue au premier besoin : la page peut découper
+    ''' sa liste dans son propre Page_Load, qui passe AVANT le Load de ce contrôle.</summary>
     Public Property TaillePage As Integer
         Get
-            Return If(ViewState("Taille") Is Nothing, TAILLE_DEFAUT, CInt(ViewState("Taille")))
+            If ViewState("Taille") Is Nothing Then
+                Dim n As Integer
+                ViewState("Taille") = If(Integer.TryParse(LirePreference(), n) AndAlso Array.IndexOf(TAILLES, n) >= 0, n, TAILLE_DEFAUT)
+            End If
+            Return CInt(ViewState("Taille"))
         End Get
         Set(value As Integer)
             ViewState("Taille") = value
@@ -108,12 +114,6 @@ Public Class ucPagination
         Return res
     End Function
 
-    Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
-        If Not IsPostBack AndAlso ViewState("Taille") Is Nothing Then
-            Dim n As Integer
-            If Integer.TryParse(LirePreference(), n) AndAlso Array.IndexOf(TAILLES, n) >= 0 Then TaillePage = n
-        End If
-    End Sub
 
     Protected Overrides Sub OnPreRender(e As EventArgs)
         MyBase.OnPreRender(e)
