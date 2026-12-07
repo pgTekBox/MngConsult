@@ -13,6 +13,7 @@ Public Class ucJournalList
             dpDateTo.SelectedDate = Date.Today
             cbStatusFilter.SelectedValue = ""
             RestaurerDates()
+            RestaurerTaille()
 
             LoadJournauxFilter()
             BindList()
@@ -56,6 +57,9 @@ Public Class ucJournalList
 
         ' Message liste vide
         SetLiteral(Me, "litEmpty", L("empty"))
+        SetLiteral(Me, "litParPage", L("parPage"))
+        btnPrev.ToolTip = L("pagePrec")
+        btnNext.ToolTip = L("pageSuiv")
 
         ' Contrôles serveur
         btnFilter.Text = L("filter")
@@ -150,6 +154,8 @@ Public Class ucJournalList
             rpEcritures.DataSource = Nothing
             rpEcritures.DataBind()
             pnlEmpty.Visible = True
+            pnlPager.Visible = False
+            PageCourante = 0
             lblCount.Text = "0"
             lblTotalDebit.Text = "0.00"
             lblTotalCredit.Text = "0.00"
@@ -157,8 +163,7 @@ Public Class ucJournalList
         End If
 
         pnlEmpty.Visible = False
-        rpEcritures.DataSource = ds.Tables(0)
-        rpEcritures.DataBind()
+        LierPage(ds.Tables(0))
 
         ' Totaux pied de page
         Dim totD As Double = ds.Tables(0).AsEnumerable().Sum(
@@ -176,14 +181,132 @@ Public Class ucJournalList
     ' =========================================================
 
     Private Sub btnFilter_Click(sender As Object, e As EventArgs) Handles btnFilter.Click
+        ' Retour de la fenêtre d'édition (garderPage) : on reste sur la même page.
+        If Request("__EVENTARGUMENT") <> "garderPage" Then PageCourante = 0
         MemoriserDates()
         BindList()
     End Sub
 
     ' Une date choisie dans le calendrier : la liste suit tout de suite, et la période est retenue.
     Private Sub dpDate_SelectedDateChanged(sender As Object, e As Telerik.Web.UI.Calendar.SelectedDateChangedEventArgs) Handles dpDateFrom.SelectedDateChanged, dpDateTo.SelectedDateChanged
+        PageCourante = 0
         MemoriserDates()
         BindList()
+    End Sub
+
+    ' =========================================================
+    '  PAGINATION (T475) — la recherche rend toutes les écritures filtrées (les
+    '  totaux du pied portent sur l'ensemble) ; la grille n'en montre qu'une page.
+    ' =========================================================
+
+    Private Const CleTaillePage As String = "JOURNAUX_TAILLE_PAGE"
+
+    Private Property PageCourante As Integer
+        Get
+            Return If(ViewState("Page") Is Nothing, 0, CInt(ViewState("Page")))
+        End Get
+        Set(value As Integer)
+            ViewState("Page") = value
+        End Set
+    End Property
+
+    Private ReadOnly Property TaillePage As Integer
+        Get
+            Dim n As Integer
+            If Integer.TryParse(ddlTaille.SelectedValue, n) AndAlso n > 0 Then Return n
+            Return 50
+        End Get
+    End Property
+
+    Private Class PageLien
+        Public Property Texte As String
+        Public Property Page As Integer
+        Public Property Courant As Boolean
+        Public Property Ellipse As Boolean
+    End Class
+
+    Private Sub LierPage(dt As DataTable)
+        Dim total As Integer = dt.Rows.Count
+        Dim taille As Integer = TaillePage
+        Dim nbPages As Integer = CInt(Math.Ceiling(total / CDbl(taille)))
+        Dim page As Integer = Math.Max(0, Math.Min(PageCourante, nbPages - 1))
+        PageCourante = page
+
+        Dim pds As New PagedDataSource With {.DataSource = dt.DefaultView, .AllowPaging = True, .PageSize = taille, .CurrentPageIndex = page}
+        rpEcritures.DataSource = pds
+        rpEcritures.DataBind()
+
+        Dim debut As Integer = page * taille + 1
+        Dim fin As Integer = Math.Min(total, (page + 1) * taille)
+        litPageInfo.Text = Server.HtmlEncode(String.Format(L("pageInfo"), debut, fin, total))
+        pnlPager.Visible = True
+
+        btnPrev.CssClass = If(page = 0, "pg off", "pg")
+        btnNext.CssClass = If(page >= nbPages - 1, "pg off", "pg")
+
+        ' Les numéros : la première, la dernière et deux de part et d'autre de la page courante.
+        Dim liens As New List(Of PageLien)
+        Dim precedent As Integer = -1
+        For i As Integer = 0 To nbPages - 1
+            If i = 0 OrElse i = nbPages - 1 OrElse Math.Abs(i - page) <= 2 Then
+                If precedent >= 0 AndAlso i - precedent > 1 Then liens.Add(New PageLien With {.Ellipse = True, .Texte = "", .Page = -1})
+                liens.Add(New PageLien With {.Texte = (i + 1).ToString(), .Page = i, .Courant = (i = page)})
+                precedent = i
+            End If
+        Next
+        rpPages.DataSource = liens
+        rpPages.DataBind()
+    End Sub
+
+    Protected Sub Pager_Command(sender As Object, e As CommandEventArgs)
+        Dim a As String = Convert.ToString(e.CommandArgument)
+        Dim n As Integer
+        If a = "prev" Then
+            PageCourante = Math.Max(0, PageCourante - 1)
+        ElseIf a = "next" Then
+            PageCourante += 1          ' LierPage ramène à la dernière page au besoin
+        ElseIf Integer.TryParse(a, n) AndAlso n >= 0 Then
+            PageCourante = n
+        End If
+        BindList()
+    End Sub
+
+    Private Sub ddlTaille_SelectedIndexChanged(sender As Object, e As EventArgs) Handles ddlTaille.SelectedIndexChanged
+        PageCourante = 0
+        EnregistrerPreference(CleTaillePage, ddlTaille.SelectedValue)
+        BindList()
+    End Sub
+
+    Private Sub RestaurerTaille()
+        Dim v As String = LirePreference(CleTaillePage)
+        If ddlTaille.Items.FindByValue(v) IsNot Nothing Then ddlTaille.SelectedValue = v
+    End Sub
+
+    Private Function LirePreference(cle As String) As String
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@UserId", UserId))
+            p.Add(New SqlParameter("@CompanyGUID", Company()))
+            p.Add(New SqlParameter("@Rapport", cle))
+            Dim ds As DataSet = ExecuteSQLds("s1087GetPreferenceRapport", p)
+            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then Return ""
+            Return Convert.ToString(ds.Tables(0).Rows(0)("Valeur"))
+        Catch
+            Return ""
+        End Try
+    End Function
+
+    Private Sub EnregistrerPreference(cle As String, valeur As String)
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@UserId", UserId))
+            p.Add(New SqlParameter("@CompanyGUID", Company()))
+            p.Add(New SqlParameter("@Rapport", cle))
+            p.Add(New SqlParameter("@Valeur", valeur))
+            ExecuteSQLds("s1088SavePreferenceRapport", p)
+        Catch
+            ' Une préférence non enregistrée n'empêche pas la liste.
+        End Try
     End Sub
 
     ' =========================================================
@@ -347,6 +470,10 @@ Public Class ucJournalList
             Case "colStatut" : Return Choose3(lang, "Statut", "Status", "Estado")
             Case "colActions" : Return Choose3(lang, "Actions", "Actions", "Acciones")
             ' Pied de page
+            Case "pageInfo" : Return Choose3(lang, "{0}–{1} sur {2}", "{0}–{1} of {2}", "{0}–{1} de {2}")
+            Case "parPage" : Return Choose3(lang, "Par page", "Per page", "Por página")
+            Case "pagePrec" : Return Choose3(lang, "Page précédente", "Previous page", "Página anterior")
+            Case "pageSuiv" : Return Choose3(lang, "Page suivante", "Next page", "Página siguiente")
             Case "ftEntries" : Return Choose3(lang, "écriture(s)", "entry(ies)", "asiento(s)")
             Case "ftTotalDebit" : Return Choose3(lang, "Total Débit :", "Total debit:", "Total débito:")
             Case "ftTotalCredit" : Return Choose3(lang, "Total Crédit :", "Total credit:", "Total crédito:")

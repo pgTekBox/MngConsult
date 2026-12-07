@@ -91,6 +91,30 @@ Partial Public Class ucJournalList
     '''<summary>txtNumA control.</summary>
     Protected WithEvents txtNumA As Global.Telerik.Web.UI.RadTextBox
 
+    '''<summary>pnlGrille control.</summary>
+    Protected WithEvents pnlGrille As Global.System.Web.UI.WebControls.Panel
+
+    '''<summary>pnlPager control.</summary>
+    Protected WithEvents pnlPager As Global.System.Web.UI.WebControls.Panel
+
+    '''<summary>litPageInfo control.</summary>
+    Protected WithEvents litPageInfo As Global.System.Web.UI.WebControls.Literal
+
+    '''<summary>btnPrev control.</summary>
+    Protected WithEvents btnPrev As Global.System.Web.UI.WebControls.LinkButton
+
+    '''<summary>rpPages control.</summary>
+    Protected WithEvents rpPages As Global.System.Web.UI.WebControls.Repeater
+
+    '''<summary>btnNext control.</summary>
+    Protected WithEvents btnNext As Global.System.Web.UI.WebControls.LinkButton
+
+    '''<summary>litParPage control.</summary>
+    Protected WithEvents litParPage As Global.System.Web.UI.WebControls.Literal
+
+    '''<summary>ddlTaille control.</summary>
+    Protected WithEvents ddlTaille As Global.System.Web.UI.WebControls.DropDownList
+
     '''<summary>
     '''btnFilter control.
     '''</summary>

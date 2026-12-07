@@ -199,6 +199,16 @@
     .btn-icon-edit, .btn-icon-delete { width: 40px; height: 40px; border: 0; border-radius: 10px; background-size: 22px 22px }
     .btn-icon-edit:hover, .btn-icon-delete:hover { background-color: #F2F5F9 }
     .empty { padding: 20px 6px; color: #44536E; font-weight: 700 }
+    /* Pagination (T475) */
+    .jr-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; padding: 12px 6px 4px; border-top: 1px solid #E3E9F1; color: #44536E; font-size: 14px }
+    .jr-pager .pages { display: flex; flex-wrap: wrap; align-items: center; gap: 4px }
+    .jr-pager .pg { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; padding: 0 10px; border: 1px solid #D5DDE8; border-radius: 999px; background: #fff; color: #0E1F3D; font-weight: 700; text-decoration: none; box-sizing: border-box }
+    .jr-pager .pg:hover { background: #F2F5F9 }
+    .jr-pager .pg.on { background: #1B4F9C; border-color: #1B4F9C; color: #fff; cursor: default }
+    .jr-pager .pg.off { opacity: .4; pointer-events: none }
+    .jr-pager .pg-gap { padding: 0 4px; color: #94A3B8 }
+    .jr-pager .taille { display: flex; align-items: center; gap: 8px; font-weight: 700 }
+    .jr-pager .taille select { height: 36px; padding: 0 10px; border: 1px solid #D5DDE8; border-radius: 10px; background: #fff; font: inherit; color: #0E1F3D }
     .fc-pied-carte { margin-top: 12px; padding: 14px 18px; background: #fff; border-radius: 24px; color: #44536E; font-size: 14px }
 
 
@@ -211,41 +221,38 @@
 
  <telerik:RadAjaxManager ID="Ram1" runat="server">
      <AjaxSettings>
+         <%-- Filtrer, une date choisie, ou un clic dans la grille (pagination T475, suppression) :
+              tout le bloc de la grille est renvoyé, avec les totaux du pied. --%>
          <telerik:AjaxSetting AjaxControlID="btnFilter">
              <UpdatedControls>
-                 <telerik:AjaxUpdatedControl ControlID="rpEcritures" />
+                 <telerik:AjaxUpdatedControl ControlID="pnlGrille" />
                  <telerik:AjaxUpdatedControl ControlID="lblTotalDebit" />
                  <telerik:AjaxUpdatedControl ControlID="lblTotalCredit" />
                  <telerik:AjaxUpdatedControl ControlID="lblCount" />
-                 <telerik:AjaxUpdatedControl ControlID="pnlEmpty" />
              </UpdatedControls>
          </telerik:AjaxSetting>
-         <%-- Une date choisie : la liste se recharge et la période est mémorisée (T455). --%>
          <telerik:AjaxSetting AjaxControlID="dpDateFrom">
              <UpdatedControls>
-                 <telerik:AjaxUpdatedControl ControlID="rpEcritures" />
+                 <telerik:AjaxUpdatedControl ControlID="pnlGrille" />
                  <telerik:AjaxUpdatedControl ControlID="lblTotalDebit" />
                  <telerik:AjaxUpdatedControl ControlID="lblTotalCredit" />
                  <telerik:AjaxUpdatedControl ControlID="lblCount" />
-                 <telerik:AjaxUpdatedControl ControlID="pnlEmpty" />
              </UpdatedControls>
          </telerik:AjaxSetting>
          <telerik:AjaxSetting AjaxControlID="dpDateTo">
              <UpdatedControls>
-                 <telerik:AjaxUpdatedControl ControlID="rpEcritures" />
+                 <telerik:AjaxUpdatedControl ControlID="pnlGrille" />
                  <telerik:AjaxUpdatedControl ControlID="lblTotalDebit" />
                  <telerik:AjaxUpdatedControl ControlID="lblTotalCredit" />
                  <telerik:AjaxUpdatedControl ControlID="lblCount" />
-                 <telerik:AjaxUpdatedControl ControlID="pnlEmpty" />
              </UpdatedControls>
          </telerik:AjaxSetting>
-         <telerik:AjaxSetting AjaxControlID="rpEcritures">
+         <telerik:AjaxSetting AjaxControlID="pnlGrille">
              <UpdatedControls>
-                 <telerik:AjaxUpdatedControl ControlID="rpEcritures" />
+                 <telerik:AjaxUpdatedControl ControlID="pnlGrille" />
                  <telerik:AjaxUpdatedControl ControlID="lblTotalDebit" />
                  <telerik:AjaxUpdatedControl ControlID="lblTotalCredit" />
                  <telerik:AjaxUpdatedControl ControlID="lblCount" />
-                 <telerik:AjaxUpdatedControl ControlID="pnlEmpty" />
              </UpdatedControls>
          </telerik:AjaxSetting>
      </AjaxSettings>
@@ -332,6 +339,7 @@
                      <div style="text-align: center"><asp:Literal ID="litColActions" runat="server" /></div>
                  </div>
 
+                 <asp:Panel ID="pnlGrille" runat="server">
                  <asp:Repeater ID="rpEcritures" runat="server">
                      <ItemTemplate>
                          <div class="grid-row">
@@ -371,6 +379,34 @@
 
                  <asp:Panel ID="pnlEmpty" runat="server" Visible="false" CssClass="empty">
                      <asp:Literal ID="litEmpty" runat="server" />
+                 </asp:Panel>
+
+                 <%-- PAGINATION (T475) : « 1–50 sur 312 », pages, taille de page --%>
+                 <asp:Panel ID="pnlPager" runat="server" CssClass="jr-pager">
+                     <span class="info"><asp:Literal ID="litPageInfo" runat="server" /></span>
+                     <span class="pages">
+                         <asp:LinkButton ID="btnPrev" runat="server" CssClass="pg" CommandName="Page" CommandArgument="prev" OnCommand="Pager_Command" Text="‹" />
+                         <asp:Repeater ID="rpPages" runat="server">
+                             <ItemTemplate>
+                                 <%# If(CBool(Eval("Ellipse")), "<span class=""pg-gap"">…</span>", "") %>
+                                 <asp:LinkButton ID="lnkPage" runat="server" Visible='<%# Not CBool(Eval("Ellipse")) %>'
+                                     CssClass='<%# If(CBool(Eval("Courant")), "pg on", "pg") %>'
+                                     CommandName="Page" CommandArgument='<%# Eval("Page") %>' OnCommand="Pager_Command"
+                                     Text='<%# Eval("Texte") %>' />
+                             </ItemTemplate>
+                         </asp:Repeater>
+                         <asp:LinkButton ID="btnNext" runat="server" CssClass="pg" CommandName="Page" CommandArgument="next" OnCommand="Pager_Command" Text="›" />
+                     </span>
+                     <span class="taille">
+                         <asp:Literal ID="litParPage" runat="server" />
+                         <asp:DropDownList ID="ddlTaille" runat="server" AutoPostBack="true">
+                             <asp:ListItem Value="25">25</asp:ListItem>
+                             <asp:ListItem Value="50" Selected="True">50</asp:ListItem>
+                             <asp:ListItem Value="100">100</asp:ListItem>
+                             <asp:ListItem Value="200">200</asp:ListItem>
+                         </asp:DropDownList>
+                     </span>
+                 </asp:Panel>
                  </asp:Panel>
              </div>
 
@@ -414,7 +450,7 @@
          oWnd.center();
          oWnd.add_close(function () {
              /* Recharger la liste à la fermeture */
-             __doPostBack('<%= btnFilter.UniqueID %>', '');
+             __doPostBack('<%= btnFilter.UniqueID %>', 'garderPage');
          });
          return false;
      }
