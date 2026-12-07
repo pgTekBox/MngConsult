@@ -119,7 +119,26 @@ Public Class ucPagination
         MyBase.OnPreRender(e)
         ' Garantit la présence de __doPostBack dans la page.
         Page.ClientScript.GetPostBackEventReference(Me, "")
+        ' Le style va dans le <head> : posé dans la liste, une règle comme « .list-shell > * { display:block } »
+        ' l'affichait en texte au bas de l'écran. Le <head> n'est pas renvoyé en AJAX : il reste du 1er affichage.
+        If Page.Header IsNot Nothing AndAlso Page.Header.FindControl("stylePagination") Is Nothing Then
+            Dim st As New System.Web.UI.HtmlControls.HtmlGenericControl("style") With {.ID = "stylePagination"}
+            st.InnerHtml = CSS
+            Page.Header.Controls.Add(st)
+        End If
     End Sub
+
+    ' display:flex !important : les listes Telerik posent « .fc-liste .list-shell > * { display:block } », plus fort qu'une classe.
+    Private Const CSS As String =
+        ".pg-barre{display:flex !important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding:12px 6px 4px;margin-top:8px;border-top:1px solid #E3E9F1;color:#44536E;font-size:14px}" &
+        ".pg-barre .pages{display:flex;flex-wrap:wrap;align-items:center;gap:4px}" &
+        ".pg-barre .pg{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:36px;padding:0 10px;border:1px solid #D5DDE8;border-radius:999px;background:#fff;color:#0E1F3D;font:inherit;font-weight:700;cursor:pointer;box-sizing:border-box}" &
+        ".pg-barre .pg:hover{background:#F2F5F9}" &
+        ".pg-barre .pg.on{background:#1B4F9C;border-color:#1B4F9C;color:#fff;cursor:default}" &
+        ".pg-barre .pg:disabled{opacity:.4;cursor:default}" &
+        ".pg-barre .pg-gap{padding:0 4px;color:#94A3B8}" &
+        ".pg-barre .taille{display:flex;align-items:center;gap:8px;font-weight:700}" &
+        ".pg-barre .taille select{height:36px;padding:0 10px;border:1px solid #D5DDE8;border-radius:10px;background:#fff;font:inherit;color:#0E1F3D}"
 
     Public Sub RaisePostBackEvent(eventArgument As String) Implements IPostBackEventHandler.RaisePostBackEvent
         Dim a As String = If(eventArgument, "")
@@ -147,18 +166,6 @@ Public Class ucPagination
         Dim fin As Integer = Math.Min(Total, (page_ + 1) * taille)
 
         Dim sb As New StringBuilder()
-        sb.Append("<style>")
-        sb.Append(".pg-barre{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding:12px 6px 4px;margin-top:8px;border-top:1px solid #E3E9F1;color:#44536E;font-size:14px}")
-        sb.Append(".pg-barre .pages{display:flex;flex-wrap:wrap;align-items:center;gap:4px}")
-        sb.Append(".pg-barre .pg{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:36px;padding:0 10px;border:1px solid #D5DDE8;border-radius:999px;background:#fff;color:#0E1F3D;font:inherit;font-weight:700;cursor:pointer;box-sizing:border-box}")
-        sb.Append(".pg-barre .pg:hover{background:#F2F5F9}")
-        sb.Append(".pg-barre .pg.on{background:#1B4F9C;border-color:#1B4F9C;color:#fff;cursor:default}")
-        sb.Append(".pg-barre .pg:disabled{opacity:.4;cursor:default}")
-        sb.Append(".pg-barre .pg-gap{padding:0 4px;color:#94A3B8}")
-        sb.Append(".pg-barre .taille{display:flex;align-items:center;gap:8px;font-weight:700}")
-        sb.Append(".pg-barre .taille select{height:36px;padding:0 10px;border:1px solid #D5DDE8;border-radius:10px;background:#fff;font:inherit;color:#0E1F3D}")
-        sb.Append("</style>")
-
         sb.Append("<div class=""pg-barre"" id=""").Append(ClientID).Append(""">")
         sb.Append("<span class=""info"">").Append(Server.HtmlEncode(String.Format(L("info"), debut, fin, Total))).Append("</span>")
         sb.Append("<span class=""pages"">")
