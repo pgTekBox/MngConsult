@@ -92,6 +92,7 @@
                         <tr><td>Date de</td><td>Par défaut, le 1<sup>er</sup> du mois courant.</td></tr>
                         <tr><td>Date à</td><td>Par défaut, aujourd’hui.</td></tr>
                         <tr><td>Journal</td><td>« (Tous) » ou un journal de la compagnie.</td></tr>
+                        <tr><td>No pièce de / à</td><td>Bornes du numéro de pièce, incluses (aides « ex. 1050 » et « ex. 1099 »). Un seul bout suffit ; mettez le même numéro dans les deux pour une seule pièce. Les numéros en chiffres se comparent comme des nombres (1055 avant 1184) ; les autres, comme du texte (QBO-20261125). Les dates restent appliquées.</td></tr>
                         <tr><td>Statut</td><td>(Tous), Brouillon, Validée, Extournée.</td></tr>
                         <tr><td>Recherche (no pièce, libellé)</td><td>Texte libre, aide « Rechercher... ». Cherche dans le numéro de pièce et le libellé.</td></tr>
                     </tbody>
@@ -612,7 +613,7 @@
 
             <section id="fr-faq">
                 <h2>Questions fréquentes</h2>
-                <details><summary>Pourquoi mon écriture n’apparaît-elle pas dans les Journaux comptables ?</summary><p>La liste s’ouvre sur le mois courant. Élargissez « Date de » et « Date à », mettez le journal et le statut à « (Tous) », puis cliquez sur <kbd>Filtrer</kbd>.</p></details>
+                <details><summary>Pourquoi mon écriture n’apparaît-elle pas dans les Journaux comptables ?</summary><p>La liste s’ouvre sur le mois courant. Élargissez « Date de » et « Date à », mettez le journal et le statut à « (Tous) », videz « No pièce de / à », puis cliquez sur <kbd>Filtrer</kbd>.</p></details>
                 <details><summary>Comment corriger une écriture validée ?</summary><p>Une écriture validée est définitive : aucun écran ne permet de la dévalider ni de l’extourner. Saisissez une nouvelle écriture manuelle qui inverse les montants (crédit à la place du débit et vice-versa), puis l’écriture correcte.</p></details>
                 <details><summary>Pourquoi la corbeille n’apparaît-elle pas sur une écriture ?</summary><p>Seules les écritures au statut Brouillon peuvent être supprimées. Les écritures validées ou extournées n’ont pas de corbeille.</p></details>
                 <details><summary>Pourquoi « Enregistrer l’écriture » refuse-t-il ma saisie ?</summary><p>Lisez le message : il désigne la règle en cause (journal, période, date, libellé, moins de 2 lignes, compte manquant, ligne sans montant ou avec les deux, déséquilibre, total nul). Le cas le plus fréquent est une ligne vide oubliée : supprimez-la.</p></details>
@@ -728,6 +729,7 @@
                         <tr><td>Date from</td><td>Defaults to the 1st of the current month.</td></tr>
                         <tr><td>Date to</td><td>Defaults to today.</td></tr>
                         <tr><td>Journal</td><td>“(All)” or one of the company’s journals.</td></tr>
+                        <tr><td>Voucher no. from / to</td><td>Voucher number bounds, inclusive (placeholders “e.g. 1050” and “e.g. 1099”). One end is enough; put the same number in both for a single voucher. All-digit numbers compare as numbers (1055 before 1184); others as text (QBO-20261125). The dates still apply.</td></tr>
                         <tr><td>Status</td><td>(All), Draft, Validated, Reversed.</td></tr>
                         <tr><td>Search (voucher no., description)</td><td>Free text, placeholder “Search...”. Looks in the voucher number and the description.</td></tr>
                     </tbody>
@@ -1248,7 +1250,7 @@
 
             <section id="en-faq">
                 <h2>Frequently asked questions</h2>
-                <details><summary>Why doesn’t my entry show in Accounting journals?</summary><p>The list opens on the current month. Widen “Date from” and “Date to”, set journal and status to “(All)”, then click <kbd>Filter</kbd>.</p></details>
+                <details><summary>Why doesn’t my entry show in Accounting journals?</summary><p>The list opens on the current month. Widen “Date from” and “Date to”, set journal and status to “(All)”, clear “Voucher no. from / to”, then click <kbd>Filter</kbd>.</p></details>
                 <details><summary>How do I fix a validated entry?</summary><p>A validated entry is final: no screen lets you unvalidate or reverse it. Key in a new manual entry that inverts the amounts (credit instead of debit and vice versa), then the correct entry.</p></details>
                 <details><summary>Why is there no trash icon on an entry?</summary><p>Only entries with the Draft status can be deleted. Validated or reversed entries have no trash icon.</p></details>
                 <details><summary>Why does “Save entry” reject my input?</summary><p>Read the message: it names the rule at fault (journal, period, date, description, fewer than 2 lines, missing account, line without an amount or with both, unbalanced, zero total). The most frequent case is a forgotten empty line: delete it.</p></details>
@@ -1364,6 +1366,7 @@
                         <tr><td>Fecha desde</td><td>Por defecto, el 1.º del mes en curso.</td></tr>
                         <tr><td>Fecha hasta</td><td>Por defecto, hoy.</td></tr>
                         <tr><td>Diario</td><td>«(Todos)» o un diario de la empresa.</td></tr>
+                        <tr><td>N.º comprobante desde / hasta</td><td>Límites del número de comprobante, incluidos (ayudas «p. ej. 1050» y «p. ej. 1099»). Basta con un extremo; ponga el mismo número en ambos para un solo comprobante. Los números solo con cifras se comparan como números (1055 antes de 1184); los demás, como texto (QBO-20261125). Las fechas siguen aplicándose.</td></tr>
                         <tr><td>Estado</td><td>(Todos), Borrador, Validado, Reversado.</td></tr>
                         <tr><td>Buscar (n.º comprobante, descripción)</td><td>Texto libre, ayuda «Buscar...». Busca en el número de comprobante y en la descripción.</td></tr>
                     </tbody>
@@ -1884,7 +1887,7 @@
 
             <section id="es-faq">
                 <h2>Preguntas frecuentes</h2>
-                <details><summary>¿Por qué mi asiento no aparece en Diarios contables?</summary><p>La lista se abre en el mes en curso. Amplíe «Fecha desde» y «Fecha hasta», ponga diario y estado en «(Todos)» y haga clic en <kbd>Filtrar</kbd>.</p></details>
+                <details><summary>¿Por qué mi asiento no aparece en Diarios contables?</summary><p>La lista se abre en el mes en curso. Amplíe «Fecha desde» y «Fecha hasta», ponga diario y estado en «(Todos)», vacíe «N.º comprobante desde / hasta» y haga clic en <kbd>Filtrar</kbd>.</p></details>
                 <details><summary>¿Cómo corrijo un asiento validado?</summary><p>Un asiento validado es definitivo: ninguna pantalla permite desvalidarlo ni revertirlo. Introduzca un nuevo asiento manual que invierta los importes (haber en lugar de debe y viceversa) y después el asiento correcto.</p></details>
                 <details><summary>¿Por qué no aparece la papelera en un asiento?</summary><p>Solo los asientos con estado Borrador pueden eliminarse. Los asientos validados o revertidos no tienen papelera.</p></details>
                 <details><summary>¿Por qué «Guardar asiento» rechaza mi entrada?</summary><p>Lea el mensaje: indica la regla en cuestión (diario, período, fecha, descripción, menos de 2 líneas, cuenta ausente, línea sin importe o con ambos, descuadre, total nulo). El caso más frecuente es una línea vacía olvidada: elimínela.</p></details>

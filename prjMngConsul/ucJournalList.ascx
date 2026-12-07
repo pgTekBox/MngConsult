@@ -267,6 +267,15 @@
                      </Items>
                  </telerik:RadComboBox>
              </div>
+             <%-- T473 : numéro de pièce de / à (un seul bout suffit ; les deux égaux = une pièce) --%>
+             <div class="filter-field" style="width: 120px">
+                 <label><asp:Literal ID="litLblNumDe" runat="server" /></label>
+                 <telerik:RadTextBox ID="txtNumDe" runat="server" Width="120px" />
+             </div>
+             <div class="filter-field" style="width: 120px">
+                 <label><asp:Literal ID="litLblNumA" runat="server" /></label>
+                 <telerik:RadTextBox ID="txtNumA" runat="server" Width="120px" />
+             </div>
              <div class="filter-field" style="width: 160px">
                  <label><asp:Literal ID="litLblStatus" runat="server" /></label>
                  <telerik:RadComboBox ID="cbStatusFilter" runat="server" Width="160px">

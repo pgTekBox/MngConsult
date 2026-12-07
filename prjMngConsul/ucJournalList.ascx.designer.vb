@@ -85,6 +85,12 @@ Partial Public Class ucJournalList
     '''</remarks>
     Protected WithEvents txtSearch As Global.Telerik.Web.UI.RadTextBox
 
+    '''<summary>txtNumDe control.</summary>
+    Protected WithEvents txtNumDe As Global.Telerik.Web.UI.RadTextBox
+
+    '''<summary>txtNumA control.</summary>
+    Protected WithEvents txtNumA As Global.Telerik.Web.UI.RadTextBox
+
     '''<summary>
     '''btnFilter control.
     '''</summary>

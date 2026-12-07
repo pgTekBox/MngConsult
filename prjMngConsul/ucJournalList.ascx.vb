@@ -33,6 +33,8 @@ Public Class ucJournalList
         SetLiteral(Me, "litLblDateFrom", L("lblDateFrom"))
         SetLiteral(Me, "litLblDateTo", L("lblDateTo"))
         SetLiteral(Me, "litLblJournal", L("lblJournal"))
+        SetLiteral(Me, "litLblNumDe", L("lblNumDe"))
+        SetLiteral(Me, "litLblNumA", L("lblNumA"))
         SetLiteral(Me, "litLblStatus", L("lblStatus"))
         SetLiteral(Me, "litLblSearch", L("lblSearch"))
 
@@ -57,6 +59,8 @@ Public Class ucJournalList
         ' Contrôles serveur
         btnFilter.Text = L("filter")
         txtSearch.EmptyMessage = L("searchPh")
+        txtNumDe.EmptyMessage = L("numDePh")
+        txtNumA.EmptyMessage = L("numAPh")
 
         ' Items des combos
         Dim itAll = cbJournalFilter.Items.FindItemByValue("")
@@ -133,6 +137,11 @@ Public Class ucJournalList
         p.Add(New SqlParameter("@Search",
             If(String.IsNullOrEmpty(txtSearch.Text),
                CType(DBNull.Value, Object), txtSearch.Text.Trim())))
+        ' T473 : numéro de pièce de / à
+        p.Add(New SqlParameter("@NumeroDe",
+            If(String.IsNullOrWhiteSpace(txtNumDe.Text), CType(DBNull.Value, Object), txtNumDe.Text.Trim())))
+        p.Add(New SqlParameter("@NumeroA",
+            If(String.IsNullOrWhiteSpace(txtNumA.Text), CType(DBNull.Value, Object), txtNumA.Text.Trim())))
 
         Dim ds As DataSet = ExecuteSQLds("s0112SearchEcritures", p)
 
@@ -259,6 +268,10 @@ Public Class ucJournalList
             ' Filtres
             Case "lblDateFrom" : Return Choose3(lang, "Date de", "Date from", "Fecha desde")
             Case "lblDateTo" : Return Choose3(lang, "Date à", "Date to", "Fecha hasta")
+            Case "lblNumDe" : Return Choose3(lang, "No pièce de", "Voucher no. from", "N.º comprobante desde")
+            Case "lblNumA" : Return Choose3(lang, "à", "to", "hasta")
+            Case "numDePh" : Return Choose3(lang, "ex. 1050", "e.g. 1050", "p. ej. 1050")
+            Case "numAPh" : Return Choose3(lang, "ex. 1099", "e.g. 1099", "p. ej. 1099")
             Case "lblJournal" : Return Choose3(lang, "Journal", "Journal", "Diario")
             Case "lblStatus" : Return Choose3(lang, "Statut", "Status", "Estado")
             Case "lblSearch" : Return Choose3(lang, "Recherche (no pièce, libellé)", "Search (voucher no., description)", "Buscar (n.º comprobante, descripción)")

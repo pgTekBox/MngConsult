@@ -71,7 +71,7 @@
     .burger60.ouvert .i-x { display: inline; }
 
     /* Barre du haut : seulement sur téléphone */
-    .topbar { display: none; }
+    header.topbar { display: none; }
     .brand-title { font-weight: 800; font-size: 20px; letter-spacing: -.01em; color: #0E1F3D; }
 
     /* Le menu : une carte blanche de 24 px d'arrondi posée sur le fond, sous l'en-tête. */
@@ -185,7 +185,7 @@
 
     /* Téléphone : barre du haut avec ☰, le menu glisse depuis la gauche */
     @media (max-width: 768px) {
-        .topbar {
+        header.topbar {
             display: flex; align-items: center; gap: 12px;
             position: fixed; top: 0; left: 0; right: 0; z-index: 50;
             height: 64px; padding: 10px 16px; box-sizing: border-box;
