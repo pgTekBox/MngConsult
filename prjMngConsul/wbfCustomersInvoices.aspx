@@ -1,6 +1,7 @@
 ﻿<%@ Page  Language="vb" AutoEventWireup="false" MasterPageFile="~/Site.Master" CodeBehind="wbfCustomersInvoices.aspx.vb" Inherits="MngConsul.wbfCustomersInvoices" %>
 
 <%@ Register Src="~/Controls/PdfViewer.ascx" TagPrefix="uc1" TagName="PdfViewer" %>
+<%@ Register Src="~/Controls/ucPagination.ascx" TagPrefix="pg" TagName="Pagination" %>
 
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server">
     <%= L("pageTitle") %>
@@ -402,6 +403,7 @@
 
                 </telerik:RadListView>
 
+                <pg:Pagination ID="pgListe" runat="server" Cle="FACTURES_CLIENTS_TAILLE_PAGE" />
                 <div class="fc-pied"><asp:Literal ID="litPied" runat="server" /></div>
 
             </div>

@@ -48,11 +48,18 @@ Public Class wbfSoumissions
     End Sub
 
     Private Sub btnSearch_Click(sender As Object, e As EventArgs) Handles btnSearch.Click
+        pgListe.Reinitialiser()
         Charger()
     End Sub
 
     Private Sub btnClear_Click(sender As Object, e As EventArgs) Handles btnClear.Click
         tbSearch.Text = ""
+        pgListe.Reinitialiser()
+        Charger()
+    End Sub
+
+    ''' <summary>Un clic dans la pagination (page ou « Par page ») : la liste est refaite.</summary>
+    Private Sub pgListe_PageChanged(sender As Object, e As EventArgs) Handles pgListe.PageChanged
         Charger()
     End Sub
 
@@ -60,6 +67,7 @@ Public Class wbfSoumissions
         If e.Argument.StartsWith("statut:") Then
             Dim s As String = e.Argument.Substring(7)
             If STATUTS.Contains(s) Then StatutChoisi = s
+            pgListe.Reinitialiser()
         End If
         Charger()
     End Sub
@@ -145,7 +153,7 @@ Public Class wbfSoumissions
         Dim lignes As List(Of DataRow) = If(recherche = "" AndAlso StatutChoisi = "", tous, Lire(recherche, StatutChoisi))
         Dim detail = LireLignes()
         sb.Clear()
-        For Each r As DataRow In lignes
+        For Each r As DataRow In pgListe.Decouper(lignes)
             Dim id As Integer = Convert.ToInt32(r("Id"))
             sb.Append(Ligne(r, If(detail.ContainsKey(id), detail(id), New List(Of DataRow))))
         Next

@@ -102,4 +102,7 @@ Partial Public Class wbfReceipt
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents jsonViewer As Global.MngConsul.jsonViewer
+
+    '''<summary>pgListe control (pagination de la liste).</summary>
+    Protected WithEvents pgListe As Global.MngConsul.ucPagination
 End Class

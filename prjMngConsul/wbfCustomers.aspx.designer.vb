@@ -129,4 +129,7 @@ Partial Public Class wbfCustomers
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents rwCustomer As Global.Telerik.Web.UI.RadWindow
+
+    '''<summary>pgListe control (pagination de la liste).</summary>
+    Protected WithEvents pgListe As Global.MngConsul.ucPagination
 End Class

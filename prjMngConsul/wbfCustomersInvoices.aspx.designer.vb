@@ -156,4 +156,7 @@ Partial Public Class wbfCustomersInvoices
     '''To modify move field declaration from designer file to code-behind file.
     '''</remarks>
     Protected WithEvents PdfViewer As Global.MngConsul.PdfViewer
+
+    '''<summary>pgListe control (pagination de la liste).</summary>
+    Protected WithEvents pgListe As Global.MngConsul.ucPagination
 End Class

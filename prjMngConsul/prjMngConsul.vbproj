@@ -290,6 +290,7 @@
     <Content Include="Controls\ImportApideckBouton.ascx" />
     <Content Include="Controls\LeftMenu.ascx" />
     <Content Include="Controls\PdfViewer.ascx" />
+    <Content Include="Controls\ucPagination.ascx" />
     <Content Include="css\JsonViewer.css" />
     <Content Include="css\landingpage.css" />
     <Content Include="css\listvew.css" />
@@ -833,6 +834,10 @@
     </Compile>
     <Compile Include="Controls\PdfViewer.ascx.vb">
       <DependentUpon>PdfViewer.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Controls\ucPagination.ascx.vb">
+      <DependentUpon>ucPagination.ascx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="ImportBalanceVerification.aspx.designer.vb">

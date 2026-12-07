@@ -66,4 +66,7 @@ Partial Public Class wbfEncaissements
 
     '''<summary>rcbLang control.</summary>
     Protected WithEvents rcbLang As Global.Telerik.Web.UI.RadCodeBlock
+
+    '''<summary>pgListe control (pagination de la liste).</summary>
+    Protected WithEvents pgListe As Global.MngConsul.ucPagination
 End Class

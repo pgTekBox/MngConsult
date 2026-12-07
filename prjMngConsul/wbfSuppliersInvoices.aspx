@@ -2,6 +2,7 @@
 
 <%@ Register Src="~/Controls/PdfViewer.ascx" TagPrefix="uc1" TagName="PdfViewer" %>
 <%@ Register Src="~/Controls/jsonViewer.ascx" TagPrefix="uc2" TagName="jsonViewer" %>
+<%@ Register Src="~/Controls/ucPagination.ascx" TagPrefix="pg" TagName="Pagination" %>
 
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server">
     <%= L("pageTitle") %>
@@ -319,6 +320,7 @@
 
                 </telerik:RadListView>
 
+                <pg:Pagination ID="pgListe" runat="server" Cle="FACTURES_FOURNISSEURS_TAILLE_PAGE" />
                 <div class="fc-pied"><asp:Literal ID="litPied" runat="server" /></div>
 
             </div>

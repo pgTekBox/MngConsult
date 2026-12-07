@@ -122,6 +122,7 @@ Public Class wbfSuppliersInvoices
                     PaiementsCsv = valeur : EtatsCsv = ""
                 End If
         End Select
+        pgListe.Reinitialiser()
         rgFournisseursFactures.Rebind()
     End Sub
 
@@ -513,7 +514,7 @@ Public Class wbfSuppliersInvoices
     Private Sub rgFournisseursFactures_NeedDataSource(sender As Object, e As RadListViewNeedDataSourceEventArgs) Handles rgFournisseursFactures.NeedDataSource
         ChargerIndicateurs()
         Dim dt As DataTable = GetData()
-        rgFournisseursFactures.DataSource = dt
+        rgFournisseursFactures.DataSource = pgListe.Decouper(dt)
         litPied.Text = Server.HtmlEncode(String.Format(L("pied"), If(dt Is Nothing, 0, dt.Rows.Count), TotalFactures))
     End Sub
 
@@ -604,6 +605,7 @@ Public Class wbfSuppliersInvoices
 
             Case "SortBy"
                 ApplySortCommand(If(e.CommandArgument, "").ToString())
+                pgListe.Reinitialiser()
                 rgFournisseursFactures.Rebind()
 
         End Select
@@ -623,10 +625,17 @@ Public Class wbfSuppliersInvoices
 
 
     Private Sub btnSearch_Click(sender As Object, e As EventArgs) Handles btnSearch.Click
+        pgListe.Reinitialiser()
+        rgFournisseursFactures.Rebind()
+    End Sub
+
+    ''' <summary>Un clic dans la pagination (page ou « Par page ») : la liste est reliée.</summary>
+    Private Sub pgListe_PageChanged(sender As Object, e As EventArgs) Handles pgListe.PageChanged
         rgFournisseursFactures.Rebind()
     End Sub
 
     Private Sub btnClear_Click(sender As Object, e As EventArgs) Handles btnClear.Click
+        pgListe.Reinitialiser()
         tbSearch.Text = ""
         EtatsCsv = "" : PaiementsCsv = ""
         rgFournisseursFactures.Rebind()

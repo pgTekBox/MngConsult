@@ -1,6 +1,7 @@
 ﻿<%@ Page Title="Encaissements" Language="vb" AutoEventWireup="false" MasterPageFile="~/Site.Master"
     MaintainScrollPositionOnPostback="true" CodeBehind="wbfEncaissements.aspx.vb" Inherits="MngConsul.wbfEncaissements" %>
 <%@ Register Src="~/Controls/PdfViewer.ascx" TagPrefix="uc1" TagName="PdfViewer" %>
+<%@ Register Src="~/Controls/ucPagination.ascx" TagPrefix="pg" TagName="Pagination" %>
 
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server">
     Encaissements — 60Sec-AI
@@ -76,6 +77,11 @@
                     <telerik:AjaxUpdatedControl ControlID="pnlPage" LoadingPanelID="RadAjaxLoadingPanel1" />
                 </UpdatedControls>
             </telerik:AjaxSetting>
+            <telerik:AjaxSetting AjaxControlID="pgListe">
+                <UpdatedControls>
+                    <telerik:AjaxUpdatedControl ControlID="pnlPage" LoadingPanelID="RadAjaxLoadingPanel1" />
+                </UpdatedControls>
+            </telerik:AjaxSetting>
             <telerik:AjaxSetting AjaxControlID="btnSearch">
                 <UpdatedControls>
                     <telerik:AjaxUpdatedControl ControlID="pnlPage" LoadingPanelID="RadAjaxLoadingPanel1" />
@@ -115,6 +121,7 @@
                 </asp:Panel>
             </div>
             <asp:Literal ID="litLignes" runat="server" />
+            <pg:Pagination ID="pgListe" runat="server" Cle="ENCAISSEMENTS_TAILLE_PAGE" />
             <div class="fc-pied"><asp:Literal ID="litPied" runat="server" /></div>
         </section>
 

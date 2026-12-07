@@ -111,6 +111,7 @@ Public Class wbfCustomers
 
             Case "SortBy"
                 ApplySortCommand(e.CommandArgument.ToString())
+                pgListe.Reinitialiser()
                 rlvClients.Rebind()
         End Select
     End Sub
@@ -124,17 +125,24 @@ Public Class wbfCustomers
     Private Sub rlvClients_NeedDataSource(sender As Object, e As RadListViewNeedDataSourceEventArgs) Handles rlvClients.NeedDataSource
         ChargerPastilles()
         Dim dt As DataTable = GetData()
-        rlvClients.DataSource = dt
+        rlvClients.DataSource = pgListe.Decouper(dt)
         litPied.Text = Server.HtmlEncode(String.Format(L("pied"), If(dt Is Nothing, 0, dt.Rows.Count), TotalClients))
 
     End Sub
 
 
     Private Sub btnSearch_Click(sender As Object, e As EventArgs) Handles btnSearch.Click
+        pgListe.Reinitialiser()
+        rlvClients.Rebind()
+    End Sub
+
+    ''' <summary>Un clic dans la pagination (page ou « Par page ») : la liste est reliée.</summary>
+    Private Sub pgListe_PageChanged(sender As Object, e As EventArgs) Handles pgListe.PageChanged
         rlvClients.Rebind()
     End Sub
 
     Private Sub btnClear_Click(sender As Object, e As EventArgs) Handles btnClear.Click
+        pgListe.Reinitialiser()
         tbSearch.Text = ""
         FiltreCourant = ""
         rlvClients.Rebind()
@@ -379,6 +387,7 @@ Public Class wbfCustomers
         Dim parts As String() = If(arg, "").Split("|"c)
         Dim valeur As String = If(parts.Length >= 3, parts(2), "").Trim().ToLowerInvariant()
         FiltreCourant = If(valeur = "solde" OrElse valeur = "retard", valeur, "")
+        pgListe.Reinitialiser()
         rlvClients.Rebind()
     End Sub
 

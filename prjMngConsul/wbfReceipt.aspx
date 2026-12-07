@@ -2,6 +2,7 @@
     CodeBehind="wbfReceipt.aspx.vb" Async="true" MaintainScrollPositionOnPostback="true" Inherits="MngConsul.wbfReceipt" %>
 
 <%@ Register Src="~/Controls/jsonViewer.ascx" TagPrefix="uc1" TagName="jsonViewer" %>
+<%@ Register Src="~/Controls/ucPagination.ascx" TagPrefix="pg" TagName="Pagination" %>
 
 
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server">
@@ -373,6 +374,7 @@
                     </EmptyDataTemplate>
                 </telerik:RadListView>
 
+                <pg:Pagination ID="pgListe" runat="server" Cle="RECUS_TAILLE_PAGE" />
                 <div class="fc-pied"><asp:Literal ID="litPied" runat="server" /></div>
 
 

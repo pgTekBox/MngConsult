@@ -43,7 +43,7 @@
                 </ul>
 
                 <h3>Filtres et recherche</h3>
-                <p>La liste n’est pas paginée : tous les clients s’affichent d’un coup, et son pied dit combien sont montrés sur le total (« 6 sur 182 clients »). Trois en-têtes de colonne permettent de trier : « Client », « Délai » et « À recevoir ». Un premier clic trie en ordre croissant, un second en ordre décroissant ; une flèche ▲ ou ▼ indique le sens. Par défaut, la liste est triée par nom croissant.</p>
+                <p>La liste est paginée (voir « Pagination » plus bas) ; son pied dit combien sont montrés sur le total (« 6 sur 182 clients »). Trois en-têtes de colonne permettent de trier : « Client », « Délai » et « À recevoir ». Un premier clic trie en ordre croissant, un second en ordre décroissant ; une flèche ▲ ou ▼ indique le sens. Par défaut, la liste est triée par nom croissant.</p>
                 <p>La liste se rafraîchit automatiquement quand vous fermez la fiche d’un client, et votre position de défilement est conservée.</p>
 
                 <h3>Colonnes</h3>
@@ -73,6 +73,8 @@
                 <div class="piege" data-titre="Piège"><kbd>Supprimer</kbd> agit tout de suite, sans demander de confirmation. Seule la base de données peut refuser la suppression si le client possède déjà des factures. Vérifiez bien la ligne avant de cliquer.</div>
                 <div class="astuce" data-titre="Astuce">Le solde « À recevoir » correspond au reste à payer de toutes les factures comptabilisées du client. Pour voir le détail, ouvrez <a href="#fr-factures">Factures clients</a> et cherchez le nom du client.</div>
                 <div class="note" data-titre="Bon à savoir">L’export et l’import Square ne demandent aucune confirmation et traitent tous les clients d’un coup. Lancez-les de préférence une fois la liste bien nettoyée, pour éviter de propager des doublons.</div>
+                <h3>Pagination</h3>
+                <p>Sous la liste, « 1–50 sur 192 » indique les lignes affichées ; <kbd>‹</kbd> et <kbd>›</kbd> passent à la page précédente ou suivante, et les numéros mènent à une page (la première, la dernière et les voisines de la page courante ; « … » marque les pages sautées). « Par page » choisit 8, 15, 20, 25, 50 (par défaut), 100 ou 200 lignes ; ce choix est mémorisé pour vous, pour cette compagnie et pour cet écran. Changer la recherche, un filtre ou le tri ramène à la page 1 ; fermer une fiche garde la page. Les indicateurs et le pied de la liste comptent toutes les lignes, pas seulement la page affichée.</p>
             </section>
 
             <!-- ---------------------------------------------------------- Fiche client -->
@@ -208,6 +210,8 @@
                 <h3>Lignes</h3>
                 <p>Chaque soumission montre son <strong>numéro</strong>, le <strong>client</strong> en gras avec le premier article (et le nombre d’autres lignes), la <strong>date</strong> et la date d’expiration, le <strong>total</strong> taxes comprises et une pastille de statut : <strong>Ouverte</strong> (bleu), <strong>Expirée</strong> (ambre), <strong>Acceptée</strong> ou <strong>Facturée</strong> (vert), <strong>Refusée</strong> (rouge), <strong>Annulée</strong> (gris, montant barré). Un clic sur la ligne la déplie : articles, description, quantité, prix unitaire et montant, puis sous-total, taxes et total. Quand la soumission est devenue facture, le bouton <kbd>Facture n°</kbd> ouvre cette facture dans la fiche facture habituelle.</p>
                 <div class="note" data-titre="Bon à savoir">« Expirée » n’est pas enregistré : c’est une soumission ouverte dont la date d’expiration est passée. Elle redevient « Ouverte » si la date est repoussée.</div>
+                <h3>Pagination</h3>
+                <p>Sous la liste, « 1–50 sur 192 » indique les lignes affichées ; <kbd>‹</kbd> et <kbd>›</kbd> passent à la page précédente ou suivante, et les numéros mènent à une page (la première, la dernière et les voisines de la page courante ; « … » marque les pages sautées). « Par page » choisit 8, 15, 20, 25, 50 (par défaut), 100 ou 200 lignes ; ce choix est mémorisé pour vous, pour cette compagnie et pour cet écran. Changer la recherche, un filtre ou le tri ramène à la page 1 ; fermer une fiche garde la page. Les indicateurs et le pied de la liste comptent toutes les lignes, pas seulement la page affichée.</p>
             </section>
 
             <section id="fr-factures">
@@ -227,7 +231,7 @@
                 </ul>
 
                 <h3>Filtres et recherche</h3>
-                <p>Un clic sur un indicateur ou une puce recharge la liste immédiatement. Les filtres et le tri sont mémorisés pour la durée de votre session. Le tri par défaut est la date de facture décroissante (les plus récentes en haut). Chaque entête de colonne trie, sauf « Action ». La liste n’est pas paginée ; son pied dit combien de factures sont montrées sur le total (« 8 sur 22 factures »).</p>
+                <p>Un clic sur un indicateur ou une puce recharge la liste immédiatement. Les filtres et le tri sont mémorisés pour la durée de votre session. Le tri par défaut est la date de facture décroissante (les plus récentes en haut). Chaque entête de colonne trie, sauf « Action ». La liste est paginée (voir « Pagination » plus bas) ; son pied dit combien de factures sont montrées sur le total (« 8 sur 22 factures »).</p>
                 <div class="piege" data-titre="Piège">La recherche ne porte que sur le <strong>nom du client</strong>. Un numéro de facture, un courriel ou un téléphone ne renvoient rien.</div>
 
                 <h3>Colonnes</h3>
@@ -304,6 +308,8 @@
                 <div class="piege" data-titre="Piège">Depuis la liste, un brouillon ne peut pas être envoyé : il faut d’abord le comptabiliser. (L’écran d’édition, lui, permet d’envoyer un brouillon avec son numéro provisoire ; voir <a href="#fr-edition-facture">Édition d’une facture</a>.)</div>
                 <div class="astuce" data-titre="Astuce">Pour retrouver rapidement les factures en souffrance, cochez « En retard » dans le filtre « Paiement », puis triez par « Échéance ». Le filtre reste actif jusqu’à ce que vous cliquiez sur <kbd>Effacer</kbd> ou fermiez la session.</div>
                 <div class="note" data-titre="Bon à savoir">Un paiement Square sans facture correspondante crée une facture payée avec une ligne « Vente au terminal (Square) » sans taxes. Si la vente était taxable, corrigez l’écriture comptable dans <a href="comptabilite.html#fr-journaux">Comptabilité › Journaux</a>.</div>
+                <h3>Pagination</h3>
+                <p>Sous la liste, « 1–50 sur 192 » indique les lignes affichées ; <kbd>‹</kbd> et <kbd>›</kbd> passent à la page précédente ou suivante, et les numéros mènent à une page (la première, la dernière et les voisines de la page courante ; « … » marque les pages sautées). « Par page » choisit 8, 15, 20, 25, 50 (par défaut), 100 ou 200 lignes ; ce choix est mémorisé pour vous, pour cette compagnie et pour cet écran. Changer la recherche, un filtre ou le tri ramène à la page 1 ; fermer une fiche garde la page. Les indicateurs et le pied de la liste comptent toutes les lignes, pas seulement la page affichée.</p>
             </section>
 
             <!-- ---------------------------------------------------------- Édition d'une facture -->
@@ -334,6 +340,8 @@
                 <h3>Lignes</h3>
                 <p>Chaque ligne montre une icône verte, le <strong>client</strong> en gras, puis la <strong>date · le type</strong> (Chèque, Comptant, Virement, Virement Interac, Carte…) et le numéro de référence s’il y en a un, les <strong>factures</strong> imputées, le <strong>montant</strong>, et une pastille : <strong>« Rapproché avec la banque »</strong> (ambre) quand le paiement est rattaché à une ligne de relevé, <strong>« Saisi par vous »</strong> (bleu) sinon. Un paiement annulé reste dans la liste, grisé, le montant barré, avec la pastille <strong>« Annulé »</strong> : il ne compte plus dans les indicateurs ni dans le « déjà reçu » des factures, et son écriture est « Extournée » au Journal général. Le pied dit combien de paiements sont montrés sur le total.</p>
                 <div class="note" data-titre="Bon à savoir">Un paiement enregistré ici met à jour le « Déjà reçu » et le « Reste » des factures qu’il impute, donc le statut de paiement des factures clients et le solde des clients.</div>
+                <h3>Pagination</h3>
+                <p>Sous la liste, « 1–50 sur 192 » indique les lignes affichées ; <kbd>‹</kbd> et <kbd>›</kbd> passent à la page précédente ou suivante, et les numéros mènent à une page (la première, la dernière et les voisines de la page courante ; « … » marque les pages sautées). « Par page » choisit 8, 15, 20, 25, 50 (par défaut), 100 ou 200 lignes ; ce choix est mémorisé pour vous, pour cette compagnie et pour cet écran. Changer la recherche, un filtre ou le tri ramène à la page 1 ; fermer une fiche garde la page. Les indicateurs et le pied de la liste comptent toutes les lignes, pas seulement la page affichée.</p>
             </section>
 
             <section id="fr-edition-facture">
@@ -611,7 +619,7 @@
                 </ul>
 
                 <h3>Filters and search</h3>
-                <p>The list is not paginated: all customers appear at once, and its footer says how many are shown out of the total (“6 sur 182 clients”). Three column headers sort the list: “Client”, “Délai” (Terms) and “À recevoir” (Receivable). A first click sorts ascending, a second click descending; a ▲ or ▼ arrow shows the direction. By default the list is sorted by name, ascending.</p>
+                <p>The list is paged (see “Paging” below); its footer says how many are shown out of the total (“6 sur 182 clients”). Three column headers sort the list: “Client”, “Délai” (Terms) and “À recevoir” (Receivable). A first click sorts ascending, a second click descending; a ▲ or ▼ arrow shows the direction. By default the list is sorted by name, ascending.</p>
                 <p>The list refreshes automatically when you close a customer record, and your scroll position is kept.</p>
 
                 <h3>Columns</h3>
@@ -641,6 +649,8 @@
                 <div class="piege" data-titre="Pitfall"><kbd>Supprimer</kbd> acts immediately, without asking for confirmation. Only the database can refuse the deletion when the customer already has invoices. Double-check the row before clicking.</div>
                 <div class="astuce" data-titre="Tip">The “À recevoir” balance is the remaining amount of all the customer’s posted invoices. For the detail, open <a href="#en-invoices">Customer invoices</a> and search for the customer’s name.</div>
                 <div class="note" data-titre="Good to know">The Square export and import ask for no confirmation and process every customer at once. Run them preferably once the list is clean, to avoid spreading duplicates.</div>
+                <h3>Paging</h3>
+                <p>Under the list, “1–50 of 192” shows which rows are displayed; <kbd>‹</kbd> and <kbd>›</kbd> go to the previous or next page, and the numbers jump to a page (the first, the last and the neighbours of the current page; “…” marks skipped pages). “Per page” picks 8, 15, 20, 25, 50 (default), 100 or 200 rows; the choice is remembered for you, for this company and for this screen. Changing the search, a filter or the sort order brings you back to page 1; closing a record keeps the page. The indicators and the list footer count every row, not just the page shown.</p>
             </section>
 
             <!-- ---------------------------------------------------------- Customer record -->
@@ -776,6 +786,8 @@
                 <h3>Rows</h3>
                 <p>Each quote shows its <strong>number</strong>, the <strong>customer</strong> in bold with the first item (and the number of other lines), the <strong>date</strong> and expiry date, the <strong>total</strong> including taxes and a status pill: <strong>Open</strong> (blue), <strong>Expired</strong> (amber), <strong>Accepted</strong> or <strong>Invoiced</strong> (green), <strong>Declined</strong> (red), <strong>Cancelled</strong> (grey, amount struck through). Clicking the row expands it: items, description, quantity, unit price and amount, then subtotal, taxes and total. When the quote became an invoice, the <kbd>Invoice no.</kbd> button opens that invoice in the usual invoice form.</p>
                 <div class="note" data-titre="Good to know">“Expired” is not stored: it is an open quote whose expiry date has passed. It becomes “Open” again if the date is pushed back.</div>
+                <h3>Paging</h3>
+                <p>Under the list, “1–50 of 192” shows which rows are displayed; <kbd>‹</kbd> and <kbd>›</kbd> go to the previous or next page, and the numbers jump to a page (the first, the last and the neighbours of the current page; “…” marks skipped pages). “Per page” picks 8, 15, 20, 25, 50 (default), 100 or 200 rows; the choice is remembered for you, for this company and for this screen. Changing the search, a filter or the sort order brings you back to page 1; closing a record keeps the page. The indicators and the list footer count every row, not just the page shown.</p>
             </section>
 
             <section id="en-invoices">
@@ -795,7 +807,7 @@
                 </ul>
 
                 <h3>Filters and search</h3>
-                <p>Clicking an indicator or a chip reloads the list immediately. Filters and sort order are remembered for your session. The default sort is the invoice date, descending (newest first). Every column header sorts, except “Action”. The list is not paginated; its footer says how many invoices are shown out of the total (“8 sur 22 factures”).</p>
+                <p>Clicking an indicator or a chip reloads the list immediately. Filters and sort order are remembered for your session. The default sort is the invoice date, descending (newest first). Every column header sorts, except “Action”. The list is paged (see “Paging” below); its footer says how many invoices are shown out of the total (“8 sur 22 factures”).</p>
                 <div class="piege" data-titre="Pitfall">The search only matches the <strong>customer name</strong>. An invoice number, an email or a phone number returns nothing.</div>
 
                 <h3>Columns</h3>
@@ -872,6 +884,8 @@
                 <div class="piege" data-titre="Pitfall">From the list, a draft cannot be sent: it must be posted first. (The editing screen, however, lets you send a draft with its provisional number; see <a href="#en-invoice-editing">Editing an invoice</a>.)</div>
                 <div class="astuce" data-titre="Tip">To find overdue invoices quickly, check “En retard” in the “Paiement” filter, then sort by “Échéance”. The filter stays active until you click <kbd>Effacer</kbd> or end the session.</div>
                 <div class="note" data-titre="Good to know">A Square payment with no matching invoice creates a paid invoice with a tax-free “Vente au terminal (Square)” line. If the sale was taxable, correct the journal entry in <a href="comptabilite.html">Accounting › Journals</a>.</div>
+                <h3>Paging</h3>
+                <p>Under the list, “1–50 of 192” shows which rows are displayed; <kbd>‹</kbd> and <kbd>›</kbd> go to the previous or next page, and the numbers jump to a page (the first, the last and the neighbours of the current page; “…” marks skipped pages). “Per page” picks 8, 15, 20, 25, 50 (default), 100 or 200 rows; the choice is remembered for you, for this company and for this screen. Changing the search, a filter or the sort order brings you back to page 1; closing a record keeps the page. The indicators and the list footer count every row, not just the page shown.</p>
             </section>
 
             <!-- ---------------------------------------------------------- Editing an invoice -->
@@ -902,6 +916,8 @@
                 <h3>Rows</h3>
                 <p>Each row shows a green icon, the <strong>customer</strong> in bold, then the <strong>date · type</strong> (Cheque, Cash, Transfer, Interac transfer, Card…) and the reference number if any, the <strong>invoices</strong> applied, the <strong>amount</strong>, and a pill: <strong>“Rapproché avec la banque”</strong> (amber) when the payment is attached to a statement line, <strong>“Saisi par vous”</strong> (blue) otherwise. A cancelled payment stays in the list, greyed out with its amount struck through and an <strong>“Annulé”</strong> (Cancelled) badge: it no longer counts in the indicators or in the invoices’ “already received”, and its entry is “Reversed” in the General journal. The footer says how many payments are shown out of the total.</p>
                 <div class="note" data-titre="Good to know">A payment recorded here updates the “Déjà reçu” and “Reste” of the invoices it applies to, hence the payment status of customer invoices and the customers’ balances.</div>
+                <h3>Paging</h3>
+                <p>Under the list, “1–50 of 192” shows which rows are displayed; <kbd>‹</kbd> and <kbd>›</kbd> go to the previous or next page, and the numbers jump to a page (the first, the last and the neighbours of the current page; “…” marks skipped pages). “Per page” picks 8, 15, 20, 25, 50 (default), 100 or 200 rows; the choice is remembered for you, for this company and for this screen. Changing the search, a filter or the sort order brings you back to page 1; closing a record keeps the page. The indicators and the list footer count every row, not just the page shown.</p>
             </section>
 
             <section id="en-invoice-editing">
@@ -1179,7 +1195,7 @@
                 </ul>
 
                 <h3>Filtros y búsqueda</h3>
-                <p>La lista no está paginada: todos los clientes aparecen a la vez, y su pie dice cuántos se muestran del total (« 6 sur 182 clients »). Tres encabezados de columna permiten ordenar: « Client », « Délai » (Plazo) y « À recevoir » (Por cobrar). Un primer clic ordena de forma ascendente, un segundo de forma descendente; una flecha ▲ o ▼ indica el sentido. De forma predeterminada, la lista se ordena por nombre ascendente.</p>
+                <p>La lista está paginada (vea «Paginación» más abajo); su pie dice cuántos se muestran del total (« 6 sur 182 clients »). Tres encabezados de columna permiten ordenar: « Client », « Délai » (Plazo) y « À recevoir » (Por cobrar). Un primer clic ordena de forma ascendente, un segundo de forma descendente; una flecha ▲ o ▼ indica el sentido. De forma predeterminada, la lista se ordena por nombre ascendente.</p>
                 <p>La lista se actualiza automáticamente al cerrar la ficha de un cliente, y se conserva la posición de desplazamiento.</p>
 
                 <h3>Columnas</h3>
@@ -1209,6 +1225,8 @@
                 <div class="piege" data-titre="Trampa"><kbd>Supprimer</kbd> actúa de inmediato, sin pedir confirmación. Solo la base de datos puede rechazar la eliminación si el cliente ya tiene facturas. Revise bien la fila antes de hacer clic.</div>
                 <div class="astuce" data-titre="Consejo">El saldo « À recevoir » corresponde al importe pendiente de todas las facturas contabilizadas del cliente. Para ver el detalle, abra <a href="#es-facturas">Facturas de clientes</a> y busque el nombre del cliente.</div>
                 <div class="note" data-titre="Conviene saber">La exportación y la importación Square no piden confirmación y tratan todos los clientes de una vez. Ejecútelas preferiblemente con la lista ya depurada, para no propagar duplicados.</div>
+                <h3>Paginación</h3>
+                <p>Bajo la lista, «1–50 de 192» indica las líneas mostradas; <kbd>‹</kbd> y <kbd>›</kbd> pasan a la página anterior o siguiente, y los números llevan a una página (la primera, la última y las vecinas de la página actual; «…» marca las páginas omitidas). «Por página» elige 8, 15, 20, 25, 50 (por defecto), 100 o 200 líneas; la elección se recuerda para usted, para esta empresa y para esta pantalla. Cambiar la búsqueda, un filtro o el orden vuelve a la página 1; cerrar una ficha conserva la página. Los indicadores y el pie de la lista cuentan todas las líneas, no solo la página mostrada.</p>
             </section>
 
             <!-- ---------------------------------------------------------- Ficha de cliente -->
@@ -1344,6 +1362,8 @@
                 <h3>Líneas</h3>
                 <p>Cada presupuesto muestra su <strong>número</strong>, el <strong>cliente</strong> en negrita con el primer artículo (y el número de otras líneas), la <strong>fecha</strong> y la fecha de vencimiento, el <strong>total</strong> con impuestos y una etiqueta de estado: <strong>Abierto</strong> (azul), <strong>Vencido</strong> (ámbar), <strong>Aceptado</strong> o <strong>Facturado</strong> (verde), <strong>Rechazado</strong> (rojo), <strong>Anulado</strong> (gris, importe tachado). Un clic en la línea la despliega: artículos, descripción, cantidad, precio unitario e importe, luego subtotal, impuestos y total. Cuando el presupuesto se convirtió en factura, el botón <kbd>Factura n.º</kbd> abre esa factura en la ficha de factura habitual.</p>
                 <div class="note" data-titre="Bueno saber">«Vencido» no se guarda: es un presupuesto abierto cuya fecha de vencimiento ya pasó. Vuelve a «Abierto» si se aplaza la fecha.</div>
+                <h3>Paginación</h3>
+                <p>Bajo la lista, «1–50 de 192» indica las líneas mostradas; <kbd>‹</kbd> y <kbd>›</kbd> pasan a la página anterior o siguiente, y los números llevan a una página (la primera, la última y las vecinas de la página actual; «…» marca las páginas omitidas). «Por página» elige 8, 15, 20, 25, 50 (por defecto), 100 o 200 líneas; la elección se recuerda para usted, para esta empresa y para esta pantalla. Cambiar la búsqueda, un filtro o el orden vuelve a la página 1; cerrar una ficha conserva la página. Los indicadores y el pie de la lista cuentan todas las líneas, no solo la página mostrada.</p>
             </section>
 
             <section id="es-facturas">
@@ -1363,7 +1383,7 @@
                 </ul>
 
                 <h3>Filtros y búsqueda</h3>
-                <p>Un clic en un indicador o una píldora recarga la lista de inmediato. Los filtros y el orden se recuerdan durante la sesión. El orden predeterminado es la fecha de factura descendente (las más recientes arriba). Cada encabezado de columna ordena, salvo « Action ». La lista no está paginada; su pie dice cuántas facturas se muestran del total (« 8 sur 22 factures »).</p>
+                <p>Un clic en un indicador o una píldora recarga la lista de inmediato. Los filtros y el orden se recuerdan durante la sesión. El orden predeterminado es la fecha de factura descendente (las más recientes arriba). Cada encabezado de columna ordena, salvo « Action ». La lista está paginada (vea «Paginación» más abajo); su pie dice cuántas facturas se muestran del total (« 8 sur 22 factures »).</p>
                 <div class="piege" data-titre="Trampa">La búsqueda solo se aplica al <strong>nombre del cliente</strong>. Un número de factura, un correo o un teléfono no devuelven nada.</div>
 
                 <h3>Columnas</h3>
@@ -1440,6 +1460,8 @@
                 <div class="piege" data-titre="Trampa">Desde la lista, un borrador no puede enviarse: primero hay que contabilizarlo. (La pantalla de edición, en cambio, permite enviar un borrador con su número provisional; vea <a href="#es-edicion-factura">Edición de una factura</a>.)</div>
                 <div class="astuce" data-titre="Consejo">Para encontrar rápidamente las facturas vencidas, marque « En retard » en el filtro « Paiement » y ordene por « Échéance ». El filtro permanece activo hasta que haga clic en <kbd>Effacer</kbd> o cierre la sesión.</div>
                 <div class="note" data-titre="Conviene saber">Un pago Square sin factura correspondiente crea una factura pagada con una línea « Vente au terminal (Square) » sin impuestos. Si la venta era gravable, corrija el asiento en <a href="comptabilite.html">Contabilidad › Diarios</a>.</div>
+                <h3>Paginación</h3>
+                <p>Bajo la lista, «1–50 de 192» indica las líneas mostradas; <kbd>‹</kbd> y <kbd>›</kbd> pasan a la página anterior o siguiente, y los números llevan a una página (la primera, la última y las vecinas de la página actual; «…» marca las páginas omitidas). «Por página» elige 8, 15, 20, 25, 50 (por defecto), 100 o 200 líneas; la elección se recuerda para usted, para esta empresa y para esta pantalla. Cambiar la búsqueda, un filtro o el orden vuelve a la página 1; cerrar una ficha conserva la página. Los indicadores y el pie de la lista cuentan todas las líneas, no solo la página mostrada.</p>
             </section>
 
             <!-- ---------------------------------------------------------- Edición de una factura -->
@@ -1470,6 +1492,8 @@
                 <h3>Líneas</h3>
                 <p>Cada línea muestra un icono verde, el <strong>cliente</strong> en negrita, luego la <strong>fecha · el tipo</strong> (Cheque, Efectivo, Transferencia, Transferencia Interac, Tarjeta…) y el número de referencia si lo hay, las <strong>facturas</strong> imputadas, el <strong>importe</strong>, y una píldora: <strong>« Rapproché avec la banque »</strong> (ámbar) cuando el pago está vinculado a una línea de extracto, <strong>« Saisi par vous »</strong> (azul) en caso contrario. Un pago anulado sigue en la lista, en gris, con el importe tachado y la etiqueta <strong>« Annulé »</strong> (Anulado): ya no cuenta en los indicadores ni en lo « ya recibido » de las facturas, y su asiento queda « Reversado » en el Diario general. El pie dice cuántos pagos se muestran del total.</p>
                 <div class="note" data-titre="Conviene saber">Un pago registrado aquí actualiza el « Déjà reçu » y el « Reste » de las facturas que imputa, y por tanto el estado de pago de las facturas de clientes y el saldo de los clientes.</div>
+                <h3>Paginación</h3>
+                <p>Bajo la lista, «1–50 de 192» indica las líneas mostradas; <kbd>‹</kbd> y <kbd>›</kbd> pasan a la página anterior o siguiente, y los números llevan a una página (la primera, la última y las vecinas de la página actual; «…» marca las páginas omitidas). «Por página» elige 8, 15, 20, 25, 50 (por defecto), 100 o 200 líneas; la elección se recuerda para usted, para esta empresa y para esta pantalla. Cambiar la búsqueda, un filtro o el orden vuelve a la página 1; cerrar una ficha conserva la página. Los indicadores y el pie de la lista cuentan todas las líneas, no solo la página mostrada.</p>
             </section>
 
             <section id="es-edicion-factura">

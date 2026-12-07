@@ -1,6 +1,7 @@
 ﻿<%@ Page Title="" Language="vb" AutoEventWireup="false" MasterPageFile="~/Site.Master"
     MaintainScrollPositionOnPostback="true" CodeBehind="wbfSuppliers.aspx.vb"
     Inherits="MngConsul.wbfSuppliers" %>
+<%@ Register Src="~/Controls/ucPagination.ascx" TagPrefix="pg" TagName="Pagination" %>
 
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server">
     <%= L("pageTitle") %>
@@ -131,6 +132,12 @@
                 
               </UpdatedControls>
           </telerik:AjaxSetting>
+            <%-- Pagination de la liste --%>
+            <telerik:AjaxSetting AjaxControlID="pgListe">
+              <UpdatedControls>
+                <telerik:AjaxUpdatedControl ControlID="pnlPage" LoadingPanelID="RadAjaxLoadingPanel1" />
+              </UpdatedControls>
+            </telerik:AjaxSetting>
             <telerik:AjaxSetting AjaxControlID="btnSearch">
               <UpdatedControls>
                 <telerik:AjaxUpdatedControl ControlID="pnlPage" LoadingPanelID="RadAjaxLoadingPanel1" />
@@ -256,6 +263,7 @@
 
                 </telerik:RadListView>
 
+                <pg:Pagination ID="pgListe" runat="server" Cle="FOURNISSEURS_TAILLE_PAGE" />
                 <div class="fc-pied"><asp:Literal ID="litPied" runat="server" /></div>
 
             </div>

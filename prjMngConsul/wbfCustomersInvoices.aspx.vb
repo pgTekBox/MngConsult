@@ -109,6 +109,7 @@ Public Class wbfCustomersInvoices
                     PaiementsCsv = valeur : EtatsCsv = ""
                 End If
         End Select
+        pgListe.Reinitialiser()
         rlvClientsFactures.Rebind()
     End Sub
 
@@ -433,7 +434,7 @@ Public Class wbfCustomersInvoices
     Private Sub rlvClientsFactures_NeedDataSource(sender As Object, e As RadListViewNeedDataSourceEventArgs) Handles rlvClientsFactures.NeedDataSource
         ChargerIndicateurs()
         Dim dt As DataTable = GetData()
-        rlvClientsFactures.DataSource = dt
+        rlvClientsFactures.DataSource = pgListe.Decouper(dt)
         litPied.Text = Server.HtmlEncode(String.Format(L("pied"), If(dt Is Nothing, 0, dt.Rows.Count), TotalFactures))
     End Sub
 
@@ -904,6 +905,7 @@ Public Class wbfCustomersInvoices
 
             Case "SortBy"
                 ApplySortCommand(If(e.CommandArgument, "").ToString())
+                pgListe.Reinitialiser()
                 rlvClientsFactures.Rebind()
 
         End Select
@@ -1222,10 +1224,17 @@ Public Class wbfCustomersInvoices
 
 
     Private Sub btnSearch_Click(sender As Object, e As EventArgs) Handles btnSearch.Click
+        pgListe.Reinitialiser()
+        rlvClientsFactures.Rebind()
+    End Sub
+
+    ''' <summary>Un clic dans la pagination (page ou « Par page ») : la liste est reliée.</summary>
+    Private Sub pgListe_PageChanged(sender As Object, e As EventArgs) Handles pgListe.PageChanged
         rlvClientsFactures.Rebind()
     End Sub
 
     Private Sub btnClear_Click(sender As Object, e As EventArgs) Handles btnClear.Click
+        pgListe.Reinitialiser()
         tbSearch.Text = ""
         ' Le bouton « effacer » remet aussi les filtres à zéro : sinon la grille
         ' reste filtrée alors que la recherche paraît vide.

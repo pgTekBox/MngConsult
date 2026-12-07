@@ -37,11 +37,18 @@ Public Class wbfEncaissements
     End Sub
 
     Private Sub btnSearch_Click(sender As Object, e As EventArgs) Handles btnSearch.Click
+        pgListe.Reinitialiser()
         Charger()
     End Sub
 
     Private Sub btnClear_Click(sender As Object, e As EventArgs) Handles btnClear.Click
         tbSearch.Text = ""
+        pgListe.Reinitialiser()
+        Charger()
+    End Sub
+
+    ''' <summary>Un clic dans la pagination (page ou « Par page ») : la liste est refaite.</summary>
+    Private Sub pgListe_PageChanged(sender As Object, e As EventArgs) Handles pgListe.PageChanged
         Charger()
     End Sub
 
@@ -122,7 +129,7 @@ Public Class wbfEncaissements
         ' La liste, avec la recherche.
         Dim lignes As List(Of DataRow) = If(tbSearch.Text.Trim() = "", tous, Lire(tbSearch.Text.Trim()))
         sb.Clear()
-        For Each r As DataRow In lignes
+        For Each r As DataRow In pgListe.Decouper(lignes)
             sb.Append(Ligne(r))
         Next
         If lignes.Count = 0 Then sb.Append("<p class=""en-vide"">").Append(Server.HtmlEncode(L("vide"))).Append("</p>")

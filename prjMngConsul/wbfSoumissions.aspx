@@ -1,5 +1,6 @@
 ﻿<%@ Page Title="Soumissions" Language="vb" AutoEventWireup="false" MasterPageFile="~/Site.Master"
     MaintainScrollPositionOnPostback="true" CodeBehind="wbfSoumissions.aspx.vb" Inherits="MngConsul.wbfSoumissions" %>
+<%@ Register Src="~/Controls/ucPagination.ascx" TagPrefix="pg" TagName="Pagination" %>
 
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server">
     Soumissions — 60Sec-AI
@@ -92,6 +93,11 @@
                     <telerik:AjaxUpdatedControl ControlID="pnlPage" LoadingPanelID="RadAjaxLoadingPanel1" />
                 </UpdatedControls>
             </telerik:AjaxSetting>
+            <telerik:AjaxSetting AjaxControlID="pgListe">
+                <UpdatedControls>
+                    <telerik:AjaxUpdatedControl ControlID="pnlPage" LoadingPanelID="RadAjaxLoadingPanel1" />
+                </UpdatedControls>
+            </telerik:AjaxSetting>
             <telerik:AjaxSetting AjaxControlID="btnSearch">
                 <UpdatedControls>
                     <telerik:AjaxUpdatedControl ControlID="pnlPage" LoadingPanelID="RadAjaxLoadingPanel1" />
@@ -132,6 +138,7 @@
                 </asp:Panel>
             </div>
             <asp:Literal ID="litLignes" runat="server" />
+            <pg:Pagination ID="pgListe" runat="server" Cle="SOUMISSIONS_TAILLE_PAGE" />
             <div class="fc-pied"><asp:Literal ID="litPied" runat="server" /></div>
         </section>
 

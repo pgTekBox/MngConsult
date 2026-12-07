@@ -25,6 +25,12 @@ Public Class wbfReceipt
 
     Protected Sub btnSearch_Click(sender As Object, e As EventArgs) Handles btnSearch.Click
         RadReceipt.CurrentPageIndex = 0
+        pgListe.Reinitialiser()
+        RadReceipt.Rebind()
+    End Sub
+
+    ''' <summary>Un clic dans la pagination (page ou « Par page ») : la liste est reliée.</summary>
+    Private Sub pgListe_PageChanged(sender As Object, e As EventArgs) Handles pgListe.PageChanged
         RadReceipt.Rebind()
     End Sub
 
@@ -39,7 +45,7 @@ Public Class wbfReceipt
                 If Correspond(r, q) Then dt.ImportRow(r)
             Next
         End If
-        RadReceipt.DataSource = dt
+        RadReceipt.DataSource = pgListe.Decouper(dt)
         litPied.Text = Server.HtmlEncode(String.Format(L("pied"), If(dt Is Nothing, 0, dt.Rows.Count), TotalRecus))
 
         'lblInfo.Visible = True
@@ -141,6 +147,7 @@ Public Class wbfReceipt
 
     Protected Sub btnClear_Click(sender As Object, e As EventArgs) Handles btnClear.Click
         tbSearch.Text = ""
+        pgListe.Reinitialiser()
         RadReceipt.Rebind()
     End Sub
 
