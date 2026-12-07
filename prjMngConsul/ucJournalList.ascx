@@ -200,8 +200,8 @@
     .btn-icon-edit:hover, .btn-icon-delete:hover { background-color: #F2F5F9 }
     .empty { padding: 20px 6px; color: #44536E; font-weight: 700 }
     /* Pagination (T475) */
-    .jr-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; padding: 12px 6px 4px; border-top: 1px solid #E3E9F1; color: #44536E; font-size: 14px }
-    .jr-pager .pages { display: flex; flex-wrap: wrap; align-items: center; gap: 4px }
+    .jr-pager { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 18px; white-space: nowrap; padding: 12px 6px 4px; border-top: 1px solid #E3E9F1; color: #44536E; font-size: 14px }
+    .jr-pager .pages { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; margin-left: auto }
     .jr-pager .pg { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; padding: 0 10px; border: 1px solid #D5DDE8; border-radius: 999px; background: #fff; color: #0E1F3D; font-weight: 700; text-decoration: none; box-sizing: border-box }
     .jr-pager .pg:hover { background: #F2F5F9 }
     .jr-pager .pg.on { background: #1B4F9C; border-color: #1B4F9C; color: #fff; cursor: default }

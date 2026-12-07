@@ -128,10 +128,11 @@ Public Class ucPagination
         End If
     End Sub
 
-    ' display:flex !important : les listes Telerik posent « .fc-liste .list-shell > * { display:block } », plus fort qu'une classe.
+    ' display:flex et flex-direction:row !important : les listes Telerik posent « .fc-liste .list-shell > * { display:block } »
+    ' et css/listvew.css « .list-shell > * { flex-direction:column } », plus forts qu'une classe seule.
     Private Const CSS As String =
-        ".pg-barre{display:flex !important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding:12px 6px 4px;margin-top:8px;border-top:1px solid #E3E9F1;color:#44536E;font-size:14px}" &
-        ".pg-barre .pages{display:flex;flex-wrap:wrap;align-items:center;gap:4px}" &
+        ".pg-barre{display:flex !important;flex-direction:row !important;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:18px;white-space:nowrap;padding:12px 6px 4px;margin-top:8px;border-top:1px solid #E3E9F1;color:#44536E;font-size:14px}" &
+        ".pg-barre .pages{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;margin-left:auto}" &
         ".pg-barre .pg{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:36px;padding:0 10px;border:1px solid #D5DDE8;border-radius:999px;background:#fff;color:#0E1F3D;font:inherit;font-weight:700;cursor:pointer;box-sizing:border-box}" &
         ".pg-barre .pg:hover{background:#F2F5F9}" &
         ".pg-barre .pg.on{background:#1B4F9C;border-color:#1B4F9C;color:#fff;cursor:default}" &
