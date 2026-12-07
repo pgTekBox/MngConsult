@@ -220,6 +220,25 @@
                  <telerik:AjaxUpdatedControl ControlID="pnlEmpty" />
              </UpdatedControls>
          </telerik:AjaxSetting>
+         <%-- Une date choisie : la liste se recharge et la période est mémorisée (T455). --%>
+         <telerik:AjaxSetting AjaxControlID="dpDateFrom">
+             <UpdatedControls>
+                 <telerik:AjaxUpdatedControl ControlID="rpEcritures" />
+                 <telerik:AjaxUpdatedControl ControlID="lblTotalDebit" />
+                 <telerik:AjaxUpdatedControl ControlID="lblTotalCredit" />
+                 <telerik:AjaxUpdatedControl ControlID="lblCount" />
+                 <telerik:AjaxUpdatedControl ControlID="pnlEmpty" />
+             </UpdatedControls>
+         </telerik:AjaxSetting>
+         <telerik:AjaxSetting AjaxControlID="dpDateTo">
+             <UpdatedControls>
+                 <telerik:AjaxUpdatedControl ControlID="rpEcritures" />
+                 <telerik:AjaxUpdatedControl ControlID="lblTotalDebit" />
+                 <telerik:AjaxUpdatedControl ControlID="lblTotalCredit" />
+                 <telerik:AjaxUpdatedControl ControlID="lblCount" />
+                 <telerik:AjaxUpdatedControl ControlID="pnlEmpty" />
+             </UpdatedControls>
+         </telerik:AjaxSetting>
          <telerik:AjaxSetting AjaxControlID="rpEcritures">
              <UpdatedControls>
                  <telerik:AjaxUpdatedControl ControlID="rpEcritures" />
@@ -252,11 +271,11 @@
          <div class="filterbar">
              <div class="filter-field" style="width: 150px">
                  <label><asp:Literal ID="litLblDateFrom" runat="server" /></label>
-                 <telerik:RadDatePicker ID="dpDateFrom" runat="server" Width="150px" />
+                 <telerik:RadDatePicker ID="dpDateFrom" runat="server" Width="150px" AutoPostBack="true" />
              </div>
              <div class="filter-field" style="width: 150px">
                  <label><asp:Literal ID="litLblDateTo" runat="server" /></label>
-                 <telerik:RadDatePicker ID="dpDateTo" runat="server" Width="150px" />
+                 <telerik:RadDatePicker ID="dpDateTo" runat="server" Width="150px" AutoPostBack="true" />
              </div>
              <div class="filter-field" style="width: 200px">
                  <label><asp:Literal ID="litLblJournal" runat="server" /></label>

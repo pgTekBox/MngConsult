@@ -12,6 +12,7 @@ Public Class ucJournalList
             dpDateFrom.SelectedDate = New Date(Date.Today.Year, Date.Today.Month, 1)
             dpDateTo.SelectedDate = Date.Today
             cbStatusFilter.SelectedValue = ""
+            RestaurerDates()
 
             LoadJournauxFilter()
             BindList()
@@ -175,7 +176,61 @@ Public Class ucJournalList
     ' =========================================================
 
     Private Sub btnFilter_Click(sender As Object, e As EventArgs) Handles btnFilter.Click
+        MemoriserDates()
         BindList()
+    End Sub
+
+    ' Une date choisie dans le calendrier : la liste suit tout de suite, et la période est retenue.
+    Private Sub dpDate_SelectedDateChanged(sender As Object, e As Telerik.Web.UI.Calendar.SelectedDateChangedEventArgs) Handles dpDateFrom.SelectedDateChanged, dpDateTo.SelectedDateChanged
+        MemoriserDates()
+        BindList()
+    End Sub
+
+    ' =========================================================
+    '  DATES MÉMORISÉES — par usager et par compagnie (T455, s1087 / s1088)
+    '  Valeur : « aaaa-mm-jj|aaaa-mm-jj » ; un côté vide = pas de borne.
+    ' =========================================================
+
+    Private Const ClePreferenceDates As String = "JOURNAUX_DATES"
+
+    Private Sub RestaurerDates()
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@UserId", UserId))
+            p.Add(New SqlParameter("@CompanyGUID", Company()))
+            p.Add(New SqlParameter("@Rapport", ClePreferenceDates))
+            Dim ds As DataSet = ExecuteSQLds("s1087GetPreferenceRapport", p)
+            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then Return
+            Dim morceaux() As String = Convert.ToString(ds.Tables(0).Rows(0)("Valeur")).Split("|"c)
+            If morceaux.Length <> 2 Then Return
+            dpDateFrom.SelectedDate = LireDate(morceaux(0))
+            dpDateTo.SelectedDate = LireDate(morceaux(1))
+        Catch
+            ' Sans préférence lisible, on garde le mois en cours.
+        End Try
+    End Sub
+
+    Private Shared Function LireDate(s As String) As Date?
+        Dim d As Date
+        If Date.TryParseExact(s.Trim(), "yyyy-MM-dd", Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, d) Then Return d
+        Return Nothing
+    End Function
+
+    Private Sub MemoriserDates()
+        Try
+            Dim inv = Globalization.CultureInfo.InvariantCulture
+            Dim valeur As String =
+                If(dpDateFrom.SelectedDate.HasValue, dpDateFrom.SelectedDate.Value.ToString("yyyy-MM-dd", inv), "") & "|" &
+                If(dpDateTo.SelectedDate.HasValue, dpDateTo.SelectedDate.Value.ToString("yyyy-MM-dd", inv), "")
+            Dim p As New Collection
+            p.Add(New SqlParameter("@UserId", UserId))
+            p.Add(New SqlParameter("@CompanyGUID", Company()))
+            p.Add(New SqlParameter("@Rapport", ClePreferenceDates))
+            p.Add(New SqlParameter("@Valeur", valeur))
+            ExecuteSQLds("s1088SavePreferenceRapport", p)
+        Catch
+            ' Une préférence non enregistrée n'empêche pas la liste.
+        End Try
     End Sub
 
     Private Sub rpEcritures_ItemCommand(source As Object, e As RepeaterCommandEventArgs) Handles rpEcritures.ItemCommand
