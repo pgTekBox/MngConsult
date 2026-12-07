@@ -286,9 +286,13 @@ Public Class wbfSoumissionEdit
         btnAnnuler.OnClientClick = "if (!appConfirmClic(this, " & JsStr(L("confAnnuler")) & ", { danger: true })) { return false; }"
 
         litBtnFacture.Text = ""
+        If SoumissionId > 0 Then
+            ' Le PDF, dans le modèle choisi aux paramètres (SOUM_MODELE), dans un nouvel onglet.
+            litBtnFacture.Text = "<a class=""se-btn"" style=""display:inline-flex;align-items:center;text-decoration:none"" target=""_blank"" href=""ModelePdf.ashx?soumission=" & SoumissionId & """>" & Server.HtmlEncode(L("pdf")) & "</a>"
+        End If
         If FactureId > 0 Then
             Dim titre As String = L("facture") & " " & FactureNumero & " — " & ddlClient.SelectedItem.Text
-            litBtnFacture.Text = "<button type=""button"" class=""se-btn"" onclick=""ouvrirFacture(" & FactureId & ", " &
+            litBtnFacture.Text &= "<button type=""button"" class=""se-btn"" onclick=""ouvrirFacture(" & FactureId & ", " &
                                  Server.HtmlEncode(JsStr(titre)) & ")"">" & Server.HtmlEncode(L("voirFacture") & " " & FactureNumero) & "</button>"
         End If
 
@@ -373,6 +377,7 @@ Public Class wbfSoumissionEdit
             Case "sousTotal" : Return Choose3(lang, "Sous-total", "Subtotal", "Subtotal")
             Case "total" : Return Choose3(lang, "Total", "Total", "Total")
             Case "fermer" : Return Choose3(lang, "Fermer", "Close", "Cerrar")
+            Case "pdf" : Return Choose3(lang, "Voir le PDF", "View PDF", "Ver el PDF")
             Case "enregistrer" : Return Choose3(lang, "Enregistrer", "Save", "Guardar")
             Case "convertir" : Return Choose3(lang, "Convertir en facture", "Convert to invoice", "Convertir en factura")
             Case "accepter" : Return Choose3(lang, "Acceptée par le client", "Accepted by the customer", "Aceptado por el cliente")

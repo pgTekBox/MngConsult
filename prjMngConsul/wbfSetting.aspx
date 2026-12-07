@@ -1,4 +1,5 @@
 ﻿<%@ Page Title="" Language="vb" AutoEventWireup="false" Async="true" MasterPageFile="~/Site.Master"  CodeBehind="wbfSetting.aspx.vb" Inherits="MngConsul.wbfSetting" %>
+<%@ Register Src="~/Controls/PdfViewer.ascx" TagPrefix="uc1" TagName="PdfViewer" %>
 
 
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server">
@@ -183,6 +184,15 @@
         .status-err{ border:0; background:#FDECEA; color:#A3261C; font-weight:700; }
         .empty-state{ font-size:14px; font-weight:700; }
 
+        /* Choix du modèle PDF (factures clients, soumissions) */
+        .modele-galerie{ display:flex; gap:12px; margin-top:10px; flex-wrap:wrap; }
+        .modele-carte{ width:118px; border:2px solid #E2E8F0; border-radius:10px; background:#fff; cursor:pointer; overflow:hidden; transition:border-color .15s, box-shadow .15s; }
+        .modele-carte:hover{ border-color:#94A3B8; }
+        .modele-carte.choisi{ border-color:#2563EB; box-shadow:0 0 0 3px rgba(37,99,235,.18); }
+        .modele-carte img{ display:block; width:100%; height:auto; border-bottom:1px solid #E2E8F0; }
+        .modele-pied{ display:flex; align-items:center; justify-content:space-between; padding:5px 8px; font-size:12px; font-weight:700; color:#1E293B; }
+        .modele-carte.choisi .modele-pied{ color:#1D4ED8; }
+        .modele-loupe{ border:0; background:transparent; cursor:pointer; font-size:13px; padding:0 2px; }
     </style>
     <link rel="stylesheet" href="css/parametres-60s.css?v=2026102001" />
 </asp:Content>
@@ -543,6 +553,31 @@
             if (window.Sys && Sys.Application) { Sys.Application.add_load(initDrop); }
         })();
     </script>
+
+    <%-- Modèle PDF : vignette cliquée → la liste ; liste changée → la vignette --%>
+    <script type="text/javascript">
+        function modeleMarquer(champ, val) {
+            if (!champ) return;
+            champ.querySelectorAll('.modele-carte').forEach(function (c) {
+                c.classList.toggle('choisi', c.getAttribute('data-modele') === val);
+            });
+        }
+        function modeleChoisir(carte) {
+            var champ = carte.closest('.modele-champ');
+            var el = champ ? champ.querySelector('.RadComboBox') : null;
+            var cb = el ? $find(el.id) : null;
+            var val = carte.getAttribute('data-modele');
+            var it = cb ? cb.findItemByValue(val) : null;
+            if (it) it.select();
+            modeleMarquer(champ, val);
+        }
+        function modeleSync(sender, args) {
+            var el = document.getElementById(sender.get_id());
+            modeleMarquer(el ? el.closest('.modele-champ') : null, args.get_item().get_value());
+        }
+    </script>
+
+    <uc1:PdfViewer runat="server" ID="PdfViewer" />
 
     <script src="js/parametres-60s.js?v=2026102103"></script>
 </asp:Content>

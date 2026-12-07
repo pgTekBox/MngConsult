@@ -197,6 +197,9 @@ Public Class wbfSoumissions
             sb.Append(Server.HtmlEncode(System.Web.HttpUtility.JavaScriptStringEncode(titre, True))).Append(")"">")
             sb.Append(Server.HtmlEncode(L("facture") & " " & fno)).Append("</button>")
         End If
+        ' Le PDF de la soumission, dans le modèle choisi aux paramètres (SOUM_MODELE).
+        sb.Append("<button type=""button"" class=""sm-fact"" title=""").Append(Server.HtmlEncode(L("pdfTip"))).Append(""" onclick=""ouvrirPdf(event, ").Append(Convert.ToInt32(r("Id"))).Append(", ")
+        sb.Append(Server.HtmlEncode(System.Web.HttpUtility.JavaScriptStringEncode(L("soumission") & " " & numero & " — " & client, True))).Append(")"">PDF</button>")
         ' Ouvrir la fiche (modifier, changer le statut, convertir en facture).
         sb.Append("<button type=""button"" class=""sm-fact"" onclick=""ouvrirSoumission(event, ").Append(Convert.ToInt32(r("Id"))).Append(", ")
         sb.Append(Server.HtmlEncode(System.Web.HttpUtility.JavaScriptStringEncode(numero, True))).Append(")"">").Append(Server.HtmlEncode(L("ouvrir"))).Append("</button>")
@@ -261,6 +264,8 @@ Public Class wbfSoumissions
             Case "winNouvelle" : Return Choose3(lang, "Nouvelle soumission", "New quote", "Nuevo presupuesto")
             Case "winSoumission" : Return Choose3(lang, "Soumission", "Quote", "Presupuesto")
             Case "ouvrir" : Return Choose3(lang, "Ouvrir", "Open", "Abrir")
+            Case "pdfTip" : Return Choose3(lang, "Voir le PDF de la soumission", "View the quote PDF", "Ver el PDF del presupuesto")
+            Case "soumission" : Return Choose3(lang, "Soumission", "Quote", "Presupuesto")
             Case "titreListe" : Return Choose3(lang, "Vos soumissions", "Your quotes", "Sus presupuestos")
             Case "searchPh" : Return Choose3(lang, "Chercher un client, un numéro ou un article", "Search a customer, a number or an item", "Buscar un cliente, un número o un artículo")
             Case "clear" : Return Choose3(lang, "Effacer", "Clear", "Borrar")

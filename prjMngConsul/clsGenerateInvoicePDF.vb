@@ -99,6 +99,8 @@
         p.Add(New SqlClient.SqlParameter("@InvoiceId", invoiceId))
         p.Add(New SqlClient.SqlParameter("@PdfData", pdfBytes))
         p.Add(New SqlClient.SqlParameter("@FileName", fileName))
+        ' Le modèle utilisé : s0255/s0696 rendent le PDF périmé s'il change dans les paramètres (T475).
+        p.Add(New SqlClient.SqlParameter("@Modele", If(String.IsNullOrEmpty(inv.Modele), "MODERNE", inv.Modele)))
         ExecuteSQL("s0116SaveInvoicePdf", p)
 
 
@@ -118,6 +120,10 @@
 
         Dim r As DataRow = ds.Tables(0).Rows(0)
         Dim inv As New InvoiceData()
+
+        ' Modèle de PDF choisi dans les paramètres (INV_MODELE, T475).
+        Dim modele As String = ColStr(r, "Modele")
+        inv.Modele = If(modele = "", "MODERNE", modele)
 
         ' === Émetteur : infos réelles de la compagnie (paramètres T101 + logo) ===
         '   Fournies par s0115GetInvoiceForPdf (colonnes Co*). Plus rien codé en dur.
@@ -212,5 +218,91 @@
         Return inv
     End Function
 
+    ''' <summary>
+    ''' PDF d'une soumission (T475) dans le modèle choisi (SOUM_MODELE), via s1102 borné à la
+    ''' compagnie. Rien n'est stocké : il est produit à chaque demande. Nothing si introuvable.
+    ''' </summary>
+    Public Function BuildSoumissionPdf(companyGuid As Guid, soumissionId As Integer, ByRef numero As String, Optional imageDpi As Integer = 0) As Byte()
+        Dim p As New Collection
+        p.Add(New SqlClient.SqlParameter("@CompanyGUID", companyGuid))
+        p.Add(New SqlClient.SqlParameter("@SoumissionId", soumissionId))
+        Dim ds As DataSet = ExecuteSQLds("s1102GetSoumissionForPdf", p)
+        If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then Return Nothing
+
+        Dim r As DataRow = ds.Tables(0).Rows(0)
+        Dim inv As New InvoiceData With {.EstSoumission = True}
+        Dim modele As String = ColStr(r, "Modele")
+        inv.Modele = If(modele = "", "MODERNE", modele)
+
+        ' Émetteur
+        inv.CompanyName = ColStr(r, "CoName")
+        Dim coTrade As String = ColStr(r, "CoTradeName")
+        inv.CompanyTagline = If(coTrade <> "" AndAlso Not coTrade.Equals(inv.CompanyName, StringComparison.OrdinalIgnoreCase), coTrade, "")
+        Dim coAddr1 As String = ColStr(r, "CoAddr1"), coAddr2 As String = ColStr(r, "CoAddr2")
+        inv.CompanyAddressLine1 = If(coAddr2 <> "", (coAddr1 & If(coAddr1 <> "", ", ", "") & coAddr2), coAddr1)
+        inv.CompanyAddressLine2 = String.Join(" ", {String.Join(", ", {ColStr(r, "CoCity"), ColStr(r, "CoProvince")}.Where(Function(s) s <> "")), ColStr(r, "CoPostal")}.Where(Function(s) s <> ""))
+        inv.CompanyPhone = ColStr(r, "CoPhone")
+        inv.CompanyEmail = ColStr(r, "CoEmail")
+        Dim coGst As String = ColStr(r, "CoGstNo")
+        inv.CompanyTpsNumber = If(coGst <> "", coGst, ColStr(r, "CoHstNo"))
+        inv.CompanyTvqNumber = ColStr(r, "CoQstNo")
+        If r.Table.Columns.Contains("CoLogo") AndAlso Not r.IsNull("CoLogo") Then inv.LogoBytes = CType(r("CoLogo"), Byte())
+
+        ' Soumission
+        numero = ColStr(r, "Numero")
+        inv.InvoiceNumber = If(numero = "", soumissionId.ToString(), numero)
+        inv.IssueDate = If(r.IsNull("DateSoumission"), Date.Today, CDate(r("DateSoumission")))
+        inv.DueDate = If(r.IsNull("DateExpiration"), Date.MinValue, CDate(r("DateExpiration")))
+
+        ' Client
+        inv.CustomerName = ColStr(r, "Client")
+        Dim a1 As String = ColStr(r, "Address1"), a2 As String = ColStr(r, "Address2")
+        inv.CustomerAddressLine1 = If(a2 <> "", (a1 & If(a1 <> "", ", ", "") & a2), a1)
+        inv.CustomerAddressLine2 = String.Join(" ", {ColStr(r, "City"), ColStr(r, "PostalCode")}.Where(Function(s) s <> ""))
+        inv.CustomerPhone = ColStr(r, "Phone")
+        inv.CustomerEmail = ColStr(r, "Email")
+
+        ' Totaux : TPS sur la base taxable ; la TVQ = le reste des taxes enregistrées (arrondis compris).
+        inv.SubTotal = If(r.IsNull("SousTotal"), 0D, CDec(r("SousTotal")))
+        Dim taxes As Decimal = If(r.IsNull("TotalTaxes"), 0D, CDec(r("TotalTaxes")))
+        inv.Total = If(r.IsNull("Total"), inv.SubTotal + taxes, CDec(r("Total")))
+        Dim tauxTps As Decimal = If(r.IsNull("TauxTPS"), 0D, CDec(r("TauxTPS")))
+        Dim tauxTvq As Decimal = If(r.IsNull("TauxTVQ"), 0D, CDec(r("TauxTVQ")))
+        ' fGetTX rend une fraction (0,05) ; le PDF affiche et calcule en pour cent (5).
+        If tauxTps > 0D AndAlso tauxTps < 1D Then tauxTps *= 100D
+        If tauxTvq > 0D AndAlso tauxTvq < 1D Then tauxTvq *= 100D
+        Dim baseTax As Decimal = If(r.IsNull("BaseTaxable"), 0D, CDec(r("BaseTaxable")))
+        If tauxTps > 0 Then inv.TpsRate = tauxTps
+        If tauxTvq > 0 Then inv.TvqRate = tauxTvq
+        If taxes > 0 Then
+            Dim tps As Decimal = If(tauxTps > 0 AndAlso tauxTvq > 0, Math.Round(baseTax * tauxTps / 100D, 2), 0D)
+            If tps > taxes OrElse tps = 0D Then
+                ' Répartition impossible : tout en TPS (libellé honnête par le taux).
+                inv.Tps = taxes
+            Else
+                inv.Tps = tps
+                inv.Tvq = taxes - tps
+            End If
+        End If
+
+        ' Bas : la note de la soumission, puis les mentions de la compagnie.
+        inv.Notes = String.Join(Environment.NewLine & Environment.NewLine, {ColStr(r, "Note"), ColStr(r, "CoNotes")}.Where(Function(s) s <> ""))
+
+        If ds.Tables.Count >= 2 Then
+            For Each rl As DataRow In ds.Tables(1).Rows
+                Dim nom As String = ColStr(rl, "ProduitNom"), desc As String = ColStr(rl, "Description")
+                inv.Items.Add(New InvoiceLine With {
+                    .Description = If(nom <> "", nom, desc),
+                    .SubDescription = If(nom <> "", desc, ""),
+                    .Qty = If(rl.IsNull("Quantite"), 1D, CDec(rl("Quantite"))),
+                    .UnitPrice = If(rl.IsNull("PrixUnitaire"), 0D, CDec(rl("PrixUnitaire"))),
+                    .Amount = If(rl.IsNull("Montant"), 0D, CDec(rl("Montant")))})
+            Next
+        End If
+
+        ' imageDpi > 0 : l'image PNG de la 1re page plutôt que le PDF.
+        If imageDpi > 0 Then Return InvoicePdfBuilder.BuildImage(inv, imageDpi)
+        Return InvoicePdfBuilder.Build(inv)
+    End Function
 
 End Class

@@ -1,6 +1,7 @@
 ﻿<%@ Page Title="Soumissions" Language="vb" AutoEventWireup="false" MasterPageFile="~/Site.Master"
     MaintainScrollPositionOnPostback="true" CodeBehind="wbfSoumissions.aspx.vb" Inherits="MngConsul.wbfSoumissions" %>
 <%@ Register Src="~/Controls/ucPagination.ascx" TagPrefix="pg" TagName="Pagination" %>
+<%@ Register Src="~/Controls/PdfViewer.ascx" TagPrefix="uc1" TagName="PdfViewer" %>
 
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server">
     Soumissions — 60Sec-AI
@@ -86,6 +87,7 @@
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Metro"></telerik:RadAjaxLoadingPanel>
     <%-- Le RadWindowManager reste HORS de la zone rechargée (même règle que les factures). --%>
     <telerik:RadWindowManager ID="rwmSoumissions" runat="server" EnableShadow="true"></telerik:RadWindowManager>
+    <uc1:PdfViewer runat="server" ID="PdfViewer" />
     <telerik:RadAjaxManager ID="Ram1" runat="server">
         <AjaxSettings>
             <telerik:AjaxSetting AjaxControlID="Ram1">
@@ -179,6 +181,10 @@
             if (am) { am.ajaxRequest("statut:" + statut); }
         }
         // La facture tirée de la soumission, dans la fiche facture.
+        function ouvrirPdf(ev, id, titre) {
+            if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+            openPdfOverlay('ModelePdf.ashx?soumission=' + id, titre);
+        }
         function ouvrirFacture(ev, id, titre) {
             if (ev) { ev.preventDefault(); ev.stopPropagation(); }
             var w = $find("rwFacture");

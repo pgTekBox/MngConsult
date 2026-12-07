@@ -515,6 +515,7 @@
     <Content Include="RappelFacture.ashx" />
     <Content Include="ReleveRapprochement.ashx" />
     <Content Include="EncaissementPdf.ashx" />
+    <Content Include="ModelePdf.ashx" />
     <Content Include="RemiseDAS.ashx" />
     <Content Include="LandingReservation.ashx" />
     <Content Include="LandingValidation.aspx" />
@@ -1153,6 +1154,9 @@
       <DependentUpon>EncaissementPdf.ashx</DependentUpon>
     </Compile>
     <Compile Include="EncaissementPdfBuilder.vb" />
+    <Compile Include="ModelePdf.ashx.vb">
+      <DependentUpon>ModelePdf.ashx</DependentUpon>
+    </Compile>
     <Compile Include="ReleveRapprochement.ashx.vb">
       <DependentUpon>ReleveRapprochement.ashx</DependentUpon>
     </Compile>

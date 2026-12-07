@@ -139,6 +139,7 @@ Partial Public Class wbfSetting
             Case "upNone" : Return Choose3(lang, "Aucune information exploitable trouvée (ou champs déjà remplis).", "No usable information found (or fields already filled).", "No se encontró información utilizable (o los campos ya están llenos).")
             Case "upError" : Return Choose3(lang, "Erreur lors de l'analyse du document.", "Error while analyzing the document.", "Error al analizar el documento.")
             Case "saveErr" : Return Choose3(lang, "Erreur lors de la sauvegarde : ", "Error while saving: ", "Error al guardar: ")
+            Case "modeleApercu" : Return Choose3(lang, "Voir l'aperçu PDF", "View the PDF preview", "Ver la vista previa PDF")
             Case "boolYes" : Return Choose3(lang, "Oui", "Yes", "Sí")
             Case "boolNo" : Return Choose3(lang, "Non", "No", "No")
             Case "roundCent" : Return Choose3(lang, "2 décimales (cent)", "2 decimals (cent)", "2 decimales (centavo)")
@@ -298,6 +299,12 @@ Partial Public Class wbfSetting
                 Return
             Case "INV_NUM_FORMAT"
                 phControl.Controls.Add(BuildInvNumFormatCombo(sVal))
+                Return
+            Case "INV_MODELE"
+                phControl.Controls.Add(BuildModelePdfField(sVal, "F"))
+                Return
+            Case "SOUM_MODELE"
+                phControl.Controls.Add(BuildModelePdfField(sVal, "S"))
                 Return
             Case "COMPTE_BANQUE"
                 ' Combo dynamique alimenté depuis T143PlaidAccount
@@ -521,6 +528,55 @@ Partial Public Class wbfSetting
         cb.Items.Add(New RadComboBoxItem("0001", "{NUMERO}"))
         If Not String.IsNullOrEmpty(value) Then cb.SelectedValue = value Else cb.SelectedValue = "{PREFIXE}-{AAAA}-{NUMERO}"
         Return cb
+    End Function
+
+    ''' <summary>Nom affiché d'un modèle PDF (InvoicePdfBuilder.MODELES).</summary>
+    Private Function NomModele(code As String) As String
+        Dim lang As String = CurrentLang
+        Select Case code
+            Case "CLASSIQUE" : Return Choose3(lang, "Classique", "Classic", "Clásico")
+            Case "MINIMAL" : Return Choose3(lang, "Minimal", "Minimal", "Minimalista")
+            Case "BANDEAU" : Return Choose3(lang, "Bandeau", "Banner", "Banda")
+            Case "COMPACT" : Return Choose3(lang, "Compact", "Compact", "Compacto")
+            Case Else : Return Choose3(lang, "Moderne", "Modern", "Moderno")
+        End Select
+    End Function
+
+    ''' <summary>Choix du modèle PDF des factures clients (INV_MODELE, type F) ou des
+    ''' soumissions (SOUM_MODELE, type S), T475 : la liste (ID "txtValue", sauvegardée comme
+    ''' un STRING) et les 5 vignettes ; un clic sur une vignette la choisit, la loupe ouvre
+    ''' l'aperçu PDF.</summary>
+    Private Function BuildModelePdfField(value As String, typeDoc As String) As Panel
+        Dim pnl As New Panel()
+        pnl.CssClass = "modele-champ"
+
+        Dim choisi As String = If(String.IsNullOrEmpty(value), "MODERNE", value.ToUpperInvariant())
+        If Array.IndexOf(InvoicePdfBuilder.MODELES, choisi) < 0 Then choisi = "MODERNE"
+
+        Dim cb As New RadComboBox()
+        cb.ID = "txtValue"
+        cb.Width = Unit.Pixel(260)
+        cb.OnClientSelectedIndexChanged = "modeleSync"
+        For Each m As String In InvoicePdfBuilder.MODELES
+            cb.Items.Add(New RadComboBoxItem(NomModele(m), m))
+        Next
+        cb.SelectedValue = choisi
+        pnl.Controls.Add(cb)
+
+        Dim sb As New System.Text.StringBuilder()
+        sb.Append("<div class=""modele-galerie"">")
+        For Each m As String In InvoicePdfBuilder.MODELES
+            Dim nom As String = Server.HtmlEncode(NomModele(m))
+            Dim apercu As String = "ModelePdf.ashx?apercu=" & m & "&type=" & typeDoc
+            sb.Append("<div class=""modele-carte").Append(If(m = choisi, " choisi", "")).Append(""" data-modele=""").Append(m).Append(""" onclick=""modeleChoisir(this)"" title=""").Append(nom).Append(""">")
+            sb.Append("<img loading=""lazy"" alt=""").Append(nom).Append(""" src=""").Append(Server.HtmlEncode(apercu & "&format=png&dpi=40")).Append(""" />")
+            sb.Append("<div class=""modele-pied""><span>").Append(nom).Append("</span>")
+            sb.Append("<button type=""button"" class=""modele-loupe"" title=""").Append(Server.HtmlEncode(L("modeleApercu"))).Append(""" onclick=""event.stopPropagation();openPdfOverlay('").Append(apercu).Append("', '").Append(HttpUtility.JavaScriptStringEncode(NomModele(m))).Append("');"">&#128269;</button>")
+            sb.Append("</div></div>")
+        Next
+        sb.Append("</div>")
+        pnl.Controls.Add(New Literal() With {.Text = sb.ToString()})
+        Return pnl
     End Function
 
     ''' <summary>Fréquence de remise des retenues à la source (DAS), onglet Salaires (T376) :

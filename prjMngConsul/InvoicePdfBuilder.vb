@@ -2,82 +2,100 @@
 Imports QuestPDF.Helpers
 Imports QuestPDF.Infrastructure
 
+''' <summary>
+''' PDF d'une facture client ou d'une soumission (T475), selon l'un des 5 modèles choisis dans
+''' les paramètres (INV_MODELE / SOUM_MODELE) : MODERNE, CLASSIQUE, MINIMAL, BANDEAU, COMPACT.
+''' Les modèles partagent la même mise en page ; ils diffèrent par les couleurs, la police,
+''' la densité, l'en-tête (filet ou bandeau) et le style des cartes et du tableau (<see cref="PdfTheme"/>).
+''' </summary>
 Public Class InvoicePdfBuilder
 
-    ' ============================================================
-    ' Couleurs MngConsul
-    ' ============================================================
-    Private Const CLR_PRIMARY As String = "#2563eb"
-    Private Const CLR_SECONDARY As String = "#06b6d4"
     Private Const CLR_TEXT As String = "#0f172a"
     Private Const CLR_TEXT_MUTED As String = "#64748b"
     Private Const CLR_TEXT_LIGHT As String = "#475569"
-    Private Const CLR_BG_LIGHT As String = "#f8fafc"
-    Private Const CLR_BG_ACCENT As String = "#eff6ff"
     Private Const CLR_LINE As String = "#e2e8f0"
-    Private Const CLR_NOTE_BG As String = "#ecfeff"
-    Private Const CLR_NOTE_TEXT As String = "#0e7490"
     Private Const CLR_LINE_DARK As String = "#cbd5e1"
     Private Const CLR_WHITE As String = "#ffffff"
     Private Const CLR_STAMP As String = "#dc2626"   ' Rouge tampon « PAYÉ »
+
+    ''' <summary>Les codes des 5 modèles, dans l'ordre du menu des paramètres.</summary>
+    Public Shared ReadOnly MODELES As String() = {"MODERNE", "CLASSIQUE", "MINIMAL", "BANDEAU", "COMPACT"}
 
     ' ============================================================
     ' Point d'entrée
     ' ============================================================
     Public Shared Function Build(invoice As InvoiceData) As Byte()
+        Return Creer(invoice).GeneratePdf()
+    End Function
+
+    Private Shared Function Creer(invoice As InvoiceData) As Document
+        Dim t As PdfTheme = PdfTheme.Pour(invoice.Modele)
         Return Document.Create(
             Sub(container)
                 container.Page(
                     Sub(page)
                         page.Size(PageSizes.Letter)
-                        page.Margin(40)
+                        page.Margin(t.Marge)
                         page.PageColor(CLR_WHITE)
                         page.DefaultTextStyle(
-                            Function(x) x.FontSize(10).FontFamily("Arial").FontColor(CLR_TEXT))
+                            Function(x) x.FontSize(t.Taille).FontFamily(t.Police).FontColor(CLR_TEXT))
 
-                        page.Content().Element(Sub(c) ComposeBody(c, invoice))
-                        page.Footer().Element(Sub(c) ComposeFooter(c, invoice))
+                        page.Content().Element(Sub(c) ComposeBody(c, invoice, t))
+                        page.Footer().Element(Sub(c) ComposeFooter(c, invoice, t))
                     End Sub)
-            End Sub).GeneratePdf()
+            End Sub)
     End Function
 
-    '' ============================================================
-    '' Corps — avec couche tampon en superposition si payée
-    '' ============================================================
-    'Private Shared Sub ComposeBody(container As IContainer, inv As InvoiceData)
-    '    container.Layers(
-    '        Sub(layers)
-    '            ' Couche principale : le contenu normal de la facture
-    '            layers.PrimaryLayer().Column(
-    '                Sub(col)
-    '                    col.Spacing(20)
+    ''' <summary>Un aperçu PDF du modèle avec des données fictives.</summary>
+    Public Shared Function BuildApercu(modele As String, estSoumission As Boolean) As Byte()
+        Return Build(DonneesApercu(modele, estSoumission))
+    End Function
 
-    '                    ComposeHeader(col, inv)
-    '                    ComposeMetaCards(col, inv)
-    '                    ComposeClientCards(col, inv)
-    '                    ComposeItemsTable(col, inv)
-    '                    ComposeTotals(col, inv)
+    ''' <summary>L'image PNG de la 1re page d'un document.</summary>
+    Public Shared Function BuildImage(invoice As InvoiceData, dpi As Integer) As Byte()
+        Dim reglages As New ImageGenerationSettings With {.ImageFormat = ImageFormat.Png, .RasterDpi = dpi}
+        Return Creer(invoice).GenerateImages(reglages).First()
+    End Function
 
-    '                    If Not String.IsNullOrEmpty(inv.PaymentTerms) Then
-    '                        ComposeNotes(col, inv.PaymentTerms)
-    '                    End If
-    '                End Sub)
+    ''' <summary>L'image PNG de la 1re page de l'aperçu (vignettes des paramètres).</summary>
+    Public Shared Function BuildApercuImage(modele As String, estSoumission As Boolean, dpi As Integer) As Byte()
+        Dim reglages As New ImageGenerationSettings With {.ImageFormat = ImageFormat.Png, .RasterDpi = dpi}
+        Return Creer(DonneesApercu(modele, estSoumission)).GenerateImages(reglages).First()
+    End Function
 
-    '            ' Couche du tampon : seulement sur la 1ère page, seulement si payée
-    '            If inv.IsPaid Then
-    '                layers.Layer().ShowOnce().AlignCenter().AlignMiddle().
-    '                    Element(Sub(c) ComposePaidStamp(c))
-    '            End If
-    '        End Sub)
-    'End Sub
-    Private Shared Sub ComposeBody(container As IContainer, inv As InvoiceData)
+    Private Shared Function DonneesApercu(modele As String, estSoumission As Boolean) As InvoiceData
+        Dim d As New InvoiceData With {
+            .Modele = modele, .EstSoumission = estSoumission,
+            .CompanyName = "Votre entreprise inc.", .CompanyTagline = "Votre nom commercial",
+            .CompanyAddressLine1 = "123, rue Principale", .CompanyAddressLine2 = "Granby, QC J2G 1A1",
+            .CompanyPhone = "450 555-0100", .CompanyEmail = "info@votreentreprise.ca",
+            .CompanyTpsNumber = "123456789 RT0001", .CompanyTvqNumber = "1234567890 TQ0001",
+            .InvoiceNumber = If(estSoumission, "1042", "FAC-2026-0042"),
+            .IssueDate = Date.Today, .DueDate = Date.Today.AddDays(30),
+            .CustomerName = "Client exemple ltée", .CustomerAddressLine1 = "45, boulevard du Parc",
+            .CustomerAddressLine2 = "Bromont, QC J2L 2B3", .CustomerEmail = "compta@clientexemple.ca",
+            .PaymentTerms = If(estSoumission, "", "Payable dans les 30 jours."),
+            .Notes = "Merci de votre confiance !"}
+        d.Items.Add(New InvoiceLine With {.Description = "Tonte de pelouse", .SubDescription = "Saison complète, 24 visites", .Qty = 1D, .UnitPrice = 1200D, .Amount = 1200D})
+        d.Items.Add(New InvoiceLine With {.Description = "Taille de haie", .SubDescription = "Cèdres, environ 30 m", .Qty = 2D, .UnitPrice = 275D, .Amount = 550D})
+        d.Items.Add(New InvoiceLine With {.Description = "Paillis de cèdre", .Qty = 12D, .UnitPrice = 8.5D, .Amount = 102D})
+        d.SubTotal = 1852D
+        d.Tps = Math.Round(d.SubTotal * 0.05D, 2)
+        d.Tvq = Math.Round(d.SubTotal * 0.09975D, 2)
+        d.Total = d.SubTotal + d.Tps + d.Tvq
+        Return d
+    End Function
+
+    ' ============================================================
+    ' Corps
+    ' ============================================================
+    Private Shared Sub ComposeBody(container As IContainer, inv As InvoiceData, t As PdfTheme)
         container.Column(
         Sub(col)
-            col.Spacing(14)
+            col.Spacing(t.Espace)
 
-            ' Si payée, on injecte un élément zéro-hauteur qui dessine le tampon
-            ' à la position absolue centre-haut de la page.
-            If inv.IsPaid Then
+            ' Si payée, un élément de hauteur nulle dessine le tampon au centre-haut de la page.
+            If inv.IsPaid AndAlso Not inv.EstSoumission Then
                 col.Item().Height(0).Element(
                     Sub(stampSlot)
                         stampSlot.TranslateX(120).TranslateY(280).
@@ -85,157 +103,163 @@ Public Class InvoicePdfBuilder
                     End Sub)
             End If
 
-            ComposeHeader(col, inv)
-            ComposeMetaCards(col, inv)
-            ComposeClientCards(col, inv)
-            ComposeItemsTable(col, inv)
-            ComposeTotals(col, inv)
+            ComposeHeader(col, inv, t)
+            ComposeMetaCards(col, inv, t)
+            ComposeClientCards(col, inv, t)
+            ComposeItemsTable(col, inv, t)
+            ComposeTotals(col, inv, t)
 
-            ' Bas de facture : conditions de paiement, puis notes en dessous.
+            ' Bas : conditions de paiement, puis notes.
             If Not String.IsNullOrEmpty(inv.PaymentTerms) Then
-                ComposeNote(col, "CONDITIONS DE PAIEMENT", inv.PaymentTerms)
+                ComposeNote(col, "CONDITIONS DE PAIEMENT", inv.PaymentTerms, t)
             End If
             If Not String.IsNullOrEmpty(inv.Notes) Then
-                ComposeNote(col, "NOTES", inv.Notes)
+                ComposeNote(col, "NOTES", inv.Notes, t)
             End If
         End Sub)
     End Sub
-    ' ============================================================
-    ' En-tête
-    ' ============================================================
-    Private Shared Sub ComposeHeader(col As ColumnDescriptor, inv As InvoiceData)
 
-        col.Item().BorderBottom(3).BorderColor(CLR_PRIMARY).PaddingBottom(15).Row(
+    ' ============================================================
+    ' En-tête : filet sous le logo (MODERNE, CLASSIQUE, MINIMAL, COMPACT) ou bandeau plein (BANDEAU)
+    ' ============================================================
+    Private Shared Sub ComposeHeader(col As ColumnDescriptor, inv As InvoiceData, t As PdfTheme)
+        Dim titre As String = If(inv.EstSoumission, "SOUMISSION", "FACTURE")
+        Dim nomClr As String = If(t.Bandeau, CLR_WHITE, CLR_TEXT)
+        Dim sousClr As String = If(t.Bandeau, "#e2f3f1", CLR_TEXT_MUTED)
+        Dim titreClr As String = If(t.Bandeau, CLR_WHITE, t.TitreCouleur)
+
+        Dim boite As IContainer = col.Item()
+        If t.Bandeau Then
+            boite = boite.Background(t.Primaire).Padding(16)
+        ElseIf t.FiletEntete > 0 Then
+            boite = boite.BorderBottom(t.FiletEntete).BorderColor(t.Primaire).PaddingBottom(t.Espace)
+        Else
+            boite = boite.PaddingBottom(4)
+        End If
+
+        boite.Row(
             Sub(row)
-
-                ' Côté gauche : logo + nom entreprise
                 row.RelativeItem().Row(
                     Sub(brandRow)
+                        Dim logo As Integer = t.Logo
                         If inv.LogoBytes IsNot Nothing AndAlso inv.LogoBytes.Length > 0 Then
-                            ' Vrai logo de l'entreprise
-                            brandRow.AutoItem().Width(50).Height(50).AlignCenter().AlignMiddle().
-                                Image(inv.LogoBytes).FitArea()
+                            Dim cadre As IContainer = brandRow.AutoItem().Width(logo).Height(logo)
+                            If t.Bandeau Then cadre = cadre.Background(CLR_WHITE).Padding(3)
+                            cadre.AlignCenter().AlignMiddle().Image(inv.LogoBytes).FitArea()
                         Else
-                            ' Repli : carré avec l'initiale
-                            brandRow.AutoItem().Width(50).Height(50).Background(CLR_PRIMARY).AlignCenter().AlignMiddle().
+                            brandRow.AutoItem().Width(logo).Height(logo).
+                                Background(If(t.Bandeau, CLR_WHITE, t.Primaire)).AlignCenter().AlignMiddle().
                                 Text(GetInitial(inv.CompanyName)).
-                                    FontSize(24).FontColor(CLR_WHITE).Bold()
+                                    FontSize(logo * 0.48F).Bold().FontColor(If(t.Bandeau, t.Primaire, CLR_WHITE))
                         End If
 
                         brandRow.ConstantItem(12)
 
                         brandRow.RelativeItem().AlignMiddle().Column(
                             Sub(c)
-                                c.Item().Text(inv.CompanyName).FontSize(16).Bold()
-                                c.Item().Text(inv.CompanyTagline).FontSize(10).FontColor(CLR_TEXT_MUTED)
+                                c.Item().Text(inv.CompanyName).FontSize(t.Taille + 6).Bold().FontColor(nomClr)
+                                If Not String.IsNullOrEmpty(inv.CompanyTagline) Then
+                                    c.Item().Text(inv.CompanyTagline).FontSize(t.Taille).FontColor(sousClr)
+                                End If
                             End Sub)
                     End Sub)
 
-                ' Côté droit : titre FACTURE
-                row.AutoItem().AlignRight().Column(
+                row.AutoItem().AlignRight().AlignMiddle().Column(
                     Sub(c)
-                        c.Item().AlignRight().Text("FACTURE").FontSize(28).Bold().FontColor(CLR_PRIMARY)
-                        c.Item().AlignRight().Text("N° " & inv.InvoiceNumber).FontSize(11).FontColor(CLR_TEXT_MUTED)
+                        Dim tx = c.Item().AlignRight().Text(titre).FontSize(t.TitreTaille).FontColor(titreClr)
+                        If t.TitreGras Then tx.Bold()
+                        If t.TitreEspace > 0 Then tx.LetterSpacing(t.TitreEspace)
+                        c.Item().AlignRight().Text("N° " & inv.InvoiceNumber).FontSize(t.Taille + 1).FontColor(sousClr)
                     End Sub)
             End Sub)
     End Sub
 
     ' ============================================================
-    ' 3 cartes meta
+    ' Les 3 repères : dates et montant
     ' ============================================================
-    Private Shared Sub ComposeMetaCards(col As ColumnDescriptor, inv As InvoiceData)
+    Private Shared Sub ComposeMetaCards(col As ColumnDescriptor, inv As InvoiceData, t As PdfTheme)
+        Dim l1 As String = If(inv.EstSoumission, "DATE", "DATE D'ÉMISSION")
+        Dim l2 As String = If(inv.EstSoumission, "VALIDE JUSQU'AU", "DATE D'ÉCHÉANCE")
+        Dim l3 As String = If(inv.EstSoumission, "TOTAL", "MONTANT DÛ")
+        Dim v2 As String = If(inv.EstSoumission AndAlso inv.DueDate = Date.MinValue, "—", inv.DueDate.ToString("yyyy-MM-dd"))
+
         col.Item().Row(
             Sub(row)
                 row.Spacing(10)
-
-                row.RelativeItem().Element(
-                    Sub(c) BuildMetaCard(c, "DATE D'ÉMISSION",
-                                          inv.IssueDate.ToString("yyyy-MM-dd"),
-                                          accent:=False))
-                row.RelativeItem().Element(
-                    Sub(c) BuildMetaCard(c, "DATE D'ÉCHÉANCE",
-                                          inv.DueDate.ToString("yyyy-MM-dd"),
-                                          accent:=False))
-                row.RelativeItem().Element(
-                    Sub(c) BuildMetaCard(c, "MONTANT DÛ",
-                                          inv.Total.ToString("C"),
-                                          accent:=True))
+                row.RelativeItem().Element(Sub(c) BuildMetaCard(c, l1, inv.IssueDate.ToString("yyyy-MM-dd"), False, t))
+                row.RelativeItem().Element(Sub(c) BuildMetaCard(c, l2, v2, False, t))
+                row.RelativeItem().Element(Sub(c) BuildMetaCard(c, l3, inv.Total.ToString("C"), True, t))
             End Sub)
     End Sub
 
-    ''' <summary>
-    ''' Carte meta : titre en haut + valeur en bas.
-    ''' Utilise la syntaxe Text delegate pour éviter les conflits de chaînage.
-    ''' </summary>
-    Private Shared Sub BuildMetaCard(container As IContainer, label As String, value As String, accent As Boolean)
-        Dim bg As String = If(accent, CLR_BG_ACCENT, CLR_WHITE)
-        Dim valueColor As String = If(accent, CLR_PRIMARY, CLR_TEXT)
-
-        container.Background(bg).Border(0.5F).BorderColor(CLR_LINE).
-            Padding(12).Column(
+    Private Shared Sub BuildMetaCard(container As IContainer, label As String, value As String, accent As Boolean, t As PdfTheme)
+        Dim valueColor As String = If(accent, t.Primaire, CLR_TEXT)
+        Dim boite As IContainer = container
+        If t.Cartes Then
+            boite = boite.Background(If(accent, t.FondAccent, CLR_WHITE)).Border(0.5F).BorderColor(CLR_LINE).Padding(t.Pad + 2)
+        Else
+            ' Sans carte : un filet fin au-dessus, comme une ligne de formulaire.
+            boite = boite.BorderTop(If(accent, 1.5F, 0.75F)).BorderColor(If(accent, t.Primaire, CLR_LINE_DARK)).PaddingTop(5)
+        End If
+        boite.Column(
             Sub(c)
-                c.Item().Text(label).FontSize(9).FontColor(CLR_TEXT_MUTED).Bold()
-                c.Item().PaddingTop(3).Text(value).FontSize(13).Bold().FontColor(valueColor)
+                c.Item().Text(label).FontSize(t.Taille - 1).FontColor(CLR_TEXT_MUTED).Bold()
+                c.Item().PaddingTop(2).Text(value).FontSize(t.Taille + 3).Bold().FontColor(valueColor)
             End Sub)
     End Sub
 
     ' ============================================================
-    ' Cartes émetteur / client
+    ' Émetteur / client
     ' ============================================================
-    Private Shared Sub ComposeClientCards(col As ColumnDescriptor, inv As InvoiceData)
+    Private Shared Sub ComposeClientCards(col As ColumnDescriptor, inv As InvoiceData, t As PdfTheme)
+        Dim parQui As String = If(inv.EstSoumission, "PRÉPARÉE PAR", "FACTURÉ PAR")
+        Dim pourQui As String = If(inv.EstSoumission, "PRÉPARÉE POUR", "FACTURÉ À")
+
         col.Item().Row(
             Sub(row)
                 row.Spacing(15)
 
-                ' Émetteur
-                row.RelativeItem().Background(CLR_BG_LIGHT).Padding(14).Column(
+                CarteTiers(row.RelativeItem(), t).Column(
                     Sub(c)
-                        c.Item().Text("FACTURÉ PAR").FontSize(9).FontColor(CLR_TEXT_MUTED).Bold()
-                        c.Item().PaddingTop(4).Text(inv.CompanyName).FontSize(13).Bold()
-                        c.Item().Text(inv.CompanyAddressLine1).FontSize(10).FontColor(CLR_TEXT_LIGHT)
-                        If Not String.IsNullOrEmpty(inv.CompanyAddressLine2) Then
-                            c.Item().Text(inv.CompanyAddressLine2).FontSize(10).FontColor(CLR_TEXT_LIGHT)
-                        End If
-                        If Not String.IsNullOrEmpty(inv.CompanyPhone) Then
-                            c.Item().Text(inv.CompanyPhone).FontSize(10).FontColor(CLR_TEXT_LIGHT)
-                        End If
-                        If Not String.IsNullOrEmpty(inv.CompanyEmail) Then
-                            c.Item().Text(inv.CompanyEmail).FontSize(10).FontColor(CLR_TEXT_LIGHT)
-                        End If
-
+                        c.Item().Text(parQui).FontSize(t.Taille - 1).FontColor(CLR_TEXT_MUTED).Bold()
+                        c.Item().PaddingTop(3).Text(inv.CompanyName).FontSize(t.Taille + 2).Bold()
+                        Ligne(c, inv.CompanyAddressLine1, t)
+                        Ligne(c, inv.CompanyAddressLine2, t)
+                        Ligne(c, inv.CompanyPhone, t)
+                        Ligne(c, inv.CompanyEmail, t)
                         If Not String.IsNullOrEmpty(inv.CompanyTpsNumber) Then
-                            c.Item().PaddingTop(6).Text("TPS : " & inv.CompanyTpsNumber).FontSize(9).FontColor(CLR_TEXT_MUTED)
+                            c.Item().PaddingTop(4).Text("TPS : " & inv.CompanyTpsNumber).FontSize(t.Taille - 1).FontColor(CLR_TEXT_MUTED)
                         End If
                         If Not String.IsNullOrEmpty(inv.CompanyTvqNumber) Then
-                            c.Item().Text("TVQ : " & inv.CompanyTvqNumber).FontSize(9).FontColor(CLR_TEXT_MUTED)
+                            c.Item().Text("TVQ : " & inv.CompanyTvqNumber).FontSize(t.Taille - 1).FontColor(CLR_TEXT_MUTED)
                         End If
                     End Sub)
 
-                ' Client
-                row.RelativeItem().Background(CLR_BG_LIGHT).Padding(14).Column(
+                CarteTiers(row.RelativeItem(), t).Column(
                     Sub(c)
-                        c.Item().Text("FACTURÉ À").FontSize(9).FontColor(CLR_TEXT_MUTED).Bold()
-                        c.Item().PaddingTop(4).Text(inv.CustomerName).FontSize(13).Bold()
-                        If Not String.IsNullOrEmpty(inv.CustomerAddressLine1) Then
-                            c.Item().Text(inv.CustomerAddressLine1).FontSize(10).FontColor(CLR_TEXT_LIGHT)
-                        End If
-                        If Not String.IsNullOrEmpty(inv.CustomerAddressLine2) Then
-                            c.Item().Text(inv.CustomerAddressLine2).FontSize(10).FontColor(CLR_TEXT_LIGHT)
-                        End If
-                        If Not String.IsNullOrEmpty(inv.CustomerPhone) Then
-                            c.Item().Text(inv.CustomerPhone).FontSize(10).FontColor(CLR_TEXT_LIGHT)
-                        End If
-                        If Not String.IsNullOrEmpty(inv.CustomerEmail) Then
-                            c.Item().Text(inv.CustomerEmail).FontSize(10).FontColor(CLR_TEXT_LIGHT)
-                        End If
+                        c.Item().Text(pourQui).FontSize(t.Taille - 1).FontColor(CLR_TEXT_MUTED).Bold()
+                        c.Item().PaddingTop(3).Text(inv.CustomerName).FontSize(t.Taille + 2).Bold()
+                        Ligne(c, inv.CustomerAddressLine1, t)
+                        Ligne(c, inv.CustomerAddressLine2, t)
+                        Ligne(c, inv.CustomerPhone, t)
+                        Ligne(c, inv.CustomerEmail, t)
                     End Sub)
             End Sub)
+    End Sub
+
+    Private Shared Function CarteTiers(c As IContainer, t As PdfTheme) As IContainer
+        If t.Cartes Then Return c.Background(t.FondClair).Padding(t.Pad + 4)
+        Return c.PaddingVertical(2)
+    End Function
+
+    Private Shared Sub Ligne(c As ColumnDescriptor, texte As String, t As PdfTheme)
+        If Not String.IsNullOrEmpty(texte) Then c.Item().Text(texte).FontSize(t.Taille).FontColor(CLR_TEXT_LIGHT)
     End Sub
 
     ' ============================================================
     ' Tableau des lignes
     ' ============================================================
-    Private Shared Sub ComposeItemsTable(col As ColumnDescriptor, inv As InvoiceData)
+    Private Shared Sub ComposeItemsTable(col As ColumnDescriptor, inv As InvoiceData, t As PdfTheme)
         col.Item().Table(
             Sub(table)
                 table.ColumnsDefinition(
@@ -246,106 +270,99 @@ Public Class InvoicePdfBuilder
                         cols.RelativeColumn(2)    ' Montant
                     End Sub)
 
-                ' En-tête
                 table.Header(
                     Sub(header)
-                        header.Cell().Background(CLR_PRIMARY).Padding(10).
-                            Text("DESCRIPTION").FontSize(10).Bold().FontColor(CLR_WHITE)
-                        header.Cell().Background(CLR_PRIMARY).Padding(10).AlignCenter().
-                            Text("QTÉ").FontSize(10).Bold().FontColor(CLR_WHITE)
-                        header.Cell().Background(CLR_PRIMARY).Padding(10).AlignRight().
-                            Text("PRIX").FontSize(10).Bold().FontColor(CLR_WHITE)
-                        header.Cell().Background(CLR_PRIMARY).Padding(10).AlignRight().
-                            Text("MONTANT").FontSize(10).Bold().FontColor(CLR_WHITE)
+                        EnteteCellule(header.Cell(), t).Text("DESCRIPTION").FontSize(t.Taille - 0.5F).Bold().FontColor(EnteteTexte(t))
+                        EnteteCellule(header.Cell(), t).AlignCenter().Text("QTÉ").FontSize(t.Taille - 0.5F).Bold().FontColor(EnteteTexte(t))
+                        EnteteCellule(header.Cell(), t).AlignRight().Text("PRIX").FontSize(t.Taille - 0.5F).Bold().FontColor(EnteteTexte(t))
+                        EnteteCellule(header.Cell(), t).AlignRight().Text("MONTANT").FontSize(t.Taille - 0.5F).Bold().FontColor(EnteteTexte(t))
                     End Sub)
 
-                ' Lignes
                 For i As Integer = 0 To inv.Items.Count - 1
                     Dim line = inv.Items(i)
-                    Dim bg As String = If(i Mod 2 = 0, CLR_WHITE, CLR_BG_LIGHT)
+                    Dim bg As String = If(t.Zebre AndAlso i Mod 2 = 1, t.FondClair, CLR_WHITE)
 
-                    ' Description (avec sous-titre éventuel)
-                    table.Cell().Background(bg).Padding(10).Column(
+                    Cellule(table.Cell(), bg, t).Column(
                         Sub(c)
-                            c.Item().Text(line.Description).FontSize(11).Bold()
-                            If Not String.IsNullOrEmpty(line.SubDescription) Then
-                                c.Item().PaddingTop(2).Text(line.SubDescription).FontSize(9).FontColor(CLR_TEXT_MUTED)
+                            c.Item().Text(line.Description).FontSize(t.Taille + 0.5F).Bold()
+                            If Not String.IsNullOrEmpty(line.SubDescription) AndAlso line.SubDescription <> line.Description Then
+                                c.Item().PaddingTop(1).Text(line.SubDescription).FontSize(t.Taille - 1).FontColor(CLR_TEXT_MUTED)
                             End If
                         End Sub)
-
-                    table.Cell().Background(bg).Padding(10).AlignCenter().AlignMiddle().
-                        Text(line.Qty.ToString("0.##")).FontSize(11)
-
-                    table.Cell().Background(bg).Padding(10).AlignRight().AlignMiddle().
-                        Text(line.UnitPrice.ToString("C")).FontSize(11)
-
-                    table.Cell().Background(bg).Padding(10).AlignRight().AlignMiddle().
-                        Text(line.Amount.ToString("C")).FontSize(11).Bold()
+                    Cellule(table.Cell(), bg, t).AlignCenter().AlignMiddle().Text(line.Qty.ToString("0.##")).FontSize(t.Taille + 0.5F)
+                    Cellule(table.Cell(), bg, t).AlignRight().AlignMiddle().Text(line.UnitPrice.ToString("C")).FontSize(t.Taille + 0.5F)
+                    Cellule(table.Cell(), bg, t).AlignRight().AlignMiddle().Text(line.Amount.ToString("C")).FontSize(t.Taille + 0.5F).Bold()
                 Next
             End Sub)
     End Sub
 
+    Private Shared Function EnteteCellule(c As IContainer, t As PdfTheme) As IContainer
+        If t.EnteteTableauPlein Then Return c.Background(t.Primaire).Padding(t.Pad)
+        Return c.BorderBottom(1.5F).BorderColor(t.Primaire).PaddingVertical(t.Pad).PaddingHorizontal(t.Pad / 2)
+    End Function
+
+    Private Shared Function EnteteTexte(t As PdfTheme) As String
+        Return If(t.EnteteTableauPlein, CLR_WHITE, t.Primaire)
+    End Function
+
+    Private Shared Function Cellule(c As IContainer, bg As String, t As PdfTheme) As IContainer
+        If t.Zebre Then Return c.Background(bg).Padding(t.Pad)
+        Return c.BorderBottom(0.5F).BorderColor(CLR_LINE).PaddingVertical(t.Pad).PaddingHorizontal(t.Pad / 2)
+    End Function
+
     ' ============================================================
     ' Totaux
     ' ============================================================
-    Private Shared Sub ComposeTotals(col As ColumnDescriptor, inv As InvoiceData)
-        col.Item().AlignRight().Width(280).Background(CLR_BG_LIGHT).Padding(14).Column(
+    Private Shared Sub ComposeTotals(col As ColumnDescriptor, inv As InvoiceData, t As PdfTheme)
+        Dim boite As IContainer = col.Item().AlignRight().Width(260)
+        If t.Cartes Then boite = boite.Background(t.FondClair).Padding(t.Pad + 4)
+        boite.Column(
             Sub(c)
-                BuildTotalLine(c, "Sous-total", inv.SubTotal)
+                BuildTotalLine(c, "Sous-total", inv.SubTotal, t)
+                If inv.Tps > 0 Then BuildTotalLine(c, "TPS (" & inv.TpsRate.ToString("0.###") & " %)", inv.Tps, t)
+                If inv.Tvq > 0 Then BuildTotalLine(c, "TVQ (" & inv.TvqRate.ToString("0.###") & " %)", inv.Tvq, t)
 
-                If inv.Tps > 0 Then
-                    BuildTotalLine(c, "TPS (" & inv.TpsRate.ToString("0.###") & " %)", inv.Tps)
+                c.Item().PaddingVertical(5).LineHorizontal(0.5F).LineColor(CLR_LINE_DARK)
+
+                If t.TotalPlein Then
+                    c.Item().Background(t.Primaire).Padding(t.Pad).Row(
+                        Sub(row)
+                            row.RelativeItem().AlignMiddle().Text("TOTAL").FontSize(t.Taille + 1).Bold().FontColor(CLR_WHITE)
+                            row.AutoItem().Text(inv.Total.ToString("C")).FontSize(t.Taille + 5).Bold().FontColor(CLR_WHITE)
+                        End Sub)
+                Else
+                    c.Item().BorderBottom(2).BorderColor(t.Primaire).PaddingVertical(4).Row(
+                        Sub(row)
+                            row.RelativeItem().AlignMiddle().Text("TOTAL").FontSize(t.Taille + 1).Bold().FontColor(t.Primaire)
+                            row.AutoItem().Text(inv.Total.ToString("C")).FontSize(t.Taille + 5).Bold().FontColor(t.Primaire)
+                        End Sub)
                 End If
-                If inv.Tvq > 0 Then
-                    BuildTotalLine(c, "TVQ (" & inv.TvqRate.ToString("0.###") & " %)", inv.Tvq)
-                End If
-
-                ' Séparateur
-                c.Item().PaddingVertical(6).LineHorizontal(0.5F).LineColor(CLR_LINE_DARK)
-
-                ' TOTAL
-                c.Item().Background(CLR_PRIMARY).Padding(10).Row(
-                    Sub(row)
-                        row.RelativeItem().Text("TOTAL").FontSize(11).Bold().FontColor(CLR_WHITE)
-                        row.AutoItem().Text(inv.Total.ToString("C")).FontSize(15).Bold().FontColor(CLR_WHITE)
-                    End Sub)
             End Sub)
     End Sub
 
-    Private Shared Sub BuildTotalLine(c As ColumnDescriptor, label As String, value As Decimal)
+    Private Shared Sub BuildTotalLine(c As ColumnDescriptor, label As String, value As Decimal, t As PdfTheme)
         c.Item().PaddingVertical(2).Row(
             Sub(row)
-                row.RelativeItem().Text(label).FontSize(11).FontColor(CLR_TEXT_LIGHT)
-                row.AutoItem().Text(value.ToString("C")).FontSize(11).Bold()
+                row.RelativeItem().Text(label).FontSize(t.Taille + 0.5F).FontColor(CLR_TEXT_LIGHT)
+                row.AutoItem().Text(value.ToString("C")).FontSize(t.Taille + 0.5F).Bold()
             End Sub)
     End Sub
 
     ' ============================================================
-    ' Notes
+    ' Encadrés du bas (conditions, notes)
     ' ============================================================
-    Private Shared Sub ComposeNotes(col As ColumnDescriptor, notes As String)
-        col.Item().BorderLeft(3).BorderColor(CLR_SECONDARY).
-            Background(CLR_NOTE_BG).Padding(12).
-            Text(notes).FontSize(10).FontColor(CLR_NOTE_TEXT)
-    End Sub
-
-    ''' <summary>Encadré de bas de facture avec un petit titre (conditions de paiement, notes…).</summary>
-    Private Shared Sub ComposeNote(col As ColumnDescriptor, title As String, body As String)
-        col.Item().BorderLeft(3).BorderColor(CLR_SECONDARY).
-            Background(CLR_NOTE_BG).Padding(10).Column(
+    Private Shared Sub ComposeNote(col As ColumnDescriptor, title As String, body As String, t As PdfTheme)
+        Dim boite As IContainer = col.Item().BorderLeft(3).BorderColor(t.Secondaire)
+        If t.Cartes Then boite = boite.Background(t.FondNote)
+        boite.Padding(t.Pad).Column(
             Sub(c)
-                If Not String.IsNullOrEmpty(title) Then
-                    c.Item().Text(title).FontSize(9).Bold().FontColor(CLR_NOTE_TEXT)
-                    c.Item().PaddingTop(3)
-                End If
-                c.Item().Text(body).FontSize(10).FontColor(CLR_NOTE_TEXT)
+                c.Item().Text(title).FontSize(t.Taille - 1).Bold().FontColor(t.TexteNote)
+                c.Item().PaddingTop(2).Text(body).FontSize(t.Taille).FontColor(t.TexteNote)
             End Sub)
     End Sub
 
     ' ============================================================
-    ' Tampon « PAYÉ »
-    '   Rouge, bold 90pt, encadré, incliné -22°.
-    '   Centré sur la page (via AlignCenter/AlignMiddle de la couche appelante).
+    ' Tampon « PAYÉ » : rouge, 90 pt, encadré, incliné de -22°.
     ' ============================================================
     Private Shared Sub ComposePaidStamp(container As IContainer)
         container.Rotate(-22).Width(280).Height(120).
@@ -359,18 +376,14 @@ Public Class InvoicePdfBuilder
     ' ============================================================
     ' Pied de page
     ' ============================================================
-    Private Shared Sub ComposeFooter(container As IContainer, inv As InvoiceData)
-        container.BorderTop(0.5F).BorderColor(CLR_LINE).PaddingTop(10).
+    Private Shared Sub ComposeFooter(container As IContainer, inv As InvoiceData, t As PdfTheme)
+        container.BorderTop(0.5F).BorderColor(CLR_LINE).PaddingTop(8).
             AlignCenter().Text(
             Sub(text)
-                text.DefaultTextStyle(Function(x) x.FontSize(9).FontColor(CLR_TEXT_MUTED))
+                text.DefaultTextStyle(Function(x) x.FontSize(t.Taille - 1).FontColor(CLR_TEXT_MUTED))
                 text.Span(inv.CompanyName)
-                If Not String.IsNullOrEmpty(inv.CompanyAddressLine1) Then
-                    text.Span(" — " & inv.CompanyAddressLine1)
-                End If
-                If Not String.IsNullOrEmpty(inv.CompanyEmail) Then
-                    text.Span(" — " & inv.CompanyEmail)
-                End If
+                If Not String.IsNullOrEmpty(inv.CompanyAddressLine1) Then text.Span(" — " & inv.CompanyAddressLine1)
+                If Not String.IsNullOrEmpty(inv.CompanyEmail) Then text.Span(" — " & inv.CompanyEmail)
                 text.Span(" — Page ")
                 text.CurrentPageNumber()
                 text.Span(" / ")
@@ -378,9 +391,6 @@ Public Class InvoicePdfBuilder
             End Sub)
     End Sub
 
-    ' ============================================================
-    ' Helpers
-    ' ============================================================
     Private Shared Function GetInitial(s As String) As String
         If String.IsNullOrEmpty(s) Then Return "?"
         Return s.Substring(0, 1).ToUpper()
@@ -388,11 +398,78 @@ Public Class InvoicePdfBuilder
 
 End Class
 
+''' <summary>L'allure d'un modèle de PDF : couleurs, police, densité, en-tête, cartes, tableau.</summary>
+Public Class PdfTheme
+    Public Property Primaire As String = "#2563eb"
+    Public Property Secondaire As String = "#06b6d4"
+    Public Property FondClair As String = "#f8fafc"
+    Public Property FondAccent As String = "#eff6ff"
+    Public Property FondNote As String = "#ecfeff"
+    Public Property TexteNote As String = "#0e7490"
+    Public Property TitreCouleur As String = "#2563eb"
+    Public Property Police As String = "Arial"
+    Public Property Taille As Single = 10
+    Public Property TitreTaille As Single = 28
+    Public Property TitreGras As Boolean = True
+    Public Property TitreEspace As Single = 0
+    Public Property Marge As Single = 40
+    Public Property Espace As Single = 14
+    Public Property Pad As Single = 10
+    Public Property Logo As Integer = 50
+    Public Property Bandeau As Boolean = False
+    Public Property FiletEntete As Single = 3
+    Public Property Cartes As Boolean = True
+    Public Property Zebre As Boolean = True
+    Public Property EnteteTableauPlein As Boolean = True
+    Public Property TotalPlein As Boolean = True
+
+    Public Shared Function Pour(modele As String) As PdfTheme
+        Select Case If(modele, "").Trim().ToUpperInvariant()
+            Case "CLASSIQUE"
+                ' Noir et blanc, police à empattements, filets plutôt que des fonds.
+                Return New PdfTheme With {
+                    .Primaire = "#111827", .Secondaire = "#6b7280", .TitreCouleur = "#111827",
+                    .FondClair = "#ffffff", .FondAccent = "#ffffff", .FondNote = "#ffffff", .TexteNote = "#374151",
+                    .Police = "Times New Roman", .Taille = 10.5F, .TitreTaille = 26, .TitreEspace = 0.08F,
+                    .FiletEntete = 1.5F, .Cartes = False, .Zebre = False, .EnteteTableauPlein = False, .TotalPlein = False}
+            Case "MINIMAL"
+                ' Beaucoup de blanc, gris ardoise, titre léger, aucun fond.
+                Return New PdfTheme With {
+                    .Primaire = "#475569", .Secondaire = "#cbd5e1", .TitreCouleur = "#94a3b8",
+                    .FondClair = "#ffffff", .FondAccent = "#ffffff", .FondNote = "#ffffff", .TexteNote = "#475569",
+                    .Police = "Calibri", .Taille = 10, .TitreTaille = 22, .TitreGras = False, .TitreEspace = 0.25F,
+                    .Marge = 48, .Espace = 18, .FiletEntete = 0, .Cartes = False, .Zebre = False,
+                    .EnteteTableauPlein = False, .TotalPlein = False}
+            Case "BANDEAU"
+                ' Bandeau sarcelle plein en tête, cartes claires assorties.
+                Return New PdfTheme With {
+                    .Primaire = "#0f766e", .Secondaire = "#14b8a6", .TitreCouleur = "#ffffff",
+                    .FondClair = "#f0fdfa", .FondAccent = "#ccfbf1", .FondNote = "#f0fdfa", .TexteNote = "#115e59",
+                    .Police = "Arial", .Taille = 10, .TitreTaille = 26, .Bandeau = True}
+            Case "COMPACT"
+                ' Dense, pour les longues factures : petite police, marges et cellules serrées.
+                Return New PdfTheme With {
+                    .Primaire = "#6d28d9", .Secondaire = "#a78bfa", .TitreCouleur = "#6d28d9",
+                    .FondClair = "#faf5ff", .FondAccent = "#f3e8ff", .FondNote = "#faf5ff", .TexteNote = "#5b21b6",
+                    .Police = "Arial", .Taille = 8.5F, .TitreTaille = 20, .Marge = 28, .Espace = 8, .Pad = 5,
+                    .Logo = 36, .FiletEntete = 2}
+            Case Else
+                ' MODERNE : le modèle d'origine (bleu, cartes, tableau zébré).
+                Return New PdfTheme()
+        End Select
+    End Function
+End Class
+
 
 ' ============================================================
 ' Modèles de données
 ' ============================================================
 Public Class InvoiceData
+
+    ''' <summary>Code du modèle de PDF (MODERNE, CLASSIQUE, MINIMAL, BANDEAU, COMPACT).</summary>
+    Public Property Modele As String = "MODERNE"
+    ''' <summary>True pour une soumission : titre, libellés, pas de tampon « PAYÉ ».</summary>
+    Public Property EstSoumission As Boolean = False
 
     Public Property CompanyName As String
     Public Property CompanyTagline As String = ""
@@ -407,6 +484,7 @@ Public Class InvoiceData
 
     Public Property InvoiceNumber As String
     Public Property IssueDate As Date
+    ''' <summary>Échéance (facture) ou date d'expiration (soumission ; Date.MinValue = aucune).</summary>
     Public Property DueDate As Date
 
     Public Property CustomerName As String
