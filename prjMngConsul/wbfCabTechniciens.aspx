@@ -83,6 +83,11 @@
     #tec .guide .gtab td { vertical-align: top; padding: 6px; border-bottom: 1px solid #E8EDF3 }
     #tec .guide .gtab td:first-child { white-space: nowrap }
     #tec .guide .gnote { margin-top: 8px; color: #5B6B86 }
+    #tec .guide .gchamps { margin: 0; padding-left: 18px }
+    #tec .guide .gchamps li { margin: 4px 0 }
+    #tecEdCorps .lienguide { margin-bottom: 4px }
+    #tecEdCorps .guide { margin-top: 6px }
+    #tecEdCorps .niveauAide { background: #EEF3FA; border-radius: 10px; padding: 8px 10px; font-size: 12.5px; color: #24324A }
     #tec .act .qi { display: inline-flex; width: 15px; height: 15px; border-radius: 50%; background: #E3EBF7; color: #1B4F9C; font-size: 10px; font-style: normal; font-weight: 800; align-items: center; justify-content: center; cursor: help; vertical-align: 1px }
     #tec .crayon.retirer { color: #A3261C; border-color: #E8B4AE }
     #tec .crayon.retirer:hover { background: #FDECEA }
@@ -252,6 +257,8 @@
         document.getElementById('tecEdFermerBtn').textContent = TL.fermer;
         document.getElementById('tecEdOk').textContent = TL.enregistrer;
         document.getElementById('tecEdCorps').innerHTML =
+            '<button type="button" class="lienguide" id="tecEdGuideBtn" onclick="tecEdGuide()">' + tEsc(TL.edGuideLien) + '</button>' +
+            '<div class="guide" id="tecEdGuide" hidden>' + tecEdGuideHtml() + '</div>' +
             '<div class="grille">' +
             '<div><label for="tecEdPrenom">' + tEsc(TL.prenom) + '</label><input type="text" id="tecEdPrenom" value="' + tEsc(x.prenom) + '" /></div>' +
             '<div><label for="tecEdNom">' + tEsc(TL.nom) + '</label><input type="text" id="tecEdNom" value="' + tEsc(x.nomFam) + '" /></div>' +
@@ -263,7 +270,9 @@
                 ? '<select id="tecEdRole" disabled><option value="solo">' + tEsc(TL.rSolo) + '</option></select>'
                 : '<select id="tecEdRole" onchange="tecEdRoleChange()">' + tRoleOptions(x.roleId) + '</select>') +
                 (dernierAdmin ? '<div class="aide alerte">' + tEsc(TL.dernierAdmin) + '</div>' : '') + '</div>' +
-            '<div><label for="tecEdSup">' + tEsc(TL.superviseur) + '</label><select id="tecEdSup">' + tSupOptions(x.sup, x.guid) + '</select></div>' +
+            '<div><label for="tecEdSup">' + tEsc(TL.superviseur) + '</label><select id="tecEdSup">' + tSupOptions(x.sup, x.guid) + '</select>' +
+                '<div class="aide" id="tecEdSupAide"></div></div>' +
+            '<div class="large"><div class="niveauAide" id="tecEdNiveau"></div></div>' +
             '<div class="large"><label class="coche"><input type="checkbox" id="tecEdActif"' + (!x.inactif && !x.attente ? ' checked' : '') +
                 (x.attente || x.moi || dernierAdmin ? ' disabled' : '') + ' /> ' + tEsc(TL.actif) + '</label>' +
                 '<div class="aide">' + tEsc(x.attente ? TL.actifAttente : TL.actifAide) + '</div></div>' +
@@ -280,8 +289,23 @@
         document.getElementById('tecEdPrenom').focus();
     }
     function tecEdRoleChange() {
-        var s = document.getElementById('tecEdSup');
-        s.disabled = tAcces('tecEdRole') !== 'technicien';
+        var s = document.getElementById('tecEdSup'), a = tAcces('tecEdRole');
+        s.disabled = a !== 'technicien';
+        var n = document.getElementById('tecEdNiveau');
+        if (n) n.textContent = (a === 'admin' || a === 'solo') ? TL.edNivAdmin : a === 'technicien' ? TL.edNivTech : TL.edNivSup;
+        var sa = document.getElementById('tecEdSupAide');
+        if (sa) sa.textContent = a === 'technicien' ? TL.edSupAide : TL.edSupInactif;
+    }
+    // Aide de la fenêtre Modifier : guide dépliable, champ par champ.
+    function tecEdGuideHtml() {
+        var ch = [[TL.edGNom, TL.edGNomT], [TL.edGCourriel, TL.edGCourrielT], [TL.edGRecup, TL.edGRecupT], [TL.edGRole, TL.edGRoleT],
+                  [TL.edGSup, TL.edGSupT], [TL.edGActif, TL.edGActifT], [TL.edGMdp, TL.edGMdpT], [TL.edGRetirer, TL.edGRetirerT], [TL.edGDossiers, TL.edGDossiersT]];
+        return '<ul class="gchamps">' + ch.map(function (c) { return '<li><b>' + tEsc(c[0]) + '</b> — ' + tEsc(c[1]) + '</li>'; }).join('') + '</ul>';
+    }
+    function tecEdGuide() {
+        var g = document.getElementById('tecEdGuide'), b = document.getElementById('tecEdGuideBtn');
+        g.hidden = !g.hidden;
+        b.textContent = g.hidden ? TL.edGuideLien : TL.guideMasquer;
     }
     async function tecEdEnregistrer() {
         var b = document.getElementById('tecEdOk'); b.disabled = true;
