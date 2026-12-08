@@ -114,6 +114,10 @@
                                 Visible='<%# Not Convert.ToBoolean(Eval("IsMe")) %>'
                                 Text='<%# If(Convert.ToBoolean(Eval("IsActive")), LblDesactiver, LblActiver) %>'
                                 OnClientClick='<%# ConfirmJs() %>' />
+                            <asp:LinkButton runat="server" CssClass="danger" CommandName="remove" CommandArgument='<%# Eval("MembreId") %>'
+                                Visible='<%# Not Convert.ToBoolean(Eval("IsMe")) %>'
+                                Text='<%# LblRetirer %>'
+                                OnClientClick='<%# ConfirmRetirerJs(Eval("FirstName"), Eval("LastName"), Eval("Email")) %>' />
                         </div>
                     </div>
                 </ItemTemplate>

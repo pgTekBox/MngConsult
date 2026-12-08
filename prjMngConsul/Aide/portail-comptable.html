@@ -123,6 +123,7 @@
                     <li><kbd>Modifier</kbd> : change le rôle d’un membre.</li>
                     <li><kbd>Renvoyer l’invitation</kbd> : régénère le lien d’un membre encore en attente (et renvoie le courriel).</li>
                     <li><kbd>Désactiver</kbd> / <kbd>Activer</kbd> : coupe ou rétablit l’accès d’un membre.</li>
+                    <li><kbd>Retirer du cabinet</kbd> (en rouge, après confirmation) : l’employé quitte le cabinet et disparaît de la liste. Ses dossiers et ses tâches non terminées redeviennent non assignés (réattribuez-les dans <span class="chemin">Affectation</span>) ; son historique — journal, échanges — reste signé de son nom. Son compte est fermé s’il n’appartient à aucun autre cabinet. Vous ne pouvez pas vous retirer vous-même ni retirer le dernier administrateur. Pour couper l’accès seulement pour un temps, utilisez plutôt <kbd>Désactiver</kbd>.</li>
                 </ul>
                 <h3>Garde-fous</h3>
                 <ul>
@@ -293,6 +294,7 @@
 
             <section id="fr-faq">
                 <h2>Questions fréquentes</h2>
+                <details><summary>Un employé quitte le cabinet : désactiver ou retirer ?</summary><p><kbd>Désactiver</kbd> coupe son accès mais le garde dans la liste avec ses dossiers (absence, congé). <kbd>Retirer du cabinet</kbd> le sort pour de bon : ses dossiers et tâches ouvertes deviennent non assignés et sont à réattribuer dans <span class="chemin">Affectation</span> ; son historique est conservé.</p></details>
                 <details><summary>Je ne vois pas l’option « Portail comptable » dans le sélecteur.</summary><p>Elle n’apparaît que pour un compte comptable. Si vous êtes un utilisateur ordinaire d’une compagnie, le portail ne vous concerne pas.</p></details>
                 <details><summary>Comment reviens-je du portail à une compagnie ?</summary><p>Par le sélecteur de l’en-tête : choisissez le nom de la compagnie, ou utilisez le bouton « Entrer » d’un dossier. Pour revenir au cabinet, rechoisissez « — Portail comptable — ».</p></details>
                 <details><summary>Un collègue invité ne reçoit pas le courriel.</summary><p>La livraison du courriel peut tarder. Le lien d’invitation est aussi affiché à l’écran au moment de l’invitation (et via « Renvoyer l’invitation ») : copiez-le et transmettez-le directement.</p></details>
@@ -429,6 +431,7 @@
                     <li><kbd>Edit</kbd>: change a member’s role.</li>
                     <li><kbd>Resend invitation</kbd>: regenerates the link of a member still pending (and resends the email).</li>
                     <li><kbd>Deactivate</kbd> / <kbd>Activate</kbd>: cuts or restores a member’s access.</li>
+                    <li><kbd>Remove from firm</kbd> (in red, after confirmation): the employee leaves the firm and disappears from the list. Their files and unfinished tasks become unassigned again (reassign them in <span class="chemin">Affectation</span>); their history — log, messages — stays signed with their name. Their account is closed if it belongs to no other firm. You cannot remove yourself or the last administrator. To cut access only for a while, use <kbd>Deactivate</kbd> instead.</li>
                 </ul>
                 <h3>Safeguards</h3>
                 <ul>
@@ -599,6 +602,7 @@
 
             <section id="en-faq">
                 <h2>Frequently asked questions</h2>
+                <details><summary>An employee leaves the firm: deactivate or remove?</summary><p><kbd>Deactivate</kbd> cuts their access but keeps them in the list with their files (absence, leave). <kbd>Remove from firm</kbd> takes them out for good: their files and open tasks become unassigned and must be reassigned in <span class="chemin">Affectation</span>; their history is kept.</p></details>
                 <details><summary>I don’t see the “Accountant portal” option in the picker.</summary><p>It appears only for an accountant account. If you are an ordinary company user, the portal does not concern you.</p></details>
                 <details><summary>How do I get back from the portal to a company?</summary><p>Through the header picker: choose the company name, or use a file’s “Enter” button. To return to the firm, pick “— Accountant portal —” again.</p></details>
                 <details><summary>An invited colleague isn’t getting the email.</summary><p>Email delivery can be slow. The invitation link is also shown on screen at invitation time (and via “Resend invitation”): copy it and pass it on directly.</p></details>
@@ -735,6 +739,7 @@
                     <li><kbd>Editar</kbd>: cambia el rol de un miembro.</li>
                     <li><kbd>Reenviar invitación</kbd>: regenera el enlace de un miembro aún pendiente (y reenvía el correo).</li>
                     <li><kbd>Desactivar</kbd> / <kbd>Activar</kbd>: corta o restablece el acceso de un miembro.</li>
+                    <li><kbd>Retirar del despacho</kbd> (en rojo, tras confirmación): el empleado deja el despacho y desaparece de la lista. Sus expedientes y tareas no terminadas quedan sin asignar (reasígnelos en <span class="chemin">Affectation</span>); su historial — diario, intercambios — sigue firmado con su nombre. Su cuenta se cierra si no pertenece a ningún otro despacho. No puede retirarse a sí mismo ni retirar al último administrador. Para cortar el acceso solo por un tiempo, use mejor <kbd>Desactivar</kbd>.</li>
                 </ul>
                 <h3>Salvaguardas</h3>
                 <ul>
@@ -905,6 +910,7 @@
 
             <section id="es-faq">
                 <h2>Preguntas frecuentes</h2>
+                <details><summary>Un empleado deja el despacho: ¿desactivar o retirar?</summary><p><kbd>Desactivar</kbd> corta su acceso pero lo mantiene en la lista con sus expedientes (ausencia, permiso). <kbd>Retirar del despacho</kbd> lo saca definitivamente: sus expedientes y tareas abiertas quedan sin asignar y hay que reasignarlos en <span class="chemin">Affectation</span>; su historial se conserva.</p></details>
                 <details><summary>No veo la opción « Portal del contador » en el selector.</summary><p>Solo aparece para una cuenta de contador. Si es un usuario normal de una empresa, el portal no le concierne.</p></details>
                 <details><summary>¿Cómo vuelvo del portal a una empresa?</summary><p>Por el selector de la cabecera: elija el nombre de la empresa, o use el botón « Entrar » de un expediente. Para volver al despacho, vuelva a elegir « — Portal del contador — ».</p></details>
                 <details><summary>Un colega invitado no recibe el correo.</summary><p>La entrega del correo puede tardar. El enlace de invitación también se muestra en pantalla al invitar (y vía « Reenviar invitación »): cópielo y páselo directamente.</p></details>

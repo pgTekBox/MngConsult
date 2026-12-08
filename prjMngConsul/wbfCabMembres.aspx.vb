@@ -173,6 +173,10 @@ Public Class wbfCabMembres
             Case "toggle"
                 BasculerActif(membreId)
                 BindMembres()
+            Case "remove"
+                Retirer(membreId)
+                If EditMembreId = membreId Then ResetForm()
+                BindMembres()
         End Select
     End Sub
 
@@ -286,6 +290,49 @@ Public Class wbfCabMembres
         End If
     End Sub
 
+    ''' <summary>
+    ''' Retire le membre du cabinet (s1107) : ses dossiers et tâches ouvertes redeviennent
+    ''' non assignés, son historique est gardé ; son compte est désactivé s'il n'a pas
+    ''' d'autre cabinet ni de compagnie à lui.
+    ''' </summary>
+    Private Sub Retirer(membreId As Integer)
+        Dim r As DataRow = GetMembre(membreId)
+        If r Is Nothing Then Return
+        Dim nom As String = (Convert.ToString(r("FirstName")) & " " & Convert.ToString(r("LastName"))).Trim()
+        If nom = "" Then nom = Convert.ToString(r("Email"))
+
+        Dim p As New Collection
+        p.Add(New SqlParameter("@UserId", UserEmail))
+        p.Add(New SqlParameter("@MembreId", membreId))
+        Dim outErr As New SqlParameter("@ErrorCode", SqlDbType.Int) With {.Direction = ParameterDirection.Output}
+        p.Add(outErr)
+        Dim ds As DataSet = ExecuteSQLds("s1107RetirerCabinetMembre", p)
+
+        Dim err As Integer = If(outErr.Value Is Nothing OrElse IsDBNull(outErr.Value), -1, CInt(outErr.Value))
+        Select Case err
+            Case 0
+                Dim nbD As Integer = 0, nbT As Integer = 0
+                If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                    nbD = Convert.ToInt32(ds.Tables(0).Rows(0)("Dossiers")) : nbT = Convert.ToInt32(ds.Tables(0).Rows(0)("Taches"))
+                End If
+                Dim txt As String = String.Format(T("{0} a été retiré du cabinet.", "{0} was removed from the firm.", "{0} fue retirado del despacho."), nom)
+                If nbD > 0 OrElse nbT > 0 Then
+                    txt &= " " & String.Format(T("{0} dossier(s) et {1} tâche(s) ouverte(s) sont maintenant non assignés : réattribuez-les dans Affectation.",
+                                                 "{0} file(s) and {1} open task(s) are now unassigned: reassign them in Assignment.",
+                                                 "{0} expediente(s) y {1} tarea(s) abierta(s) quedan sin asignar: reasígnelos en Asignación."), nbD, nbT)
+                End If
+                Msg("ok", txt)
+            Case 3
+                Msg("err", T("Impossible : c'est le dernier administrateur.", "Not allowed: this is the last administrator.", "No permitido: es el último administrador."))
+            Case 4
+                Msg("err", T("Vous ne pouvez pas vous retirer vous-même.", "You cannot remove yourself.", "No puede retirarse a sí mismo."))
+            Case 2
+                Msg("err", T("Seul un administrateur du cabinet peut retirer un membre.", "Only a firm administrator can remove a member.", "Solo un administrador del despacho puede retirar a un miembro."))
+            Case Else
+                Msg("err", T("Le retrait a échoué.", "Removal failed.", "La retirada falló."))
+        End Select
+    End Sub
+
     Private Sub RenvoyerInvitation(membreId As Integer)
         Dim p As New Collection
         p.Add(New SqlParameter("@UserId", UserEmail))
@@ -397,6 +444,21 @@ Public Class wbfCabMembres
         Dim msg As String = T("Changer l'accès de ce membre ?", "Change this member's access?", "¿Cambiar el acceso de este miembro?")
         Return "if (!appConfirmClic(this, '" & HttpUtility.JavaScriptStringEncode(msg) & "')){return false;}"
     End Function
+
+    Protected Function ConfirmRetirerJs(first As Object, last As Object, email As Object) As String
+        Dim nom As String = (Convert.ToString(first) & " " & Convert.ToString(last)).Trim()
+        If nom = "" Then nom = Convert.ToString(email)
+        Dim msg As String = String.Format(T("Retirer {0} du cabinet ?" & vbLf & vbLf & "Ses dossiers et ses tâches ouvertes redeviendront non assignés ; son historique (journal, échanges) est conservé. Il n'aura plus accès au portail du cabinet.",
+                                            "Remove {0} from the firm?" & vbLf & vbLf & "Their files and open tasks will become unassigned; their history (log, messages) is kept. They will no longer have access to the firm portal.",
+                                            "¿Retirar a {0} del despacho?" & vbLf & vbLf & "Sus expedientes y tareas abiertas quedarán sin asignar; su historial (diario, intercambios) se conserva. Ya no tendrá acceso al portal del despacho."), nom)
+        Return "if (!appConfirmClic(this, '" & HttpUtility.JavaScriptStringEncode(msg) & "', { danger: true })){return false;}"
+    End Function
+
+    Protected ReadOnly Property LblRetirer As String
+        Get
+            Return T("Retirer du cabinet", "Remove from firm", "Retirar del despacho")
+        End Get
+    End Property
 
     Protected ReadOnly Property LblModifier As String
         Get
