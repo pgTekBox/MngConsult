@@ -147,9 +147,7 @@ Partial Public Class wbfSetting
             Case "upError" : Return Choose3(lang, "Erreur lors de l'analyse du document.", "Error while analyzing the document.", "Error al analizar el documento.")
             Case "saveErr" : Return Choose3(lang, "Erreur lors de la sauvegarde : ", "Error while saving: ", "Error al guardar: ")
             Case "modeleApercu" : Return Choose3(lang, "Voir l'aperçu PDF", "View the PDF preview", "Ver la vista previa PDF")
-            Case "modeleConfTitre" : Return Choose3(lang, "Modèle PDF", "PDF template", "Plantilla PDF")
-            Case "modeleConfTexte" : Return Choose3(lang, "Enregistrer le modèle « {0} » maintenant ?", "Save the {0} template now?", "¿Guardar la plantilla «{0}» ahora?")
-            Case "modeleConfPlusTard" : Return Choose3(lang, "Plus tard", "Later", "Más tarde")
+
             Case "boolYes" : Return Choose3(lang, "Oui", "Yes", "Sí")
             Case "boolNo" : Return Choose3(lang, "Non", "No", "No")
             Case "roundCent" : Return Choose3(lang, "2 décimales (cent)", "2 decimals (cent)", "2 decimales (centavo)")

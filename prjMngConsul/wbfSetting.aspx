@@ -658,26 +658,7 @@
         }
         function modeleSync(sender, args) {
             var el = document.getElementById(sender.get_id());
-            var it = args.get_item();
-            modeleMarquer(el ? el.closest('.modele-champ') : null, it.get_value());
-            modeleProposerEnregistrer(it.get_text());
-        }
-
-        // Un modèle choisi : proposer de l'enregistrer tout de suite (la page revient au même endroit).
-        var MODELE_TXT = {
-            titre: '<%= HttpUtility.JavaScriptStringEncode(L("modeleConfTitre")) %>',
-            texte: '<%= HttpUtility.JavaScriptStringEncode(L("modeleConfTexte")) %>',
-            ok: '<%= HttpUtility.JavaScriptStringEncode(L("save")) %>',
-            non: '<%= HttpUtility.JavaScriptStringEncode(L("modeleConfPlusTard")) %>'
-        };
-        function modeleProposerEnregistrer(nom) {
-            if (typeof appConfirm !== 'function') return;
-            appConfirm(MODELE_TXT.texte.replace('{0}', nom), { titre: MODELE_TXT.titre, ok: MODELE_TXT.ok, annuler: MODELE_TXT.non })
-                .then(function (ok) {
-                    if (!ok) return;
-                    var b = document.querySelector('[id$="btnSave"]');
-                    if (b) b.click();
-                });
+            modeleMarquer(el ? el.closest('.modele-champ') : null, args.get_item().get_value());
         }
 
         // Après « Enregistrer » : revenir au même sous-onglet et à la même hauteur de page.
