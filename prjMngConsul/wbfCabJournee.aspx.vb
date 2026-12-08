@@ -283,6 +283,13 @@ Public Class wbfCabJournee
 
             Dim dossier As String = Convert.ToString(r("DossierNom")).Trim()
             If dossier = "" Then dossier = Txt("Dossier", "File", "Expediente")
+            ' (T483) Une facture en retard : la ligne nomme le dossier et la facture
+            ' (numéro · tiers · montant · échéance), pour la retrouver dans le lot.
+            Dim source As String = If(r.Table.Columns.Contains("Source") AndAlso Not IsDBNull(r("Source")), Convert.ToString(r("Source")), "")
+            If source = "FACT_RETARD" OrElse source = "FACT_FOURN_RETARD" Then
+                Dim dsc As String = If(IsDBNull(r("Description")), "", Convert.ToString(r("Description")).Trim())
+                If dsc <> "" Then dossier &= " — " & dsc
+            End If
             Dim ci As Integer
             If Not idxDossier.TryGetValue(dossier, ci) Then
                 ci = clients.Count
