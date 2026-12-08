@@ -22,7 +22,19 @@ Public NotInheritable Class clsActionsDossier
 
     ''' <summary>Les actions, dans l'ordre du menu de l'ERP.</summary>
     Public Shared ReadOnly Actions As String() =
-        {"revenus", "paiements", "processeurs", "rapports", "comptabilite", "taxes", "agenda", "employes", "produits", "parametres"}
+        {"revenus", "paiements", "processeurs", "rapports", "comptabilite", "taxes", "agenda", "employes", "das", "produits", "parametres"}
+
+    ''' <summary>
+    ''' Niveau enregistré d'une action dans les réglages d'un dossier (action → niveau).
+    ''' (T481) « das » est sortie d'« employes » : tant qu'elle n'a pas été réglée pour
+    ''' le dossier, elle suit le niveau d'« employes », comme avant. Absente = aucun accès.
+    ''' </summary>
+    Public Shared Function NiveauStocke(acts As IDictionary(Of String, String), action As String) As String
+        If acts Is Nothing Then Return "complet"
+        If acts.ContainsKey(action) Then Return acts(action)
+        If action = "das" AndAlso acts.ContainsKey("employes") Then Return acts("employes")
+        Return "aucun"
+    End Function
 
     Public Shared Function Libelle(code As String, lang As String) As String
         Dim l As String = If(lang, "fr").ToLowerInvariant()
@@ -36,6 +48,7 @@ Public NotInheritable Class clsActionsDossier
             Case "taxes" : Return t("Taxes", "Sales taxes", "Impuestos")
             Case "agenda" : Return t("Agenda", "Calendar", "Agenda")
             Case "employes" : Return t("Employés", "Employees", "Empleados")
+            Case "das" : Return t("Paiements DAS", "Source deduction remittances", "Pagos de retenciones (DAS)")
             Case "produits" : Return t("Produits et services", "Products and services", "Productos y servicios")
             Case "parametres" : Return t("Paramètres", "Settings", "Configuración")
             Case Else : Return code
@@ -66,6 +79,7 @@ Public NotInheritable Class clsActionsDossier
         {"wbfrapporttaxe", "taxes"},
         {"wbfagenda", "agenda"}, {"wbfappointmentedit", "agenda"},
         {"wbfemployees", "employes"}, {"wbfemployeeedit", "employes"},
+        {"validerremisesdas", "das"},
         {"wbfproducts", "produits"}, {"wbfproductedit", "produits"}, {"wbfproductcategory", "produits"},
         {"wbfproductcategoryedit", "produits"}, {"wbflieux", "produits"}, {"wbflieuedit", "produits"},
         {"wbfsetting", "parametres"}, {"wbfusers", "parametres"}, {"wbfuseredit", "parametres"},
@@ -154,8 +168,8 @@ Public NotInheritable Class clsActionsDossier
         If a = "" Then Return True
         Dim p As Dictionary(Of String, String) = Permises(email, company)
         If p Is Nothing Then Return True
-        Dim n As String = Nothing
-        If Not p.TryGetValue(a, n) Then Return False
+        Dim n As String = NiveauDe(email, company, a)
+        If n = "aucun" Then Return False
         ' Règlements et synchronisations : accès complet seulement
         If PageAccesComplet(url) AndAlso n <> "complet" Then Return False
         Return True
@@ -262,7 +276,28 @@ Public NotInheritable Class clsActionsDossier
         If p Is Nothing Then Return "complet"
         Dim n As String = Nothing
         If p.TryGetValue(action, n) Then Return n
+        ' (T481) « das » jamais réglée dans ce dossier : elle suit « employes » (seulement si
+        ' aucune ligne « das » n'existe ; une ligne « das » à aucun accès n'est pas rendue par Permises)
+        If action = "das" AndAlso Not DasReglee(email, company) AndAlso p.TryGetValue("employes", n) Then Return n
         Return "aucun"
+    End Function
+
+    ''' <summary>Vrai si la zone « das » a une ligne enregistrée pour l'utilisateur dans le dossier.</summary>
+    Private Shared Function DasReglee(email As String, company As Guid) As Boolean
+        Try
+            Using cn As New SqlConnection(System.Configuration.ConfigurationManager.AppSettings("ConnectionString"))
+                Using cmd As New SqlCommand("s1108DasRegleeDossier", cn)
+                    cmd.CommandType = CommandType.StoredProcedure
+                    cmd.Parameters.AddWithValue("@UserId", email)
+                    cmd.Parameters.AddWithValue("@CompanyGUID", company)
+                    cn.Open()
+                    Dim r As Object = cmd.ExecuteScalar()
+                    Return r IsNot Nothing AndAlso Not IsDBNull(r) AndAlso Convert.ToBoolean(r)
+                End Using
+            End Using
+        Catch
+            Return False
+        End Try
     End Function
 End Class
 

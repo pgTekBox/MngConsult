@@ -220,9 +220,9 @@ Public Class wbfCabTechniciens
                 Dim nbL As Integer = 0, nbA As Integer = 0
                 If acts IsNot Nothing Then
                     For Each a As String In actions
-                        If Not acts.ContainsKey(a) OrElse acts(a) = "aucun" Then
+                        If clsActionsDossier.NiveauStocke(acts, a) = "aucun" Then
                             nbA += 1
-                        ElseIf acts(a) <> "complet" Then
+                        ElseIf clsActionsDossier.NiveauStocke(acts, a) <> "complet" Then
                             nbL += 1
                         End If
                     Next
@@ -234,7 +234,7 @@ Public Class wbfCabTechniciens
                 sb.Append("<tr><td class=""dos"">").Append(H(d.nom)).Append(If(d.confie, "", "<div style=""font-weight:400;font-size:10.5px;color:#6B7A90"">" & H(T("par supervision", "through supervision", "por supervisión")) & "</div>")).Append("</td>")
                 For Each a As String In actions
                     Dim n As String = "complet"
-                    If acts IsNot Nothing Then n = If(acts.ContainsKey(a), acts(a), "aucun")
+                    If acts IsNot Nothing Then n = clsActionsDossier.NiveauStocke(acts, a)
                     Dim cls As String = If(n = "complet" OrElse n = "aucun", n, "restreint")
                     Dim titre As String = If(nomsNiveaux.ContainsKey(n), nomsNiveaux(n), n)
                     sb.Append("<td><span class=""n ").Append(cls).Append(""" title=""").Append(H(titre)).Append(""">").Append(Symbole(cls)).Append("</span></td>")
@@ -813,7 +813,7 @@ Public Class wbfCabTechniciens
             Dim liste As New List(Of Object)
             For Each a As String In clsActionsDossier.Actions
                 Dim n As String = "complet"
-                If acts IsNot Nothing Then n = If(acts.ContainsKey(a), acts(a), "aucun")
+                If acts IsNot Nothing Then n = clsActionsDossier.NiveauStocke(acts, a)
                 liste.Add(New With {.a = a, .n = n})
             Next
             dossiers.Add(New With {.id = d.id, .nom = d.nom, .confie = d.confie, .autre = d.autre, .niveaux = liste})
@@ -1066,8 +1066,10 @@ Public Class wbfCabTechniciens
                        T("Consulte les déclarations sans rien enregistrer.", "Views the returns without saving anything.", "Consulta las declaraciones sin guardar nada.")}},
             {"agenda", {T("Agenda de l'entreprise et rendez-vous.", "Company calendar and appointments.", "Agenda de la empresa y citas."),
                         T("Voit l'agenda et les rendez-vous, sans en créer, déplacer ni supprimer.", "Sees the calendar and appointments, without creating, moving or deleting any.", "Ve la agenda y las citas, sin crear, mover ni eliminar ninguna.")}},
-            {"employes", {T("Employés de l'entreprise, leurs fiches et les retenues à la source (DAS).", "The company's employees, their records and source deductions.", "Empleados de la empresa, sus fichas y las retenciones en la fuente."),
-                          T("Consulte les fiches sans rien modifier. « Marquer comme remise » des DAS est refusé.", "Views records without changing anything. ""Mark as remitted"" for deductions is refused.", "Consulta las fichas sin modificar nada. «Marcar como remitida» de las retenciones se rechaza.")}},
+            {"employes", {T("Employés de l'entreprise et leurs fiches.", "The company's employees and their records.", "Empleados de la empresa y sus fichas."),
+                          T("Consulte les fiches sans rien modifier.", "Views records without changing anything.", "Consulta las fichas sin modificar nada.")}},
+            {"das", {T("Remises des retenues à la source (DAS) au fédéral et au Québec : « Marquer comme remise » du tableau de bord et le contrôle des remises importées.", "Source deduction remittances to the federal and Québec governments: ""Mark as remitted"" on the dashboard and the check of imported remittances.", "Remesas de retenciones en la fuente al gobierno federal y de Quebec: «Marcar como remitida» del panel y el control de las remesas importadas."),
+                     T("Voit les remises à faire et le contrôle des remises importées, mais « Marquer comme remise » est refusé.", "Sees the remittances due and the check of imported remittances, but ""Mark as remitted"" is refused.", "Ve las remesas pendientes y el control de las remesas importadas, pero «Marcar como remitida» se rechaza.")}},
             {"produits", {T("Produits et services, catégories et lieux.", "Products and services, categories and locations.", "Productos y servicios, categorías y lugares."),
                           T("Consulte le catalogue sans rien créer ni modifier.", "Views the catalog without creating or changing anything.", "Consulta el catálogo sin crear ni modificar nada.")}},
             {"parametres", {T("Paramètres de l'entreprise (facture, soumission, taxes, courriel…), usagers et importation des données.", "Company settings (invoice, quote, taxes, email…), users and data import.", "Configuración de la empresa (factura, presupuesto, impuestos, correo…), usuarios e importación de datos."),
