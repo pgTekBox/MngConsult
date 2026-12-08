@@ -65,6 +65,16 @@ Public Class wbfSoumissionEdit
             ViewState("TauxTvq") = value
         End Set
     End Property
+    Private Property EnvoyeeLe As String
+        Get
+            Return If(TryCast(ViewState("EnvoyeeLe"), String), "")
+        End Get
+        Set(value As String)
+            ViewState("EnvoyeeLe") = value
+        End Set
+    End Property
+    ' Courriel de chaque client (PartyGUID → adresse), pour remplir le champ au changement de client.
+    Private Courriels As New Dictionary(Of String, String)
     Private LignesJson As String = "[]"
     Private Message As String = "", MessageTitre As String = ""
     Private FermerAvec As Object = Nothing
@@ -80,6 +90,9 @@ Public Class wbfSoumissionEdit
             ChargerClients()
             Charger()
             If Request.QueryString("ok") = "1" Then Message = L("enregistre")
+            If Request.QueryString("env") = "1" Then Message = String.Format(L("envoyee"), tbNumero.Text, tbCourriel.Text)
+        Else
+            ChargerCourriels()
         End If
     End Sub
 
@@ -95,8 +108,22 @@ Public Class wbfSoumissionEdit
         If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then
             For Each r As DataRow In ds.Tables(0).Rows
                 ddlClient.Items.Add(New ListItem(Convert.ToString(r("Nom")), Convert.ToString(r("PartyGUID"))))
+                Dim em As String = Convert.ToString(r("Email"))
+                If em <> "" Then Courriels(Convert.ToString(r("PartyGUID"))) = em
             Next
         End If
+    End Sub
+
+    ''' <summary>Au retour d'un envoi : seulement les courriels (la liste déroulante garde son état).</summary>
+    Private Sub ChargerCourriels()
+        Dim p As New Collection
+        p.Add(New SqlParameter("@CompanyGUID", Company))
+        Dim ds As DataSet = ExecuteSQLds("s1099GetClientsSoumission", p)
+        If ds Is Nothing OrElse ds.Tables.Count = 0 Then Return
+        For Each r As DataRow In ds.Tables(0).Rows
+            Dim em As String = Convert.ToString(r("Email"))
+            If em <> "" Then Courriels(Convert.ToString(r("PartyGUID"))) = em
+        Next
     End Sub
 
     ''' <summary>Lit la soumission (ou prépare une nouvelle) et remplit la fiche.</summary>
@@ -123,6 +150,9 @@ Public Class wbfSoumissionEdit
             tbDate.Text = If(IsDBNull(h("DateSoumission")), "", CDate(h("DateSoumission")).ToString("yyyy-MM-dd"))
             tbExpiration.Text = If(IsDBNull(h("DateExpiration")), "", CDate(h("DateExpiration")).ToString("yyyy-MM-dd"))
             tbNote.Text = Convert.ToString(h("Note"))
+            ' (T479) L'adresse du dernier envoi, sinon celle du client.
+            tbCourriel.Text = If(Convert.ToString(h("Courriel")) <> "", Convert.ToString(h("Courriel")), Convert.ToString(h("ClientCourriel")))
+            EnvoyeeLe = If(IsDBNull(h("EnvoyeeLe")), "", CDate(h("EnvoyeeLe")).ToString("yyyy-MM-dd HH:mm"))
             Dim g As String = Convert.ToString(h("PartyGUID"))
             If g <> "" AndAlso ddlClient.Items.FindByValue(g) IsNot Nothing Then
                 ddlClient.SelectedValue = g
@@ -186,6 +216,70 @@ Public Class wbfSoumissionEdit
             Erreur(MessageSql(ex)) : Return False
         End Try
     End Function
+
+    ''' <summary>
+    ''' Enregistre (si modifiable), produit le PDF dans le modèle des paramètres (SOUM_MODELE)
+    ''' et l'envoie en pièce jointe à l'adresse du champ Courriel (BD MailService, Reply-To =
+    ''' courriel vérifié de la compagnie). L'envoi est noté sur la soumission (s1106).
+    ''' </summary>
+    Private Sub btnEnvoyer_Click(sender As Object, e As EventArgs) Handles btnEnvoyer.Click
+        Dim courriel As String = tbCourriel.Text.Trim()
+        If Not System.Text.RegularExpressions.Regex.IsMatch(courriel, "^[^@\s;,]+@[^@\s;,]+\.[^@\s;,]+$") Then
+            Erreur(L("errCourriel")) : Return
+        End If
+        Dim lecture As Boolean = (Statut = "FACTUREE" OrElse Statut = "ANNULEE")
+        If Not lecture AndAlso Not Enregistrer() Then Return
+        Try
+            Dim numero As String = ""
+            Dim pdf As Byte() = New clsGenerateInvoicePDF().BuildSoumissionPdf(Company, SoumissionId, numero)
+            If pdf Is Nothing Then
+                Erreur(L("errPdf")) : Return
+            End If
+            If numero = "" Then numero = SoumissionId.ToString()
+            Dim compagnie As String = CompanyName
+            Dim sujet As String = "Soumission " & numero & If(compagnie <> "", " — " & compagnie, "")
+            Dim b As New System.Text.StringBuilder()
+            b.Append("<div style=""font-family:Arial,sans-serif;font-size:14px;color:#0f172a"">")
+            b.Append("<p>Bonjour,</p>")
+            b.Append("<p>Veuillez trouver ci-jointe la soumission <strong>").Append(Server.HtmlEncode(numero)).Append("</strong>")
+            If compagnie <> "" Then b.Append(" de ").Append(Server.HtmlEncode(compagnie))
+            b.Append(".</p>")
+            Dim d As Date
+            If Date.TryParseExact(tbExpiration.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, d) Then
+                b.Append("<p>Elle est valide jusqu'au ").Append(d.ToString("d MMMM yyyy", New CultureInfo("fr-CA"))).Append(".</p>")
+            End If
+            b.Append("<p>N'hésitez pas à répondre à ce courriel pour toute question.</p>")
+            b.Append("<p>Merci de votre confiance.</p>")
+            If compagnie <> "" Then b.Append("<p>").Append(Server.HtmlEncode(compagnie)).Append("</p>")
+            b.Append("</div>")
+
+            Dim pm As New Collection
+            pm.Add(New SqlParameter("@To", courriel))
+            pm.Add(New SqlParameter("@Subject", sujet))
+            pm.Add(New SqlParameter("@HTMLBody", b.ToString()))
+            CompanyMail.AddReplyToParam(pm, ConnectionString, Company)
+            Dim dsm As DataSet = ExecuteSQLdsMail("s0610InsertOutboundMail", pm)
+            Dim mailId As Integer = Convert.ToInt32(dsm.Tables(0).Rows(0)(0))
+
+            Dim fichier As String = "Soumission_" & System.Text.RegularExpressions.Regex.Replace(numero, "[^\w\-]", "_") & ".pdf"
+            Dim pa As New Collection
+            pa.Add(New SqlParameter("@FileName", fichier))
+            pa.Add(New SqlParameter("@content", pdf))
+            pa.Add(New SqlParameter("@MailId", mailId))
+            pa.Add(New SqlParameter("@ContentType", "application/pdf"))
+            pa.Add(New SqlParameter("@ContentId", ""))
+            ExecuteSQLMail("s1579InsertAttachemnt_A", pa)
+
+            Dim pe As New Collection
+            pe.Add(New SqlParameter("@CompanyGUID", Company))
+            pe.Add(New SqlParameter("@SoumissionId", SoumissionId))
+            pe.Add(New SqlParameter("@Courriel", courriel))
+            ExecuteSQLds("s1106MarquerSoumissionEnvoyee", pe)
+            Response.Redirect("wbfSoumissionEdit.aspx?Id=" & SoumissionId & "&env=1", False)
+        Catch ex As Exception
+            Erreur(MessageSql(ex))
+        End Try
+    End Sub
 
     Private Sub btnSave_Click(sender As Object, e As EventArgs) Handles btnSave.Click
         If Enregistrer() Then Response.Redirect("wbfSoumissionEdit.aspx?Id=" & SoumissionId & "&ok=1", False)
@@ -279,6 +373,11 @@ Public Class wbfSoumissionEdit
 
         ddlClient.Enabled = Not lecture : tbNumero.Enabled = Not lecture : tbDate.Enabled = Not lecture
         tbExpiration.Enabled = Not lecture : tbNote.Enabled = Not lecture
+        tbCourriel.Enabled = (Statut <> "ANNULEE")
+        tbCourriel.Attributes("placeholder") = L("courrielPh")
+        litEnvoi.Text = If(EnvoyeeLe = "", "", "<span class=""se-envoi"">" & Server.HtmlEncode(String.Format(L("dernierEnvoi"), EnvoyeeLe)) & "</span>")
+        btnEnvoyer.Visible = (Statut <> "ANNULEE")
+        btnEnvoyer.OnClientClick = "serialiser(); if (!appConfirmClic(this, " & JsStr(If(lecture, L("confEnvoyerLecture"), L("confEnvoyer"))) & ")) { return false; }"
 
         btnSave.Visible = Not lecture
         btnConvertir.Visible = (Statut = "NOUVELLE" OrElse Statut = "OUVERTE" OrElse Statut = "EXPIREE" OrElse Statut = "ACCEPTEE")
@@ -318,6 +417,7 @@ Public Class wbfSoumissionEdit
         Dim d As New Dictionary(Of String, Object) From {
             {"lignes", js.DeserializeObject(LignesJson)}, {"produits", produits},
             {"tps", TauxTps}, {"tvq", TauxTvq}, {"lecture", lecture}, {"lang", CurrentLang}, {"txt", txt},
+            {"courriels", Courriels},
             {"message", Message}, {"messageTitre", If(MessageTitre = "", L("info"), MessageTitre)}, {"fermerAvec", FermerAvec}}
         ' « </ » neutralisé : le JSON est posé dans un bloc <script>.
         litDonnees.Text = "var DONNEES = " & js.Serialize(d).Replace("</", "<\/") & ";"
@@ -334,6 +434,7 @@ Public Class wbfSoumissionEdit
         litColArticle.Text = L("colArticle") : litColQte.Text = L("colQte") : litColPrix.Text = L("colPrix")
         litColTx.Text = "Tx" : litColMontant.Text = L("colMontant") : litAjout.Text = L("ajout")
         litSousTotal.Text = L("sousTotal") : litTotal.Text = L("total") : litFermer.Text = L("fermer")
+        litLblCourriel.Text = L("courriel") : btnEnvoyer.Text = L("envoyer")
         btnSave.Text = L("enregistrer") : btnConvertir.Text = L("convertir") : btnAccepter.Text = L("accepter")
         btnRefuser.Text = L("refuser") : btnRouvrir.Text = L("rouvrir") : btnAnnuler.Text = L("annulerSoum")
         tbNote.Attributes("placeholder") = L("notePh")
@@ -399,6 +500,15 @@ Public Class wbfSoumissionEdit
             Case "bandFacturee" : Return Choose3(lang, "Cette soumission est devenue la facture {0} : elle est en lecture seule.", "This quote became invoice {0}: it is read-only.", "Este presupuesto se convirtió en la factura {0}: es de solo lectura.")
             Case "bandAnnulee" : Return Choose3(lang, "Soumission annulée : en lecture seule. « Rouvrir » la rend modifiable.", "Cancelled quote: read-only. 'Reopen' makes it editable.", "Presupuesto anulado: solo lectura. «Reabrir» lo vuelve editable.")
             Case "bandExpiree" : Return Choose3(lang, "La date de validité est passée : relancez le client ou repoussez la date.", "The validity date has passed: follow up with the customer or push the date back.", "La fecha de validez ya pasó: relance al cliente o aplace la fecha.")
+            Case "courriel" : Return Choose3(lang, "Courriel du client", "Customer email", "Correo del cliente")
+            Case "courrielPh" : Return Choose3(lang, "adresse@client.com", "address@customer.com", "direccion@cliente.com")
+            Case "dernierEnvoi" : Return Choose3(lang, "Dernier envoi : {0}", "Last sent: {0}", "Último envío: {0}")
+            Case "envoyer" : Return Choose3(lang, "Envoyer par courriel", "Send by email", "Enviar por correo")
+            Case "confEnvoyer" : Return Choose3(lang, "Enregistrer la soumission puis l'envoyer par courriel, PDF joint, à l'adresse du champ « Courriel du client » ?", "Save the quote, then email it with the PDF attached to the address in 'Customer email'?", "¿Guardar el presupuesto y enviarlo por correo, con el PDF adjunto, a la dirección del campo «Correo del cliente»?")
+            Case "confEnvoyerLecture" : Return Choose3(lang, "Envoyer la soumission par courriel, PDF joint, à l'adresse du champ « Courriel du client » ?", "Email the quote with the PDF attached to the address in 'Customer email'?", "¿Enviar el presupuesto por correo, con el PDF adjunto, a la dirección del campo «Correo del cliente»?")
+            Case "envoyee" : Return Choose3(lang, "La soumission {0} est partie à {1}, PDF joint.", "Quote {0} was sent to {1}, PDF attached.", "El presupuesto {0} se envió a {1}, con el PDF adjunto.")
+            Case "errCourriel" : Return Choose3(lang, "Entrez une adresse courriel valide pour le client.", "Enter a valid email address for the customer.", "Introduzca un correo válido para el cliente.")
+            Case "errPdf" : Return Choose3(lang, "Le PDF de la soumission n'a pas pu être produit.", "The quote PDF could not be produced.", "No se pudo generar el PDF del presupuesto.")
             Case "enregistre" : Return Choose3(lang, "Soumission enregistrée.", "Quote saved.", "Presupuesto guardado.")
             Case "errClient" : Return Choose3(lang, "Choisissez le client de la soumission.", "Choose the quote's customer.", "Elija el cliente del presupuesto.")
             Case "errEnreg" : Return Choose3(lang, "La soumission n'a pas pu être enregistrée.", "The quote could not be saved.", "No se pudo guardar el presupuesto.")

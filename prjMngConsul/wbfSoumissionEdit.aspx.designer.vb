@@ -36,6 +36,10 @@ Partial Public Class wbfSoumissionEdit
     Protected WithEvents litTotal As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents litLblNote As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents tbNote As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents litLblCourriel As Global.System.Web.UI.WebControls.Literal
+    Protected WithEvents tbCourriel As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents litEnvoi As Global.System.Web.UI.WebControls.Literal
+    Protected WithEvents btnEnvoyer As Global.System.Web.UI.WebControls.Button
     Protected WithEvents hidLignes As Global.System.Web.UI.WebControls.HiddenField
     Protected WithEvents btnSave As Global.System.Web.UI.WebControls.Button
     Protected WithEvents btnConvertir As Global.System.Web.UI.WebControls.Button

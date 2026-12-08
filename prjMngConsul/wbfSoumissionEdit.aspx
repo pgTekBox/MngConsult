@@ -28,6 +28,8 @@
     .se-carte { background: #fff; border-radius: 20px; padding: 16px 18px; margin-bottom: 12px }
     .se-carte h2 { margin: 0 0 10px; font-size: 17px; font-weight: 800 }
     .se-grille { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 12px }
+    .se-grille .large { grid-column: span 2 }
+    .se-envoi { font-size: 12px; color: #44536E }
     .se-champ { display: flex; flex-direction: column; gap: 4px }
     .se-champ label { font-size: 13px; font-weight: 700; color: #44536E }
     .se-champ input, .se-champ select, .se-champ textarea, .se-l input, .se-l select, .se-l textarea {
@@ -84,6 +86,9 @@
                     <asp:TextBox ID="tbDate" runat="server" ClientIDMode="Static" TextMode="Date" /></div>
                 <div class="se-champ"><label for="tbExpiration"><asp:Literal ID="litLblExp" runat="server" /></label>
                     <asp:TextBox ID="tbExpiration" runat="server" ClientIDMode="Static" TextMode="Date" /></div>
+                <div class="se-champ large"><label for="tbCourriel"><asp:Literal ID="litLblCourriel" runat="server" /></label>
+                    <asp:TextBox ID="tbCourriel" runat="server" ClientIDMode="Static" MaxLength="250" autocomplete="off" inputmode="email" />
+                    <asp:Literal ID="litEnvoi" runat="server" /></div>
             </div>
         </section>
 
@@ -119,6 +124,7 @@
 
     <div class="se-barre">
         <asp:Button ID="btnSave" runat="server" CssClass="se-btn primaire" OnClientClick="serialiser();" />
+        <asp:Button ID="btnEnvoyer" runat="server" CssClass="se-btn" />
         <asp:Button ID="btnConvertir" runat="server" CssClass="se-btn vert" />
         <asp:Button ID="btnAccepter" runat="server" CssClass="se-btn" OnClientClick="serialiser();" />
         <asp:Button ID="btnRefuser" runat="server" CssClass="se-btn" OnClientClick="serialiser();" />
@@ -215,6 +221,20 @@
         function ouvrirFacture(id, titre) { fermer({ facture: id, titre: titre }); }
         afficher();
         if (DONNEES.message) { showAppMessage(DONNEES.message, DONNEES.messageTitre); }
+
+        // Changer de client propose son courriel, sauf si l'adresse a été tapée à la main.
+        (function () {
+            var dd = document.getElementById('ddlClient'), tb = document.getElementById('tbCourriel');
+            if (!dd || !tb) return;
+            var courriels = DONNEES.courriels || {};
+            dd.addEventListener('change', function () {
+                var auto = (tb.value.trim() === '' || tb.getAttribute('data-auto') === tb.value);
+                if (!auto) return;
+                tb.value = courriels[dd.value] || '';
+                tb.setAttribute('data-auto', tb.value);
+            });
+            if (tb.value === (courriels[dd.value] || '')) tb.setAttribute('data-auto', tb.value);
+        })();
         if (DONNEES.fermerAvec) { fermer(DONNEES.fermerAvec); }
     </script>
 </form>
