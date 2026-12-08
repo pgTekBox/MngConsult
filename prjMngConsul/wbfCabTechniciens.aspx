@@ -73,6 +73,17 @@
     #tec .fen .pied { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px }
     #tec .crayon { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #D5DDE8; background: #fff; color: #1B4F9C; cursor: pointer; display: inline-flex; align-items: center; justify-content: center }
     #tec .crayon:hover { background: #E3EBF7 }
+    #tec .lienguide { border: 0; background: none; padding: 0; color: #1B4F9C; font-weight: 700; text-decoration: underline; cursor: pointer; font-size: 12px }
+    #tec .guide { background: #F4F7FB; border: 1px solid #DCE3EC; border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; font-size: 12.5px; color: #24324A; max-height: 46vh; overflow: auto }
+    #tec .guide .gtitre { font-weight: 800; margin-bottom: 4px }
+    #tec .guide .gniv { margin: 0 0 10px; padding-left: 18px }
+    #tec .guide .gniv li { margin: 2px 0 }
+    #tec .guide .gtab { width: 100%; border-collapse: collapse }
+    #tec .guide .gtab th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: #44536E; padding: 4px 6px; border-bottom: 1px solid #DCE3EC }
+    #tec .guide .gtab td { vertical-align: top; padding: 6px; border-bottom: 1px solid #E8EDF3 }
+    #tec .guide .gtab td:first-child { white-space: nowrap }
+    #tec .guide .gnote { margin-top: 8px; color: #5B6B86 }
+    #tec .act .qi { display: inline-flex; width: 15px; height: 15px; border-radius: 50%; background: #E3EBF7; color: #1B4F9C; font-size: 10px; font-style: normal; font-weight: 800; align-items: center; justify-content: center; cursor: help; vertical-align: 1px }
     #tec .crayon.retirer { color: #A3261C; border-color: #E8B4AE }
     #tec .crayon.retirer:hover { background: #FDECEA }
     #tecEdCorps .retrait { border-top: 1px solid #E3E9F1; padding-top: 12px }
@@ -457,14 +468,17 @@
         var noms = {}; tecCatalogue.forEach(function (c) { noms[c.code] = c.nom; });
         // Un administrateur du cabinet n'est jamais restreint
         var limitable = !x || x.role !== 'admin';
-        document.getElementById('tecFenCorps').innerHTML = (limitable ? '<div class="aide">' + tEsc(TL.actionsAide) + '</div>' : '') +
+        document.getElementById('tecFenCorps').innerHTML = (limitable ? '<div class="aide">' + tEsc(TL.actionsAide) +
+                ' <button type="button" class="lienguide" id="tecGuideBtn" onclick="tecGuide()">' + tEsc(TL.guideLien) + '</button></div>' +
+                '<div class="guide" id="tecGuide" hidden>' + TL.guideAcces + '</div>' : '') +
             (d.dossiers.map(function (o) {
                 tecActionsInit[o.id] = o.niveaux.map(function (v) { return v.a + ':' + v.n; }).join(',');
                 var lignes = o.niveaux.map(function (v) {
                     var opts = tecNiveauxCat.map(function (n) {
                         return '<option value="' + n.code + '"' + (n.code === v.n ? ' selected' : '') + '>' + tEsc(n.nom) + '</option>';
                     }).join('');
-                    return '<label class="act"><span>' + tEsc(noms[v.a] || v.a) + '</span>' +
+                    var bulle = (TL.guideBulles || {})[v.a] || '';
+                    return '<label class="act"><span' + (bulle ? ' title="' + tEsc(bulle) + '"' : '') + '>' + tEsc(noms[v.a] || v.a) + (bulle ? ' <i class="qi">?</i>' : '') + '</span>' +
                            '<select data-action="' + v.a + '" data-niv="' + v.n + '" onchange="tecMajResume(\'' + o.id + '\')">' + opts + '</select></label>';
                 }).join('');
                 return '<div class="dos"><div class="ligne"><label class="nomd"><input type="checkbox" value="' + o.id + '"' + (o.confie ? ' checked' : '') +
@@ -475,6 +489,13 @@
                        '</div>' + (limitable ? '<div class="actions" id="act-' + o.id + '" hidden>' + lignes + '</div>' : '') + '</div>';
             }).join('') || '<div class="vide">' + tEsc(TL.aucunDossier) + '</div>');
         if (limitable) d.dossiers.forEach(function (o) { tecMajResume(o.id); });
+    }
+
+    function tecGuide() {
+        var g = document.getElementById('tecGuide'), b = document.getElementById('tecGuideBtn');
+        if (!g) return;
+        g.hidden = !g.hidden;
+        if (b) b.textContent = g.hidden ? TL.guideLien : TL.guideMasquer;
     }
 
     async function tecEnregistrerDossiers() {

@@ -1035,8 +1035,81 @@ Public Class wbfCabTechniciens
     ' ---------------------------------------------------------------------
     ' Libellés (fr/en/es)
     ' ---------------------------------------------------------------------
+    ' ---------------------------------------------------------------------
+    ' Guide des accès d'un dossier confié (fenêtre « Gérer les dossiers »)
+    ' Pour chaque zone (clsActionsDossier.Actions) : ce qu'elle contient et ce
+    ' que l'accès restreint (lecture seule) empêche.
+    ' ---------------------------------------------------------------------
+    Private Function GuideZones() As Dictionary(Of String, String())
+        Return New Dictionary(Of String, String()) From {
+            {"revenus", {T("Clients, factures clients, soumissions, encaissements, IA Ventes.", "Customers, customer invoices, quotes, cash receipts, AI Sales.", "Clientes, facturas de clientes, presupuestos, cobros, IA Ventas."),
+                         T("Consulte clients, factures et soumissions sans rien créer ni modifier. « Facturer » et les rappels de facture sont refusés. Encaissements, liens de paiement et « Paiement déjà reçu » sont fermés.",
+                           "Views customers, invoices and quotes without creating or changing anything. ""Invoice"" and invoice reminders are refused. Cash receipts, payment links and ""Payment already received"" are closed.",
+                           "Consulta clientes, facturas y presupuestos sin crear ni modificar nada. «Facturar» y los recordatorios de factura se rechazan. Cobros, enlaces de pago y «Pago ya recibido» quedan cerrados.")}},
+            {"paiements", {T("Fournisseurs, factures fournisseurs, reçus numérisés, IA Paiement, paiements aux fournisseurs (Interac, virement), paiements programmés.", "Suppliers, supplier invoices, scanned receipts, AI Payment, supplier payments (Interac, transfer), scheduled payments.", "Proveedores, facturas de proveedores, recibos escaneados, IA Pago, pagos a proveedores (Interac, transferencia), pagos programados."),
+                           T("Consulte fournisseurs, factures et reçus sans rien modifier. Les paiements aux fournisseurs, les paiements programmés et les décaissements sont fermés.",
+                             "Views suppliers, invoices and receipts without changing anything. Supplier payments, scheduled payments and disbursements are closed.",
+                             "Consulta proveedores, facturas y recibos sin modificar nada. Los pagos a proveedores, los pagos programados y los desembolsos quedan cerrados.")}},
+            {"processeurs", {T("Processeurs de paiement (Stripe, Square…), autorisations de prélèvement, calendrier et historique des prélèvements.", "Payment processors (Stripe, Square…), debit authorizations, debit schedule and history.", "Procesadores de pago (Stripe, Square…), autorizaciones de cargo, calendario e historial de cargos."),
+                             T("Consulte les processeurs et les prélèvements, sans rien connecter ni modifier. Les synchronisations (« Importer de Square », « Envoyer vers Square », « Synchroniser paiements Stripe ») sont retirées.",
+                               "Views processors and debits without connecting or changing anything. Synchronizations (""Import from Square"", ""Send to Square"", ""Sync Stripe payments"") are removed.",
+                               "Consulta procesadores y cargos sin conectar ni modificar nada. Las sincronizaciones («Importar de Square», «Enviar a Square», «Sincronizar pagos Stripe») se retiran.")}},
+            {"rapports", {T("États financiers : état des résultats, bilan, flux de trésorerie, bénéfices non répartis, balance de vérification.", "Financial statements: income statement, balance sheet, cash flow, retained earnings, trial balance.", "Estados financieros: estado de resultados, balance, flujo de efectivo, utilidades retenidas, balanza de comprobación."),
+                          T("Les rapports se consultent et s'impriment comme en accès complet : ils ne modifient rien.",
+                            "Reports are viewed and printed as with full access: they change nothing.",
+                            "Los informes se consultan e imprimen como con acceso completo: no modifican nada.")}},
+            {"comptabilite", {T("Journaux et écritures, modèles d'écritures, plan comptable, relevé bancaire et rapprochement, comptes bancaires (Plaid), fermeture d'année.", "Journals and entries, entry templates, chart of accounts, bank statement and reconciliation, bank accounts (Plaid), year-end closing.", "Diarios y asientos, plantillas de asientos, catálogo de cuentas, extracto bancario y conciliación, cuentas bancarias (Plaid), cierre de ejercicio."),
+                              T("Consulte journaux, écritures et plan comptable sans rien saisir ni modifier. Le rapprochement du relevé bancaire est refusé ; les comptes bancaires (Plaid) sont fermés.",
+                                "Views journals, entries and the chart of accounts without entering or changing anything. Bank statement reconciliation is refused; bank accounts (Plaid) are closed.",
+                                "Consulta diarios, asientos y catálogo de cuentas sin registrar ni modificar nada. La conciliación del extracto bancario se rechaza; las cuentas bancarias (Plaid) quedan cerradas.")}},
+            {"taxes", {T("Rapports de taxes : déclarations de TPS et de TVQ par période.", "Sales tax reports: GST and QST returns per period.", "Informes de impuestos: declaraciones de TPS y TVQ por período."),
+                       T("Consulte les déclarations sans rien enregistrer.", "Views the returns without saving anything.", "Consulta las declaraciones sin guardar nada.")}},
+            {"agenda", {T("Agenda de l'entreprise et rendez-vous.", "Company calendar and appointments.", "Agenda de la empresa y citas."),
+                        T("Voit l'agenda et les rendez-vous, sans en créer, déplacer ni supprimer.", "Sees the calendar and appointments, without creating, moving or deleting any.", "Ve la agenda y las citas, sin crear, mover ni eliminar ninguna.")}},
+            {"employes", {T("Employés de l'entreprise, leurs fiches et les retenues à la source (DAS).", "The company's employees, their records and source deductions.", "Empleados de la empresa, sus fichas y las retenciones en la fuente."),
+                          T("Consulte les fiches sans rien modifier. « Marquer comme remise » des DAS est refusé.", "Views records without changing anything. ""Mark as remitted"" for deductions is refused.", "Consulta las fichas sin modificar nada. «Marcar como remitida» de las retenciones se rechaza.")}},
+            {"produits", {T("Produits et services, catégories et lieux.", "Products and services, categories and locations.", "Productos y servicios, categorías y lugares."),
+                          T("Consulte le catalogue sans rien créer ni modifier.", "Views the catalog without creating or changing anything.", "Consulta el catálogo sin crear ni modificar nada.")}},
+            {"parametres", {T("Paramètres de l'entreprise (facture, soumission, taxes, courriel…), usagers et importation des données.", "Company settings (invoice, quote, taxes, email…), users and data import.", "Configuración de la empresa (factura, presupuesto, impuestos, correo…), usuarios e importación de datos."),
+                            T("Consulte les paramètres sans rien enregistrer. « Importer depuis QuickBooks » est retiré.", "Views settings without saving anything. ""Import from QuickBooks"" is removed.", "Consulta la configuración sin guardar nada. «Importar desde QuickBooks» se retira.")}}
+        }
+    End Function
+
+    ''' <summary>Le guide complet (HTML encodé) : les niveaux, puis chaque zone.</summary>
+    Private Function GuideAccesHtml() As String
+        Dim h As Func(Of String, String) = Function(s) HttpUtility.HtmlEncode(s)
+        Dim sb As New StringBuilder()
+        sb.Append("<div class=""gtitre"">").Append(h(T("Les niveaux d'accès", "Access levels", "Niveles de acceso"))).Append("</div><ul class=""gniv"">")
+        sb.Append("<li><b>").Append(h(T("Aucun accès", "No access", "Sin acceso"))).Append("</b> — ").Append(h(T("la zone disparaît du menu de l'employé dans ce dossier ; ses pages le ramènent à l'accueil.", "the area disappears from the employee's menu in this file; its pages send them back home.", "la zona desaparece del menú del empleado en este expediente; sus páginas lo devuelven al inicio."))).Append("</li>")
+        sb.Append("<li><b>").Append(h(T("Accès restreint", "Restricted access", "Acceso restringido"))).Append("</b> — ").Append(h(T("lecture seule : il consulte, un bandeau « Lecture seule » s'affiche, les boutons de modification sont grisés et rien n'est enregistré. Encaissements, décaissements et synchronisations demandent l'accès complet.", "read-only: they can look, a ""Read-only"" banner shows, editing buttons are greyed out and nothing is saved. Cash receipts, disbursements and synchronizations require full access.", "solo lectura: consulta, aparece una franja «Solo lectura», los botones de modificación se ven en gris y no se guarda nada. Cobros, desembolsos y sincronizaciones requieren el acceso completo."))).Append("</li>")
+        sb.Append("<li><b>").Append(h(T("Accès complet", "Full access", "Acceso completo"))).Append("</b> — ").Append(h(T("il fait tout dans la zone, comme le client lui-même. C'est le réglage par défaut.", "they can do everything in the area, like the client. This is the default.", "puede hacer todo en la zona, como el propio cliente. Es el ajuste por defecto."))).Append("</li></ul>")
+        sb.Append("<table class=""gtab""><thead><tr><th>").Append(h(T("Zone", "Area", "Zona"))).Append("</th><th>").Append(h(T("Ce qu'elle contient", "What it contains", "Qué contiene"))).Append("</th><th>").Append(h(T("En accès restreint", "With restricted access", "Con acceso restringido"))).Append("</th></tr></thead><tbody>")
+        Dim z As Dictionary(Of String, String()) = GuideZones()
+        For Each a As String In clsActionsDossier.Actions
+            If Not z.ContainsKey(a) Then Continue For
+            sb.Append("<tr><td><b>").Append(h(clsActionsDossier.Libelle(a, CurrentLang))).Append("</b></td><td>").Append(h(z(a)(0))).Append("</td><td>").Append(h(z(a)(1))).Append("</td></tr>")
+        Next
+        sb.Append("</tbody></table>")
+        sb.Append("<div class=""gnote"">").Append(h(T("Un administrateur du cabinet n'est jamais restreint. Le menu, les messages et le tableau de bord du client restent ouverts à l'employé quel que soit le réglage.", "A firm administrator is never restricted. The client's home, messages and dashboard stay open to the employee whatever the setting.", "Un administrador del despacho nunca está restringido. El inicio, los mensajes y el panel del cliente siguen abiertos al empleado sea cual sea el ajuste."))).Append("</div>")
+        Return sb.ToString()
+    End Function
+
+    ''' <summary>Info-bulle de chaque zone dans la liste des accès : contenu + effet du restreint.</summary>
+    Private Function GuideInfoBulles() As Dictionary(Of String, String)
+        Dim res As New Dictionary(Of String, String)
+        Dim z As Dictionary(Of String, String()) = GuideZones()
+        For Each kv In z
+            res(kv.Key) = kv.Value(0) & vbLf & T("Accès restreint : ", "Restricted access: ", "Acceso restringido: ") & kv.Value(1)
+        Next
+        Return res
+    End Function
+
     Private Function Libelles() As Object
         Return New With {
+            .guideLien = T("Que permet chaque accès ?", "What does each access allow?", "¿Qué permite cada acceso?"),
+            .guideMasquer = T("Masquer le guide", "Hide the guide", "Ocultar la guía"),
+            .guideAcces = GuideAccesHtml(),
+            .guideBulles = GuideInfoBulles(),
             .titre = T("Employés", "Employees", "Empleados"),
             .imprimer = T("Imprimer", "Print", "Imprimir"),
             .imprimerUn = T("Imprimer la fiche de cet employé et ses accès par dossier", "Print this employee's record and access per file", "Imprimir la ficha de este empleado y sus accesos por expediente"),
