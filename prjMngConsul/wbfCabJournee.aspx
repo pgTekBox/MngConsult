@@ -470,7 +470,7 @@ const DET={
 Object.keys(DET).forEach(k=>Object.assign(A[k],DET[k]));
 const QUI={'60':['60','q60'],cab:['Vous','qcab'],cli:['Client','qcli']};
 let AMT=['das','paie','fact','tps'];
-const RANGS=['','Échéance gouvernementale proche',"L'argent attend",'Le client attend une réponse','60 signale','Le reste, par échéance'];
+const RANGS=['Encaissements à recevoir','Échéance gouvernementale proche',"L'argent attend",'Le client attend une réponse','60 signale','Le reste, par échéance'];
 let N=0; let T=[];
 const add=(c,a,j,x)=>T.push({id:++N,c,a,j,x,resp:CLI[c].p==='mt'?'lu':CLI[c].p,fait:false});
 [0,6,9,22].forEach(c=>add(c,'das',1)); add(2,'tps',2); add(21,'tps',2);
@@ -512,7 +512,7 @@ if(REEL){
 const nomH=p=>p?esc(p.nom):'—';
 const prenomH=p=>p?esc(p.nom.split(' ')[0]):'—';
 
-const rang=t=>{const a=A[t.a];return a.type==='gouv'&&t.j<=2?1:a.type==='argent'?2:a.type==='attend'?3:a.type==='signal'?4:5};
+const rang=t=>{const a=A[t.a];return a.ordre===0?0:a.type==='gouv'&&t.j<=2?1:a.type==='argent'?2:a.type==='attend'?3:a.type==='signal'?4:5};
 const coul=j=>j<=2?'rouge':j<=7?'jaune':'vert';
 const echLib=j=>j>=9999?tr('Sans échéance'):j<-1?tr('En retard de {0} jours',-j):j<0?tr('En retard de 1 jour'):j===0?tr("Aujourd'hui"):j===1?tr('Demain'):tr('Dans {0} jours',j);
 const ini=n=>n.replace(/^Dre? /,'').split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
@@ -554,11 +554,12 @@ function rendre(){
 
   const L=visibles(false);
   let h='';
-  for(let r=1;r<=5;r++){
+  let nr=0; // les encaissements (rang 0) passent en tête, groupés ensemble
+  for(let r=0;r<=5;r++){
     // Factures en retard : encaissements (ordre 0) avant le reste (1), décaissements (2) ensuite
     const ord=t=>{const o=A[t.a]&&A[t.a].ordre;return typeof o==='number'?o:1};
     const lr=L.filter(t=>rang(t)===r).sort((x,y)=>ord(x)-ord(y)||x.j-y.j); if(!lr.length) continue;
-    h+=`<div class="rang"><span class="n">${r}</span>${tr(RANGS[r])}</div>`;
+    h+=`<div class="rang"><span class="n">${++nr}</span>${tr(RANGS[r])}</div>`;
     const vus=new Set();
     lr.forEach(t=>{
       if(vus.has(t.id)) return;
