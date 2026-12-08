@@ -658,8 +658,54 @@
         }
         function modeleSync(sender, args) {
             var el = document.getElementById(sender.get_id());
-            modeleMarquer(el ? el.closest('.modele-champ') : null, args.get_item().get_value());
+            var it = args.get_item();
+            modeleMarquer(el ? el.closest('.modele-champ') : null, it.get_value());
+            modeleProposerEnregistrer(it.get_text());
         }
+
+        // Un modèle choisi : proposer de l'enregistrer tout de suite (la page revient au même endroit).
+        var MODELE_TXT = {
+            titre: '<%= HttpUtility.JavaScriptStringEncode(L("modeleConfTitre")) %>',
+            texte: '<%= HttpUtility.JavaScriptStringEncode(L("modeleConfTexte")) %>',
+            ok: '<%= HttpUtility.JavaScriptStringEncode(L("save")) %>',
+            non: '<%= HttpUtility.JavaScriptStringEncode(L("modeleConfPlusTard")) %>'
+        };
+        function modeleProposerEnregistrer(nom) {
+            if (typeof appConfirm !== 'function') return;
+            appConfirm(MODELE_TXT.texte.replace('{0}', nom), { titre: MODELE_TXT.titre, ok: MODELE_TXT.ok, annuler: MODELE_TXT.non })
+                .then(function (ok) {
+                    if (!ok) return;
+                    var b = document.querySelector('[id$="btnSave"]');
+                    if (b) b.click();
+                });
+        }
+
+        // Après « Enregistrer » : revenir au même sous-onglet et à la même hauteur de page.
+        (function () {
+            var CLE = 'parametres.position';
+            var TS = ['<%= tsFacture.ClientID %>', '<%= tsSoumission.ClientID %>'];
+            function indexSousOnglet(id) { var t = window.$find && $find(id); var s = t && t.get_selectedTab && t.get_selectedTab(); return s ? s.get_index() : 0; }
+            function memoriser() {
+                try { sessionStorage.setItem(CLE, JSON.stringify({ y: window.scrollY, s: TS.map(indexSousOnglet) })); } catch (e) { }
+            }
+            document.addEventListener('click', function (e) {
+                if (e.target.closest && e.target.closest('[id$="btnSave"]')) memoriser();
+            }, true);
+            var fait = false;
+            function restaurer() {
+                if (fait) return; fait = true;
+                var p = null;
+                try { p = JSON.parse(sessionStorage.getItem(CLE) || 'null'); sessionStorage.removeItem(CLE); } catch (e) { }
+                if (!p) return;
+                (p.s || []).forEach(function (i, k) {
+                    var t = window.$find && $find(TS[k]), tab = t && t.get_tabs().getTab(i);
+                    if (tab && i > 0) tab.select();
+                });
+                setTimeout(function () { window.scrollTo(0, p.y || 0); }, 60);
+            }
+            if (window.Sys && Sys.Application) Sys.Application.add_load(restaurer);
+            else window.addEventListener('load', restaurer);
+        })();
     </script>
 
     <uc1:PdfViewer runat="server" ID="PdfViewer" />
