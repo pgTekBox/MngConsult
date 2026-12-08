@@ -691,5 +691,5 @@
 
     <uc1:PdfViewer runat="server" ID="PdfViewer" />
 
-    <script src="js/parametres-60s.js?v=2026120803"></script>
+    <script src="js/parametres-60s.js?v=2026120805"></script>
 </asp:Content>

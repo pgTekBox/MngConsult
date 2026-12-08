@@ -1169,6 +1169,8 @@ Partial Public Class wbfSetting
             Dim n As Integer = FillSettingsFromJson(json)
             If n > 0 Then
                 ShowScanMsg(String.Format(L("upFilled"), n))
+                ' Champs préremplis par le serveur : le bouton Enregistrer doit être actif.
+                ClientScript.RegisterStartupScript(Me.GetType(), "s60Modifie", "window.__s60Modifie = true;", True)
             Else
                 ShowScanMsg(L("upNone"))
             End If

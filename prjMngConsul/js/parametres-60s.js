@@ -207,23 +207,23 @@
   var form = root.closest('form') || document.forms[0];
   function instantane() { var o = {}; $$('.rmpView input[name], .rmpView textarea[name]').forEach(function (i) { if (i.type === 'hidden' || /ClientState/.test(i.name)) return; o[i.name] = i.type === 'checkbox' ? i.checked : (i.type === 'file' ? (i.files && i.files.length ? 'f' : '') : i.value); }); return o; }
   var depart = instantane(), envoi = false;
-  var barre = document.createElement('div'); barre.className = 's60-barre';
-  barre.innerHTML = '<span class="t"></span><button type="button" class="a">Annuler</button><button type="button" class="p">Enregistrer</button>';
-  document.body.appendChild(barre);
   function compte() { var a = instantane(), n = 0; Object.keys(a).forEach(function (k) { if (a[k] !== depart[k]) n++; }); return n; }
-  setInterval(function () {
-    var n = compte(); barre.classList.toggle('on', n > 0);
-    barre.querySelector('.t').textContent = n + ' modification' + (n > 1 ? 's' : '') + ' non enregistrée' + (n > 1 ? 's' : '');
-    majCalculs();
-  }, 700);
-  function cliquer(id) { envoi = true; var b = root.querySelector('[id$="' + id + '"]'); if (b) b.click(); }
-  barre.querySelector('.p').addEventListener('click', function () { cliquer('btnSave'); });
-  barre.querySelector('.a').addEventListener('click', function () { cliquer('btnReload'); });
+  // Bouton « Enregistrer » du haut : inactif tant que rien n'a changé (ou que le serveur
+  // n'a rien prérempli : remplissage par document → window.__s60Modifie).
+  function boutonSave() { var b = root.querySelector('[id$="btnSave"]'); return b && window.$find ? $find(b.id) : null; }
+  function majBouton() {
+    var bs = boutonSave(); if (!bs || !bs.set_enabled) return;
+    var actif = window.__s60Modifie === true || compte() > 0;
+    if (bs.get_enabled() !== actif) bs.set_enabled(actif);
+  }
+  majBouton();
+  if (window.Sys && Sys.Application) Sys.Application.add_load(majBouton);
+  setInterval(function () { majBouton(); majCalculs(); }, 500);
   if (form) form.addEventListener('submit', function () { envoi = true; }, true);
   if (typeof window.__doPostBack === 'function') { var pb = window.__doPostBack; window.__doPostBack = function () { envoi = true; return pb.apply(this, arguments); }; }
   document.addEventListener('click', function (e) { if (e.target.closest('button[type=submit], input[type=submit]')) envoi = true; }, true);
   window.addEventListener('beforeunload', function (e) { if (!envoi && compte() > 0) { e.preventDefault(); e.returnValue = ''; } });
 
-  window.s60Parametres = { champs: champs, valeur: valeur, maj: majCalculs };
+  window.s60Parametres = { champs: champs, valeur: valeur, maj: majCalculs, ecarts: function () { var a = instantane(); return Object.keys(a).filter(function (k) { return a[k] !== depart[k]; }); } };
 })();
 

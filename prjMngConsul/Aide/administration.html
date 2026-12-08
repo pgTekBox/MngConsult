@@ -135,7 +135,7 @@
                 <ul>
                     <li><kbd>Enregistrer</kbd> : sauvegarde le logo puis les onglets Entreprise à Bancaire (l’onglet Comptable n’est pas enregistré). Initialise aussi les données de la compagnie et lui attribue sa boîte courriel @60sec.ca dès que le nom commercial est connu. Messages : « ✔ Paramètres enregistrés. » ou « ✖ Erreur lors de la sauvegarde : … ».</li>
                     <li><kbd>Recharger</kbd> : abandonne les modifications non enregistrées. « ✔ Paramètres rechargés. »</li>
-                    <li><strong>Barre des modifications</strong> : dès qu’un champ est modifié, une barre foncée apparaît au bas de l’écran : « N modification(s) non enregistrée(s) », avec <kbd>Annuler</kbd> (même effet que <kbd>Recharger</kbd> : les valeurs enregistrées sont rechargées) et <kbd>Enregistrer</kbd> (même effet que le bouton <kbd>Enregistrer</kbd> du haut).</li>
+                    <li><strong>Bouton <kbd>Enregistrer</kbd></strong> : grisé à l’ouverture de la page ; il devient actif dès qu’un champ est modifié (ou après un remplissage par document) et redevient gris si vous remettez les valeurs enregistrées.</li>
                     <li>Si vous quittez la page avec des modifications non enregistrées, le navigateur vous avertit avant de partir.</li>
                 </ul>
                 <h3>Présentation</h3>
@@ -263,7 +263,6 @@
                 <p>Section : <strong>Accès de votre comptable</strong>. « Clé comptable » : clé qui permet à votre comptable d’accéder aux données de la compagnie sans être un utilisateur du compte. Communiquez-la à lui seul. Un avertissement s’affiche tant qu’aucune clé comptable n’existe. Une modification tapée dans ce champ n’est pas conservée : <kbd>Enregistrer</kbd> ne sauvegarde pas cet onglet.</p>
                 <h3>Messages</h3>
                 <ul class="messages">
-                    <li><span class="msg">« N modification(s) non enregistrée(s) »</span> — barre foncée au bas de l’écran : des changements attendent. Cliquez <kbd>Enregistrer</kbd> pour les garder ou <kbd>Annuler</kbd> pour revenir aux valeurs enregistrées.</li>
                     <li>Champ en rouge avec un message sous le champ — la valeur ne respecte pas le format attendu (voir <em>Vérification des champs</em>). Corrigez-la ; l’enregistrement reste possible.</li>
                     <li>Avertissement sous un numéro de compte — le numéro n’existe pas dans le plan comptable ; vérifiez-le dans <a href="comptabilite.html">Comptabilité</a>.</li>
                     <li>Avertissement dans l’onglet Bancaire ou Comptable — aucun compte bancaire par défaut n’est choisi, ou aucune clé comptable n’existe encore.</li>
@@ -579,7 +578,7 @@
                 <details><summary>Mes factures commencent par BRO-, est-ce normal ?</summary><p>Oui : c’est le préfixe de brouillon. Le vrai numéro est attribué à la comptabilisation, selon le format choisi dans l’onglet Facture. L’aperçu de l’onglet Facture montre à la fois le premier numéro et l’allure d’un brouillon.</p></details>
                 <details><summary>Un champ des Paramètres est devenu rouge. Puis-je quand même enregistrer ?</summary><p>Oui. La vérification est indicative : elle signale un format inattendu (NEQ, numéro de TPS ou de TVQ, NAS, code postal…) sans bloquer <kbd>Enregistrer</kbd>. Corrigez la valeur dès que possible.</p></details>
                 <details><summary>Où sont passés les codes comme « NEQ » ou « FED_BN » ?</summary><p>Ils ne sont plus écrits à l’écran. Passez la souris sur le libellé du champ : le code apparaît dans l’info-bulle.</p></details>
-                <details><summary>Une barre foncée « modification(s) non enregistrée(s) » reste au bas de l’écran.</summary><p>Vous avez changé au moins un champ sans enregistrer. Cliquez <kbd>Enregistrer</kbd> dans la barre pour garder les changements, ou <kbd>Annuler</kbd> pour revenir aux valeurs enregistrées.</p></details>
+                <details><summary>Le bouton Enregistrer est grisé.</summary><p>Aucun champ n’a changé depuis l’ouverture de la page : il n’y a rien à enregistrer. Modifiez un paramètre et le bouton devient actif.</p></details>
                 <details><summary>À quoi servent le profil et le métier ?</summary><p>« Profil de l’entreprise » et « Métier » (onglet Entreprise des Paramètres) permettent à la page « Qui fait quoi » de <span class="chemin">Mon cabinet comptable</span> de vous proposer les actions qui vous concernent. Choisissez un métier prévu pour votre profil, puis <kbd>Enregistrer</kbd>.</p></details>
                 <details><summary>Comment voir mon NAS dans les Paramètres ?</summary><p>Le champ est masqué par confidentialité (badge « Confidentiel »). Cliquez le bouton en forme d’œil à côté du champ pour l’afficher, puis de nouveau pour le masquer.</p></details>
                 <details><summary>Comment annuler un paiement automatique programmé ?</summary><p>Onglet Calendrier, bouton <kbd>🚫 Annuler</kbd> sur les statuts Planifié ou 3DS. Pour tout arrêter avec un fournisseur, révoquez l’autorisation.</p></details>
@@ -726,7 +725,7 @@
                 <ul>
                     <li><kbd>Save</kbd>: saves the logo then the Company to Banking tabs (the Accountant tab is not saved). Also initializes the company data and assigns its @60sec.ca mailbox as soon as the trade name is known. Messages: “✔ Settings saved.” or “✖ Error while saving: …”.</li>
                     <li><kbd>Reload</kbd>: discards unsaved changes. “✔ Settings reloaded.”</li>
-                    <li><strong>Changes bar</strong>: as soon as a field is changed, a dark bar appears at the bottom of the screen: “N modification(s) non enregistrée(s)” (shown in French), with <kbd>Annuler</kbd> (same as <kbd>Reload</kbd>: the saved values are reloaded) and <kbd>Enregistrer</kbd> (same as the <kbd>Save</kbd> button at the top).</li>
+                    <li><strong><kbd>Save</kbd> button</strong>: greyed out when the page opens; it becomes active as soon as a field is changed (or after a fill from a document) and turns grey again if you put back the saved values.</li>
                     <li>If you leave the page with unsaved changes, the browser warns you before leaving.</li>
                 </ul>
                 <h3>Layout</h3>
@@ -854,7 +853,6 @@
                 <p>Section: <strong>Your accountant’s access</strong>. “Accountant key”: key that lets your accountant access the company’s data without being an account user. Share it with them only. A warning is shown as long as no accountant key exists. A change typed in this field is not kept: <kbd>Save</kbd> does not save this tab.</p>
                 <h3>Messages</h3>
                 <ul class="messages">
-                    <li><span class="msg">“N modification(s) non enregistrée(s)”</span> — dark bar at the bottom of the screen: changes are pending. Click <kbd>Enregistrer</kbd> to keep them or <kbd>Annuler</kbd> to go back to the saved values.</li>
                     <li>Field in red with a message under it — the value does not match the expected format (see <em>Field checks</em>). Correct it; saving is still possible.</li>
                     <li>Warning under an account number — the number does not exist in the chart of accounts; check it in <a href="comptabilite.html">Accounting</a>.</li>
                     <li>Warning in the Banking or Accountant tab — no default bank account is chosen, or no accountant key exists yet.</li>
@@ -1170,7 +1168,7 @@
                 <details><summary>My invoices start with BRO-, is that normal?</summary><p>Yes: it is the draft prefix. The real number is assigned when posting, following the format chosen in the Invoice tab. The Invoice tab preview shows both the first number and what a draft looks like.</p></details>
                 <details><summary>A field in Settings turned red. Can I still save?</summary><p>Yes. The check is only a guide: it flags an unexpected format (NEQ, GST or QST number, SIN, postal code…) without blocking <kbd>Save</kbd>. Correct the value as soon as possible.</p></details>
                 <details><summary>Where did codes like “NEQ” or “FED_BN” go?</summary><p>They are no longer written on screen. Hover over the field’s label: the code appears in the tooltip.</p></details>
-                <details><summary>A dark “modification(s) non enregistrée(s)” bar stays at the bottom of the screen.</summary><p>You changed at least one field without saving. Click <kbd>Enregistrer</kbd> in the bar to keep the changes, or <kbd>Annuler</kbd> to go back to the saved values.</p></details>
+                <details><summary>The Save button is greyed out.</summary><p>No field has changed since the page opened: there is nothing to save. Change a setting and the button becomes active.</p></details>
                 <details><summary>What are the profile and trade for?</summary><p>“Business profile” and “Trade” (Company tab of Settings) let the “Qui fait quoi” page of <span class="chemin">Mon cabinet comptable</span> (My accounting firm) suggest the actions that concern you. Choose a trade offered for your profile, then <kbd>Save</kbd>.</p></details>
                 <details><summary>How do I see my SIN in Settings?</summary><p>The field is masked for privacy (“Confidential” badge). Click the eye button next to the field to show it, and again to hide it.</p></details>
                 <details><summary>How do I cancel a scheduled automatic payment?</summary><p>Calendar tab, <kbd>🚫 Cancel</kbd> button on Scheduled or 3DS statuses. To stop everything with a supplier, revoke the authorization.</p></details>
@@ -1317,7 +1315,7 @@
                 <ul>
                     <li><kbd>Guardar</kbd>: guarda el logotipo y luego las pestañas Empresa a Bancario (la pestaña Contador no se guarda). También inicializa los datos de la compañía y le asigna su buzón @60sec.ca en cuanto se conoce el nombre comercial. Mensajes: «✔ Ajustes guardados.» o «✖ Error al guardar: …».</li>
                     <li><kbd>Recargar</kbd>: abandona los cambios no guardados. «✔ Ajustes recargados.»</li>
-                    <li><strong>Barra de cambios</strong>: en cuanto se modifica un campo, aparece una barra oscura al pie de la pantalla: «N modification(s) non enregistrée(s)» (en francés), con <kbd>Annuler</kbd> (mismo efecto que <kbd>Recargar</kbd>: se recargan los valores guardados) y <kbd>Enregistrer</kbd> (mismo efecto que el botón <kbd>Guardar</kbd> de arriba).</li>
+                    <li><strong>Botón <kbd>Guardar</kbd></strong>: en gris al abrir la página; se activa en cuanto se modifica un campo (o tras un rellenado desde un documento) y vuelve a gris si restablece los valores guardados.</li>
                     <li>Si sale de la página con cambios sin guardar, el navegador le avisa antes de salir.</li>
                 </ul>
                 <h3>Presentación</h3>
@@ -1445,7 +1443,6 @@
                 <p>Sección: <strong>Acceso de su contador</strong>. «Clave contable»: clave que permite a su contador acceder a los datos de la compañía sin ser usuario de la cuenta. Compártala solo con él. Se muestra una advertencia mientras no exista ninguna clave contable. Un cambio escrito en este campo no se conserva: <kbd>Guardar</kbd> no guarda esta pestaña.</p>
                 <h3>Mensajes</h3>
                 <ul class="messages">
-                    <li><span class="msg">«N modification(s) non enregistrée(s)»</span> — barra oscura al pie de la pantalla: hay cambios pendientes. Haga clic en <kbd>Enregistrer</kbd> para conservarlos o en <kbd>Annuler</kbd> para volver a los valores guardados.</li>
                     <li>Campo en rojo con un mensaje debajo — el valor no respeta el formato esperado (vea <em>Verificación de los campos</em>). Corríjalo; se puede guardar de todos modos.</li>
                     <li>Advertencia bajo un número de cuenta — el número no existe en el plan contable; verifíquelo en <a href="comptabilite.html">Contabilidad</a>.</li>
                     <li>Advertencia en la pestaña Bancario o Contador — no se ha elegido ninguna cuenta bancaria por defecto, o aún no existe ninguna clave contable.</li>
@@ -1761,7 +1758,7 @@
                 <details><summary>Mis facturas empiezan por BRO-, ¿es normal?</summary><p>Sí: es el prefijo de borrador. El número real se asigna al contabilizar, según el formato elegido en la pestaña Factura. La vista previa de la pestaña Factura muestra a la vez el primer número y el aspecto de un borrador.</p></details>
                 <details><summary>Un campo de Ajustes se puso en rojo. ¿Puedo guardar de todos modos?</summary><p>Sí. La verificación es solo orientativa: señala un formato inesperado (NEQ, número de TPS o TVQ, NAS, código postal…) sin bloquear <kbd>Guardar</kbd>. Corrija el valor lo antes posible.</p></details>
                 <details><summary>¿Dónde están los códigos como «NEQ» o «FED_BN»?</summary><p>Ya no se escriben en pantalla. Pase el ratón sobre la etiqueta del campo: el código aparece en la información emergente.</p></details>
-                <details><summary>Una barra oscura «modification(s) non enregistrée(s)» permanece al pie de la pantalla.</summary><p>Ha cambiado al menos un campo sin guardar. Haga clic en <kbd>Enregistrer</kbd> en la barra para conservar los cambios, o en <kbd>Annuler</kbd> para volver a los valores guardados.</p></details>
+                <details><summary>El botón Guardar está en gris.</summary><p>Ningún campo ha cambiado desde que se abrió la página: no hay nada que guardar. Modifique un parámetro y el botón se activa.</p></details>
                 <details><summary>¿Para qué sirven el perfil y el oficio?</summary><p>«Perfil de la empresa» y «Oficio» (pestaña Empresa de Ajustes) permiten que la página «Qui fait quoi» de <span class="chemin">Mon cabinet comptable</span> (Mi despacho contable) le proponga las acciones que le conciernen. Elija un oficio previsto para su perfil y luego <kbd>Guardar</kbd>.</p></details>
                 <details><summary>¿Cómo veo mi NAS en Ajustes?</summary><p>El campo está oculto por confidencialidad (insignia «Confidencial»). Haga clic en el botón en forma de ojo junto al campo para mostrarlo, y otra vez para ocultarlo.</p></details>
                 <details><summary>¿Cómo anulo un pago automático programado?</summary><p>Pestaña Calendario, botón <kbd>🚫 Anular</kbd> en los estados Planificado o 3DS. Para detener todo con un proveedor, revoque la autorización.</p></details>
