@@ -1136,12 +1136,20 @@ Public Class clsData
         sb.Append(""">").Append(HttpUtility.HtmlEncode(If(texte = "", "#" & n, texte))).Append("</a>")
         Dim m = System.Text.RegularExpressions.Regex.Match(brut, "onclick=""(openPdfOverlay\([^""]*)""", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
         If m.Success Then
-            sb.Append("<button type=""button"" class=""num-pdf"" data-lecture=""1"" title=""PDF"" onclick=""").Append(m.Groups(1).Value).Append(""">PDF</button>")
+            ' Symbole PDF (feuille au coin plié + bandeau rouge « PDF »), affiché sous le numéro.
+            Dim tipPdf As String = If(l = "en", "View the PDF", If(l = "es", "Ver el PDF", "Voir le PDF"))
+            sb.Append("<button type=""button"" class=""num-pdf"" data-lecture=""1"" title=""").Append(tipPdf).Append(""" aria-label=""").Append(tipPdf).Append(""" onclick=""").Append(m.Groups(1).Value).Append(""">")
+            sb.Append("<svg viewBox=""0 0 24 28"" width=""20"" height=""23"" aria-hidden=""true"">")
+            sb.Append("<path d=""M4 1h11l6 6v19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z"" fill=""#fff"" stroke=""#94A3B8"" stroke-width=""1.4""/>")
+            sb.Append("<path d=""M15 1v5a1 1 0 0 0 1 1h5"" fill=""#E2E8F0"" stroke=""#94A3B8"" stroke-width=""1.4""/>")
+            sb.Append("<rect x=""0.5"" y=""14"" width=""19"" height=""9"" rx=""1.5"" fill=""#D93025""/>")
+            sb.Append("<text x=""10"" y=""21.2"" text-anchor=""middle"" font-family=""Arial, sans-serif"" font-weight=""700"" font-size=""7"" fill=""#fff"">PDF</text>")
+            sb.Append("</svg></button>")
         End If
         Dim r = System.Text.RegularExpressions.Regex.Match(brut, "openImageViewer\('([^']*)'\)")
         If r.Success Then
             Dim recu As String = If(l = "en", "Receipt", If(l = "es", "Recibo", "Reçu"))
-            sb.Append("<button type=""button"" class=""num-pdf"" data-lecture=""1"" title=""").Append(recu).Append(""" onclick=""")
+            sb.Append("<button type=""button"" class=""num-pdf num-recu"" data-lecture=""1"" title=""").Append(recu).Append(""" onclick=""")
             sb.Append(HttpUtility.HtmlAttributeEncode("openImageViewer('" & r.Groups(1).Value & "');")).Append(""">").Append(recu).Append("</button>")
         End If
         Return sb.ToString()

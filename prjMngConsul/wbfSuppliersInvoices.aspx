@@ -76,8 +76,12 @@
     .fc-liste .c-num { white-space: nowrap }
     .fc-liste .c-num .num-lien { color: #1B4F9C; font-weight: 700; text-decoration: none; border-bottom: 1px dashed rgba(27,79,156,.45) }
     .fc-liste .c-num .num-lien:hover { border-bottom-style: solid }
-    .fc-liste .c-num .num-pdf { margin-left: 8px; padding: 1px 7px; border: 1px solid #D6DEEA; border-radius: 6px; background: #fff; color: #6B7A90; font: 700 10.5px Arial, sans-serif; cursor: pointer; vertical-align: 1px }
-    .fc-liste .c-num .num-pdf:hover { color: #1B4F9C; border-color: #1B4F9C }
+    /* Symbole PDF sous le numéro */
+    .fc-liste .c-num .num-pdf { display: block; margin: 5px 0 0; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0 }
+    .fc-liste .c-num .num-pdf svg { display: block; transition: transform .12s }
+    .fc-liste .c-num .num-pdf:hover svg { transform: translateY(-1px) scale(1.08) }
+    .fc-liste .c-num .num-pdf.num-recu { display: inline-block; margin: 5px 0 0 6px; padding: 1px 7px; border: 1px solid #D6DEEA; border-radius: 6px; background: #fff; color: #6B7A90; font: 700 10.5px Arial, sans-serif; line-height: normal; vertical-align: top }
+    .fc-liste .c-num .num-pdf.num-recu:hover { color: #1B4F9C; border-color: #1B4F9C }
     .fc-liste .lien { font-weight: 800 }
     .fc-liste .c-ech { display: flex; flex-direction: column; line-height: 1.3 }
     .fc-liste .c-ech b { font-weight: 700 }
