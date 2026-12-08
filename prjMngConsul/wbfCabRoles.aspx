@@ -49,6 +49,13 @@
     #rol .fen select:disabled { background: #F2F5F9; color: #7A879C }
     #rol .fen .aide { font-size: 12px; color: #5B6B86; margin-top: 4px }
     #rol .fen .pied { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px }
+    #rol .fen .lienguide { border: 0; background: none; padding: 0; color: #1B4F9C; font-weight: 700; text-decoration: underline; cursor: pointer; font-size: 12.5px }
+    #rol .fen .guide { background: #F4F7FB; border: 1px solid #DCE3EC; border-radius: 12px; padding: 10px 12px; margin: 8px 0 4px; font-size: 12.5px; color: #24324A; max-height: 44vh; overflow: auto }
+    #rol .fen .guide p { margin: 0 0 8px }
+    #rol .fen .guide ul { margin: 0 0 8px; padding-left: 18px }
+    #rol .fen .guide li { margin: 3px 0 }
+    #rol .fen .guide .gt { font-weight: 800; margin: 6px 0 4px }
+    #rol .fen .niveauAide { background: #EEF3FA; border-radius: 10px; padding: 8px 10px; margin-top: 6px; font-size: 12.5px; color: #24324A }
 </style>
 </asp:Content>
 
@@ -124,10 +131,14 @@
             return '<option value="' + o[0] + '"' + (o[0] === r.acces ? ' selected' : '') + '>' + rEsc(o[1]) + '</option>';
         }).join('');
         document.getElementById('rolFenCorps').innerHTML =
+            '<button type="button" class="lienguide" id="rolGuideBtn" onclick="rolGuide()">' + rEsc(RL.guideLien) + '</button>' +
+            '<div class="guide" id="rolGuide" hidden>' + rolGuideHtml() + '</div>' +
             '<label for="rolNom">' + rEsc(RL.nom) + '</label><input type="text" id="rolNom" maxlength="80" value="' + rEsc(r.nom) + '" />' +
             '<label for="rolDesc">' + rEsc(RL.description) + '</label><textarea id="rolDesc" maxlength="400">' + rEsc(r.description) + '</textarea>' +
-            '<label for="rolAcces">' + rEsc(RL.acces) + '</label><select id="rolAcces"' + (r.systeme ? ' disabled' : '') + '>' + opts + '</select>' +
+            '<label for="rolAcces">' + rEsc(RL.acces) + '</label><select id="rolAcces"' + (r.systeme ? ' disabled' : '') + ' onchange="rolNiveauAide()">' + opts + '</select>' +
+            '<div class="niveauAide" id="rolNiveauAide"></div>' +
             '<div class="aide">' + rEsc(r.systeme ? RL.baseAide : (r.nb > 0 ? RL.accesAide : '')) + '</div>';
+        rolNiveauAide();
         document.getElementById('rolFenMsg').innerHTML = '';
         document.getElementById('rolFond').classList.add('ouvert');
         document.getElementById('rolNom').focus();
@@ -150,6 +161,26 @@
         location.reload();
     }
 
+    // Aide de la fenêtre : le guide (dépliable) et ce que permet le niveau choisi.
+    function rolGuideHtml() {
+        return '<p>' + rEsc(RL.gIntro) + '</p>' +
+            '<div class="gt">' + rEsc(RL.gNiveaux) + '</div><ul>' +
+            '<li><b>' + rEsc(RL.aAdminC) + '</b> — ' + rEsc(RL.nAdmin) + '</li>' +
+            '<li><b>' + rEsc(RL.aEmployeC) + '</b> — ' + rEsc(RL.nEmploye) + '</li>' +
+            '<li><b>' + rEsc(RL.aTechC) + '</b> — ' + rEsc(RL.nTech) + '</li></ul>' +
+            '<div class="gt">' + rEsc(RL.gZonesT) + '</div><p>' + rEsc(RL.gZones) + '</p>' +
+            '<div class="gt">' + rEsc(RL.gBonT) + '</div><ul>' +
+            '<li>' + rEsc(RL.gBon1) + '</li><li>' + rEsc(RL.gBon2) + '</li><li>' + rEsc(RL.gBon3) + '</li></ul>';
+    }
+    function rolGuide() {
+        var g = document.getElementById('rolGuide'), b = document.getElementById('rolGuideBtn');
+        g.hidden = !g.hidden;
+        b.textContent = g.hidden ? RL.guideLien : RL.guideMasquer;
+    }
+    function rolNiveauAide() {
+        var v = document.getElementById('rolAcces').value, z = document.getElementById('rolNiveauAide');
+        z.textContent = v === 'admin' ? RL.nAdmin : v === 'technicien' ? RL.nTech : RL.nEmploye;
+    }
     function rolFermer() { document.getElementById('rolFond').classList.remove('ouvert'); }
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') rolFermer(); });
     rolPeindre();
