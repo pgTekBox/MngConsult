@@ -867,8 +867,29 @@ Public Class wbfCabTechniciens
     Private Function Retirer(membreId As Integer) As Object
         Dim m As DataRow = LireMembre(membreId)
         If m Is Nothing Then Return New With {.ok = False, .erreur = MessageErreur(5)}
-        Dim err As Integer = MajMembre(membreId, Txt(m("Role")).ToLowerInvariant(), False)
-        Return New With {.ok = (err = 0), .erreur = If(err = 0, "", MessageErreur(err))}
+        ' (T480) s1107 : le membre quitte le cabinet ; ses dossiers et tâches ouvertes
+        ' redeviennent non assignés ; son historique est gardé.
+        Dim p As New Collection
+        p.Add(New SqlParameter("@UserId", UserEmail))
+        p.Add(New SqlParameter("@MembreId", membreId))
+        Dim outErr As New SqlParameter("@ErrorCode", SqlDbType.Int) With {.Direction = ParameterDirection.Output}
+        p.Add(outErr)
+        Dim ds As DataSet = ExecuteSQLds("s1107RetirerCabinetMembre", p)
+        Dim err As Integer = If(outErr.Value Is Nothing OrElse IsDBNull(outErr.Value), -1, CInt(outErr.Value))
+        If err <> 0 Then Return New With {.ok = False, .erreur = MessageErreur(err), .message = ""}
+        Dim nbD As Integer = 0, nbT As Integer = 0
+        If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+            nbD = Convert.ToInt32(ds.Tables(0).Rows(0)("Dossiers")) : nbT = Convert.ToInt32(ds.Tables(0).Rows(0)("Taches"))
+        End If
+        Dim nom As String = (Txt(m("FirstName")) & " " & Txt(m("LastName"))).Trim()
+        If nom = "" Then nom = Txt(m("Email"))
+        Dim msg As String = String.Format(T("{0} a été retiré du cabinet.", "{0} was removed from the firm.", "{0} fue retirado del despacho."), nom)
+        If nbD > 0 OrElse nbT > 0 Then
+            msg &= " " & String.Format(T("{0} dossier(s) et {1} tâche(s) ouverte(s) sont maintenant non assignés : confiez-les à un autre employé (« Gérer les dossiers »).",
+                                         "{0} file(s) and {1} open task(s) are now unassigned: give them to another employee (« Manage files »).",
+                                         "{0} expediente(s) y {1} tarea(s) abierta(s) quedan sin asignar: confíelos a otro empleado («Gestionar expedientes»)."), nbD, nbT)
+        End If
+        Return New With {.ok = True, .erreur = "", .message = msg}
     End Function
 
     ' Validité du lien de changement de mot de passe envoyé par l'administrateur (24 h).
@@ -1083,9 +1104,13 @@ Public Class wbfCabTechniciens
             .jamais = T("jamais", "never", "nunca"),
             .gererDossiers = T("Gérer les dossiers", "Manage files", "Gestionar expedientes"),
             .retirer = T("Retirer", "Remove", "Retirar"),
-            .confRetirer = T("Retirer {0} du cabinet ? Son compte sera désactivé ; ses dossiers restent confiés jusqu'à ce que vous les réattribuiez.",
-                             "Remove {0} from the firm? Their account will be deactivated; their files stay assigned until you reassign them.",
-                             "¿Retirar a {0} del despacho? Su cuenta se desactivará; sus expedientes siguen confiados hasta que los reasigne."),
+            .confRetirer = T("Retirer {0} du cabinet ?" & vbLf & vbLf & "Il disparaît de la liste et n'a plus accès au portail. Ses dossiers et ses tâches ouvertes redeviennent non assignés ; son historique (journal, échanges) est conservé. Pour couper l'accès un temps seulement, décochez plutôt « Compte actif ».",
+                             "Remove {0} from the firm?" & vbLf & vbLf & "They disappear from the list and lose access to the portal. Their files and open tasks become unassigned; their history (log, messages) is kept. To cut access only for a while, uncheck « Active account » instead.",
+                             "¿Retirar a {0} del despacho?" & vbLf & vbLf & "Desaparece de la lista y pierde el acceso al portal. Sus expedientes y tareas abiertas quedan sin asignar; su historial (diario, intercambios) se conserva. Para cortar el acceso solo por un tiempo, desmarque «Cuenta activa»."),
+            .retirerTitre = T("Retirer du cabinet", "Remove from firm", "Retirar del despacho"),
+            .retirerAide = T("L'employé quitte le cabinet pour de bon ; ses dossiers et tâches ouvertes sont à confier à quelqu'un d'autre.",
+                             "The employee leaves the firm for good; their files and open tasks must be given to someone else.",
+                             "El empleado deja el despacho definitivamente; sus expedientes y tareas abiertas deben confiarse a otra persona."),
             .modifier = T("Modifier", "Edit", "Modificar"),
             .modifierTitre = T("Modifier {0}", "Edit {0}", "Modificar a {0}"),
             .actif = T("Compte actif", "Active account", "Cuenta activa"),

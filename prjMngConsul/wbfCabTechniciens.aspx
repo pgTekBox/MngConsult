@@ -73,6 +73,10 @@
     #tec .fen .pied { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px }
     #tec .crayon { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #D5DDE8; background: #fff; color: #1B4F9C; cursor: pointer; display: inline-flex; align-items: center; justify-content: center }
     #tec .crayon:hover { background: #E3EBF7 }
+    #tec .crayon.retirer { color: #A3261C; border-color: #E8B4AE }
+    #tec .crayon.retirer:hover { background: #FDECEA }
+    #tecEdCorps .retrait { border-top: 1px solid #E3E9F1; padding-top: 12px }
+    #tecEdCorps .retrait .btn.danger { background: #fff; color: #A3261C; border: 1px solid #E8B4AE }
     #tec .carte.off { opacity: .6 }
     #tec .tag.off { background: #ECEFF3; color: #44536E }
     #tec .tag.sansrecup { margin-left: 0; background: #FDECEA; color: #A3261C }
@@ -193,7 +197,9 @@
                 '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg></button>' + (TEC.gerer
                 ? '<button type="button" class="btn sec" onclick="tecDossiers(' + x.id + ')">' + tEsc(TL.gererDossiers) + '</button>' +
                   '<button type="button" class="crayon" title="' + tEsc(TL.modifier) + '" aria-label="' + tEsc(TL.modifier) + '" onclick="tecModifier(' + x.id + ')">' +
-                  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>'
+                  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>' +
+                  (x.moi ? '' : '<button type="button" class="crayon retirer" title="' + tEsc(TL.retirerTitre) + '" aria-label="' + tEsc(TL.retirerTitre) + '" onclick="tecRetirer(' + x.id + ')">' +
+                  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M17 11h6"/></svg></button>')
                 : '') + '</div></div>';
     }
 
@@ -253,6 +259,8 @@
             '<div class="large mdp"><label>' + tEsc(TL.mdp) + '</label>' +
                 '<button type="button" class="btn sec" id="tecEdMdp" onclick="tecEdMotDePasse()"' + (x.inactif ? ' disabled' : '') + '>' + tEsc(TL.mdpEnvoyer) + '</button>' +
                 '<div class="aide">' + tEsc(x.attente ? TL.mdpAideAttente : TL.mdpAide) + '</div><div id="tecEdMdpMsg"></div></div>' +
+            (x.moi || dernierAdmin ? '' : '<div class="large retrait"><button type="button" class="btn danger" onclick="tecRetirer(' + x.id + ')">' + tEsc(TL.retirerTitre) + '</button>' +
+                '<div class="aide">' + tEsc(TL.retirerAide) + '</div></div>') +
             '</div>';
         document.getElementById('tecEdMsg').innerHTML = '';
         if (dernierAdmin) Array.prototype.forEach.call(document.querySelectorAll('#tecEdRole option'), function (o) { if (o.getAttribute('data-acces') !== 'admin') o.disabled = true; });
@@ -403,7 +411,7 @@
         if (!x || !(await appConfirm(tFmt(TL.confRetirer, x.nom), { danger: true }))) return;
         var d = await tPost({ op: 'retirer', id: id });
         if (!d.ok) { showAppMessage(d.erreur); return; }
-        location.reload();
+        showAppMessage(d.message, null, function () { location.reload(); });
     }
 
     // « Gérer les dossiers » : dossiers confiés + niveau d'accès par action (T393/T394).
