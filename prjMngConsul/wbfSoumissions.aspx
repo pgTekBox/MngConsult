@@ -51,7 +51,11 @@
     .sm-ligne > summary:hover { background: #F7F9FC }
     .sm-chev { width: 18px; height: 18px; flex: none; color: #5B6B86; transition: transform .15s }
     .sm-ligne[open] .sm-chev { transform: rotate(90deg) }
-    .sm-num { min-width: 70px; font-weight: 800; color: #1B4F9C }
+    .sm-num { min-width: 70px; font-weight: 800; color: #1B4F9C; display: flex; flex-direction: column; align-items: flex-start }
+    /* Symbole PDF sous le numéro (comme les factures clients) */
+    .sm-pdf { display: block; margin: 5px 0 0; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0 }
+    .sm-pdf svg { display: block; transition: transform .12s }
+    .sm-pdf:hover svg { transform: translateY(-1px) scale(1.08) }
     .sm-qui { flex: 1 1 220px; display: flex; flex-direction: column; min-width: 0 }
     .sm-qui b { font-weight: 800; color: #0E1F3D }
     .sm-qui span { font-size: 14px; color: #44536E; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }

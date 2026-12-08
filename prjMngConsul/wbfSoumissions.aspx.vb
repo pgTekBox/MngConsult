@@ -185,7 +185,17 @@ Public Class wbfSoumissions
         Dim sb As New StringBuilder()
         sb.Append("<details class=""sm-ligne ").Append(statut).Append("""><summary>")
         sb.Append("<svg class=""sm-chev"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""2.4"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true""><path d=""M9 6l6 6-6 6""></path></svg>")
-        sb.Append("<span class=""sm-num"">").Append(Server.HtmlEncode(If(numero = "", "—", numero))).Append("</span>")
+        ' Numéro, et dessous le symbole PDF (dans le modèle choisi aux paramètres, SOUM_MODELE),
+        ' comme dans la liste des factures clients.
+        sb.Append("<span class=""sm-num""><span>").Append(Server.HtmlEncode(If(numero = "", "—", numero))).Append("</span>")
+        sb.Append("<button type=""button"" class=""sm-pdf"" title=""").Append(Server.HtmlEncode(L("pdfTip"))).Append(""" aria-label=""").Append(Server.HtmlEncode(L("pdfTip"))).Append(""" onclick=""ouvrirPdf(event, ").Append(Convert.ToInt32(r("Id"))).Append(", ")
+        sb.Append(Server.HtmlEncode(System.Web.HttpUtility.JavaScriptStringEncode(L("soumission") & " " & numero & " — " & client, True))).Append(")"">")
+        sb.Append("<svg viewBox=""0 0 24 28"" width=""20"" height=""23"" aria-hidden=""true"">")
+        sb.Append("<path d=""M4 1h11l6 6v19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z"" fill=""#fff"" stroke=""#94A3B8"" stroke-width=""1.4""/>")
+        sb.Append("<path d=""M15 1v5a1 1 0 0 0 1 1h5"" fill=""#E2E8F0"" stroke=""#94A3B8"" stroke-width=""1.4""/>")
+        sb.Append("<rect x=""0.5"" y=""14"" width=""19"" height=""9"" rx=""1.5"" fill=""#D93025""/>")
+        sb.Append("<text x=""10"" y=""21.2"" text-anchor=""middle"" font-family=""Arial, sans-serif"" font-weight=""700"" font-size=""7"" fill=""#fff"">PDF</text>")
+        sb.Append("</svg></button></span>")
         sb.Append("<span class=""sm-qui""><b>").Append(Server.HtmlEncode(client)).Append("</b><span>").Append(Server.HtmlEncode(apercu)).Append("</span></span>")
         sb.Append("<span class=""sm-dates"">").Append(Server.HtmlEncode(dates)).Append("</span>")
         sb.Append("<span class=""sm-montant"">").Append(Server.HtmlEncode(Dec(r, "Total").ToString("C2", c))).Append("</span>")
@@ -197,9 +207,7 @@ Public Class wbfSoumissions
             sb.Append(Server.HtmlEncode(System.Web.HttpUtility.JavaScriptStringEncode(titre, True))).Append(")"">")
             sb.Append(Server.HtmlEncode(L("facture") & " " & fno)).Append("</button>")
         End If
-        ' Le PDF de la soumission, dans le modèle choisi aux paramètres (SOUM_MODELE).
-        sb.Append("<button type=""button"" class=""sm-fact"" title=""").Append(Server.HtmlEncode(L("pdfTip"))).Append(""" onclick=""ouvrirPdf(event, ").Append(Convert.ToInt32(r("Id"))).Append(", ")
-        sb.Append(Server.HtmlEncode(System.Web.HttpUtility.JavaScriptStringEncode(L("soumission") & " " & numero & " — " & client, True))).Append(")"">PDF</button>")
+
         ' Ouvrir la fiche (modifier, changer le statut, convertir en facture).
         sb.Append("<button type=""button"" class=""sm-fact"" onclick=""ouvrirSoumission(event, ").Append(Convert.ToInt32(r("Id"))).Append(", ")
         sb.Append(Server.HtmlEncode(System.Web.HttpUtility.JavaScriptStringEncode(numero, True))).Append(")"">").Append(Server.HtmlEncode(L("ouvrir"))).Append("</button>")
