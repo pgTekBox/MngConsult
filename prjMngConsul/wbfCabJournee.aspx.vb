@@ -215,6 +215,7 @@ Public Class wbfCabJournee
     End Sub
 
     Private Sub Charger()
+        SynchroniserFacturesRetard()
         Dim dt As DataTable = LireTaches()
         Dim aFaire As Integer = 0
         If dt IsNot Nothing Then
@@ -319,6 +320,20 @@ Public Class wbfCabJournee
             {"demandes", CompterDemandes()}
         }
         litData.Text = New JavaScriptSerializer() With {.MaxJsonLength = 16 * 1024 * 1024}.Serialize(payload)
+    End Sub
+
+    ''' <summary>
+    ''' (T482) Tâche « Factures clients en retard » de chaque dossier du périmètre,
+    ''' créée, mise à jour ou fermée par s1109 avant la lecture des tâches.
+    ''' Un échec n'empêche jamais d'afficher la journée.
+    ''' </summary>
+    Private Sub SynchroniserFacturesRetard()
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@UserId", UserEmail))
+            ExecuteSQL("s1109SyncTachesFacturesRetard", p)
+        Catch
+        End Try
     End Sub
 
     ''' <summary>Toutes les tâches du périmètre (s0956), ou Nothing.</summary>
