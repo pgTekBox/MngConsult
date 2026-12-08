@@ -174,8 +174,8 @@ Namespace Controls
 
             sb.Append(GroupStart(Ico("receipt"), "sales"))
             sb.Append(Child("~/wbfCustomers.aspx", "customers"))
-            sb.Append(Child("~/wbfSoumissions.aspx", "quotes"))
             sb.Append(Child("~/wbfCustomersInvoices.aspx", "customerInvoices"))
+            sb.Append(Child("~/wbfSoumissions.aspx", "quotes"))
             sb.Append(Child("~/wbfEncaissements.aspx", "cashIns"))
             sb.Append(GroupEnd)
 
