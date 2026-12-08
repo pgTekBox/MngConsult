@@ -208,7 +208,8 @@ Partial Public Class wbfSetting
         BindCategory("EMAIL", rpEmail, pnlEmptyEmail)
         ' Facture : Numérotation | Modèle de facture ; Soumission : Numérotation | Modèle (T476)
         BindCategory("PDF", rpPdf, pnlEmptyPdf, Function(sn) EstNumerotation(sn))
-        BindCategory("PDF", rpPdfModele, Nothing, Function(sn) Not EstNumerotation(sn))
+        ' PDF_TEMPLATE (« Nom du modèle PDF ») n'est plus affiché : remplacé par INV_MODELE (T477).
+        BindCategory("PDF", rpPdfModele, Nothing, Function(sn) Not EstNumerotation(sn) AndAlso Not String.Equals(sn, "PDF_TEMPLATE", StringComparison.OrdinalIgnoreCase))
         BindCategory("SOUMISSION", rpSoumNum, pnlEmptySoumission, Function(sn) EstNumerotation(sn))
         BindCategory("SOUMISSION", rpSoumModele, Nothing, Function(sn) Not EstNumerotation(sn))
         BindCategory("TRAITEMENT", rpTraitement, pnlEmptyTraitement)

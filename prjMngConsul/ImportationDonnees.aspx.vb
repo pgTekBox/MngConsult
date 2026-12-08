@@ -1662,7 +1662,7 @@ Public Class ImportationDonnees
 
         Return New With {.ok = True, .exercices = exercices, .journaux = journaux,
             .courriel = New With {.de = P("MAIL_FROM_EMAIL", ""), .signature = P("MAIL_SIGNATURE", "")},
-            .pdf = New With {.modele = P("PDF_TEMPLATE", ""), .conditions = P("PDF_PAYMENT_TERMS", ""), .notes = P("PDF_NOTES", ""),
+            .pdf = New With {.modele = P("INV_MODELE", "MODERNE"), .conditions = P("PDF_PAYMENT_TERMS", ""), .notes = P("PDF_NOTES", ""),
                              .tampon = oui("PDF_PAID_STAMP"), .envoi = oui("PDF_EMAIL_AFTER_PAY")},
             .num = New With {.format = fmt, .prefixe = prefixe, .chiffres = chiffres, .debut = debut, .reset = reset,
                              .brouillon = P("INV_DRAFT_PREFIX", ""), .dernier = dernier, .exemple = ex}}

@@ -29,7 +29,7 @@
     ],
     rpPdfModele: [
       ['Modèle du PDF', 'La présentation de vos factures : cliquez une vignette, la loupe ouvre un aperçu.', ['INV_MODELE']],
-      ['Document PDF', 'Ce qui s\'imprime sur vos factures et ce qui se passe après le paiement.', ['PDF_TEMPLATE', 'PDF_PAID_STAMP', 'PDF_EMAIL_AFTER_PAY', 'PDF_PAYMENT_TERMS', 'PDF_NOTES']]
+      ['Document PDF', 'Ce qui s\'imprime sur vos factures et ce qui se passe après le paiement.', ['PDF_PAID_STAMP', 'PDF_EMAIL_AFTER_PAY', 'PDF_PAYMENT_TERMS', 'PDF_NOTES']]
     ],
     rpSoumNum: [['Numérotation des soumissions', 'Chaque nouvelle soumission reçoit un numéro unique et suivi.', ['SOUM_NUM_PREFIX', 'SOUM_NUM_FORMAT', 'SOUM_NUM_DIGITS', 'SOUM_NUM_START', 'SOUM_NUM_RESET_YEARLY']]],
     rpSoumModele: [['Modèle du PDF', 'La présentation de vos soumissions : cliquez une vignette, la loupe ouvre un aperçu.', ['SOUM_MODELE']]],
