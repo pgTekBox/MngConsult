@@ -76,16 +76,19 @@ Partial Public Class wbfSetting
         btnSave.Text = L("save")
         btnReload.Text = L("reload")
         btnScanExtract.Text = L("scanBtn")
-        If tsSettings.Tabs.Count >= 9 Then
+        If tsSettings.Tabs.Count >= 10 Then
             tsSettings.Tabs(0).Text = L("tabCompany")
             tsSettings.Tabs(1).Text = L("tabTaxes")
             tsSettings.Tabs(2).Text = L("tabSalaires")
             tsSettings.Tabs(3).Text = L("tabEmail")
             tsSettings.Tabs(4).Text = L("tabInvoice")
-            tsSettings.Tabs(5).Text = L("tabProcessing")
-            tsSettings.Tabs(6).Text = L("tabAccounting")
-            tsSettings.Tabs(7).Text = L("tabBank")
-            tsSettings.Tabs(8).Text = L("tabAccountant")
+            tsSettings.Tabs(5).Text = L("tabQuote")
+            tsSettings.Tabs(6).Text = L("tabProcessing")
+            tsSettings.Tabs(7).Text = L("tabAccounting")
+            tsSettings.Tabs(8).Text = L("tabBank")
+            tsSettings.Tabs(9).Text = L("tabAccountant")
+            tsFacture.Tabs(0).Text = L("subNumbering") : tsFacture.Tabs(1).Text = L("subInvTemplate")
+            tsSoumission.Tabs(0).Text = L("subNumbering") : tsSoumission.Tabs(1).Text = L("subQuoteTemplate")
         End If
     End Sub
 
@@ -110,6 +113,10 @@ Partial Public Class wbfSetting
             Case "remHebdo" : Return Choose3(lang, "Jusqu’à quatre fois par mois — remettant accéléré, seuil 2", "Up to four times a month — accelerated remitter, threshold 2", "Hasta cuatro veces al mes — remitente acelerado, umbral 2")
             Case "tabEmail" : Return Choose3(lang, "Email", "Email", "Correo")
             Case "tabInvoice" : Return Choose3(lang, "Facture", "Invoice", "Factura")
+            Case "tabQuote" : Return Choose3(lang, "Soumission", "Quote", "Presupuesto")
+            Case "subNumbering" : Return Choose3(lang, "Numérotation", "Numbering", "Numeración")
+            Case "subInvTemplate" : Return Choose3(lang, "Modèle de facture", "Invoice template", "Plantilla de factura")
+            Case "subQuoteTemplate" : Return Choose3(lang, "Modèle de soumission", "Quote template", "Plantilla de presupuesto")
             Case "tabProcessing" : Return Choose3(lang, "Traitement", "Processing", "Procesamiento")
             Case "tabAccounting" : Return Choose3(lang, "Comptabilité", "Accounting", "Contabilidad")
             Case "tabBank" : Return Choose3(lang, "Bancaire", "Banking", "Bancario")
@@ -199,7 +206,11 @@ Partial Public Class wbfSetting
         BindCategory("TAXES", rpTaxes, pnlEmptyTaxes)
         BindCategory("SALAIRES", rpSalaires, pnlEmptySalaires)
         BindCategory("EMAIL", rpEmail, pnlEmptyEmail)
-        BindCategory("PDF", rpPdf, pnlEmptyPdf)
+        ' Facture : Numérotation | Modèle de facture ; Soumission : Numérotation | Modèle (T476)
+        BindCategory("PDF", rpPdf, pnlEmptyPdf, Function(sn) EstNumerotation(sn))
+        BindCategory("PDF", rpPdfModele, Nothing, Function(sn) Not EstNumerotation(sn))
+        BindCategory("SOUMISSION", rpSoumNum, pnlEmptySoumission, Function(sn) EstNumerotation(sn))
+        BindCategory("SOUMISSION", rpSoumModele, Nothing, Function(sn) Not EstNumerotation(sn))
         BindCategory("TRAITEMENT", rpTraitement, pnlEmptyTraitement)
         BindCategory("COMPTABILITE", rpComptabilite, pnlEmptyComptabilite)
         BindCategory("BANCAIRE", rpBancaire, pnlEmptyBancaire)
@@ -211,7 +222,12 @@ Partial Public Class wbfSetting
     ''' Charge les paramètres d'une catégorie via s0150GetParamsForCompany
     ''' et les bindÃ¨e sur le Repeater fourni.
     ''' </summary>
-    Private Sub BindCategory(categorie As String, rp As Repeater, pnlEmpty As Panel)
+    Private Shared Function EstNumerotation(shortName As String) As Boolean
+        Dim sn As String = If(shortName, "").ToUpperInvariant()
+        Return sn.StartsWith("INV_NUM_") OrElse sn = "INV_DRAFT_PREFIX" OrElse sn.StartsWith("SOUM_NUM_")
+    End Function
+
+    Private Sub BindCategory(categorie As String, rp As Repeater, pnlEmpty As Panel, Optional filtre As Func(Of String, Boolean) = Nothing)
         Dim p As New Collection
         p.Add(New SqlParameter("@CompanyGUID", Company))
         p.Add(New SqlParameter("@Categorie", categorie))
@@ -219,15 +235,22 @@ Partial Public Class wbfSetting
 
         Dim ds As DataSet = ExecuteSQLds("s0150GetParamsForCompany", p)
 
-        If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
+        Dim dt As DataTable = If(ds IsNot Nothing AndAlso ds.Tables.Count > 0, ds.Tables(0), Nothing)
+        If dt IsNot Nothing AndAlso filtre IsNot Nothing Then
+            For i As Integer = dt.Rows.Count - 1 To 0 Step -1
+                If Not filtre(Convert.ToString(dt.Rows(i)("ShortName"))) Then dt.Rows.RemoveAt(i)
+            Next
+        End If
+
+        If dt Is Nothing OrElse dt.Rows.Count = 0 Then
             rp.DataSource = Nothing
             rp.DataBind()
-            pnlEmpty.Visible = True
+            If pnlEmpty IsNot Nothing Then pnlEmpty.Visible = True
             Return
         End If
 
-        pnlEmpty.Visible = False
-        rp.DataSource = ds.Tables(0)
+        If pnlEmpty IsNot Nothing Then pnlEmpty.Visible = False
+        rp.DataSource = dt
         rp.DataBind()
     End Sub
 
@@ -297,7 +320,7 @@ Partial Public Class wbfSetting
             Case "TAX_FREQ"
                 phControl.Controls.Add(BuildTaxFreqCombo(sVal))
                 Return
-            Case "INV_NUM_FORMAT"
+            Case "INV_NUM_FORMAT", "SOUM_NUM_FORMAT"
                 phControl.Controls.Add(BuildInvNumFormatCombo(sVal))
                 Return
             Case "INV_MODELE"
@@ -891,6 +914,9 @@ Partial Public Class wbfSetting
             SaveRepeater(rpSalaires)
             SaveRepeater(rpEmail)
             SaveRepeater(rpPdf)
+            SaveRepeater(rpPdfModele)
+            SaveRepeater(rpSoumNum)
+            SaveRepeater(rpSoumModele)
             SaveRepeater(rpTraitement)
             SaveRepeater(rpComptabilite)
             SaveRepeater(rpBancaire)

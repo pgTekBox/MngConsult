@@ -209,6 +209,20 @@ Partial Public Class wbfSetting
     '''</remarks>
     Protected WithEvents pnlEmptyPdf As Global.System.Web.UI.WebControls.Panel
 
+    Protected WithEvents tsFacture As Global.Telerik.Web.UI.RadTabStrip
+    Protected WithEvents mpFacture As Global.Telerik.Web.UI.RadMultiPage
+    Protected WithEvents pvFacNum As Global.Telerik.Web.UI.RadPageView
+    Protected WithEvents pvFacModele As Global.Telerik.Web.UI.RadPageView
+    Protected WithEvents rpPdfModele As Global.System.Web.UI.WebControls.Repeater
+    Protected WithEvents pvSoumission As Global.Telerik.Web.UI.RadPageView
+    Protected WithEvents tsSoumission As Global.Telerik.Web.UI.RadTabStrip
+    Protected WithEvents mpSoumission As Global.Telerik.Web.UI.RadMultiPage
+    Protected WithEvents pvSoumNum As Global.Telerik.Web.UI.RadPageView
+    Protected WithEvents rpSoumNum As Global.System.Web.UI.WebControls.Repeater
+    Protected WithEvents pnlEmptySoumission As Global.System.Web.UI.WebControls.Panel
+    Protected WithEvents pvSoumModele As Global.Telerik.Web.UI.RadPageView
+    Protected WithEvents rpSoumModele As Global.System.Web.UI.WebControls.Repeater
+
     '''<summary>
     '''pvTraitement control.
     '''</summary>

@@ -193,6 +193,9 @@
         .modele-pied{ display:flex; align-items:center; justify-content:space-between; padding:5px 8px; font-size:12px; font-weight:700; color:#1E293B; }
         .modele-carte.choisi .modele-pied{ color:#1D4ED8; }
         .modele-loupe{ border:0; background:transparent; cursor:pointer; font-size:13px; padding:0 2px; }
+        /* Sous-onglets Facture / Soumission */
+        .RadTabStrip.sous-onglets{ margin:-4px 0 14px; }
+        .RadTabStrip.sous-onglets .rtsLink{ font-size:13px; padding:6px 14px; }
     </style>
     <link rel="stylesheet" href="css/parametres-60s.css?v=2026102001" />
 </asp:Content>
@@ -251,6 +254,7 @@
                         <telerik:RadTab Text="Salaires" />
                         <telerik:RadTab Text="Email" />
                         <telerik:RadTab Text="Facture" />
+                        <telerik:RadTab Text="Soumission" />
                         <telerik:RadTab Text="Traitement" />
                         <telerik:RadTab Text="Comptabilité" />
                         <telerik:RadTab Text="Bancaire" />
@@ -394,6 +398,15 @@
 
                     <!-- PDF -->
                     <telerik:RadPageView ID="pvPdf" runat="server">
+                        <telerik:RadTabStrip ID="tsFacture" runat="server" MultiPageID="mpFacture" SelectedIndex="0"
+                            Skin="Metro" CssClass="sous-onglets">
+                            <Tabs>
+                                <telerik:RadTab Text="Numérotation" />
+                                <telerik:RadTab Text="Modèle de facture" />
+                            </Tabs>
+                        </telerik:RadTabStrip>
+                        <telerik:RadMultiPage ID="mpFacture" runat="server" SelectedIndex="0">
+                        <telerik:RadPageView ID="pvFacNum" runat="server">
                         <asp:Repeater ID="rpPdf" runat="server" OnItemDataBound="rp_ItemDataBound">
                             <HeaderTemplate><div class="form-grid"></HeaderTemplate>
                             <ItemTemplate>
@@ -413,6 +426,78 @@
                         <asp:Panel ID="pnlEmptyPdf" runat="server" Visible="false" CssClass="empty-state">
                             <%= L("emptyTab") %>
                         </asp:Panel>
+                        </telerik:RadPageView>
+                        <telerik:RadPageView ID="pvFacModele" runat="server">
+                        <asp:Repeater ID="rpPdfModele" runat="server" OnItemDataBound="rp_ItemDataBound">
+                            <HeaderTemplate><div class="form-grid"></HeaderTemplate>
+                            <ItemTemplate>
+                                <div class='<%# GetFieldCssClass(Container.DataItem) %>'>
+                                    <asp:HiddenField ID="hidParamId" runat="server" Value='<%# Eval("ParamId") %>' />
+                                    <asp:HiddenField ID="hidParamType" runat="server" Value='<%# Eval("ParamType") %>' />
+                                    <asp:HiddenField ID="hidShortName" runat="server" Value='<%# Eval("ShortName") %>' />
+                                    <label>
+                                        <%# Eval("Name") %>
+                                        <span class="field-shortname"><%# Eval("ShortName") %></span>
+                                    </label>
+                                    <asp:PlaceHolder ID="phControl" runat="server" />
+                                </div>
+                            </ItemTemplate>
+                            <FooterTemplate></div></FooterTemplate>
+                        </asp:Repeater>
+                        </telerik:RadPageView>
+                        </telerik:RadMultiPage>
+                    </telerik:RadPageView>
+
+                    <!-- SOUMISSION : numérotation et modèle PDF (T476) -->
+                    <telerik:RadPageView ID="pvSoumission" runat="server">
+                        <telerik:RadTabStrip ID="tsSoumission" runat="server" MultiPageID="mpSoumission" SelectedIndex="0"
+                            Skin="Metro" CssClass="sous-onglets">
+                            <Tabs>
+                                <telerik:RadTab Text="Numérotation" />
+                                <telerik:RadTab Text="Modèle de soumission" />
+                            </Tabs>
+                        </telerik:RadTabStrip>
+                        <telerik:RadMultiPage ID="mpSoumission" runat="server" SelectedIndex="0">
+                        <telerik:RadPageView ID="pvSoumNum" runat="server">
+                        <asp:Repeater ID="rpSoumNum" runat="server" OnItemDataBound="rp_ItemDataBound">
+                            <HeaderTemplate><div class="form-grid"></HeaderTemplate>
+                            <ItemTemplate>
+                                <div class='<%# GetFieldCssClass(Container.DataItem) %>'>
+                                    <asp:HiddenField ID="hidParamId" runat="server" Value='<%# Eval("ParamId") %>' />
+                                    <asp:HiddenField ID="hidParamType" runat="server" Value='<%# Eval("ParamType") %>' />
+                                    <asp:HiddenField ID="hidShortName" runat="server" Value='<%# Eval("ShortName") %>' />
+                                    <label>
+                                        <%# Eval("Name") %>
+                                        <span class="field-shortname"><%# Eval("ShortName") %></span>
+                                    </label>
+                                    <asp:PlaceHolder ID="phControl" runat="server" />
+                                </div>
+                            </ItemTemplate>
+                            <FooterTemplate></div></FooterTemplate>
+                        </asp:Repeater>
+                        <asp:Panel ID="pnlEmptySoumission" runat="server" Visible="false" CssClass="empty-state">
+                            <%= L("emptyTab") %>
+                        </asp:Panel>
+                        </telerik:RadPageView>
+                        <telerik:RadPageView ID="pvSoumModele" runat="server">
+                        <asp:Repeater ID="rpSoumModele" runat="server" OnItemDataBound="rp_ItemDataBound">
+                            <HeaderTemplate><div class="form-grid"></HeaderTemplate>
+                            <ItemTemplate>
+                                <div class='<%# GetFieldCssClass(Container.DataItem) %>'>
+                                    <asp:HiddenField ID="hidParamId" runat="server" Value='<%# Eval("ParamId") %>' />
+                                    <asp:HiddenField ID="hidParamType" runat="server" Value='<%# Eval("ParamType") %>' />
+                                    <asp:HiddenField ID="hidShortName" runat="server" Value='<%# Eval("ShortName") %>' />
+                                    <label>
+                                        <%# Eval("Name") %>
+                                        <span class="field-shortname"><%# Eval("ShortName") %></span>
+                                    </label>
+                                    <asp:PlaceHolder ID="phControl" runat="server" />
+                                </div>
+                            </ItemTemplate>
+                            <FooterTemplate></div></FooterTemplate>
+                        </asp:Repeater>
+                        </telerik:RadPageView>
+                        </telerik:RadMultiPage>
                     </telerik:RadPageView>
 
                     <!-- TRAITEMENT -->
@@ -579,5 +664,5 @@
 
     <uc1:PdfViewer runat="server" ID="PdfViewer" />
 
-    <script src="js/parametres-60s.js?v=2026102103"></script>
+    <script src="js/parametres-60s.js?v=2026120802"></script>
 </asp:Content>

@@ -25,9 +25,14 @@
     ],
     rpEmail: [['Expéditeur', 'L\'adresse et la signature des courriels envoyés à vos clients.', ['MAIL_FROM_EMAIL', 'MAIL_SIGNATURE']]],
     rpPdf: [
-      ['Numérotation des factures', 'Chaque facture reçoit un numéro unique et suivi.', ['INV_NUM_PREFIX', 'INV_NUM_FORMAT', 'INV_NUM_DIGITS', 'INV_NUM_START', 'INV_NUM_RESET_YEARLY', 'INV_DRAFT_PREFIX']],
+      ['Numérotation des factures', 'Chaque facture reçoit un numéro unique et suivi.', ['INV_NUM_PREFIX', 'INV_NUM_FORMAT', 'INV_NUM_DIGITS', 'INV_NUM_START', 'INV_NUM_RESET_YEARLY', 'INV_DRAFT_PREFIX']]
+    ],
+    rpPdfModele: [
+      ['Modèle du PDF', 'La présentation de vos factures : cliquez une vignette, la loupe ouvre un aperçu.', ['INV_MODELE']],
       ['Document PDF', 'Ce qui s\'imprime sur vos factures et ce qui se passe après le paiement.', ['PDF_TEMPLATE', 'PDF_PAID_STAMP', 'PDF_EMAIL_AFTER_PAY', 'PDF_PAYMENT_TERMS', 'PDF_NOTES']]
     ],
+    rpSoumNum: [['Numérotation des soumissions', 'Chaque nouvelle soumission reçoit un numéro unique et suivi.', ['SOUM_NUM_PREFIX', 'SOUM_NUM_FORMAT', 'SOUM_NUM_DIGITS', 'SOUM_NUM_START', 'SOUM_NUM_RESET_YEARLY']]],
+    rpSoumModele: [['Modèle du PDF', 'La présentation de vos soumissions : cliquez une vignette, la loupe ouvre un aperçu.', ['SOUM_MODELE']]],
     rpTraitement: [['Traitement automatique', 'Ce que 60secondes fait sans vous demander.', ['RECEIPT_AUTO_POST']]],
     rpComptabilite: [
       ['Ventes et achats', 'Les comptes utilisés par la comptabilisation automatique.', ['VP', 'AP', 'CC', 'CF']],
@@ -37,7 +42,7 @@
     rpBancaire: [['Compte par défaut', '', ['COMPTE_BANQUE']]],
     rpComptable: [['Accès de votre comptable', '', ['COMPTABLE']]]
   };
-  var PLEINE = { MAIL_SIGNATURE: 1, PDF_PAYMENT_TERMS: 1, PDF_NOTES: 1, COMPTE_BANQUE: 1, COMPTABLE: 1 };
+  var PLEINE = { MAIL_SIGNATURE: 1, PDF_PAYMENT_TERMS: 1, PDF_NOTES: 1, COMPTE_BANQUE: 1, COMPTABLE: 1, INV_MODELE: 1, SOUM_MODELE: 1 };
   var NOTES = {
     NEQ: '10 chiffres, au Registraire des entreprises du Québec.',
     FED_BN: 'Numéro d\'entreprise de l\'ARC : 9 chiffres, puis RC0001.',
@@ -51,6 +56,7 @@
     TAX_ROUNDING: 'Recommandé : 2 décimales (au cent).',
     MAIL_FROM_EMAIL: 'Vérifiez l\'adresse pour que vos courriels n\'arrivent pas dans les indésirables.',
     INV_NUM_DIGITS: 'Ex. 4 chiffres donne 0001.',
+    SOUM_NUM_DIGITS: 'Ex. 4 chiffres donne 0001.',
     INV_DRAFT_PREFIX: 'Numéro temporaire d\'une facture pas encore émise.',
     PDF_PAID_STAMP: 'Ajoute la mention PAYÉ sur le PDF d\'une facture réglée.',
     PDF_EMAIL_AFTER_PAY: 'Envoie le reçu au client dès que son paiement est reçu.',
@@ -160,15 +166,24 @@
     else e.innerHTML = 'Exemple : un service de ' + argent(b) + ' + TPS ' + argent(b * t / 100) + ' + TVQ ' + argent(b * q / 100) + ' = <b>' + argent(b * (1 + (t + q) / 100)) + '</b>.';
   }
   var FORMATS = { 'PREFIXE-2026-0001': '{PREFIXE}-{AAAA}-{NUMERO}', 'PREFIXE202612-0001': '{PREFIXE}{AAAA}{MM}-{NUMERO}', 'PREFIXE-0001': '{PREFIXE}-{NUMERO}', '2026-0001': '{AAAA}-{NUMERO}', '0001': '{NUMERO}' };
+  // Exemple de numéro selon les champs de la numérotation (p = 'INV' ou 'SOUM') : [numéro, rang, format]
+  function exempleNumero(p) {
+    var fmtTxt = valeur(p + '_NUM_FORMAT'), cb = saisie(p + '_NUM_FORMAT'), c = cb && window.$find && $find(cb.id.replace(/_Input$/, ''));
+    var fmt = (c && c.get_value && c.get_value()) || FORMATS[fmtTxt] || FORMATS[fmtTxt.replace(/\d{4}/, '2026')] || '{PREFIXE}-{NUMERO}';
+    var d = new Date(), n = String(Math.max(1, parseInt(valeur(p + '_NUM_START').replace(/\s/g, ''), 10) || 1)), z = Math.min(10, parseInt(valeur(p + '_NUM_DIGITS').replace(/\s/g, ''), 10) || 4);
+    while (n.length < z) n = '0' + n;
+    var pre = valeur(p + '_NUM_PREFIX'), f = pre ? fmt : fmt.replace('{PREFIXE}-', '');
+    return [f.replace('{PREFIXE}', pre).replace('{AAAA}', d.getFullYear()).replace('{MM}', ('0' + (d.getMonth() + 1)).slice(-2)).replace('{NUMERO}', n), n, fmt];
+  }
   function numeroFacture() {
     var e = encart('INV_DRAFT_PREFIX', 's60-ex-num', 'bleu'); if (!e) return;
-    var fmtTxt = valeur('INV_NUM_FORMAT'), cb = saisie('INV_NUM_FORMAT'), c = cb && window.$find && $find(cb.id.replace(/_Input$/, ''));
-    var fmt = (c && c.get_value && c.get_value()) || FORMATS[fmtTxt] || FORMATS[fmtTxt.replace(/\d{4}/, '2026')] || '{PREFIXE}-{NUMERO}';
-    var d = new Date(), n = String(Math.max(1, parseInt(valeur('INV_NUM_START'), 10) || 1)), z = Math.min(10, parseInt(valeur('INV_NUM_DIGITS'), 10) || 4);
-    while (n.length < z) n = '0' + n;
-    var no = fmt.replace('{PREFIXE}', valeur('INV_NUM_PREFIX')).replace('{AAAA}', d.getFullYear()).replace('{MM}', ('0' + (d.getMonth() + 1)).slice(-2)).replace('{NUMERO}', n);
-    var bro = valeur('INV_DRAFT_PREFIX');
-    e.innerHTML = 'Première facture : <b>' + no + '</b>' + (bro ? ' · un brouillon s\'affiche ainsi : <b>' + bro + '-…</b>' : '') + (/oui/i.test(valeur('INV_NUM_RESET_YEARLY')) ? ' · le compteur repart à ' + n + ' chaque année.' : '');
+    var r = exempleNumero('INV'), bro = valeur('INV_DRAFT_PREFIX');
+    e.innerHTML = 'Première facture : <b>' + r[0] + '</b>' + (bro ? ' · un brouillon s\'affiche ainsi : <b>' + bro + '-…</b>' : '') + (/oui/i.test(valeur('INV_NUM_RESET_YEARLY')) ? ' · le compteur repart à ' + r[1] + ' chaque année.' : '');
+  }
+  function numeroSoumission() {
+    var e = encart('SOUM_NUM_RESET_YEARLY', 's60-ex-num-soum', 'bleu'); if (!e) return;
+    var r = exempleNumero('SOUM');
+    e.innerHTML = 'Exemple : <b>' + r[0] + '</b>' + (r[2] === '{NUMERO}' ? ' · avec ce format, la numérotation continue après le plus grand numéro déjà utilisé.' : '') + (/oui/i.test(valeur('SOUM_NUM_RESET_YEARLY')) ? ' · le compteur repart à ' + r[1] + ' chaque année.' : '') + ' Le numéro est attribué à l\'enregistrement de la soumission.';
   }
   function etatBancaire() { if (!champs.COMPTE_BANQUE) return; var v = valeur('COMPTE_BANQUE');
     if (!v || /sélectionnez|aucun/i.test(v)) note('COMPTE_BANQUE', 'Aucun compte par défaut choisi : choisissez celui qui reçoit vos encaissements.', 's60-warn'); else note('COMPTE_BANQUE', NOTES.COMPTE_BANQUE); }
@@ -185,7 +200,7 @@
     if (liste.split('|').indexOf(prof) < 0) note('METIER', 'Ce métier n\'est pas prévu pour le profil choisi : « Qui fait quoi » affichera tous ses paramètres au lieu de ceux de votre métier.', 's60-warn');
     else note('METIER', NOTES.METIER, 's60-ok');
   }
-  function majCalculs() { exempleTaxes(); numeroFacture(); etatBancaire(); etatComptable(); etatMetier(); }
+  function majCalculs() { exempleTaxes(); numeroFacture(); numeroSoumission(); etatBancaire(); etatComptable(); etatMetier(); }
   majCalculs();
 
   /* ---------- Barre « modifications non enregistrées » ---------- */

@@ -147,7 +147,11 @@ Public Class wbfSoumissionEdit
             LignesJson = New JavaScriptSerializer().Serialize(lignes)
         Else
             Statut = "NOUVELLE"
-            tbNumero.Text = Convert.ToString(cfg("ProchainNumero"))
+            ' (T476) Le numéro est attribué à l'enregistrement selon Paramètres › Soumission ;
+            ' l'aperçu s'affiche en filigrane. Un numéro saisi à la main est gardé tel quel.
+            tbNumero.Text = ""
+            tbNumero.Attributes("placeholder") = String.Format(L("numeroAuto"), Convert.ToString(cfg("ProchainNumero")))
+            tbNumero.ToolTip = L("numeroAutoTip")
             tbDate.Text = Date.Today.ToString("yyyy-MM-dd")
             tbExpiration.Text = Date.Today.AddDays(30).ToString("yyyy-MM-dd")
         End If
@@ -360,6 +364,8 @@ Public Class wbfSoumissionEdit
             Case "choisirClient" : Return Choose3(lang, "— Choisir un client —", "— Choose a customer —", "— Elegir un cliente —")
             Case "aChoisir" : Return Choose3(lang, "à choisir dans la liste", "choose from the list", "elegir en la lista")
             Case "numero" : Return Choose3(lang, "Numéro", "Number", "Número")
+            Case "numeroAuto" : Return Choose3(lang, "Auto : {0}", "Auto: {0}", "Auto: {0}")
+            Case "numeroAutoTip" : Return Choose3(lang, "Laissez vide : le numéro suivant (Paramètres › Soumission) est attribué à l'enregistrement.", "Leave empty: the next number (Settings › Quote) is assigned when you save.", "Déjelo vacío: el número siguiente (Ajustes › Presupuesto) se asigna al guardar.")
             Case "date" : Return Choose3(lang, "Date", "Date", "Fecha")
             Case "expiration" : Return Choose3(lang, "Valide jusqu'au", "Valid until", "Válido hasta")
             Case "lignes" : Return Choose3(lang, "Lignes", "Lines", "Líneas")

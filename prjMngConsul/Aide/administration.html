@@ -219,7 +219,7 @@
                 </ul>
                 <div class="piege" data-titre="Piège"><kbd>Vérifier cette adresse</kbd> enregistre le courriel immédiatement, sans passer par <kbd>Enregistrer</kbd>. Changer ensuite l’adresse annule la vérification.</div>
                 <h3>Onglet Facture</h3>
-                <p>Sections : <strong>1 Numérotation des factures</strong>, <strong>2 Document PDF</strong>.</p>
+                <p>Deux sous-onglets : <strong>Numérotation</strong> (section « Numérotation des factures ») et <strong>Modèle de facture</strong> (sections « Modèle du PDF » et « Document PDF »). <kbd>Enregistrer</kbd> enregistre les deux sous-onglets à la fois.</p>
                 <table>
                     <thead><tr><th>Paramètre</th><th>Détails</th></tr></thead>
                     <tbody>
@@ -231,12 +231,26 @@
                         <tr><td>Nombre de chiffres</td><td>Défaut 4.</td></tr>
                         <tr><td>Format du numéro</td><td>PREFIXE-2026-0001 (défaut), PREFIXE202612-0001, PREFIXE-0001, 2026-0001 ou 0001.</td></tr>
                         <tr><td>Modèle des factures clients</td><td>La présentation du PDF des factures clients, parmi 5 modèles : <strong>Moderne</strong> (défaut, bleu), <strong>Classique</strong> (sobre, police à empattements), <strong>Minimal</strong> (gris, sans aplats), <strong>Bandeau</strong> (en-tête vert sarcelle) et <strong>Compact</strong> (violet, serré, pour les longues factures). Choisissez dans la liste ou cliquez une vignette ; la loupe 🔍 d’une vignette ouvre un aperçu PDF avec des données fictives. Après <kbd>Enregistrer</kbd>, le PDF de chaque facture est refait dans le nouveau modèle la prochaine fois qu’il est ouvert ou envoyé.</td></tr>
-                        <tr><td>Modèle des soumissions</td><td>Les mêmes 5 modèles pour le PDF des soumissions (bouton <kbd>PDF</kbd> de <span class="chemin">Revenus › Soumissions</span>). Le choix est indépendant de celui des factures.</td></tr>
+
                         <tr><td>Réinitialiser le compteur chaque année</td><td>Défaut Non.</td></tr>
                         <tr><td>Préfixe de brouillon</td><td>Défaut « BRO » : une facture non comptabilisée s’affiche BRO-… jusqu’à sa comptabilisation.</td></tr>
                     </tbody>
                 </table>
                 <p><strong>Aperçu du numéro</strong> : selon le préfixe, le format, le nombre de chiffres et le début du numéro, l’onglet affiche le premier numéro de facture qui sera attribué, l’allure d’un brouillon (préfixe de brouillon) et indique si le compteur repart chaque année.</p>
+                <h3>Onglet Soumission</h3>
+                <p>Deux sous-onglets, comme l’onglet Facture : <strong>Numérotation</strong> et <strong>Modèle de soumission</strong>.</p>
+                <table>
+                    <thead><tr><th>Paramètre</th><th>Détails</th></tr></thead>
+                    <tbody>
+                        <tr><td>Préfixe du numéro de soumission</td><td>Défaut « SOU ». Utilisé seulement si le format contient PREFIXE.</td></tr>
+                        <tr><td>Format du numéro</td><td>Les mêmes 5 formats que les factures. Défaut <strong>0001</strong> (numéro seul) : c’est la numérotation d’avant, qui continue après le plus grand numéro entier déjà utilisé (soumissions reprises de QuickBooks comprises).</td></tr>
+                        <tr><td>Nombre de chiffres</td><td>Défaut 4.</td></tr>
+                        <tr><td>Début du numéro</td><td>Défaut 1001. Le compteur ne descend jamais sous ce nombre.</td></tr>
+                        <tr><td>Recommencer chaque année</td><td>Défaut Non. Oui : un compteur par année (utile avec un format qui contient l’année).</td></tr>
+                        <tr><td>Modèle des soumissions</td><td>Les mêmes 5 modèles que les factures, pour le PDF des soumissions (bouton <kbd>PDF</kbd> de <span class="chemin">Revenus › Soumissions</span>). Le choix est indépendant de celui des factures.</td></tr>
+                    </tbody>
+                </table>
+                <p>Le numéro est <strong>attribué à l’enregistrement</strong> d’une nouvelle soumission : la fiche affiche en filigrane « Auto : … », le numéro prévu. Un numéro tapé à la main est gardé tel quel. Un numéro déjà pris n’est jamais redonné : le compteur passe au suivant libre. L’encadré bleu de l’onglet montre un exemple de numéro selon vos réglages.</p>
                 <h3>Onglet Traitement</h3>
                 <p>Section : <strong>Traitement automatique</strong>.</p>
                 <p>« Reçu comptabilisé automatiquement » (Oui/Non, défaut Non) : à Oui, un reçu lu par l’IA est comptabilisé sans validation manuelle.</p>
@@ -796,7 +810,7 @@
                 </ul>
                 <div class="piege" data-titre="Pitfall"><kbd>Verify this address</kbd> saves the email immediately, without <kbd>Save</kbd>. Changing the address afterwards cancels the verification.</div>
                 <h3>Invoice tab</h3>
-                <p>Sections: <strong>1 Invoice numbering</strong>, <strong>2 PDF document</strong>.</p>
+                <p>Two sub-tabs: <strong>Numérotation</strong> (Numbering, section “Invoice numbering”) and <strong>Modèle de facture</strong> (Invoice template, sections “PDF template” and “PDF document”). <kbd>Enregistrer</kbd> (Save) saves both sub-tabs at once.</p>
                 <table>
                     <thead><tr><th>Setting</th><th>Details</th></tr></thead>
                     <tbody>
@@ -808,12 +822,26 @@
                         <tr><td>Number of digits</td><td>Default 4.</td></tr>
                         <tr><td>Number format</td><td>PREFIX-2026-0001 (default), PREFIX202612-0001, PREFIX-0001, 2026-0001 or 0001.</td></tr>
                         <tr><td>Customer invoice template</td><td>The layout of customer invoice PDFs, among 5 templates: <strong>Modern</strong> (default, blue), <strong>Classic</strong> (plain, serif font), <strong>Minimal</strong> (grey, no fills), <strong>Banner</strong> (teal header) and <strong>Compact</strong> (purple, tight, for long invoices). Choose from the list or click a thumbnail; the 🔍 on a thumbnail opens a PDF preview with sample data. After <kbd>Enregistrer</kbd> (Save), each invoice PDF is rebuilt in the new template the next time it is opened or sent.</td></tr>
-                        <tr><td>Quote template</td><td>The same 5 templates for quote PDFs (the <kbd>PDF</kbd> button in <span class="chemin">Revenus › Soumissions</span>). This choice is independent of the invoice one.</td></tr>
+
                         <tr><td>Reset counter every year</td><td>Default No.</td></tr>
                         <tr><td>Draft prefix</td><td>Default “BRO”: an unposted invoice shows BRO-… until it is posted.</td></tr>
                     </tbody>
                 </table>
                 <p><strong>Number preview</strong>: based on the prefix, format, number of digits and starting number, the tab shows the first invoice number that will be assigned, what a draft looks like (draft prefix) and whether the counter restarts every year.</p>
+                <h3>Quote tab (Soumission)</h3>
+                <p>Two sub-tabs, like the Invoice tab: <strong>Numérotation</strong> (Numbering) and <strong>Modèle de soumission</strong> (Quote template).</p>
+                <table>
+                    <thead><tr><th>Setting</th><th>Details</th></tr></thead>
+                    <tbody>
+                        <tr><td>Quote number prefix</td><td>Default “SOU”. Used only when the format contains PREFIX.</td></tr>
+                        <tr><td>Number format</td><td>The same 5 formats as invoices. Default <strong>0001</strong> (number only): the previous numbering, which continues after the highest whole number already used (quotes imported from QuickBooks included).</td></tr>
+                        <tr><td>Number of digits</td><td>Default 4.</td></tr>
+                        <tr><td>Starting number</td><td>Default 1001. The counter never goes below this number.</td></tr>
+                        <tr><td>Restart every year</td><td>Default No. Yes: one counter per year (useful with a format that contains the year).</td></tr>
+                        <tr><td>Quote template</td><td>The same 5 templates as invoices, for quote PDFs (the <kbd>PDF</kbd> button in <span class="chemin">Revenus › Soumissions</span>). This choice is independent of the invoice one.</td></tr>
+                    </tbody>
+                </table>
+                <p>The number is <strong>assigned when a new quote is saved</strong>: the form shows the expected number greyed out as “Auto: …”. A number typed by hand is kept as is. A number already taken is never reused: the counter moves to the next free one. The blue box in the tab shows a sample number based on your settings.</p>
                 <h3>Processing tab</h3>
                 <p>Section: <strong>Automatic processing</strong>.</p>
                 <p>“Receipt posted automatically” (Yes/No, default No): when Yes, a receipt read by the AI is posted without manual validation.</p>
@@ -1373,7 +1401,7 @@
                 </ul>
                 <div class="piege" data-titre="Trampa"><kbd>Verificar esta dirección</kbd> guarda el correo de inmediato, sin pasar por <kbd>Guardar</kbd>. Cambiar luego la dirección anula la verificación.</div>
                 <h3>Pestaña Factura</h3>
-                <p>Secciones: <strong>1 Numeración de las facturas</strong>, <strong>2 Documento PDF</strong>.</p>
+                <p>Dos subpestañas: <strong>Numérotation</strong> (Numeración, sección «Numeración de las facturas») y <strong>Modèle de facture</strong> (Plantilla de factura, secciones «Plantilla del PDF» y «Documento PDF»). <kbd>Enregistrer</kbd> (Guardar) guarda ambas subpestañas a la vez.</p>
                 <table>
                     <thead><tr><th>Parámetro</th><th>Detalles</th></tr></thead>
                     <tbody>
@@ -1385,12 +1413,26 @@
                         <tr><td>Cantidad de dígitos</td><td>Por defecto 4.</td></tr>
                         <tr><td>Formato del número</td><td>PREFIJO-2026-0001 (por defecto), PREFIJO202612-0001, PREFIJO-0001, 2026-0001 o 0001.</td></tr>
                         <tr><td>Plantilla de facturas de clientes</td><td>La presentación del PDF de las facturas de clientes, entre 5 plantillas: <strong>Moderno</strong> (por defecto, azul), <strong>Clásico</strong> (sobrio, letra con serifas), <strong>Minimalista</strong> (gris, sin fondos), <strong>Banda</strong> (encabezado verde azulado) y <strong>Compacto</strong> (violeta, ajustado, para facturas largas). Elija en la lista o haga clic en una miniatura; la lupa 🔍 de una miniatura abre una vista previa PDF con datos ficticios. Tras <kbd>Enregistrer</kbd> (Guardar), el PDF de cada factura se rehace con la nueva plantilla la próxima vez que se abre o se envía.</td></tr>
-                        <tr><td>Plantilla de presupuestos</td><td>Las mismas 5 plantillas para el PDF de los presupuestos (botón <kbd>PDF</kbd> de <span class="chemin">Revenus › Soumissions</span>). La elección es independiente de la de las facturas.</td></tr>
+
                         <tr><td>Reiniciar el contador cada año</td><td>Por defecto No.</td></tr>
                         <tr><td>Prefijo de borrador</td><td>Por defecto «BRO»: una factura no contabilizada se muestra BRO-… hasta su contabilización.</td></tr>
                     </tbody>
                 </table>
                 <p><strong>Vista previa del número</strong>: según el prefijo, el formato, la cantidad de dígitos y el inicio del número, la pestaña muestra el primer número de factura que se asignará, el aspecto de un borrador (prefijo de borrador) e indica si el contador se reinicia cada año.</p>
+                <h3>Pestaña Presupuesto (Soumission)</h3>
+                <p>Dos subpestañas, como la pestaña Factura: <strong>Numérotation</strong> (Numeración) y <strong>Modèle de soumission</strong> (Plantilla de presupuesto).</p>
+                <table>
+                    <thead><tr><th>Parámetro</th><th>Detalles</th></tr></thead>
+                    <tbody>
+                        <tr><td>Prefijo del número de presupuesto</td><td>Por defecto «SOU». Solo se usa si el formato contiene PREFIJO.</td></tr>
+                        <tr><td>Formato del número</td><td>Los mismos 5 formatos que las facturas. Por defecto <strong>0001</strong> (solo el número): la numeración anterior, que continúa después del número entero más alto ya usado (presupuestos importados de QuickBooks incluidos).</td></tr>
+                        <tr><td>Cantidad de dígitos</td><td>Por defecto 4.</td></tr>
+                        <tr><td>Número inicial</td><td>Por defecto 1001. El contador nunca baja de este número.</td></tr>
+                        <tr><td>Reiniciar cada año</td><td>Por defecto No. Sí: un contador por año (útil con un formato que contiene el año).</td></tr>
+                        <tr><td>Plantilla de presupuestos</td><td>Las mismas 5 plantillas que las facturas, para el PDF de los presupuestos (botón <kbd>PDF</kbd> de <span class="chemin">Revenus › Soumissions</span>). La elección es independiente de la de las facturas.</td></tr>
+                    </tbody>
+                </table>
+                <p>El número se <strong>asigna al guardar</strong> un presupuesto nuevo: la ficha muestra en gris «Auto: …», el número previsto. Un número escrito a mano se conserva tal cual. Un número ya usado nunca se repite: el contador pasa al siguiente libre. El recuadro azul de la pestaña muestra un ejemplo de número según sus ajustes.</p>
                 <h3>Pestaña Procesamiento</h3>
                 <p>Sección: <strong>Procesamiento automático</strong>.</p>
                 <p>«Recibo contabilizado automáticamente» (Sí/No, por defecto No): en Sí, un recibo leído por la IA se contabiliza sin validación manual.</p>
