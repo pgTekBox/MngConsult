@@ -89,21 +89,39 @@ Public Class wbfCabDossiers
         End Select
     End Function
 
+    ' Entre dans un dossier du périmètre (s0211 doit l'accorder) et ouvre son tableau
+    ' de bord — ou, avec &doc=Id&sens=C|F (lien d'une facture en retard de Ma journée),
+    ' la facture client (C) ou fournisseur (F). La page de la facture vérifie elle-même
+    ' qu'elle appartient au dossier (ExigerAppartenance).
     Private Sub EntrerDossier(guidStr As String)
         Dim g As Guid
+        Dim acces As Boolean = False
         If Guid.TryParse(guidStr, g) Then
             Try
                 Dim p As New Collection
                 p.Add(New SqlParameter("@UserId", UserEmail))
                 p.Add(New SqlParameter("@CompanyGUID", g))
-                ExecuteSQLds("s0211ValidateCompanyAccess", p)
+                Dim outAccess As New SqlParameter("@HasAccess", SqlDbType.Bit) With {.Direction = ParameterDirection.Output}
+                p.Add(outAccess)
+                ExecuteSQL("s0211ValidateCompanyAccess", p)
+                acces = outAccess.Value IsNot Nothing AndAlso Not IsDBNull(outAccess.Value) AndAlso CBool(outAccess.Value)
             Catch
+                acces = False
             End Try
-            EnPortailComptable = False
-            Company = g
-            Response.Redirect("~/Default.aspx")
+        End If
+        If Not acces Then
+            Response.Redirect("~/wbfCabDossiers.aspx") : Return
+        End If
+        EnPortailComptable = False
+        Company = g
+        Dim doc As Integer = CInt(Val(Request.QueryString("doc")))
+        Dim sens As String = Convert.ToString(Request.QueryString("sens")).ToUpperInvariant()
+        If doc > 0 AndAlso sens = "C" Then
+            Response.Redirect("~/wbfInvoiceEdit.aspx?Id=" & doc)
+        ElseIf doc > 0 AndAlso sens = "F" Then
+            Response.Redirect("~/wbfSupplierInvoinceEdit.aspx?Id=" & doc)
         Else
-            Response.Redirect("~/wbfCabDossiers.aspx")
+            Response.Redirect("~/Default.aspx")
         End If
     End Sub
 

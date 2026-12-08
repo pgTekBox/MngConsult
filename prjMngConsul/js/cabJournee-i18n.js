@@ -37,6 +37,7 @@ window.MJ_I18N={
 "Autorisation":["Authorization","Autorización"],
 "Proposition de 60":["60’s proposal","Propuesta de 60"],
 "Plus tard":["Later","Más tarde"],
+"Ouvrir la facture":["Open the invoice","Abrir la factura"],
 "Annuler":["Undo","Deshacer"],
 "Sans échéance":["No due date","Sin vencimiento"],
 "En retard de {0} jours":["{0} days overdue","{0} días de retraso"],

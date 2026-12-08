@@ -27,6 +27,9 @@
 #mj .btn{background:var(--marine);color:#fff;border:0;border-radius:999px;height:44px;padding:0 20px;font-weight:800;cursor:pointer;white-space:nowrap}
 #mj .btn:hover{background:var(--marine-fonce)}
 #mj .btn-ghost{border:1px solid var(--bord);background:#fff;border-radius:999px;padding:7px 12px;font-weight:700;cursor:pointer}
+#mj a.btn-ghost{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+#mj a.btn-ghost[hidden]{display:none}
+#mj .dt-ouvrir{display:block;font-size:12px;font-weight:700;color:#1B4F9C;margin-top:2px}
 #mj .btn-ghost:hover{border-color:var(--marine)}
 #mj .lien{background:none;border:0;color:var(--encre2);font-weight:800;font-size:14px;cursor:pointer;padding:4px 6px;border-radius:8px}
 #mj .lien:hover{background:var(--fond);color:var(--encre)}
@@ -353,6 +356,7 @@
     </div>
     <div class="d60-pied">
       <span class="dt-total" id="d60-total"></span>
+      <a class="btn-ghost" id="d60-lien" href="#" hidden>Ouvrir la facture</a>
       <button type="button" class="btn-ghost" id="d60-tard">Plus tard</button>
       <button type="button" class="btn" id="d60-ok"></button>
     </div>
@@ -487,7 +491,7 @@ if(REEL){
   PERS=SRV.pers.map(p=>({id:p.id,nom:p.nom,role:p.role||'',patron:!!p.patron,cap:p.cap||8}));
   CLI=SRV.cli.map(c=>({i:c.i,nom:c.nom,metier:c.metier||'',p:c.p}));
   A=SRV.a; AMT=[];
-  T=SRV.t.map(x=>({id:x.id,taskId:x.taskId,c:x.c,a:x.a,j:x.j,resp:x.resp,x:x.x,fait:false}));
+  T=SRV.t.map(x=>({id:x.id,taskId:x.taskId,c:x.c,a:x.a,j:x.j,resp:x.resp,x:x.x,lien:x.lien||'',fait:false}));
   // Pas de bandeau ni de commutateur « connecté comme » en mode réel.
   const _d=MJ.querySelector('.mj-demo'); if(_d) _d.style.display='none';
   const _v=MJ.querySelector('.mj-vue'); if(_v) _v.style.display='none';
@@ -551,7 +555,9 @@ function rendre(){
   const L=visibles(false);
   let h='';
   for(let r=1;r<=5;r++){
-    const lr=L.filter(t=>rang(t)===r).sort((x,y)=>x.j-y.j); if(!lr.length) continue;
+    // Factures en retard : encaissements (ordre 0) avant le reste (1), décaissements (2) ensuite
+    const ord=t=>{const o=A[t.a]&&A[t.a].ordre;return typeof o==='number'?o:1};
+    const lr=L.filter(t=>rang(t)===r).sort((x,y)=>ord(x)-ord(y)||x.j-y.j); if(!lr.length) continue;
     h+=`<div class="rang"><span class="n">${r}</span>${tr(RANGS[r])}</div>`;
     const vus=new Set();
     lr.forEach(t=>{
@@ -661,6 +667,11 @@ function ouvrir(ids){
     const prepL=(typeof a.prep==='function')?a.prep(CLI[t.c].nom,montant(t),t.x).filter(([k])=>!/montant|à remettre|net|total/i.test(k)):[];
     $('#d60-prep').innerHTML=prepL.map(([k,v])=>`<dt>${esc(tr(k))}</dt><dd>${esc(REEL?v:tr(v))}</dd>`).join('')||`<dt>${tr('Lot')}</dt><dd>${tr('Prêt')}</dd>`;
   }
+  // Facture en retard : lien pour l'ouvrir dans son dossier (une seule) ; en lot, un lien par ligne
+  const lien=$('#d60-lien');
+  if(g.length===1&&t.lien){lien.href=t.lien;lien.textContent=tr('Ouvrir la facture');lien.hidden=false}else{lien.hidden=true}
+  if(g.length>1){document.querySelectorAll('#d60-gauche tr[data-tr]').forEach(ligne=>{const x=T.find(o=>o.id===+ligne.dataset.tr);if(!x||!x.lien)return;
+    const lnk=document.createElement('a');lnk.href=x.lien;lnk.className='dt-ouvrir';lnk.textContent=tr('Ouvrir la facture');ligne.children[1].appendChild(lnk)});}
   majTotal(g,a);
   var _au=$('.d60-auto'); if(_au)_au.style.display=a.auto?'':'none';
   $('#d60-auto').checked=false; $('#d60-auto-t').textContent=a.auto?(g.length>1?a.autoN||a.auto:a.auto):'';

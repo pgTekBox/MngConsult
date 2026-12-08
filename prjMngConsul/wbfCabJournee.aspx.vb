@@ -274,8 +274,11 @@ Public Class wbfCabJournee
             Dim titre As String = Convert.ToString(r("Titre")).Trim()
             If titre = "" Then titre = Txt("Tâche", "Task", "Tarea")
             Dim cle As String = Slug(titre)
+            ' Factures en retard : encaissements (clients, ordre 0) d'abord, décaissements (fournisseurs, ordre 2) ensuite
+            Dim source As String = If(r.Table.Columns.Contains("Source") AndAlso Not IsDBNull(r("Source")), Convert.ToString(r("Source")), "")
             If Not actions.ContainsKey(cle) Then
                 actions(cle) = New With {
+                    .ordre = If(source = "FACT_RETARD", 0, If(source = "FACT_FOURN_RETARD", 2, 1)),
                     .t = titre, .bloc = DeriveBloc(titre), .type = DeriveType(titre),
                     .verbe = "Faire", .s60 = 0, .lot = 1,
                     .pq = "", .droit = "", .auto = "", .et = New Object() {}, .pcs = New String() {}, .dit = "", .prep = New Object() {}}
@@ -285,7 +288,6 @@ Public Class wbfCabJournee
             If dossier = "" Then dossier = Txt("Dossier", "File", "Expediente")
             ' (T483) Une facture en retard : la ligne nomme le dossier et la facture
             ' (numéro · tiers · montant · échéance), pour la retrouver dans le lot.
-            Dim source As String = If(r.Table.Columns.Contains("Source") AndAlso Not IsDBNull(r("Source")), Convert.ToString(r("Source")), "")
             If source = "FACT_RETARD" OrElse source = "FACT_FOURN_RETARD" Then
                 Dim dsc As String = If(IsDBNull(r("Description")), "", Convert.ToString(r("Description")).Trim())
                 If dsc <> "" Then dossier &= " — " & dsc
@@ -305,7 +307,14 @@ Public Class wbfCabJournee
             End If
             Dim desc As String = If(IsDBNull(r("Description")), "", Convert.ToString(r("Description")).Trim())
 
+            ' Lien « Ouvrir la facture » : entre dans le dossier (accès vérifié) puis ouvre la facture
+            Dim lien As String = ""
+            If (source = "FACT_RETARD" OrElse source = "FACT_FOURN_RETARD") AndAlso r.Table.Columns.Contains("DocumentId") AndAlso Not IsDBNull(r("DocumentId")) AndAlso Not IsDBNull(r("CompanyGUID")) Then
+                lien = ResolveUrl("~/wbfCabDossiers.aspx") & "?enter=" & Convert.ToString(r("CompanyGUID")) &
+                       "&doc=" & Convert.ToInt32(r("DocumentId")) & "&sens=" & If(source = "FACT_RETARD", "C", "F")
+            End If
             tx.Add(New With {
+                .lien = lien,
                 .id = tx.Count + 1,
                 .taskId = Convert.ToInt32(r("Id")),
                 .c = ci, .a = cle, .j = jours, .resp = resp, .fait = False, .x = desc})
