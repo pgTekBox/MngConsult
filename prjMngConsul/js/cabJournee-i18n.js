@@ -51,6 +51,7 @@ window.MJ_I18N={
 "Détail":["Details","Detalle"],
 "Facture":["Invoice","Factura"],
 "Ouvrir la facture":["Open the invoice","Abrir la factura"],
+"La facture a des modifications non enregistrées. Fermer quand même ?":["The invoice has unsaved changes. Close anyway?","La factura tiene cambios sin guardar. ¿Cerrar de todos modos?"],
 "Annuler":["Undo","Deshacer"],
 "Sans échéance":["No due date","Sin vencimiento"],
 "En retard de {0} jours":["{0} days overdue","{0} días de retraso"],

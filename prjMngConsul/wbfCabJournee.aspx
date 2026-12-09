@@ -77,6 +77,12 @@
 #mj .btn-p:hover{background:var(--marine-fonce)}
 #mj .btn-lot{background:#DCE7F6;color:var(--marine-fonce);border:0;border-radius:999px;height:38px;padding:0 14px;font-weight:800;cursor:pointer;white-space:nowrap}
 #mj .vide-file{padding:30px 18px;text-align:center;color:var(--encre2)}
+/* Fenêtre de la facture (iframe) — sous les messages appPopup (z-index 999999) */
+#mj .fac-pop{position:fixed;inset:0;z-index:99000;background:rgba(14,31,61,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#mj .fac-pop[hidden]{display:none}
+#mj .fac-pop-fen{background:#fff;border-radius:18px;width:min(1400px,96vw);height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(14,31,61,.38)}
+#mj .fac-pop-tete{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--filet);font-size:16px}
+#mj .fac-pop-fen iframe{flex:1;width:100%;border:0}
 /* Boîtes Encaissements / Décaissements */
 #mj .mj-box{border-top-width:5px}
 #mj .mj-box.enc{border-top-color:#2E8B57}
@@ -362,6 +368,14 @@
     <div class="mj-bande" id="echeances"></div>
   </section>
 
+  <%-- Facture ouverte depuis Ma journée : affichée dans une fenêtre, sans quitter la page --%>
+  <div class="fac-pop" id="fac-pop" hidden role="dialog" aria-modal="true" aria-labelledby="fac-pop-t">
+    <div class="fac-pop-fen">
+      <div class="fac-pop-tete"><b id="fac-pop-t">Facture</b><button type="button" class="btn-ghost" id="fac-pop-x">Fermer</button></div>
+      <iframe id="fac-pop-f" title="Facture"></iframe>
+    </div>
+  </div>
+
   <dialog id="d60" aria-labelledby="d60-titre">
     <div class="dt-tete">
       <span class="ava60 grand" id="d60-ava" aria-hidden="true"></span>
@@ -400,7 +414,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026120902"></script>
+<script src="js/cabJournee-i18n.js?v=2026120903"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
@@ -730,9 +744,9 @@ function ouvrir(ids){
   }
   // Facture en retard : lien pour l'ouvrir dans son dossier (une seule) ; en lot, un lien par ligne
   const lien=$('#d60-lien');
-  if(g.length===1&&t.lien){lien.href=t.lien;lien.textContent=tr('Ouvrir la facture');lien.hidden=false}else{lien.hidden=true}
+  if(g.length===1&&t.lien){lien.href=t.lien;lien.dataset.titre=t.f?tr('Facture')+' '+t.f.n:'';lien.textContent=tr('Ouvrir la facture');lien.hidden=false}else{lien.hidden=true}
   if(g.length>1){document.querySelectorAll('#d60-gauche tr[data-tr]').forEach(ligne=>{const x=T.find(o=>o.id===+ligne.dataset.tr);if(!x||!x.lien)return;
-    const lnk=document.createElement('a');lnk.href=x.lien;lnk.className='dt-ouvrir';lnk.textContent=tr('Ouvrir la facture');ligne.children[1].appendChild(lnk)});}
+    const lnk=document.createElement('a');lnk.href=x.lien;lnk.className='dt-ouvrir';if(x.f)lnk.dataset.titre=tr('Facture')+' '+x.f.n;lnk.textContent=tr('Ouvrir la facture');ligne.children[1].appendChild(lnk)});}
   majTotal(g,a);
   var _au=$('.d60-auto'); if(_au)_au.style.display=a.auto?'':'none';
   $('#d60-auto').checked=false; $('#d60-auto-t').textContent=a.auto?(g.length>1?a.autoN||a.auto:a.auto):'';
@@ -749,6 +763,36 @@ $('#d60-ok').addEventListener('click',()=>{
   toast((g.length>1?tr('{0} actions faites et inscrites au journal de chaque client.',g.length):tr('Fait et inscrit au journal du client.'))+(auto?' '+tr('60 s’en chargera la prochaine fois.'):''),true);
 });
 $('#d60-tard').addEventListener('click',()=>$('#d60').close());
+
+// « Ouvrir » une facture : la page de la facture s'ouvre dans une fenêtre (iframe), sans quitter
+// Ma journée. Le lien passe par wbfCabDossiers?enter=…&doc=…&sens=… (accès vérifié) qui redirige
+// vers la facture. Les pages de facture appellent window.parent.setInvoiceDirty/Clean et ferment
+// par frameElement.radWindow.close() (closeWin) : fournis ici.
+let facModifiee=false;
+window.setInvoiceDirty=()=>{facModifiee=true};
+window.setInvoiceClean=()=>{facModifiee=false};
+function facOuvrir(href,titre){
+  const d=$('#d60'); if(d.open) d.close();
+  const f=$('#fac-pop-f'); facModifiee=false;
+  f.radWindow={close:()=>facFermer(true)};
+  $('#fac-pop-t').textContent=titre||tr('Facture');
+  f.src=href; $('#fac-pop').hidden=false; document.body.style.overflow='hidden';
+}
+function facFermer(force){
+  const fin=()=>{$('#fac-pop').hidden=true;$('#fac-pop-f').src='about:blank';document.body.style.overflow='';facModifiee=false};
+  if(!force&&facModifiee&&window.appConfirm){appConfirm(tr('La facture a des modifications non enregistrées. Fermer quand même ?')).then(ok=>{if(ok)fin()});}
+  else fin();
+}
+$('#fac-pop-x').addEventListener('click',()=>facFermer(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#fac-pop').hidden){e.preventDefault();facFermer(false)}});
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a[href]'); if(!a||!MJ.contains(a)) return;
+  const h=a.getAttribute('href')||''; if(!/wbfCabDossiers(\.aspx)?\?enter=.*&doc=/i.test(h)) return;
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.button===1) return;   // nouvel onglet : laisser faire
+  e.preventDefault();
+  const tr_=a.closest('tr'), num=tr_&&tr_.querySelector('b');
+  facOuvrir(h,a.dataset.titre||(num?tr('Facture')+' '+num.textContent:tr('Facture')));
+});
 $('#d60-fermer').addEventListener('click',()=>$('#d60').close());
 $('#d60').addEventListener('click',e=>{if(e.target===$('#d60'))$('#d60').close()});
 $('#toast-annuler').addEventListener('click',()=>{if(dernier){poster('undo',dernier.map(id=>{const tt=T.find(t=>t.id===id);return tt&&tt.taskId;}));dernier.forEach(id=>{const tt=T.find(t=>t.id===id);if(tt)tt.fait=false;});dernier=null;$('#toast').hidden=true;rendre()}});
