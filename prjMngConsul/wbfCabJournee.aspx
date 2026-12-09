@@ -83,6 +83,11 @@
 #mj .fac-pop-fen{background:#fff;border-radius:18px;width:min(1400px,96vw);height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(14,31,61,.38)}
 #mj .fac-pop-tete{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--filet);font-size:16px}
 #mj .fac-pop-fen iframe{flex:1;width:100%;border:0}
+#mj .mail-fen{width:min(760px,96vw)}
+#mj .mail-meta{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;padding:10px 16px;background:#EEF7F1;border-bottom:1px solid var(--filet);font-size:13.5px}
+#mj .mail-meta dt{color:var(--encre2);font-weight:700}
+#mj .mail-meta dd{margin:0;word-break:break-word}
+#mj .mail-ok{grid-column:1 / -1;color:#0F5A3A;font-weight:800}
 /* Boîtes Encaissements / Décaissements */
 #mj .mj-box{border-top-width:5px}
 #mj .mj-box.enc{border-top-color:#2E8B57}
@@ -381,6 +386,15 @@
     </div>
   </div>
 
+  <%-- Confirmation d'une relance : la copie du courriel envoyé --%>
+  <div class="fac-pop" id="mail-pop" hidden role="dialog" aria-modal="true" aria-labelledby="mail-pop-t">
+    <div class="fac-pop-fen mail-fen">
+      <div class="fac-pop-tete"><b id="mail-pop-t">Relance envoyée</b><button type="button" class="btn-ghost" id="mail-pop-x">Fermer</button></div>
+      <dl class="mail-meta" id="mail-pop-meta"></dl>
+      <iframe id="mail-pop-f" title="Copie du courriel" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
+    </div>
+  </div>
+
   <dialog id="d60" aria-labelledby="d60-titre">
     <div class="dt-tete">
       <span class="ava60 grand" id="d60-ava" aria-hidden="true"></span>
@@ -420,7 +434,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026120905"></script>
+<script src="js/cabJournee-i18n.js?v=2026120906"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
@@ -790,6 +804,7 @@ function relancer(id,btn){
         const auj=new Date(); x.f.rel=auj.getFullYear()+'-'+String(auj.getMonth()+1).padStart(2,'0')+'-'+String(auj.getDate()).padStart(2,'0'); x.f.relCanal='COURRIEL';
         if($('#d60').open&&courant&&courant.length===1&&courant[0]===x.id) ouvrir(courant);
         rendre();
+        if(d.copie) montrerCopie(d.copie);
         toast(d.simule?tr('Relance simulée (rien n’est parti) : {0}',d.email):tr(d.paiement==='square'?'Relance envoyée à {0}, avec lien de paiement et PDF.':'Relance envoyée à {0}, avec instructions Interac et PDF.',d.email),false);
         if(d.simule&&d.apercu) window.open(d.apercu,'_blank');
       }).catch(()=>{if(btn) btn.disabled=false;showAppMessage(tr('La relance n’a pas pu être envoyée.'));});
@@ -817,6 +832,20 @@ function facFermer(force){
   else fin();
 }
 $('#fac-pop-x').addEventListener('click',()=>facFermer(false));
+// Copie du courriel de relance envoyé (confirmation) : en-têtes + corps dans un cadre isolé (sandbox)
+function montrerCopie(cp){
+  const d=$('#d60'); if(d.open) d.close();
+  $('#mail-pop-t').textContent=tr('Relance envoyée');
+  $('#mail-pop-meta').innerHTML=`<div class="mail-ok">✓ ${esc(tr('Le courriel est parti dans la file d’envoi. Voici la copie exacte.'))}</div>`+
+    `<dt>${esc(tr('À'))}</dt><dd>${esc(cp.a)}</dd>`+(cp.repondreA?`<dt>${esc(tr('Répondre à'))}</dt><dd>${esc(cp.repondreA)}</dd>`:'')+
+    `<dt>${esc(tr('Objet'))}</dt><dd>${esc(cp.sujet)}</dd>`+
+    `<dt>${esc(tr('Pièces jointes'))}</dt><dd>${cp.pieces&&cp.pieces.length?cp.pieces.map(p=>'📎 '+esc(p)).join(', '):esc(tr('Aucune'))}</dd>`;
+  $('#mail-pop-f').srcdoc='<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank"></head><body style="margin:0">'+cp.html+'</body></html>';
+  $('#mail-pop').hidden=false; document.body.style.overflow='hidden';
+}
+function copieFermer(){$('#mail-pop').hidden=true;$('#mail-pop-f').srcdoc='';document.body.style.overflow=''}
+$('#mail-pop-x').addEventListener('click',copieFermer);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#mail-pop').hidden){e.preventDefault();copieFermer()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#fac-pop').hidden){e.preventDefault();facFermer(false)}});
 document.addEventListener('click',e=>{
   const a=e.target.closest('a[href]'); if(!a||!MJ.contains(a)) return;

@@ -253,7 +253,13 @@ Public Class RappelFactureHandler
         Dim c As New StringBuilder()
         c.Append("<div style=""background:#F2F5F9;padding:24px 12px;font-family:Segoe UI,Arial,sans-serif;color:#0E1F3D"">")
         c.Append("<table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" style=""max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #E3E9F1"">")
-        ' En-tête
+        ' En-tête : logo de la compagnie (image intégrée « cid: », réduite) puis la bande bleue
+        Dim logo As Byte() = LogoCourriel(company)
+        If logo IsNot Nothing Then
+            c.Append("<tr><td style=""padding:22px 28px 16px;background:#ffffff"">")
+            c.Append("<img src=""").Append(MarqueLogo).Append(""" alt=""").Append(enc(compagnie)).Append(""" style=""display:block;max-width:220px;max-height:80px;height:auto;border:0"">")
+            c.Append("</td></tr>")
+        End If
         c.Append("<tr><td style=""background:#1B4F9C;padding:22px 28px;color:#ffffff"">")
         c.Append("<div style=""font-size:20px;font-weight:800"">").Append(enc(If(compagnie <> "", compagnie, T("Rappel de paiement", "Payment reminder", "Recordatorio de pago")))).Append("</div>")
         c.Append("<div style=""font-size:13px;opacity:.85;margin-top:4px"">").Append(enc(T("Rappel de paiement", "Payment reminder", "Recordatorio de pago"))).Append("</div>")
@@ -312,7 +318,7 @@ Public Class RappelFactureHandler
             context.Session("FakeEmail") = New FakeEmailMessage With {
                 .ToEmail = email,
                 .Subject = sujet,
-                .HtmlBody = c.ToString()
+                .HtmlBody = If(logo Is Nothing, c.ToString(), c.ToString().Replace(MarqueLogo, "data:image/png;base64," & Convert.ToBase64String(logo)))
             }
             Inscrire(company, docId, "COURRIEL", PrefixeSimule & email, userId, Nothing)
             Repondre(context, js, 200, New With {.ok = True, .simule = True, .email = email, .apercu = "wbfFakeEmail.aspx"})
@@ -322,7 +328,7 @@ Public Class RappelFactureHandler
         Dim pm As New Collection
         pm.Add(New SqlParameter("@To", email))
         pm.Add(New SqlParameter("@Subject", sujet))
-        pm.Add(New SqlParameter("@HTMLBody", c.ToString()))
+        pm.Add(New SqlParameter("@HTMLBody", c.ToString().Replace(MarqueLogo, "cid:" & CidLogo)))
         ' Reply-To = courriel vérifié de la compagnie (jamais en From : SPF)
         CompanyMail.AddReplyToParam(pm, ConnectionString, company)
 
@@ -345,11 +351,73 @@ Public Class RappelFactureHandler
                     cmd.ExecuteNonQuery()
                 End Using
             End If
+            ' Logo intégré au corps (ContentId → image en ligne, cf. SrvAI clsTaskMail)
+            If mailId.HasValue AndAlso logo IsNot Nothing Then
+                Using cmd As New SqlCommand("s1579InsertAttachemnt_A", conn) With {.CommandType = CommandType.StoredProcedure}
+                    cmd.Parameters.Add(New SqlParameter("@FileName", "logo.png"))
+                    cmd.Parameters.Add(New SqlParameter("@content", logo))
+                    cmd.Parameters.Add(New SqlParameter("@MailId", mailId.Value))
+                    cmd.Parameters.Add(New SqlParameter("@ContentType", "image/png"))
+                    cmd.Parameters.Add(New SqlParameter("@ContentId", CidLogo))
+                    cmd.ExecuteNonQuery()
+                End Using
+            End If
         End Using
 
         Inscrire(company, docId, "COURRIEL", email, userId, mailId)
-        Repondre(context, js, 200, New With {.ok = True, .email = email, .paiement = If(lienPayer <> "", "square", "interac"), .pdf = (pdf IsNot Nothing)})
+        ' Copie du courriel pour la confirmation à l'écran (le logo en data: pour l'aperçu)
+        Dim apercuHtml As String = c.ToString()
+        If logo IsNot Nothing Then apercuHtml = apercuHtml.Replace(MarqueLogo, "data:image/png;base64," & Convert.ToBase64String(logo))
+        Dim pieces As New List(Of String)
+        If pdf IsNot Nothing AndAlso pdf.Length > 0 Then pieces.Add(pdfNom)
+        Repondre(context, js, 200, New With {.ok = True, .email = email, .paiement = If(lienPayer <> "", "square", "interac"), .pdf = (pdf IsNot Nothing),
+                                             .copie = New With {.a = email, .repondreA = replyTo, .sujet = sujet, .html = apercuHtml, .pieces = pieces}})
     End Sub
+
+    Private Const MarqueLogo As String = "{{LOGO-COMPAGNIE}}"
+    Private Const CidLogo As String = "logo-compagnie"
+
+    ''' <summary>
+    ''' Le logo de la compagnie (s0690) réduit pour un courriel : PNG d'au plus 320 × 120 px
+    ''' (les logos enregistrés pèsent souvent près de 1 Mo). Nothing s'il n'y en a pas.
+    ''' </summary>
+    Private Shared Function LogoCourriel(company As Guid) As Byte()
+        Try
+            Dim brut As Byte() = Nothing
+            Using conn As New SqlConnection(ConnectionString)
+                Using cmd As New SqlCommand("s0690GetCompanyLogo", conn) With {.CommandType = CommandType.StoredProcedure}
+                    cmd.Parameters.Add(New SqlParameter("@CompanyGUID", company))
+                    conn.Open()
+                    Using rd As SqlDataReader = cmd.ExecuteReader()
+                        If rd.Read() AndAlso Not IsDBNull(rd("Logo")) Then brut = CType(rd("Logo"), Byte())
+                    End Using
+                End Using
+            End Using
+            If brut Is Nothing OrElse brut.Length = 0 Then Return Nothing
+            Using ms As New MemoryStream(brut)
+                Using img As System.Drawing.Image = System.Drawing.Image.FromStream(ms)
+                    Dim ratio As Double = Math.Min(1.0, Math.Min(320.0 / img.Width, 120.0 / img.Height))
+                    Dim w As Integer = Math.Max(1, CInt(Math.Round(img.Width * ratio)))
+                    Dim h As Integer = Math.Max(1, CInt(Math.Round(img.Height * ratio)))
+                    Using bmp As New System.Drawing.Bitmap(w, h)
+                        Using g As System.Drawing.Graphics = System.Drawing.Graphics.FromImage(bmp)
+                            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic
+                            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality
+                            g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality
+                            g.Clear(System.Drawing.Color.White)
+                            g.DrawImage(img, 0, 0, w, h)
+                        End Using
+                        Using sortie As New MemoryStream()
+                            bmp.Save(sortie, System.Drawing.Imaging.ImageFormat.Png)
+                            Return sortie.ToArray()
+                        End Using
+                    End Using
+                End Using
+            End Using
+        Catch
+            Return Nothing
+        End Try
+    End Function
 
     Private Shared Sub LigneResume(c As StringBuilder, libelle As String, valeurHtml As String, derniere As Boolean)
         Dim bord As String = If(derniere, "", "border-bottom:1px solid #E3E9F1;")
