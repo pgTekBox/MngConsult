@@ -18,6 +18,8 @@ Public Class clsMime
         Public Body As String = ""
         Public IsHtml As Boolean = False
         Public Attachments As New List(Of String)
+        ''' <summary>Images intégrées (Content-ID → data: URI), pour résoudre les « cid: » du HTML.</summary>
+        Public Inline As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
     End Class
 
     Private Shared ReadOnly Latin1 As Encoding = Encoding.GetEncoding(28591)
@@ -35,7 +37,28 @@ Public Class clsMime
             res.IsHtml = False
         End Try
         If res.Body Is Nothing Then res.Body = ""
+        ' Images intégrées : src="cid:xxx" → data: URI (l'iframe d'affichage n'a pas accès aux parties MIME)
+        If res.IsHtml AndAlso res.Inline.Count > 0 Then
+            For Each kv As KeyValuePair(Of String, String) In res.Inline
+                res.Body = Text.RegularExpressions.Regex.Replace(res.Body, "cid:" & Text.RegularExpressions.Regex.Escape(kv.Key),
+                                                                 kv.Value.Replace("$", "$$"), Text.RegularExpressions.RegexOptions.IgnoreCase)
+            Next
+        End If
         Return res
+    End Function
+
+    ''' <summary>Décode un en-tête (objet, nom) contenant des mots encodés RFC 2047 (=?utf-8?B?…?= / =?utf-8?Q?…?=),
+    ''' y compris plusieurs mots à la suite (l'espace entre deux mots encodés adjacents est ignoré).</summary>
+    Public Shared Function DecodeHeader(s As String) As String
+        If String.IsNullOrEmpty(s) OrElse s.IndexOf("=?") < 0 Then Return If(s, "")
+        Try
+            Dim mot As String = "=\?[^?\s]+\?[BbQq]\?[^?\s]*\?="
+            ' espaces entre deux mots encodés : à supprimer (RFC 2047 §6.2)
+            Dim t As String = Text.RegularExpressions.Regex.Replace(s, "(" & mot & ")\s+(?=" & mot & ")", "$1")
+            Return Text.RegularExpressions.Regex.Replace(t, mot, Function(m) DecodeHeaderWord(m.Value))
+        Catch
+            Return s
+        End Try
     End Function
 
     ' Analyse une "partie" MIME (texte Latin1) et remplit res avec le meilleur corps.
@@ -58,8 +81,11 @@ Public Class clsMime
             For Each seg As String In segments
                 Dim sub_ As New MimeResult()
                 ParsePart(seg, sub_)
-                ' remonter les pièces jointes trouvées
+                ' remonter les pièces jointes et images intégrées trouvées
                 res.Attachments.AddRange(sub_.Attachments)
+                For Each kv As KeyValuePair(Of String, String) In sub_.Inline
+                    res.Inline(kv.Key) = kv.Value
+                Next
                 If sub_.Body <> "" Then
                     If sub_.IsHtml AndAlso htmlRes Is Nothing Then
                         htmlRes = sub_
@@ -77,11 +103,19 @@ Public Class clsMime
             Return
         End If
 
+        ' Feuille : image intégrée (Content-ID, non « attachment ») → data: URI pour les « cid: »
+        Dim cid As String = GetHeader(headers, "content-id", "").Trim().Trim("<"c, ">"c, " "c)
+        If cid <> "" AndAlso Not ctLower.StartsWith("text/") AndAlso Not disp.StartsWith("attachment") Then
+            Dim octets As Byte() = DecodeContent(body, cte)
+            res.Inline(cid) = "data:" & ct.Split(";"c)(0).Trim() & ";base64," & Convert.ToBase64String(octets)
+            Return
+        End If
+
         ' Feuille : pièce jointe ?
         Dim fileName As String = GetParam(disp, "filename")
         If fileName = "" Then fileName = GetParam(ct, "name")
         If disp.StartsWith("attachment") OrElse (fileName <> "" AndAlso Not ctLower.StartsWith("text/")) Then
-            If fileName <> "" Then res.Attachments.Add(DecodeHeaderWord(fileName))
+            If fileName <> "" Then res.Attachments.Add(DecodeHeader(fileName))
             Return
         End If
 
@@ -300,10 +334,11 @@ Public Class clsMime
 
         Dim fileName As String = GetParam(disp, "filename")
         If fileName = "" Then fileName = GetParam(ct, "name")
-        Dim isAtt As Boolean = disp.StartsWith("attachment") OrElse (fileName <> "" AndAlso Not ctLower.StartsWith("text/"))
+        Dim cid As String = GetHeader(headers, "content-id", "").Trim()
+        Dim isAtt As Boolean = disp.StartsWith("attachment") OrElse (fileName <> "" AndAlso Not ctLower.StartsWith("text/") AndAlso cid = "")
         If isAtt Then
             list.Add(New MimeAttachment With {
-                .FileName = DecodeHeaderWord(If(fileName <> "", fileName, "piece-jointe")),
+                .FileName = DecodeHeader(If(fileName <> "", fileName, "piece-jointe")),
                 .ContentType = ct.Split(";"c)(0).Trim(),
                 .Content = DecodeContent(body, cte)})
         End If

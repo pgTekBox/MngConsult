@@ -390,7 +390,7 @@ Public Class wbfMailbox
     End Function
 
     Protected Function SubjectOr(o As Object) As String
-        Dim s As String = Val_(o).Trim()
+        Dim s As String = clsMime.DecodeHeader(Val_(o)).Trim()
         Return If(s = "", T("(sans sujet)", "(no subject)", "(sin asunto)"), s)
     End Function
 
