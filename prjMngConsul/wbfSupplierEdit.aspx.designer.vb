@@ -347,6 +347,9 @@ Partial Public Class wbfSupplierEdit
 
     '''<summary>litUpload control.</summary>
     Protected WithEvents litUpload As Global.System.Web.UI.WebControls.Literal
+    '''<summary>litStripeRep</summary>
+    Protected WithEvents litStripeRep As Global.System.Web.UI.WebControls.Literal
+
     '''<summary>litPjTitre</summary>
     Protected WithEvents litPjTitre As Global.System.Web.UI.WebControls.Literal
 

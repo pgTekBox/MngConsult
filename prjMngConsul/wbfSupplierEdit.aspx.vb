@@ -82,6 +82,7 @@ Public Class wbfSupplierEdit
             SupplierId = CInt(Request.QueryString("Id"))
             BindData()
             AfficherPiecesJointes()
+            AfficherReponseStripe()
         End If
 
         ApplyLocalization()
@@ -940,6 +941,49 @@ Public Class wbfSupplierEdit
         Catch ex As Exception
             litPiecesJointes.Text = "<div class='pj-vide'>" & Server.HtmlEncode(ex.Message) & "</div>"
         End Try
+    End Sub
+
+    ''' <summary>
+    ''' (T492) Réponse du fournisseur au courriel de paiement « Voulez-vous être payé par
+    ''' l'entremise de Stripe ? » (T490, page ReponseFournisseur.ashx) : la plus récente,
+    ''' toutes factures confondues (s1115GetReponseStripeFournisseur).
+    ''' </summary>
+    Private Sub AfficherReponseStripe()
+        Dim lg As String = CurrentLang
+        Dim lib0 As String = Choose3(lg, "Payé par Stripe", "Paid through Stripe", "Pago por Stripe") & " : "
+        Dim texte As String = Choose3(lg, "jamais demandé", "never asked", "nunca preguntado")
+        Dim style As String = "color:#5B6B86"
+        If SupplierId > 0 Then
+            Try
+                Dim p As New Collection
+                p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
+                p.Add(New SqlClient.SqlParameter("@PartyId", SupplierId))
+                Dim ds As DataSet = ExecuteSQLds("s1115GetReponseStripeFournisseur", p)
+                If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                    Dim r As DataRow = ds.Tables(0).Rows(0)
+                    Dim rep As String = If(IsDBNull(r("Reponse")), "", Convert.ToString(r("Reponse")))
+                    Dim attente As Integer = If(IsDBNull(r("EnAttente")), 0, Convert.ToInt32(r("EnAttente")))
+                    If rep <> "" Then
+                        Dim quand As String = Convert.ToDateTime(r("ReponduLe")).ToString("yyyy-MM-dd HH:mm")
+                        Dim fac As String = Convert.ToString(r("Numero"))
+                        If rep = "OUI" Then
+                            texte = "✓ " & Choose3(lg, "accepté", "accepted", "aceptado")
+                            style = "color:#0F7A3A;font-weight:800"
+                        Else
+                            texte = "✗ " & Choose3(lg, "refusé (autre moyen)", "declined (another method)", "rechazado (otro medio)")
+                            style = "color:#B42318;font-weight:800"
+                        End If
+                        texte &= " — " & String.Format(Choose3(lg, "répondu le {0}, facture {1}", "answered on {0}, invoice {1}", "respondido el {0}, factura {1}"), quand, fac)
+                    ElseIf attente > 0 Then
+                        texte = Choose3(lg, "en attente de réponse", "awaiting answer", "esperando respuesta")
+                        style = "color:#635BFF;font-weight:700"
+                    End If
+                End If
+            Catch ex As Exception
+                texte = ex.Message
+            End Try
+        End If
+        litStripeRep.Text = Server.HtmlEncode(lib0) & "<span style='" & style & "'>" & Server.HtmlEncode(texte) & "</span>"
     End Sub
 
     Private Sub ShowUpload(msg As String)

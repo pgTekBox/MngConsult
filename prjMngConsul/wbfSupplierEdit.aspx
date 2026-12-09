@@ -489,6 +489,8 @@
                             <div class="small"><asp:Literal ID="litLblCreated" runat="server" /> :
                                 <telerik:RadLabel runat="server" ID="tlblCreated"></telerik:RadLabel>
                             </div>
+                            <%-- (T492) Réponse au courriel « Voulez-vous être payé par Stripe ? » --%>
+                            <div class="small"><asp:Literal ID="litStripeRep" runat="server" /></div>
                         </div>
                     </div>
 
