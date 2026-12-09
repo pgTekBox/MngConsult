@@ -144,7 +144,7 @@ Public Class RappelFactureHandler
                     Synchroniser(company)
                     Repondre(context, js, 200, New With {.ok = True})
 
-                Case "texto", "courriel"
+                Case "texto", "courriel", "apercu"
                     If docId <= 0 Then
                         Repondre(context, js, 400, New With {.ok = False, .erreur = T("Facture invalide.", "Invalid invoice.", "Factura no válida.")})
                         Return
@@ -161,7 +161,8 @@ Public Class RappelFactureHandler
                     If canal = "texto" Then
                         Texto(context, js, company, userId, docId, f)
                     Else
-                        Courriel(context, js, company, userId, docId, f)
+                        ' « apercu » : le courriel tel qu'il partira, sans l'envoyer (confirmation à l'écran)
+                        Courriel(context, js, company, userId, docId, f, canal = "apercu")
                     End If
 
                 Case Else
@@ -212,7 +213,7 @@ Public Class RappelFactureHandler
     ''' connecté Square), sinon les instructions de virement Interac vers l'adresse vérifiée de
     ''' la compagnie — et une copie PDF de la facture en pièce jointe.
     ''' </summary>
-    Private Sub Courriel(context As HttpContext, js As JavaScriptSerializer, company As Guid, userId As Integer, docId As Integer, f As DataRow)
+    Private Sub Courriel(context As HttpContext, js As JavaScriptSerializer, company As Guid, userId As Integer, docId As Integer, f As DataRow, Optional apercu As Boolean = False)
         Dim email As String = Txt(f("Email"))
         If email = "" OrElse Not email.Contains("@") Then
             Repondre(context, js, 200, New With {.ok = False, .erreur = T(
@@ -242,7 +243,12 @@ Public Class RappelFactureHandler
 
         ' Moyen de paiement : lien Square (compagnie connectée), sinon Interac
         Dim lienPayer As String = ""
-        If Not Simule Then lienPayer = LienSquare(company, docId, numero, compagnie, email, reste, CourrielSession(context, userId))
+        ' En aperçu, aucun lien n'est créé chez Square : le bouton est montré s'il le sera à l'envoi.
+        If apercu Then
+            If JetonSquare(company) <> "" AndAlso reste > 0.005D Then lienPayer = "#"
+        ElseIf Not Simule Then
+            lienPayer = LienSquare(company, docId, numero, compagnie, email, reste, CourrielSession(context, userId))
+        End If
 
         Dim enc = Function(s As String) HttpUtility.HtmlEncode(s)
         Dim sujet As String = String.Format(T("Rappel : facture {0} — solde de {1}", "Reminder: invoice {0} — balance of {1}", "Recordatorio: factura {0} — saldo de {1}"), numero, Montant(reste)) &
@@ -251,23 +257,23 @@ Public Class RappelFactureHandler
         If Not IsDBNull(f("DueDate")) Then jours = CInt((Date.Today - Convert.ToDateTime(f("DueDate")).Date).TotalDays)
 
         Dim c As New StringBuilder()
-        c.Append("<div style=""background:#F2F5F9;padding:24px 12px;font-family:Segoe UI,Arial,sans-serif;color:#0E1F3D"">")
+        c.Append("<div style=""background:#F2F5F9;padding:12px 8px;font-family:Segoe UI,Arial,sans-serif;color:#0E1F3D"">")
         c.Append("<table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" style=""max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #E3E9F1"">")
         ' En-tête : logo de la compagnie (image intégrée « cid: », réduite) puis la bande bleue
         Dim logo As Byte() = LogoCourriel(company)
         If logo IsNot Nothing Then
-            c.Append("<tr><td style=""padding:22px 28px 16px;background:#ffffff"">")
+            c.Append("<tr><td style=""padding:14px 24px 10px;background:#ffffff"">")
             c.Append("<img src=""").Append(MarqueLogo).Append(""" alt=""").Append(enc(compagnie)).Append(""" style=""display:block;max-width:220px;max-height:80px;height:auto;border:0"">")
             c.Append("</td></tr>")
         End If
-        c.Append("<tr><td style=""background:#1B4F9C;padding:22px 28px;color:#ffffff"">")
+        c.Append("<tr><td style=""background:#1B4F9C;padding:14px 24px;color:#ffffff"">")
         c.Append("<div style=""font-size:20px;font-weight:800"">").Append(enc(If(compagnie <> "", compagnie, T("Rappel de paiement", "Payment reminder", "Recordatorio de pago")))).Append("</div>")
         c.Append("<div style=""font-size:13px;opacity:.85;margin-top:4px"">").Append(enc(T("Rappel de paiement", "Payment reminder", "Recordatorio de pago"))).Append("</div>")
         c.Append("</td></tr>")
         ' Message
-        c.Append("<tr><td style=""padding:26px 28px 8px;font-size:15px;line-height:1.55"">")
-        c.Append("<p style=""margin:0 0 12px"">").Append(enc(String.Format(T("Bonjour {0},", "Hello {0},", "Hola {0}:"), Txt(f("Client"))))).Append("</p>")
-        c.Append("<p style=""margin:0 0 12px"">").Append(enc(String.Format(T(
+        c.Append("<tr><td style=""padding:16px 24px 4px;font-size:14.5px;line-height:1.45"">")
+        c.Append("<p style=""margin:0 0 8px"">").Append(enc(String.Format(T("Bonjour {0},", "Hello {0},", "Hola {0}:"), Txt(f("Client"))))).Append("</p>")
+        c.Append("<p style=""margin:0 0 8px"">").Append(enc(String.Format(T(
             "Sauf erreur de notre part, la facture {0} est échue depuis le {1} et son solde n'est pas encore réglé.",
             "Unless we are mistaken, invoice {0} was due on {1} and its balance has not been paid yet.",
             "Salvo error de nuestra parte, la factura {0} venció el {1} y su saldo aún no ha sido pagado."), numero, DateLongue(f("DueDate"))))).Append("</p>")
@@ -277,7 +283,7 @@ Public Class RappelFactureHandler
             "Encontrará una copia de la factura adjunta. Puede pagarla ahora mismo:"))).Append("</p>")
         c.Append("</td></tr>")
         ' Résumé
-        c.Append("<tr><td style=""padding:18px 28px"">")
+        c.Append("<tr><td style=""padding:10px 24px"">")
         c.Append("<table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" style=""background:#F7F9FC;border:1px solid #E3E9F1;border-radius:12px;font-size:14px"">")
         LigneResume(c, T("Facture", "Invoice", "Factura"), enc(numero), False)
         If dateFacture IsNot Nothing Then LigneResume(c, T("Date de facturation", "Invoice date", "Fecha de facturación"), enc(DateLongue(dateFacture)), False)
@@ -286,9 +292,9 @@ Public Class RappelFactureHandler
         LigneResume(c, T("Solde dû", "Balance due", "Saldo pendiente"), "<span style=""font-size:20px;font-weight:800;color:#0E1F3D"">" & enc(Montant(reste)) & "</span>", True)
         c.Append("</table></td></tr>")
         ' Paiement
-        c.Append("<tr><td style=""padding:4px 28px 8px;text-align:center"">")
+        c.Append("<tr><td style=""padding:4px 24px 6px;text-align:center"">")
         If lienPayer <> "" Then
-            c.Append("<a href=""").Append(enc(lienPayer)).Append(""" style=""display:inline-block;background:#16A34A;color:#ffffff;text-decoration:none;font-weight:800;font-size:16px;padding:14px 30px;border-radius:999px"">")
+            c.Append("<a href=""").Append(enc(lienPayer)).Append(""" style=""display:inline-block;background:#16A34A;color:#ffffff;text-decoration:none;font-weight:800;font-size:15px;padding:11px 26px;border-radius:999px"">")
             c.Append(enc(String.Format(T("Payer maintenant — {0}", "Pay now — {0}", "Pagar ahora — {0}"), Montant(reste)))).Append("</a>")
             c.Append("<div style=""font-size:12px;color:#5B6B86;margin-top:8px"">").Append(enc(T("Paiement sécurisé par carte ou Interac débit.", "Secure payment by card or Interac debit.", "Pago seguro con tarjeta o Interac débito."))).Append("</div>")
         Else
@@ -306,12 +312,22 @@ Public Class RappelFactureHandler
         End If
         c.Append("</td></tr>")
         ' Pied
-        c.Append("<tr><td style=""padding:18px 28px 26px;font-size:13px;color:#5B6B86;line-height:1.5;border-top:1px solid #E3E9F1"">")
+        c.Append("<tr><td style=""padding:12px 24px 16px;font-size:12.5px;color:#5B6B86;line-height:1.5;border-top:1px solid #E3E9F1"">")
         c.Append(enc(T("Si le paiement est déjà parti, merci d'ignorer ce message. Pour toute question, répondez simplement à ce courriel.",
                        "If the payment has already been sent, please disregard this message. For any question, simply reply to this email.",
                        "Si el pago ya fue enviado, ignore este mensaje. Para cualquier pregunta, simplemente responda a este correo.")))
         If compagnie <> "" Then c.Append("<br><br>").Append(enc(T("Merci,", "Thank you,", "Gracias,"))).Append("<br><strong style=""color:#0E1F3D"">").Append(enc(compagnie)).Append("</strong>")
         c.Append("</td></tr></table></div>")
+
+        If apercu Then
+            Dim htmlA As String = c.ToString()
+            If logo IsNot Nothing Then htmlA = htmlA.Replace(MarqueLogo, "data:image/png;base64," & Convert.ToBase64String(logo))
+            Dim piecesA As New List(Of String)
+            If pdf IsNot Nothing AndAlso pdf.Length > 0 Then piecesA.Add(pdfNom)
+            Repondre(context, js, 200, New With {.ok = True, .apercu = True, .email = email, .simule = Simule,
+                                                 .copie = New With {.a = email, .repondreA = replyTo, .sujet = sujet, .html = htmlA, .pieces = piecesA}})
+            Return
+        End If
 
         If Simule Then
             ' Aperçu seulement : wbfFakeEmail.aspx affiche le dernier courriel simulé de la session.
@@ -374,6 +390,25 @@ Public Class RappelFactureHandler
                                              .copie = New With {.a = email, .repondreA = replyTo, .sujet = sujet, .html = apercuHtml, .pieces = pieces}})
     End Sub
 
+    ''' <summary>Jeton OAuth Square de la compagnie (jamais celui de secours de Web.config) ; "" si non connecté ou expiré.</summary>
+    Private Shared Function JetonSquare(company As Guid) As String
+        Try
+            Using conn As New SqlConnection(ConnectionString)
+                Using cmd As New SqlCommand("s0663GetCompanySquareAuth", conn) With {.CommandType = CommandType.StoredProcedure}
+                    cmd.Parameters.Add(New SqlParameter("@CompanyGUID", company))
+                    Dim dt As New DataTable()
+                    Using da As New SqlDataAdapter(cmd) : da.Fill(dt) : End Using
+                    If dt.Rows.Count = 0 OrElse IsDBNull(dt.Rows(0)("SquareAccessTokenEnc")) Then Return ""
+                    Dim expire As Object = dt.Rows(0)("SquareTokenExpiresAt")
+                    If Not IsDBNull(expire) AndAlso CDate(expire) <= DateTime.Now Then Return ""
+                    Return If(clsCrypto.Decrypt(dt.Rows(0)("SquareAccessTokenEnc").ToString()), "")
+                End Using
+            End Using
+        Catch
+            Return ""
+        End Try
+    End Function
+
     Private Const MarqueLogo As String = "{{LOGO-COMPAGNIE}}"
     Private Const CidLogo As String = "logo-compagnie"
 
@@ -421,8 +456,8 @@ Public Class RappelFactureHandler
 
     Private Shared Sub LigneResume(c As StringBuilder, libelle As String, valeurHtml As String, derniere As Boolean)
         Dim bord As String = If(derniere, "", "border-bottom:1px solid #E3E9F1;")
-        c.Append("<tr><td style=""padding:10px 14px;color:#5B6B86;").Append(bord).Append(""">").Append(HttpUtility.HtmlEncode(libelle)).Append("</td>")
-        c.Append("<td style=""padding:10px 14px;text-align:right;font-weight:700;").Append(bord).Append(""">").Append(valeurHtml).Append("</td></tr>")
+        c.Append("<tr><td style=""padding:7px 12px;color:#5B6B86;").Append(bord).Append(""">").Append(HttpUtility.HtmlEncode(libelle)).Append("</td>")
+        c.Append("<td style=""padding:7px 12px;text-align:right;font-weight:700;").Append(bord).Append(""">").Append(valeurHtml).Append("</td></tr>")
     End Sub
 
     ''' <summary>La facture pour le courriel (PDF, nom du fichier, GUID) — s0696 ; le PDF est généré au besoin.</summary>
@@ -480,18 +515,7 @@ Public Class RappelFactureHandler
                                 acheteur As String, reste As Decimal, courrielUsager As String) As String
         Try
             If reste <= 0.005D Then Return ""
-            Dim jeton As String = ""
-            Using conn As New SqlConnection(ConnectionString)
-                Using cmd As New SqlCommand("s0663GetCompanySquareAuth", conn) With {.CommandType = CommandType.StoredProcedure}
-                    cmd.Parameters.Add(New SqlParameter("@CompanyGUID", company))
-                    Dim dt As New DataTable()
-                    Using da As New SqlDataAdapter(cmd) : da.Fill(dt) : End Using
-                    If dt.Rows.Count = 0 OrElse IsDBNull(dt.Rows(0)("SquareAccessTokenEnc")) Then Return ""
-                    Dim expire As Object = dt.Rows(0)("SquareTokenExpiresAt")
-                    If Not IsDBNull(expire) AndAlso CDate(expire) <= DateTime.Now Then Return ""
-                    jeton = clsCrypto.Decrypt(dt.Rows(0)("SquareAccessTokenEnc").ToString())
-                End Using
-            End Using
+            Dim jeton As String = JetonSquare(company)
             If String.IsNullOrEmpty(jeton) Then Return ""
 
             Dim location As String = clsSquare.GetMainLocationId(jeton)

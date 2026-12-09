@@ -83,11 +83,15 @@
 #mj .fac-pop-fen{background:#fff;border-radius:18px;width:min(1400px,96vw);height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(14,31,61,.38)}
 #mj .fac-pop-tete{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--filet);font-size:16px}
 #mj .fac-pop-fen iframe{flex:1;width:100%;border:0}
-#mj .mail-fen{width:min(760px,96vw)}
-#mj .mail-meta{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;padding:10px 16px;background:#EEF7F1;border-bottom:1px solid var(--filet);font-size:13.5px}
-#mj .mail-meta dt{color:var(--encre2);font-weight:700}
-#mj .mail-meta dd{margin:0;word-break:break-word}
-#mj .mail-ok{grid-column:1 / -1;color:#0F5A3A;font-weight:800}
+#mj .mail-fen{width:min(720px,96vw);height:auto;max-height:94vh}
+#mj .mail-fen .fac-pop-tete{padding:8px 14px;font-size:15px}
+#mj .mail-meta{display:flex;flex-wrap:wrap;gap:2px 16px;padding:6px 14px;background:#F7F9FC;border-bottom:1px solid var(--filet);font-size:12.5px;color:var(--encre2)}
+#mj .mail-meta b{color:var(--encre);margin-right:4px}
+#mj .mail-meta .mail-obj{flex-basis:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mj .mail-fen iframe{flex:none;display:block}
+#mj .mail-pied{display:flex;justify-content:flex-end;gap:8px;padding:8px 14px;border-top:1px solid var(--filet);background:#fff}
+#mj .mail-pied .btn-p{height:36px;padding:0 18px;border-radius:999px}
+#mj .mail-pied .btn-p[disabled]{opacity:.6;cursor:default}
 /* Boîtes Encaissements / Décaissements */
 #mj .mj-box{border-top-width:5px}
 #mj .mj-box.enc{border-top-color:#2E8B57}
@@ -389,9 +393,10 @@
   <%-- Confirmation d'une relance : la copie du courriel envoyé --%>
   <div class="fac-pop" id="mail-pop" hidden role="dialog" aria-modal="true" aria-labelledby="mail-pop-t">
     <div class="fac-pop-fen mail-fen">
-      <div class="fac-pop-tete"><b id="mail-pop-t">Relance envoyée</b><button type="button" class="btn-ghost" id="mail-pop-x">Fermer</button></div>
-      <dl class="mail-meta" id="mail-pop-meta"></dl>
-      <iframe id="mail-pop-f" title="Copie du courriel" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
+      <div class="fac-pop-tete"><b id="mail-pop-t">Relance</b><button type="button" class="btn-ghost" id="mail-pop-x">Fermer</button></div>
+      <div class="mail-meta" id="mail-pop-meta"></div>
+      <iframe id="mail-pop-f" title="Aperçu du courriel" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+      <div class="mail-pied"><button type="button" class="btn-ghost" id="mail-pop-ann">Annuler</button><button type="button" class="btn-p" id="mail-pop-env">Envoyer la relance</button></div>
     </div>
   </div>
 
@@ -434,7 +439,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026120906"></script>
+<script src="js/cabJournee-i18n.js?v=2026120907"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
@@ -790,26 +795,37 @@ $('#d60-ok').addEventListener('click',()=>{
 $('#d60-tard').addEventListener('click',()=>$('#d60').close());
 $('#d60-rel').addEventListener('click',e=>relancer(+e.currentTarget.dataset.relance,e.currentTarget));
 
-// « Relancer » une facture client en retard : courriel de rappel au client (RappelFacture.ashx,
-// dossier passé en « cg », accès vérifié côté serveur), inscrit au journal des rappels (T206).
+// « Relancer » une facture client en retard : la fenêtre montre d'abord le courriel exact
+// (RappelFacture.ashx canal « apercu », rien n'est envoyé) ; le bouton « Envoyer la relance »
+// de cette fenêtre l'envoie (canal « courriel », dossier passé en « cg », accès vérifié côté
+// serveur) et l'inscrit au journal des rappels (T206). Pas de boîte de confirmation séparée.
+let relEnCours=null;
+function rappelPoster(x,canal){
+  return fetch('RappelFacture.ashx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({docId:x.f.doc,canal:canal,cg:x.f.g})}).then(r=>r.json());
+}
 function relancer(id,btn){
   const x=T.find(o=>o.id===id); if(!x||!x.f||!x.f.client) return;
   if(!x.f.courriel){showAppMessage(tr('Aucun courriel pour ce client'));return;}
-  const envoyer=()=>{
-    if(btn) btn.disabled=true;
-    fetch('RappelFacture.ashx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({docId:x.f.doc,canal:'courriel',cg:x.f.g})})
-      .then(r=>r.json()).then(d=>{
-        if(btn) btn.disabled=false;
-        if(!d.ok){showAppMessage(d.erreur||tr('La relance n’a pas pu être envoyée.'));return;}
-        const auj=new Date(); x.f.rel=auj.getFullYear()+'-'+String(auj.getMonth()+1).padStart(2,'0')+'-'+String(auj.getDate()).padStart(2,'0'); x.f.relCanal='COURRIEL';
-        if($('#d60').open&&courant&&courant.length===1&&courant[0]===x.id) ouvrir(courant);
-        rendre();
-        if(d.copie) montrerCopie(d.copie);
-        toast(d.simule?tr('Relance simulée (rien n’est parti) : {0}',d.email):tr(d.paiement==='square'?'Relance envoyée à {0}, avec lien de paiement et PDF.':'Relance envoyée à {0}, avec instructions Interac et PDF.',d.email),false);
-        if(d.simule&&d.apercu) window.open(d.apercu,'_blank');
-      }).catch(()=>{if(btn) btn.disabled=false;showAppMessage(tr('La relance n’a pas pu être envoyée.'));});
-  };
-  appConfirm(tr('Envoyer une relance pour la facture {0} ({1}) à {2} ?',x.f.n,argent(valeur(x)),x.f.courriel)).then(ok=>{if(ok)envoyer()});
+  if(btn) btn.disabled=true;
+  rappelPoster(x,'apercu').then(d=>{
+    if(btn) btn.disabled=false;
+    if(!d.ok||!d.copie){showAppMessage(d.erreur||tr('La relance n’a pas pu être préparée.'));return;}
+    relEnCours=x; montrerCopie(d.copie,x);
+  }).catch(()=>{if(btn) btn.disabled=false;showAppMessage(tr('La relance n’a pas pu être préparée.'));});
+}
+function relEnvoyer(){
+  const x=relEnCours; if(!x) return;
+  const b=$('#mail-pop-env'); b.disabled=true; b.textContent=tr('Envoi…');
+  rappelPoster(x,'courriel').then(d=>{
+    b.disabled=false; b.textContent=tr('Envoyer la relance');
+    if(!d.ok){showAppMessage(d.erreur||tr('La relance n’a pas pu être envoyée.'));return;}
+    const auj=new Date(); x.f.rel=auj.getFullYear()+'-'+String(auj.getMonth()+1).padStart(2,'0')+'-'+String(auj.getDate()).padStart(2,'0'); x.f.relCanal='COURRIEL';
+    copieFermer();
+    if($('#d60').open&&courant&&courant.length===1&&courant[0]===x.id) ouvrir(courant);
+    rendre();
+    toast(d.simule?tr('Relance simulée (rien n’est parti) : {0}',d.email):tr(d.paiement==='square'?'Relance envoyée à {0}, avec lien de paiement et PDF.':'Relance envoyée à {0}, avec instructions Interac et PDF.',d.email),false);
+    if(d.simule&&d.apercu) window.open(d.apercu,'_blank');
+  }).catch(()=>{b.disabled=false;b.textContent=tr('Envoyer la relance');showAppMessage(tr('La relance n’a pas pu être envoyée.'));});
 }
 
 // « Ouvrir » une facture : la page de la facture s'ouvre dans une fenêtre (iframe), sans quitter
@@ -832,19 +848,26 @@ function facFermer(force){
   else fin();
 }
 $('#fac-pop-x').addEventListener('click',()=>facFermer(false));
-// Copie du courriel de relance envoyé (confirmation) : en-têtes + corps dans un cadre isolé (sandbox)
-function montrerCopie(cp){
+// Aperçu du courriel de relance avant l'envoi : en-têtes compacts + corps dans un cadre isolé
+// (sans script), dont la hauteur suit le contenu ; « Envoyer la relance » en bas de la fenêtre.
+function montrerCopie(cp,x){
   const d=$('#d60'); if(d.open) d.close();
-  $('#mail-pop-t').textContent=tr('Relance envoyée');
-  $('#mail-pop-meta').innerHTML=`<div class="mail-ok">✓ ${esc(tr('Le courriel est parti dans la file d’envoi. Voici la copie exacte.'))}</div>`+
-    `<dt>${esc(tr('À'))}</dt><dd>${esc(cp.a)}</dd>`+(cp.repondreA?`<dt>${esc(tr('Répondre à'))}</dt><dd>${esc(cp.repondreA)}</dd>`:'')+
-    `<dt>${esc(tr('Objet'))}</dt><dd>${esc(cp.sujet)}</dd>`+
-    `<dt>${esc(tr('Pièces jointes'))}</dt><dd>${cp.pieces&&cp.pieces.length?cp.pieces.map(p=>'📎 '+esc(p)).join(', '):esc(tr('Aucune'))}</dd>`;
-  $('#mail-pop-f').srcdoc='<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank"></head><body style="margin:0">'+cp.html+'</body></html>';
+  $('#mail-pop-t').textContent=tr('Relance — facture {0}',x.f.n);
+  $('#mail-pop-meta').innerHTML=
+    `<span><b>${esc(tr('À'))}</b> ${esc(cp.a)}</span>`+(cp.repondreA?`<span><b>${esc(tr('Répondre à'))}</b> ${esc(cp.repondreA)}</span>`:'')+
+    `<span>📎 ${cp.pieces&&cp.pieces.length?cp.pieces.map(p=>esc(p)).join(', '):esc(tr('Aucune pièce jointe'))}</span>`+
+    `<span class="mail-obj"><b>${esc(tr('Objet'))}</b> ${esc(cp.sujet)}</span>`;
+  const f=$('#mail-pop-f');
+  f.style.height='120px';
+  f.onload=()=>{try{const h=f.contentDocument.documentElement.scrollHeight;f.style.height=Math.min(h+4,window.innerHeight*0.92-130)+'px'}catch(e){f.style.height='60vh'}};
+  f.srcdoc='<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank"></head><body style="margin:0">'+cp.html+'</body></html>';
+  const b=$('#mail-pop-env'); b.disabled=false; b.textContent=tr('Envoyer la relance');
   $('#mail-pop').hidden=false; document.body.style.overflow='hidden';
 }
-function copieFermer(){$('#mail-pop').hidden=true;$('#mail-pop-f').srcdoc='';document.body.style.overflow=''}
+function copieFermer(){$('#mail-pop').hidden=true;$('#mail-pop-f').srcdoc='';document.body.style.overflow='';relEnCours=null}
 $('#mail-pop-x').addEventListener('click',copieFermer);
+$('#mail-pop-ann').addEventListener('click',copieFermer);
+$('#mail-pop-env').addEventListener('click',relEnvoyer);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#mail-pop').hidden){e.preventDefault();copieFermer()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#fac-pop').hidden){e.preventDefault();facFermer(false)}});
 document.addEventListener('click',e=>{
