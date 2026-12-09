@@ -189,6 +189,18 @@
 #mj table.fc-l td{padding:6px 10px;border-top:1px solid var(--bord);vertical-align:middle}
 #mj table.fc-l .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 #mj table.fc-l .ret{color:#A3261C;font-size:12px;font-weight:700}
+#mj .histo-fen{width:min(620px,94vw);height:auto;max-height:80vh}
+#mj .histo-l{padding:10px 16px 14px;overflow:auto}
+#mj table.histo-t{width:100%;border-collapse:collapse;font-size:13px}
+#mj table.histo-t th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--encre2);text-align:left;padding:6px 8px;border-bottom:1px solid var(--bord)}
+#mj table.histo-t td{padding:7px 8px;border-bottom:1px solid var(--bord)}
+#mj .histo-pied,#mj .histo-vide{font-size:12.5px;color:var(--encre2);margin:10px 0 0}
+#mj table.fc-l th.ck,#mj table.fc-l td.ck{width:28px;padding-right:0}
+#mj table.fc-l td.ck input,#mj table.fc-l th.ck input{width:16px;height:16px;cursor:pointer;accent-color:#1B4F9C}
+#mj table.fc-l td.ck input[disabled]{cursor:not-allowed;opacity:.45}
+#mj table.fc-l button.lien-histo{font-weight:600;color:#1B4F9C;padding:0;text-decoration:underline dotted}
+#mj .mj-file-tete .rel-sel{margin-left:auto;height:32px;font-size:13px;padding:0 14px}
+#mj .mj-file-tete .rel-sel[disabled]{opacity:.7;cursor:progress}
 #mj table.fc-l .rel{font-size:12px;color:var(--encre2);white-space:nowrap}
 #mj table.fc-l button.btn-rel{background:#1B4F9C;color:#fff;border-radius:999px;padding:3px 10px;text-decoration:none;margin-right:4px}
 #mj table.fc-l button.btn-rel:hover{background:#143A73}
@@ -357,7 +369,7 @@
 
     <%-- Trois boîtes : 1) encaissements à recevoir, 2) décaissements à payer, 3) le reste, dans l'ordre --%>
     <section class="mj-file mj-box enc" id="box-enc" aria-labelledby="h-enc" hidden>
-      <div class="mj-file-tete"><h2 id="h-enc">Encaissements à recevoir</h2><span class="mj-box-nb" id="nb-enc"></span><span class="mj-box-tot" id="tot-enc"></span></div>
+      <div class="mj-file-tete"><h2 id="h-enc">Encaissements à recevoir</h2><span class="mj-box-nb" id="nb-enc"></span><span class="mj-box-tot" id="tot-enc"></span><button type="button" class="btn-p rel-sel" id="rel-sel" hidden>Relancer la sélection</button></div>
       <p class="mj-regle" id="r-enc">Factures clients en retard, par client : cliquez sur un client pour voir ses factures.</p>
       <div id="file-enc"></div>
     </section>
@@ -400,6 +412,13 @@
     </div>
   </div>
 
+  <div class="fac-pop" id="histo-pop" hidden role="dialog" aria-modal="true" aria-labelledby="histo-pop-t">
+    <div class="fac-pop-fen histo-fen">
+      <div class="fac-pop-tete"><b id="histo-pop-t">Relances</b><button type="button" class="btn-ghost" id="histo-pop-x">Fermer</button></div>
+      <div class="histo-l" id="histo-pop-l"></div>
+    </div>
+  </div>
+
   <dialog id="d60" aria-labelledby="d60-titre">
     <div class="dt-tete">
       <span class="ava60 grand" id="d60-ava" aria-hidden="true"></span>
@@ -439,7 +458,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026120908"></script>
+<script src="js/cabJournee-i18n.js?v=2026120909"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
@@ -559,12 +578,25 @@ add(19,'t2',27);
 const valeur=t=>t.f?(+t.f.m||0):((t.id*7919)%4800+350)+((t.id*37)%100)/100;
 // Date « 2026-06-15 » affichée dans la langue de la page
 const dateLib=s=>{if(!s)return '—';const p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString(LOC,{day:'numeric',month:'short',year:'numeric'})};
+// (T488) Sélection des factures clients à relancer + délai de 24 h entre deux relances d'une même facture.
+const SEL=new Set();
+const recent=x=>!!(x.f&&x.f.relT)&&(Date.now()-new Date(x.f.relT).getTime())<864e5;
+const eligible=x=>!!(x.f&&x.f.client&&x.f.courriel)&&!recent(x);
+const eligTitre=x=>!x.f.courriel?tr('Aucun courriel pour ce client'):recent(x)?tr('Déjà relancée il y a moins de 24 heures'):'';
+const toutCoche=l=>{const e=l.filter(eligible);return e.length>0&&e.every(x=>SEL.has(x.id))};
+const heureLib=s=>new Date(s).toLocaleString(LOC,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const relLib=x=>x.f.relT?heureLib(x.f.relT):dateLib(x.f.rel);
+function majSel(){
+  [...SEL].forEach(id=>{const x=T.find(o=>o.id===id);if(!x||!eligible(x))SEL.delete(id)});
+  const b=$('#rel-sel'); if(!b) return;
+  b.hidden=SEL.size===0; b.textContent=tr('Relancer la sélection ({0})',SEL.size);
+}
 // Factures en retard d'un groupe : un dépliant par client (dossier), puis ses factures
 function facHtml(g,key){
   const parC=new Map(); g.forEach(x=>{if(!parC.has(x.c))parC.set(x.c,[]);parC.get(x.c).push(x)});
   const cs=[...parC.entries()].map(([c,l])=>({c,l:l.sort((a,b)=>(a.f.e||'').localeCompare(b.f.e||'')),tot:l.reduce((s,x)=>s+valeur(x),0)})).sort((a,b)=>b.tot-a.tot);
   return `<div class="ld-fac">${cs.map(o=>{const k=key+'|'+o.c, ouv=!!ouverts[k];
-    return `<div class="fc"><button type="button" class="fc-t" data-voir="${esc(k)}" aria-expanded="${ouv}"><span class="fl">${ouv?'▼':'▶'}</span><span class="fn">${esc(CLI[o.c].nom)}</span><span class="fq">${tr(o.l.length>1?'{0} factures':'{0} facture',o.l.length)}</span><span class="fm">${argent(o.tot)}</span></button>${ouv?`<table class="fc-l"><thead><tr><th>${tr('Numéro')}</th><th>${tr('Client / fournisseur')}</th><th class="r">${tr('Montant')}</th><th>${tr('Date de facturation')}</th><th>${tr('Échéance')}</th>${o.l[0].f.client?`<th>${tr('Dernière relance')}</th>`:''}<th></th></tr></thead><tbody>${o.l.map(x=>`<tr><td><b>${esc(x.f.n)}</b></td><td>${esc(x.f.tiers||'—')}</td><td class="r">${argent(valeur(x))}</td><td>${dateLib(x.f.d)}</td><td>${dateLib(x.f.e)} <span class="ret">${echLib(x.j)}</span></td>${x.f.client?`<td class="rel">${x.f.rel?dateLib(x.f.rel):tr('Jamais')}</td>`:''}<td class="r">${x.f.client?`<button type="button" class="btn-rel" data-relance="${x.id}" ${x.f.courriel?'':'disabled title="'+esc(tr('Aucun courriel pour ce client'))+'"'}>${tr('Relancer')}</button>`:''}${x.lien?`<a href="${esc(x.lien)}">${tr('Ouvrir')}</a>`:''}<button type="button" data-ouvrir="${x.id}">${tr('Détail')}</button></td></tr>`).join('')}</tbody></table>`:''}</div>`}).join('')}</div>`;
+    return `<div class="fc"><button type="button" class="fc-t" data-voir="${esc(k)}" aria-expanded="${ouv}"><span class="fl">${ouv?'▼':'▶'}</span><span class="fn">${esc(CLI[o.c].nom)}</span><span class="fq">${tr(o.l.length>1?'{0} factures':'{0} facture',o.l.length)}</span><span class="fm">${argent(o.tot)}</span></button>${ouv?`<table class="fc-l"><thead><tr>${o.l[0].f.client?`<th class="ck"><input type="checkbox" data-tout="${esc(k)}" aria-label="${esc(tr('Tout cocher'))}" ${toutCoche(o.l)?'checked':''}></th>`:''}<th>${tr('Numéro')}</th><th>${tr('Client / fournisseur')}</th><th class="r">${tr('Montant')}</th><th>${tr('Date de facturation')}</th><th>${tr('Échéance')}</th>${o.l[0].f.client?`<th>${tr('Dernière relance')}</th>`:''}<th></th></tr></thead><tbody>${o.l.map(x=>`<tr>${x.f.client?`<td class="ck"><input type="checkbox" data-sel="${x.id}" ${SEL.has(x.id)?'checked':''} ${eligible(x)?'':'disabled'} title="${esc(eligTitre(x))}"></td>`:''}<td><b>${esc(x.f.n)}</b></td><td>${esc(x.f.tiers||'—')}</td><td class="r">${argent(valeur(x))}</td><td>${dateLib(x.f.d)}</td><td>${dateLib(x.f.e)} <span class="ret">${echLib(x.j)}</span></td>${x.f.client?`<td class="rel">${x.f.rel?`<button type="button" class="lien-histo" data-histo="${x.id}" title="${esc(tr('Voir toutes les relances'))}">${relLib(x)}</button>`:tr('Jamais')}</td>`:''}<td class="r">${x.f.client?`<button type="button" class="btn-rel" data-relance="${x.id}" ${eligible(x)?'':'disabled title="'+esc(eligTitre(x))+'"'}>${tr('Relancer')}</button>`:''}${x.lien?`<a href="${esc(x.lien)}">${tr('Ouvrir')}</a>`:''}<button type="button" data-ouvrir="${x.id}">${tr('Détail')}</button></td></tr>`).join('')}</tbody></table>`:''}</div>`}).join('')}</div>`;
 }
 const montant=t=>argent(valeur(t));
 
@@ -688,6 +720,7 @@ function rendre(){
     $('#nb-'+k).textContent=tr(b.n>1?'{0} factures':'{0} facture',b.n);
     $('#tot-'+k).textContent=argent(b.tot);
   });
+  majSel();
   $('#file').innerHTML=h||`<div class="vide-file"><b>${tr('Rien à faire ici')}</b>${tr('Changez le filtre ou la personne.')}</div>`;
 
   const ouv=T.filter(t=>!t.fait);
@@ -806,6 +839,7 @@ function rappelPoster(x,canal){
 function relancer(id,btn){
   const x=T.find(o=>o.id===id); if(!x||!x.f||!x.f.client) return;
   if(!x.f.courriel){showAppMessage(tr('Aucun courriel pour ce client'));return;}
+  if(recent(x)){showAppMessage(tr('Cette facture a déjà été relancée le {0}. Prochaine relance possible le {1}.',heureLib(x.f.relT),heureLib(new Date(new Date(x.f.relT).getTime()+864e5))));return;}
   if(btn) btn.disabled=true;
   rappelPoster(x,'apercu').then(d=>{
     if(btn) btn.disabled=false;
@@ -819,7 +853,7 @@ function relEnvoyer(){
   rappelPoster(x,'courriel').then(d=>{
     b.disabled=false; b.textContent=tr('Envoyer la relance');
     if(!d.ok){showAppMessage(d.erreur||tr('La relance n’a pas pu être envoyée.'));return;}
-    const auj=new Date(); x.f.rel=auj.getFullYear()+'-'+String(auj.getMonth()+1).padStart(2,'0')+'-'+String(auj.getDate()).padStart(2,'0'); x.f.relCanal='COURRIEL';
+    marquerRelance(x);
     copieFermer();
     if($('#d60').open&&courant&&courant.length===1&&courant[0]===x.id) ouvrir(courant);
     rendre();
@@ -827,6 +861,58 @@ function relEnvoyer(){
     if(d.simule&&d.apercu) window.open(d.apercu,'_blank');
   }).catch(()=>{b.disabled=false;b.textContent=tr('Envoyer la relance');showAppMessage(tr('La relance n’a pas pu être envoyée.'));});
 }
+
+// Relance inscrite : date du jour + heure (délai de 24 h côté écran ; le serveur le vérifie aussi)
+function marquerRelance(x){
+  const n=new Date(),p=v=>String(v).padStart(2,'0');
+  x.f.rel=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate());
+  x.f.relT=x.f.rel+'T'+p(n.getHours())+':'+p(n.getMinutes())+':'+p(n.getSeconds());
+  x.f.relCanal='COURRIEL';
+}
+// « Relancer la sélection » : un courriel par facture cochée, envoyés l'un après l'autre.
+function relancerSel(){
+  const l=[...SEL].map(id=>T.find(o=>o.id===id)).filter(x=>x&&eligible(x)); if(!l.length) return;
+  const tot=l.reduce((s,x)=>s+valeur(x),0);
+  appConfirm(tr(l.length>1?'Envoyer une relance par courriel pour {0} factures ({1}) ?':'Envoyer une relance par courriel pour {0} facture ({1}) ?',l.length,argent(tot))).then(async ok=>{
+    if(!ok) return;
+    const b=$('#rel-sel'); b.disabled=true;
+    let envoyees=0; const refus=[];
+    for(let i=0;i<l.length;i++){
+      const x=l[i]; b.textContent=tr('Envoi {0} / {1}…',i+1,l.length);
+      try{const d=await rappelPoster(x,'courriel'); if(d.ok){envoyees++;marquerRelance(x);} else refus.push(x.f.n+' — '+(d.erreur||tr('La relance n’a pas pu être envoyée.')));}
+      catch(e){refus.push(x.f.n+' — '+tr('La relance n’a pas pu être envoyée.'));}
+    }
+    b.disabled=false; SEL.clear(); rendre();
+    if(refus.length) showAppMessage(tr('{0} relance(s) envoyée(s).',envoyees)+'\n\n'+tr('Non envoyées :')+'\n'+refus.join('\n'),tr('Relances'));
+    else toast(tr('{0} relance(s) envoyée(s).',envoyees),false);
+  });
+}
+$('#rel-sel').addEventListener('click',relancerSel);
+MJ.addEventListener('change',e=>{
+  const c=e.target; if(c.type!=='checkbox') return;
+  if(c.dataset.sel){const id=+c.dataset.sel; if(c.checked)SEL.add(id); else SEL.delete(id); rendre();}
+  else if(c.dataset.tout){
+    const cl=+c.dataset.tout.split('|').pop();
+    T.filter(x=>x.c===cl&&x.f&&x.f.client&&eligible(x)).forEach(x=>{if(c.checked)SEL.add(x.id); else SEL.delete(x.id)});
+    rendre();
+  }
+});
+// Historique des relances d'une facture (clic sur la date de dernière relance)
+function histoOuvrir(id){
+  const x=T.find(o=>o.id===id); if(!x||!x.f) return;
+  $('#histo-pop-t').textContent=tr('Relances — facture {0}',x.f.n);
+  $('#histo-pop-l').innerHTML=`<p class="histo-vide">${esc(tr('Chargement…'))}</p>`;
+  $('#histo-pop').hidden=false;
+  rappelPoster(x,'historique').then(d=>{
+    if(!d.ok){$('#histo-pop-l').innerHTML=`<p class="histo-vide">${esc(d.erreur||tr('Historique indisponible.'))}</p>`;return;}
+    const r=d.relances||[];
+    $('#histo-pop-l').innerHTML=r.length?`<table class="histo-t"><thead><tr><th>${esc(tr('Date et heure'))}</th><th>${esc(tr('Canal'))}</th><th>${esc(tr('Envoyée à'))}</th><th>${esc(tr('Par'))}</th></tr></thead><tbody>${r.map(v=>`<tr><td><b>${esc(heureLib(v.le))}</b></td><td>${esc(v.canal==='TEXTO'?tr('Texto'):tr('Courriel'))}</td><td>${esc(v.a||'—')}</td><td>${esc(v.par||'—')}</td></tr>`).join('')}</tbody></table><p class="histo-pied">${esc(tr(r.length>1?'{0} relances':'{0} relance',r.length))}${recent(x)?' · '+esc(tr('Prochaine relance possible : {0}',heureLib(new Date(new Date(x.f.relT).getTime()+864e5)))):''}</p>`:`<p class="histo-vide">${esc(tr('Aucune relance pour cette facture.'))}</p>`;
+  }).catch(()=>{$('#histo-pop-l').innerHTML=`<p class="histo-vide">${esc(tr('Historique indisponible.'))}</p>`;});
+}
+function histoFermer(){$('#histo-pop').hidden=true}
+$('#histo-pop-x').addEventListener('click',histoFermer);
+$('#histo-pop').addEventListener('click',e=>{if(e.target===$('#histo-pop'))histoFermer()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#histo-pop').hidden){e.preventDefault();histoFermer()}});
 
 // « Ouvrir » une facture : la page de la facture s'ouvre dans une fenêtre (iframe), sans quitter
 // Ma journée. Le lien passe par wbfCabDossiers?enter=…&doc=…&sens=… (accès vérifié) qui redirige
@@ -889,6 +975,7 @@ MJ.addEventListener('click',e=>{
   else if(b.dataset.bloc){F.bloc=b.dataset.bloc;rendre()}
   else if(b.dataset.pers&&P(U)&&P(U).patron){F.qui=F.qui===b.dataset.pers?'tous':b.dataset.pers;rendre()}
   else if(b.dataset.voir){ouverts[b.dataset.voir]=!ouverts[b.dataset.voir];rendre()}
+  else if(b.dataset.histo){histoOuvrir(+b.dataset.histo)}
   else if(b.dataset.relance){relancer(+b.dataset.relance,b)}
   else if(b.dataset.lot){ouvrir(b.dataset.lot.split(',').map(Number))}
   else if(b.dataset.ouvrir){ouvrir([+b.dataset.ouvrir])}

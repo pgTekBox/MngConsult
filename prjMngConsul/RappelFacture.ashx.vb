@@ -119,7 +119,7 @@ Public Class RappelFactureHandler
                 Repondre(context, js, 403, New With {.ok = False, .erreur = T("Vous n'avez pas accès à ce dossier.", "You do not have access to this file.", "No tiene acceso a este expediente.")})
                 Return
             End If
-            If canal <> "sync" Then
+            If canal <> "sync" AndAlso canal <> "historique" Then
                 Dim niveau As String = clsActionsDossier.NiveauDe(email, cg, "revenus")
                 If niveau <> "complet" Then
                     Repondre(context, js, 403, New With {.ok = False, .lectureSeule = True, .erreur = clsActionsDossier.MessageRefus(niveau, "revenus", _lang)})
@@ -134,7 +134,7 @@ Public Class RappelFactureHandler
         End If
 
         ' Actions permises dans le dossier (T393-T395) : un rappel écrit dans Revenus (« sync » ne fait que recalculer)
-        If canal <> "sync" AndAlso cgTexte = "" Then
+        If canal <> "sync" AndAlso canal <> "historique" AndAlso cgTexte = "" Then
             Dim refus As String = clsActionsDossier.RefusHandler(context, "revenus")
             If refus <> "" Then Repondre(context, js, 403, New With {.ok = False, .lectureSeule = True, .erreur = refus}) : Return
         End If
@@ -143,6 +143,16 @@ Public Class RappelFactureHandler
                 Case "sync"
                     Synchroniser(company)
                     Repondre(context, js, 200, New With {.ok = True})
+
+                Case "historique"
+                    ' (T488) Toutes les relances de la facture, date et heure (lecture seule)
+                    Dim h As DataTable = LireRelances(company, docId)
+                    Dim lignes As New List(Of Object)
+                    For Each r As DataRow In h.Rows
+                        lignes.Add(New With {.le = CDate(r("EnvoyeLe")).ToString("yyyy-MM-ddTHH:mm:ss"), .canal = Txt(r("Canal")),
+                                             .a = Txt(r("Destinataire")), .par = Txt(r("Par"))})
+                    Next
+                    Repondre(context, js, 200, New With {.ok = True, .relances = lignes})
 
                 Case "texto", "courriel", "apercu"
                     If docId <= 0 Then
@@ -157,6 +167,20 @@ Public Class RappelFactureHandler
                     If Dec(f("ResteAPayer")) <= 0.005D Then
                         Repondre(context, js, 200, New With {.ok = False, .erreur = T("Cette facture est déjà payée.", "This invoice is already paid.", "Esta factura ya está pagada.")})
                         Return
+                    End If
+                    ' (T488) Une seule relance par facture par 24 heures
+                    Dim histo As DataTable = LireRelances(company, docId)
+                    If histo.Rows.Count > 0 Then
+                        Dim derniere As DateTime = CDate(histo.Rows(0)("EnvoyeLe"))
+                        If derniere > DateTime.Now.AddHours(-24) Then
+                            Dim prochaine As DateTime = derniere.AddHours(24)
+                            Repondre(context, js, 200, New With {.ok = False, .delai = True, .prochaine = prochaine.ToString("yyyy-MM-ddTHH:mm:ss"),
+                                .erreur = String.Format(T("Cette facture a déjà été relancée le {0}. Prochaine relance possible le {1}.",
+                                                          "This invoice was already reminded on {0}. Next reminder possible on {1}.",
+                                                          "Esta factura ya fue recordada el {0}. Próximo recordatorio posible el {1}."),
+                                                        DateHeure(derniere), DateHeure(prochaine))})
+                            Return
+                        End If
                     End If
                     If canal = "texto" Then
                         Texto(context, js, company, userId, docId, f)
@@ -650,6 +674,24 @@ Public Class RappelFactureHandler
                 Return If(dt.Rows.Count > 0, dt.Rows(0), Nothing)
             End Using
         End Using
+    End Function
+
+    ''' <summary>(T488) Relances de la facture, la plus récente d'abord (s1111ListRelancesFacture).</summary>
+    Private Shared Function LireRelances(company As Guid, docId As Integer) As DataTable
+        Dim dt As New DataTable()
+        Using conn As New SqlConnection(ConnectionString)
+            Using cmd As New SqlCommand("s1111ListRelancesFacture", conn) With {.CommandType = CommandType.StoredProcedure}
+                cmd.Parameters.Add(New SqlParameter("@CompanyGUID", company))
+                cmd.Parameters.Add(New SqlParameter("@DocumentId", docId))
+                Using da As New SqlDataAdapter(cmd) : da.Fill(dt) : End Using
+            End Using
+        End Using
+        Return dt
+    End Function
+
+    Private Function DateHeure(d As DateTime) As String
+        Dim ci As New System.Globalization.CultureInfo(If(_lang = "en", "en-CA", If(_lang = "es", "es-ES", "fr-CA")))
+        Return d.ToString(If(_lang = "en", "MMMM d, yyyy 'at' h:mm tt", "d MMMM yyyy 'à' HH'h'mm").Replace("'à'", If(_lang = "es", "'a las'", "'à'")), ci)
     End Function
 
     Private Shared Sub Inscrire(company As Guid, docId As Integer, canal As String, destinataire As String, userId As Integer, mailId As Integer?)

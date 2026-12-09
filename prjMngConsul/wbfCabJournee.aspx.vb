@@ -306,6 +306,7 @@ Public Class wbfCabJournee
                     .contact = Col(r, "FacContact"),
                     .tel = Col(r, "FacTel"),
                     .rel = If(r.Table.Columns.Contains("DernierRelance") AndAlso Not IsDBNull(r("DernierRelance")), CDate(r("DernierRelance")).ToString("yyyy-MM-dd"), ""),
+                    .relT = If(r.Table.Columns.Contains("DernierRelance") AndAlso Not IsDBNull(r("DernierRelance")), CDate(r("DernierRelance")).ToString("yyyy-MM-ddTHH:mm:ss"), ""),
                     .relCanal = Col(r, "DernierRelanceCanal"),
                     .client = (source = "FACT_RETARD"),
                     .g = Convert.ToString(r("CompanyGUID")),
