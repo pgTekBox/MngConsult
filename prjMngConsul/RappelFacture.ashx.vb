@@ -267,16 +267,21 @@ Public Class RappelFactureHandler
         Dim c As New StringBuilder()
         c.Append("<div style=""background:#F2F5F9;padding:12px 8px;font-family:Segoe UI,Arial,sans-serif;color:#0E1F3D"">")
         c.Append("<table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" style=""max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #E3E9F1"">")
-        ' En-tête : logo de la compagnie (image intégrée « cid: », réduite) puis la bande bleue
+        ' En-tête : bande bleue avec le logo de la compagnie (image intégrée « cid: », réduite, sur une
+        ' pastille blanche) à gauche du nom. Tableau imbriqué : rendu fiable dans Outlook/Gmail.
         Dim logo As Byte() = LogoCourriel(company)
-        If logo IsNot Nothing Then
-            c.Append("<tr><td style=""padding:14px 24px 10px;background:#ffffff"">")
-            c.Append("<img src=""").Append(MarqueLogo).Append(""" alt=""").Append(enc(compagnie)).Append(""" style=""display:block;max-width:220px;max-height:80px;height:auto;border:0"">")
-            c.Append("</td></tr>")
-        End If
         c.Append("<tr><td style=""background:#1B4F9C;padding:14px 24px;color:#ffffff"">")
+        c.Append("<table role=""presentation"" cellpadding=""0"" cellspacing=""0"" style=""border-collapse:collapse""><tr>")
+        If logo IsNot Nothing Then
+            c.Append("<td style=""padding:0 16px 0 0;vertical-align:middle"">")
+            c.Append("<div style=""background:#ffffff;border-radius:10px;padding:6px 10px;display:inline-block"">")
+            c.Append("<img src=""").Append(MarqueLogo).Append(""" alt=""").Append(enc(compagnie)).Append(""" style=""display:block;max-width:150px;max-height:56px;height:auto;border:0"">")
+            c.Append("</div></td>")
+        End If
+        c.Append("<td style=""vertical-align:middle;color:#ffffff"">")
         c.Append("<div style=""font-size:20px;font-weight:800"">").Append(enc(If(compagnie <> "", compagnie, T("Rappel de paiement", "Payment reminder", "Recordatorio de pago")))).Append("</div>")
         c.Append("<div style=""font-size:13px;opacity:.85;margin-top:4px"">").Append(enc(T("Rappel de paiement", "Payment reminder", "Recordatorio de pago"))).Append("</div>")
+        c.Append("</td></tr></table>")
         c.Append("</td></tr>")
         ' Message
         c.Append("<tr><td style=""padding:16px 24px 4px;font-size:14.5px;line-height:1.45"">")
