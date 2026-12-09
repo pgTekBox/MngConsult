@@ -67,9 +67,12 @@ Namespace Controls
         ' (maquette « page première » du 21 octobre). Lu des paramètres Entreprise
         ' (PROFIL, METIER, mêmes valeurs que « Qui fait quoi ») et de l'essai (s0687).
         ' =====================================================================
+        ' En « Portail comptable », la compagnie de session est encore le dernier dossier
+        ' ouvert (ex. une massothérapeute) : son profil, son métier et son essai ne
+        ' décrivent pas le cabinet, on ne les montre pas.
         Private Sub LoadProfilEssai()
             Dim comp As Guid = CompagnieCourante()
-            If comp = Guid.Empty Then litProfilMetier.Text = "" : Return
+            If comp = Guid.Empty OrElse EnPortailComptable Then litProfilMetier.Text = "" : Return
 
             Dim profil As String = ParamEntreprise("PROFIL")
             Dim metier As String = ParamEntreprise("METIER")
@@ -214,9 +217,10 @@ Namespace Controls
         ' la liste des branchements : banque (Plaid), Stripe, Square. Remplace les
         ' deux pastilles d'état séparées, comme la maquette.
         ' =====================================================================
+        ' Idem en « Portail comptable » : les connexions sont celles du dernier dossier ouvert.
         Private Sub LoadFournisseurs()
             Dim comp As Guid = CompagnieCourante()
-            If comp = Guid.Empty Then litFournisseurs.Text = "" : Return
+            If comp = Guid.Empty OrElse EnPortailComptable Then litFournisseurs.Text = "" : Return
 
             Dim lignes As New List(Of String)
             Dim nConnectes As Integer = 0
