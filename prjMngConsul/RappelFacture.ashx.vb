@@ -120,9 +120,11 @@ Public Class RappelFactureHandler
                 Return
             End If
             If canal <> "sync" AndAlso canal <> "historique" Then
-                Dim niveau As String = clsActionsDossier.NiveauDe(email, cg, "revenus")
+                ' Courriel au fournisseur : zone « Paiements » ; relance client : zone « Revenus »
+                Dim zone As String = If(canal = "fournisseur" OrElse canal = "apercuf", "paiements", "revenus")
+                Dim niveau As String = clsActionsDossier.NiveauDe(email, cg, zone)
                 If niveau <> "complet" Then
-                    Repondre(context, js, 403, New With {.ok = False, .lectureSeule = True, .erreur = clsActionsDossier.MessageRefus(niveau, "revenus", _lang)})
+                    Repondre(context, js, 403, New With {.ok = False, .lectureSeule = True, .erreur = clsActionsDossier.MessageRefus(niveau, zone, _lang)})
                     Return
                 End If
             End If
@@ -135,7 +137,7 @@ Public Class RappelFactureHandler
 
         ' Actions permises dans le dossier (T393-T395) : un rappel écrit dans Revenus (« sync » ne fait que recalculer)
         If canal <> "sync" AndAlso canal <> "historique" AndAlso cgTexte = "" Then
-            Dim refus As String = clsActionsDossier.RefusHandler(context, "revenus")
+            Dim refus As String = clsActionsDossier.RefusHandler(context, If(canal = "fournisseur" OrElse canal = "apercuf", "paiements", "revenus"))
             If refus <> "" Then Repondre(context, js, 403, New With {.ok = False, .lectureSeule = True, .erreur = refus}) : Return
         End If
         Try
@@ -154,7 +156,7 @@ Public Class RappelFactureHandler
                     Next
                     Repondre(context, js, 200, New With {.ok = True, .relances = lignes})
 
-                Case "texto", "courriel", "apercu"
+                Case "texto", "courriel", "apercu", "fournisseur", "apercuf"
                     If docId <= 0 Then
                         Repondre(context, js, 400, New With {.ok = False, .erreur = T("Facture invalide.", "Invalid invoice.", "Factura no válida.")})
                         Return
@@ -184,6 +186,9 @@ Public Class RappelFactureHandler
                     End If
                     If canal = "texto" Then
                         Texto(context, js, company, userId, docId, f)
+                    ElseIf canal = "fournisseur" OrElse canal = "apercuf" Then
+                        ' Facture fournisseur : courriel de paiement (question Stripe), aperçu ou envoi
+                        CourrielFournisseur(context, js, company, userId, docId, f, canal = "apercuf")
                     Else
                         ' « apercu » : le courriel tel qu'il partira, sans l'envoyer (confirmation à l'écran)
                         Courriel(context, js, company, userId, docId, f, canal = "apercu")
@@ -425,6 +430,144 @@ Public Class RappelFactureHandler
         If pdf IsNot Nothing AndAlso pdf.Length > 0 Then pieces.Add(pdfNom)
         Repondre(context, js, 200, New With {.ok = True, .email = email, .paiement = If(lienPayer = "", "interac", If(carteTest, "test", "square")), .pdf = (pdf IsNot Nothing),
                                              .copie = New With {.a = email, .repondreA = replyTo, .sujet = sujet, .html = apercuHtml, .pieces = pieces}})
+    End Sub
+
+    ''' <summary>
+    ''' Courriel de paiement à un FOURNISSEUR (facture fournisseur en retard, Ma journée) : la compagnie
+    ''' annonce le paiement de sa facture et lui demande s'il veut être payé par l'entremise de Stripe
+    ''' (deux boutons de réponse par courriel). Inscrit au même journal que les relances (T206) :
+    ''' historique et délai de 24 h identiques. Pas de pièce jointe (la facture est celle du fournisseur).
+    ''' </summary>
+    Private Sub CourrielFournisseur(context As HttpContext, js As JavaScriptSerializer, company As Guid, userId As Integer, docId As Integer, f As DataRow, apercu As Boolean)
+        Dim email As String = Txt(f("Email"))
+        If email = "" OrElse Not email.Contains("@") Then
+            Repondre(context, js, 200, New With {.ok = False, .erreur = T(
+                "Aucune adresse courriel pour ce fournisseur. Ajoutez-la dans sa fiche ou sur la facture.",
+                "No email address for this supplier. Add it to their record or to the invoice.",
+                "No hay correo electrónico para este proveedor. Agréguelo en su ficha o en la factura.")})
+            Return
+        End If
+
+        Dim numero As String = LireNumero(f)
+        Dim compagnie As String = Txt(f("CompanyName"))
+        Dim reste As Decimal = Dec(f("ResteAPayer"))
+        Dim replyTo As String = CompanyMail.GetVerifiedReplyTo(ConnectionString, company)
+        ' Adresse où le fournisseur répond : l'adresse vérifiée, sinon l'adresse d'envoi de la compagnie
+        Dim adresseReponse As String = If(replyTo <> "", replyTo, LireCourrielInterac(company))
+        Dim dateFacture As Object = LireDateFacture(company, docId)
+
+        Dim enc = Function(s As String) HttpUtility.HtmlEncode(s)
+        Dim sujet As String = String.Format(T("Paiement de votre facture {0} — {1}", "Payment of your invoice {0} — {1}", "Pago de su factura {0} — {1}"), numero, Montant(reste)) &
+                              If(compagnie <> "", " · " & compagnie, "")
+
+        Dim c As New StringBuilder()
+        c.Append("<div style=""background:#F2F5F9;padding:12px 8px;font-family:Segoe UI,Arial,sans-serif;color:#0E1F3D"">")
+        c.Append("<table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" style=""max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #E3E9F1"">")
+        Dim logo As Byte() = LogoCourriel(company)
+        c.Append("<tr><td style=""background:#1B4F9C;padding:14px 24px;color:#ffffff"">")
+        c.Append("<table role=""presentation"" cellpadding=""0"" cellspacing=""0"" style=""border-collapse:collapse""><tr>")
+        If logo IsNot Nothing Then
+            c.Append("<td style=""padding:0 16px 0 0;vertical-align:middle"">")
+            c.Append("<div style=""background:#ffffff;border-radius:10px;padding:6px 10px;display:inline-block"">")
+            c.Append("<img src=""").Append(MarqueLogo).Append(""" alt=""").Append(enc(compagnie)).Append(""" style=""display:block;max-width:150px;max-height:56px;height:auto;border:0"">")
+            c.Append("</div></td>")
+        End If
+        c.Append("<td style=""vertical-align:middle;color:#ffffff"">")
+        c.Append("<div style=""font-size:20px;font-weight:800"">").Append(enc(If(compagnie <> "", compagnie, T("Paiement de facture", "Invoice payment", "Pago de factura")))).Append("</div>")
+        c.Append("<div style=""font-size:13px;opacity:.85;margin-top:4px"">").Append(enc(T("Paiement de votre facture", "Payment of your invoice", "Pago de su factura"))).Append("</div>")
+        c.Append("</td></tr></table>")
+        c.Append("</td></tr>")
+        ' Message
+        c.Append("<tr><td style=""padding:16px 24px 4px;font-size:14.5px;line-height:1.45"">")
+        c.Append("<p style=""margin:0 0 8px"">").Append(enc(String.Format(T("Bonjour {0},", "Hello {0},", "Hola {0}:"), Txt(f("Client"))))).Append("</p>")
+        c.Append("<p style=""margin:0 0 8px"">").Append(enc(String.Format(T(
+            "Nous préparons le paiement de votre facture {0}, échue le {1}. Voici ce que nous avons à notre dossier :",
+            "We are preparing the payment of your invoice {0}, due on {1}. Here is what we have on file:",
+            "Estamos preparando el pago de su factura {0}, vencida el {1}. Esto es lo que tenemos en nuestro expediente:"), numero, DateLongue(f("DueDate"))))).Append("</p>")
+        c.Append("</td></tr>")
+        ' Résumé
+        c.Append("<tr><td style=""padding:10px 24px"">")
+        c.Append("<table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" style=""background:#F7F9FC;border:1px solid #E3E9F1;border-radius:12px;font-size:14px"">")
+        LigneResume(c, T("Votre facture", "Your invoice", "Su factura"), enc(numero), False)
+        If dateFacture IsNot Nothing Then LigneResume(c, T("Date de facturation", "Invoice date", "Fecha de facturación"), enc(DateLongue(dateFacture)), False)
+        LigneResume(c, T("Échéance", "Due date", "Vencimiento"), enc(DateLongue(f("DueDate"))), False)
+        LigneResume(c, T("Montant à vous payer", "Amount to be paid to you", "Importe a pagarle"), "<span style=""font-size:20px;font-weight:800;color:#0E1F3D"">" & enc(Montant(reste)) & "</span>", True)
+        c.Append("</table></td></tr>")
+        ' Question Stripe : deux boutons de réponse par courriel
+        c.Append("<tr><td style=""padding:4px 24px 8px"">")
+        c.Append("<div style=""background:#F4F1FF;border:1px solid #DDD5FB;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.5"">")
+        c.Append("<strong style=""color:#3C2A8F"">").Append(enc(T("Voulez-vous être payé par l'entremise de Stripe ?", "Would you like to be paid through Stripe?", "¿Desea recibir el pago a través de Stripe?"))).Append("</strong><br>")
+        c.Append(enc(T("Stripe dépose le paiement directement dans votre compte bancaire, de façon sécurisée, sans chèque ni virement à suivre.",
+                       "Stripe deposits the payment directly into your bank account, securely, with no cheque or transfer to track.",
+                       "Stripe deposita el pago directamente en su cuenta bancaria, de forma segura, sin cheque ni transferencia que seguir.")))
+        c.Append("<div style=""margin-top:12px;text-align:center"">")
+        Dim lienOui As String, lienNon As String
+        If adresseReponse <> "" Then
+            lienOui = "mailto:" & adresseReponse & "?subject=" & Uri.EscapeDataString(String.Format(T("Facture {0} : OUI, payez-moi par Stripe", "Invoice {0}: YES, pay me through Stripe", "Factura {0}: SÍ, páguenme por Stripe"), numero))
+            lienNon = "mailto:" & adresseReponse & "?subject=" & Uri.EscapeDataString(String.Format(T("Facture {0} : NON, autre moyen de paiement", "Invoice {0}: NO, another payment method", "Factura {0}: NO, otro medio de pago"), numero))
+        Else
+            lienOui = "" : lienNon = ""
+        End If
+        If lienOui <> "" Then
+            c.Append("<a href=""").Append(enc(lienOui)).Append(""" style=""display:inline-block;background:#635BFF;color:#ffffff;text-decoration:none;font-weight:800;font-size:14.5px;padding:10px 22px;border-radius:999px;margin:0 4px 6px"">")
+            c.Append(enc(T("Oui, payez-moi par Stripe", "Yes, pay me through Stripe", "Sí, páguenme por Stripe"))).Append("</a>")
+            c.Append("<a href=""").Append(enc(lienNon)).Append(""" style=""display:inline-block;background:#ffffff;color:#3C2A8F;text-decoration:none;font-weight:700;font-size:14.5px;padding:9px 20px;border-radius:999px;border:1px solid #C9BEF7;margin:0 4px 6px"">")
+            c.Append(enc(T("Non, un autre moyen", "No, another method", "No, otro medio"))).Append("</a>")
+        Else
+            c.Append("<span style=""font-size:13px;color:#5B6B86"">").Append(enc(T("Répondez simplement « Oui » ou « Non » à ce courriel.", "Simply reply ""Yes"" or ""No"" to this email.", "Simplemente responda «Sí» o «No» a este correo."))).Append("</span>")
+        End If
+        c.Append("</div></div>")
+        c.Append("</td></tr>")
+        ' Pied
+        c.Append("<tr><td style=""padding:12px 24px 16px;font-size:12.5px;color:#5B6B86;line-height:1.5;border-top:1px solid #E3E9F1"">")
+        c.Append(enc(T("Si un détail de la facture ne correspond pas à vos dossiers, ou pour toute question, répondez simplement à ce courriel.",
+                       "If any invoice detail does not match your records, or for any question, simply reply to this email.",
+                       "Si algún dato de la factura no coincide con sus registros, o para cualquier pregunta, simplemente responda a este correo.")))
+        If compagnie <> "" Then c.Append("<br><br>").Append(enc(T("Merci,", "Thank you,", "Gracias,"))).Append("<br><strong style=""color:#0E1F3D"">").Append(enc(compagnie)).Append("</strong>")
+        c.Append("</td></tr></table></div>")
+
+        Dim htmlData As String = c.ToString()
+        If logo IsNot Nothing Then htmlData = htmlData.Replace(MarqueLogo, "data:image/png;base64," & Convert.ToBase64String(logo))
+        Dim copie = New With {.a = email, .repondreA = replyTo, .sujet = sujet, .html = htmlData, .pieces = New List(Of String)}
+
+        If apercu Then
+            Repondre(context, js, 200, New With {.ok = True, .apercu = True, .email = email, .simule = Simule, .copie = copie})
+            Return
+        End If
+
+        If Simule Then
+            context.Session("FakeEmail") = New FakeEmailMessage With {.ToEmail = email, .Subject = sujet, .HtmlBody = htmlData}
+            Inscrire(company, docId, "COURRIEL", PrefixeSimule & email, userId, Nothing)
+            Repondre(context, js, 200, New With {.ok = True, .simule = True, .email = email, .apercu = "wbfFakeEmail.aspx"})
+            Return
+        End If
+
+        Dim pm As New Collection
+        pm.Add(New SqlParameter("@To", email))
+        pm.Add(New SqlParameter("@Subject", sujet))
+        pm.Add(New SqlParameter("@HTMLBody", c.ToString().Replace(MarqueLogo, "cid:" & CidLogo)))
+        CompanyMail.AddReplyToParam(pm, ConnectionString, company)
+        Dim mailId As Integer? = Nothing
+        Using conn As New SqlConnection(ConfigurationManager.AppSettings("ConnectionStringMail"))
+            Using cmd As New SqlCommand("s0610InsertOutboundMail", conn) With {.CommandType = CommandType.StoredProcedure}
+                For Each p As SqlParameter In pm : cmd.Parameters.Add(p) : Next
+                conn.Open()
+                Dim v As Object = cmd.ExecuteScalar()
+                If v IsNot Nothing AndAlso Not IsDBNull(v) Then mailId = Convert.ToInt32(v)
+            End Using
+            If mailId.HasValue AndAlso logo IsNot Nothing Then
+                Using cmd As New SqlCommand("s1579InsertAttachemnt_A", conn) With {.CommandType = CommandType.StoredProcedure}
+                    cmd.Parameters.Add(New SqlParameter("@FileName", "logo.png"))
+                    cmd.Parameters.Add(New SqlParameter("@content", logo))
+                    cmd.Parameters.Add(New SqlParameter("@MailId", mailId.Value))
+                    cmd.Parameters.Add(New SqlParameter("@ContentType", "image/png"))
+                    cmd.Parameters.Add(New SqlParameter("@ContentId", CidLogo))
+                    cmd.ExecuteNonQuery()
+                End Using
+            End If
+        End Using
+        Inscrire(company, docId, "COURRIEL", email, userId, mailId)
+        Repondre(context, js, 200, New With {.ok = True, .email = email, .paiement = "fournisseur", .copie = copie})
     End Sub
 
     ''' <summary>Jeton OAuth Square de la compagnie (jamais celui de secours de Web.config) ; "" si non connecté ou expiré.</summary>
