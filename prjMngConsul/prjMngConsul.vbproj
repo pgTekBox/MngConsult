@@ -513,6 +513,7 @@
     <Content Include="ClaudePrompt.ashx" />
     <Content Include="ComptabiliserFacture.ashx" />
     <Content Include="RappelFacture.ashx" />
+    <Content Include="ReponseFournisseur.ashx" />
     <Content Include="ReleveRapprochement.ashx" />
     <Content Include="EncaissementPdf.ashx" />
     <Content Include="ModelePdf.ashx" />

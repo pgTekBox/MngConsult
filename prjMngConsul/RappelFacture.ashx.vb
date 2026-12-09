@@ -452,8 +452,6 @@ Public Class RappelFactureHandler
         Dim compagnie As String = Txt(f("CompanyName"))
         Dim reste As Decimal = Dec(f("ResteAPayer"))
         Dim replyTo As String = CompanyMail.GetVerifiedReplyTo(ConnectionString, company)
-        ' Adresse où le fournisseur répond : l'adresse vérifiée, sinon l'adresse d'envoi de la compagnie
-        Dim adresseReponse As String = If(replyTo <> "", replyTo, LireCourrielInterac(company))
         Dim dateFacture As Object = LireDateFacture(company, docId)
 
         Dim enc = Function(s As String) HttpUtility.HtmlEncode(s)
@@ -501,13 +499,12 @@ Public Class RappelFactureHandler
                        "Stripe deposits the payment directly into your bank account, securely, with no cheque or transfer to track.",
                        "Stripe deposita el pago directamente en su cuenta bancaria, de forma segura, sin cheque ni transferencia que seguir.")))
         c.Append("<div style=""margin-top:12px;text-align:center"">")
-        Dim lienOui As String, lienNon As String
-        If adresseReponse <> "" Then
-            lienOui = "mailto:" & adresseReponse & "?subject=" & Uri.EscapeDataString(String.Format(T("Facture {0} : OUI, payez-moi par Stripe", "Invoice {0}: YES, pay me through Stripe", "Factura {0}: SÍ, páguenme por Stripe"), numero))
-            lienNon = "mailto:" & adresseReponse & "?subject=" & Uri.EscapeDataString(String.Format(T("Facture {0} : NON, autre moyen de paiement", "Invoice {0}: NO, another payment method", "Factura {0}: NO, otro medio de pago"), numero))
-        Else
-            lienOui = "" : lienNon = ""
-        End If
+        ' (T490) Boutons de réponse : page publique ReponseFournisseur.ashx avec le jeton de cet envoi ;
+        ' la réponse est enregistrée dans l'ERP (T490CourrielFournisseur). En aperçu, pas encore de jeton.
+        Dim jeton As Guid = Guid.NewGuid()
+        Dim baseReponse As String = "https://60sec.ca/ReponseFournisseur.ashx?t=" & jeton.ToString() & "&l=" & _lang & "&r="
+        Dim lienOui As String = If(apercu, "#", baseReponse & "oui")
+        Dim lienNon As String = If(apercu, "#", baseReponse & "non")
         If lienOui <> "" Then
             c.Append("<a href=""").Append(enc(lienOui)).Append(""" style=""display:inline-block;background:#635BFF;color:#ffffff;text-decoration:none;font-weight:800;font-size:14.5px;padding:10px 22px;border-radius:999px;margin:0 4px 6px"">")
             c.Append(enc(T("Oui, payez-moi par Stripe", "Yes, pay me through Stripe", "Sí, páguenme por Stripe"))).Append("</a>")
@@ -538,6 +535,7 @@ Public Class RappelFactureHandler
         If Simule Then
             context.Session("FakeEmail") = New FakeEmailMessage With {.ToEmail = email, .Subject = sujet, .HtmlBody = htmlData}
             Inscrire(company, docId, "COURRIEL", PrefixeSimule & email, userId, Nothing)
+            InscrireJeton(company, docId, jeton, PrefixeSimule & email, Nothing, userId)
             Repondre(context, js, 200, New With {.ok = True, .simule = True, .email = email, .apercu = "wbfFakeEmail.aspx"})
             Return
         End If
@@ -567,7 +565,24 @@ Public Class RappelFactureHandler
             End If
         End Using
         Inscrire(company, docId, "COURRIEL", email, userId, mailId)
+        InscrireJeton(company, docId, jeton, email, mailId, userId)
         Repondre(context, js, 200, New With {.ok = True, .email = email, .paiement = "fournisseur", .copie = copie})
+    End Sub
+
+    ''' <summary>(T490) Inscrit l'envoi au fournisseur et son jeton de réponse (s1112InsertCourrielFournisseur).</summary>
+    Private Shared Sub InscrireJeton(company As Guid, docId As Integer, jeton As Guid, destinataire As String, mailId As Integer?, userId As Integer)
+        Using conn As New SqlConnection(ConnectionString)
+            Using cmd As New SqlCommand("s1112InsertCourrielFournisseur", conn) With {.CommandType = CommandType.StoredProcedure}
+                cmd.Parameters.Add(New SqlParameter("@CompanyGUID", company))
+                cmd.Parameters.Add(New SqlParameter("@DocumentId", docId))
+                cmd.Parameters.Add(New SqlParameter("@Jeton", jeton))
+                cmd.Parameters.Add(New SqlParameter("@Destinataire", If(destinataire, CObj(DBNull.Value))))
+                cmd.Parameters.Add(New SqlParameter("@MailId", If(mailId.HasValue, CObj(mailId.Value), DBNull.Value)))
+                cmd.Parameters.Add(New SqlParameter("@UserId", userId))
+                conn.Open()
+                cmd.ExecuteNonQuery()
+            End Using
+        End Using
     End Sub
 
     ''' <summary>Jeton OAuth Square de la compagnie (jamais celui de secours de Web.config) ; "" si non connecté ou expiré.</summary>

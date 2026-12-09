@@ -308,6 +308,9 @@ Public Class wbfCabJournee
                     .rel = If(r.Table.Columns.Contains("DernierRelance") AndAlso Not IsDBNull(r("DernierRelance")), CDate(r("DernierRelance")).ToString("yyyy-MM-dd"), ""),
                     .relT = If(r.Table.Columns.Contains("DernierRelance") AndAlso Not IsDBNull(r("DernierRelance")), CDate(r("DernierRelance")).ToString("yyyy-MM-ddTHH:mm:ss"), ""),
                     .relCanal = Col(r, "DernierRelanceCanal"),
+                    .stripe = Col(r, "FacStripe"),
+                    .stripeLe = If(r.Table.Columns.Contains("FacStripeLe") AndAlso Not IsDBNull(r("FacStripeLe")), CDate(r("FacStripeLe")).ToString("yyyy-MM-ddTHH:mm:ss"), ""),
+                    .stripeDem = (r.Table.Columns.Contains("FacStripeDemande") AndAlso Not IsDBNull(r("FacStripeDemande"))),
                     .client = (source = "FACT_RETARD"),
                     .g = Convert.ToString(r("CompanyGUID")),
                     .doc = If(IsDBNull(r("DocumentId")), 0, Convert.ToInt32(r("DocumentId")))}

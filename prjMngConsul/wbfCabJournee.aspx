@@ -201,6 +201,9 @@
 #mj table.fc-l button.lien-histo{font-weight:600;color:#1B4F9C;padding:0;text-decoration:underline dotted}
 #mj .mj-file-tete .rel-sel{margin-left:auto;height:32px;font-size:13px;padding:0 14px}
 #mj .mj-file-tete .rel-sel[disabled]{opacity:.7;cursor:progress}
+#mj table.fc-l .stp-oui{color:#0F7A3A;font-weight:800;font-size:12px;white-space:nowrap}
+#mj table.fc-l .stp-non{color:#5B6B86;font-weight:700;font-size:12px}
+#mj table.fc-l .stp-att{color:#635BFF;font-weight:700;font-size:12px;white-space:nowrap}
 #mj table.fc-l .rel{font-size:12px;color:var(--encre2);white-space:nowrap}
 #mj table.fc-l button.btn-rel{background:#1B4F9C;color:#fff;border-radius:999px;padding:3px 10px;text-decoration:none;margin-right:4px}
 #mj table.fc-l button.btn-rel:hover{background:#143A73}
@@ -374,7 +377,7 @@
       <div id="file-enc"></div>
     </section>
     <section class="mj-file mj-box dec" id="box-dec" aria-labelledby="h-dec" hidden>
-      <div class="mj-file-tete"><h2 id="h-dec">Décaissements à payer</h2><span class="mj-box-nb" id="nb-dec"></span><span class="mj-box-tot" id="tot-dec"></span></div>
+      <div class="mj-file-tete"><h2 id="h-dec">Décaissements à payer</h2><span class="mj-box-nb" id="nb-dec"></span><span class="mj-box-tot" id="tot-dec"></span><button type="button" class="btn-p rel-sel" id="rel-sel-dec" hidden>Envoyer la sélection</button></div>
       <p class="mj-regle" id="r-dec">Factures fournisseurs en retard, par client : cliquez sur un client pour voir ses factures.</p>
       <div id="file-dec"></div>
     </section>
@@ -458,7 +461,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026120911"></script>
+<script src="js/cabJournee-i18n.js?v=2026120912"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
@@ -590,15 +593,21 @@ const heureLib=s=>new Date(s).toLocaleString(LOC,{day:'numeric',month:'short',ye
 const relLib=x=>x.f.relT?heureLib(x.f.relT):dateLib(x.f.rel);
 function majSel(){
   [...SEL].forEach(id=>{const x=T.find(o=>o.id===id);if(!x||!eligible(x))SEL.delete(id)});
-  const b=$('#rel-sel'); if(!b) return;
-  b.hidden=SEL.size===0; b.textContent=tr('Relancer la sélection ({0})',SEL.size);
+  const nb=c=>[...SEL].filter(id=>{const x=T.find(o=>o.id===id);return x&&!!x.f.client===c}).length;
+  [['#rel-sel',true,'Relancer la sélection ({0})'],['#rel-sel-dec',false,'Envoyer la sélection ({0})']].forEach(([s,c,l])=>{
+    const b=$(s); if(!b) return; const k=nb(c); b.hidden=k===0; if(!b.disabled) b.textContent=tr(l,k);
+  });
 }
+// (T490) Réponse du fournisseur à « Voulez-vous être payé par Stripe ? »
+const stripeTxt=x=>x.f.stripe==='OUI'?tr('Oui, par Stripe'):x.f.stripe==='NON'?tr('Non, un autre moyen'):x.f.stripeDem?tr('En attente de réponse'):tr('Pas encore demandé');
+const stripeLib=x=>{const q=x.f.stripeLe?' title="'+esc(tr('Répondu le {0}',heureLib(x.f.stripeLe)))+'"':'';
+  return x.f.stripe==='OUI'?`<span class="stp-oui"${q}>✓ ${tr('Oui')}</span>`:x.f.stripe==='NON'?`<span class="stp-non"${q}>${tr('Non')}</span>`:x.f.stripeDem?`<span class="stp-att">${tr('En attente')}</span>`:'—'};
 // Factures en retard d'un groupe : un dépliant par client (dossier), puis ses factures
 function facHtml(g,key){
   const parC=new Map(); g.forEach(x=>{if(!parC.has(x.c))parC.set(x.c,[]);parC.get(x.c).push(x)});
   const cs=[...parC.entries()].map(([c,l])=>({c,l:l.sort((a,b)=>(a.f.e||'').localeCompare(b.f.e||'')),tot:l.reduce((s,x)=>s+valeur(x),0)})).sort((a,b)=>b.tot-a.tot);
   return `<div class="ld-fac">${cs.map(o=>{const k=key+'|'+o.c, ouv=!!ouverts[k];
-    return `<div class="fc"><button type="button" class="fc-t" data-voir="${esc(k)}" aria-expanded="${ouv}"><span class="fl">${ouv?'▼':'▶'}</span><span class="fn">${esc(CLI[o.c].nom)}</span><span class="fq">${tr(o.l.length>1?'{0} factures':'{0} facture',o.l.length)}</span><span class="fm">${argent(o.tot)}</span></button>${ouv?`<table class="fc-l"><thead><tr>${o.l[0].f.client?`<th class="ck"><input type="checkbox" data-tout="${esc(k)}" aria-label="${esc(tr('Tout cocher'))}" ${toutCoche(o.l)?'checked':''}></th>`:''}<th>${tr('Numéro')}</th><th>${tr('Client / fournisseur')}</th><th class="r">${tr('Montant')}</th><th>${tr('Date de facturation')}</th><th>${tr('Échéance')}</th><th>${tr(o.l[0].f.client?'Dernière relance':'Dernier courriel')}</th><th></th></tr></thead><tbody>${o.l.map(x=>`<tr>${x.f.client?`<td class="ck"><input type="checkbox" data-sel="${x.id}" ${SEL.has(x.id)?'checked':''} ${eligible(x)?'':'disabled'} title="${esc(eligTitre(x))}"></td>`:''}<td><b>${esc(x.f.n)}</b></td><td>${esc(x.f.tiers||'—')}</td><td class="r">${argent(valeur(x))}</td><td>${dateLib(x.f.d)}</td><td>${dateLib(x.f.e)} <span class="ret">${echLib(x.j)}</span></td><td class="rel">${x.f.rel?`<button type="button" class="lien-histo" data-histo="${x.id}" title="${esc(tr('Voir toutes les relances'))}">${relLib(x)}</button>`:tr('Jamais')}</td><td class="r"><button type="button" class="btn-rel" data-relance="${x.id}" ${eligible(x)?'':'disabled title="'+esc(eligTitre(x))+'"'}>${tr(x.f.client?'Relancer':'Courriel')}</button>${x.lien?`<a href="${esc(x.lien)}">${tr('Ouvrir')}</a>`:''}<button type="button" data-ouvrir="${x.id}">${tr('Détail')}</button></td></tr>`).join('')}</tbody></table>`:''}</div>`}).join('')}</div>`;
+    return `<div class="fc"><button type="button" class="fc-t" data-voir="${esc(k)}" aria-expanded="${ouv}"><span class="fl">${ouv?'▼':'▶'}</span><span class="fn">${esc(CLI[o.c].nom)}</span><span class="fq">${tr(o.l.length>1?'{0} factures':'{0} facture',o.l.length)}</span><span class="fm">${argent(o.tot)}</span></button>${ouv?`<table class="fc-l"><thead><tr>${true?`<th class="ck"><input type="checkbox" data-tout="${esc(k)}" data-cli="${o.l[0].f.client?1:0}" aria-label="${esc(tr('Tout cocher'))}" ${toutCoche(o.l)?'checked':''}></th>`:''}<th>${tr('Numéro')}</th><th>${tr('Client / fournisseur')}</th><th class="r">${tr('Montant')}</th><th>${tr('Date de facturation')}</th><th>${tr('Échéance')}</th><th>${tr(o.l[0].f.client?'Dernière relance':'Dernier courriel')}</th>${o.l[0].f.client?'':`<th>${tr('Stripe ?')}</th>`}<th></th></tr></thead><tbody>${o.l.map(x=>`<tr>${true?`<td class="ck"><input type="checkbox" data-sel="${x.id}" ${SEL.has(x.id)?'checked':''} ${eligible(x)?'':'disabled'} title="${esc(eligTitre(x))}"></td>`:''}<td><b>${esc(x.f.n)}</b></td><td>${esc(x.f.tiers||'—')}</td><td class="r">${argent(valeur(x))}</td><td>${dateLib(x.f.d)}</td><td>${dateLib(x.f.e)} <span class="ret">${echLib(x.j)}</span></td><td class="rel">${x.f.rel?`<button type="button" class="lien-histo" data-histo="${x.id}" title="${esc(tr('Voir toutes les relances'))}">${relLib(x)}</button>`:tr('Jamais')}</td>${x.f.client?'':`<td class="stp">${stripeLib(x)}</td>`}<td class="r"><button type="button" class="btn-rel" data-relance="${x.id}" ${eligible(x)?'':'disabled title="'+esc(eligTitre(x))+'"'}>${tr(x.f.client?'Relancer':'Courriel')}</button>${x.lien?`<a href="${esc(x.lien)}">${tr('Ouvrir')}</a>`:''}<button type="button" data-ouvrir="${x.id}">${tr('Détail')}</button></td></tr>`).join('')}</tbody></table>`:''}</div>`}).join('')}</div>`;
 }
 const montant=t=>argent(valeur(t));
 
@@ -788,7 +797,7 @@ function ouvrir(ids){
     const ditTxt=(typeof a.dit==='function')?a.dit(cn):(a.dit||t.x||''); $('#d60-dit').textContent=ditTxt; var _dd=$('.dt-dit'); if(_dd)_dd.style.display=ditTxt?'':'none';
     let prepA=(typeof a.prep==='function')?a.prep(cn,montant(t),t.x):(a.prep||[]);
     if(!prepA.length) prepA=[['Dossier',cn],['Échéance',echLib(t.j)],['Responsable',P(t.resp)?P(t.resp).nom:'—']];
-    if(t.f) prepA=[['Dossier',cn],['Facture',t.f.n],[t.f.client?'Client':'Fournisseur',t.f.tiers||'—'],['Responsable chez le client',t.f.contact||'—'],['Courriel',t.f.courriel||'—'],['Téléphone',t.f.tel||'—'],['Montant',argent(valeur(t))],['Date de facturation',dateLib(t.f.d)],['Échéance',dateLib(t.f.e)+' · '+echLib(t.j)]].concat([[t.f.client?'Dernière relance':'Dernier courriel',t.f.rel?relLib(t):tr('Jamais')]]).concat([['Responsable au cabinet',P(t.resp)?P(t.resp).nom:'—']]);
+    if(t.f) prepA=[['Dossier',cn],['Facture',t.f.n],[t.f.client?'Client':'Fournisseur',t.f.tiers||'—'],['Responsable chez le client',t.f.contact||'—'],['Courriel',t.f.courriel||'—'],['Téléphone',t.f.tel||'—'],['Montant',argent(valeur(t))],['Date de facturation',dateLib(t.f.d)],['Échéance',dateLib(t.f.e)+' · '+echLib(t.j)]].concat([[t.f.client?'Dernière relance':'Dernier courriel',t.f.rel?relLib(t):tr('Jamais')]]).concat(t.f.client?[]:[['Payé par Stripe ?',stripeTxt(t)]]).concat([['Responsable au cabinet',P(t.resp)?P(t.resp).nom:'—']]);
     $('#d60-prep').innerHTML=prepA.map(([k,v])=>`<dt>${esc(tr(k))}</dt><dd>${esc(REEL?v:tr(v))}</dd>`).join('');
     if(a.et&&a.et.length){$('#d60-g-t').textContent=tr('Les étapes');$('#d60-gauche').innerHTML=etapesHtml(a);}
     else{$('#d60-g-t').textContent=tr("Ce qu'il faut faire");$('#d60-gauche').innerHTML=`<p style="color:var(--encre2);line-height:1.5;margin:0">${esc(t.x||a.t)}</p>`;}
@@ -870,32 +879,36 @@ function marquerRelance(x){
   x.f.rel=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate());
   x.f.relT=x.f.rel+'T'+p(n.getHours())+':'+p(n.getMinutes())+':'+p(n.getSeconds());
   x.f.relCanal='COURRIEL';
+  if(!x.f.client) x.f.stripeDem=true;
 }
 // « Relancer la sélection » : un courriel par facture cochée, envoyés l'un après l'autre.
-function relancerSel(){
-  const l=[...SEL].map(id=>T.find(o=>o.id===id)).filter(x=>x&&eligible(x)); if(!l.length) return;
+function relancerSel(cli){
+  const l=[...SEL].map(id=>T.find(o=>o.id===id)).filter(x=>x&&eligible(x)&&!!x.f.client===cli); if(!l.length) return;
   const tot=l.reduce((s,x)=>s+valeur(x),0);
-  appConfirm(tr(l.length>1?'Envoyer une relance par courriel pour {0} factures ({1}) ?':'Envoyer une relance par courriel pour {0} facture ({1}) ?',l.length,argent(tot))).then(async ok=>{
+  appConfirm(cli?tr(l.length>1?'Envoyer une relance par courriel pour {0} factures ({1}) ?':'Envoyer une relance par courriel pour {0} facture ({1}) ?',l.length,argent(tot)):tr(l.length>1?'Envoyer un courriel de paiement aux fournisseurs pour {0} factures ({1}) ?':'Envoyer un courriel de paiement au fournisseur pour {0} facture ({1}) ?',l.length,argent(tot))).then(async ok=>{
     if(!ok) return;
-    const b=$('#rel-sel'); b.disabled=true;
+    const b=$(cli?'#rel-sel':'#rel-sel-dec'); b.disabled=true;
     let envoyees=0; const refus=[];
     for(let i=0;i<l.length;i++){
       const x=l[i]; b.textContent=tr('Envoi {0} / {1}…',i+1,l.length);
-      try{const d=await rappelPoster(x,'courriel'); if(d.ok){envoyees++;marquerRelance(x);} else refus.push(x.f.n+' — '+(d.erreur||tr('La relance n’a pas pu être envoyée.')));}
+      try{const d=await rappelPoster(x,cli?'courriel':'fournisseur'); if(d.ok){envoyees++;marquerRelance(x);} else refus.push(x.f.n+' — '+(d.erreur||tr('La relance n’a pas pu être envoyée.')));}
       catch(e){refus.push(x.f.n+' — '+tr('La relance n’a pas pu être envoyée.'));}
     }
     b.disabled=false; SEL.clear(); rendre();
-    if(refus.length) showAppMessage(tr('{0} relance(s) envoyée(s).',envoyees)+'\n\n'+tr('Non envoyées :')+'\n'+refus.join('\n'),tr('Relances'));
-    else toast(tr('{0} relance(s) envoyée(s).',envoyees),false);
+    const fait=tr(cli?'{0} relance(s) envoyée(s).':'{0} courriel(s) de paiement envoyé(s).',envoyees);
+    if(refus.length) showAppMessage(fait+'\n\n'+tr('Non envoyées :')+'\n'+refus.join('\n'),tr(cli?'Relances':'Courriels aux fournisseurs'));
+    else toast(fait,false);
   });
 }
-$('#rel-sel').addEventListener('click',relancerSel);
+$('#rel-sel').addEventListener('click',()=>relancerSel(true));
+$('#rel-sel-dec').addEventListener('click',()=>relancerSel(false));
 MJ.addEventListener('change',e=>{
   const c=e.target; if(c.type!=='checkbox') return;
   if(c.dataset.sel){const id=+c.dataset.sel; if(c.checked)SEL.add(id); else SEL.delete(id); rendre();}
   else if(c.dataset.tout){
     const cl=+c.dataset.tout.split('|').pop();
-    T.filter(x=>x.c===cl&&x.f&&x.f.client&&eligible(x)).forEach(x=>{if(c.checked)SEL.add(x.id); else SEL.delete(x.id)});
+    const cli=c.dataset.cli==='1';
+    T.filter(x=>x.c===cl&&x.f&&!!x.f.client===cli&&eligible(x)).forEach(x=>{if(c.checked)SEL.add(x.id); else SEL.delete(x.id)});
     rendre();
   }
 });
