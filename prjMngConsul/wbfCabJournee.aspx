@@ -151,6 +151,21 @@
 #mj .ld-clients button{border:1px solid var(--bord);background:#fff;border-radius:999px;padding:4px 10px;font-size:13px;cursor:pointer;color:var(--encre2)}
 #mj .ld-clients button b{color:var(--encre)}
 #mj .ld-clients button:hover{border-color:var(--marine)}
+/* Factures en retard : dépliant par client, puis ses factures */
+#mj .ld-fac{grid-column:2 / -1;display:flex;flex-direction:column;gap:6px;padding:4px 0 6px}
+#mj .fc{border:1px solid var(--bord);border-radius:12px;background:#fff;overflow:hidden}
+#mj .fc-t{display:flex;align-items:center;gap:10px;width:100%;border:0;background:#F7F9FC;padding:8px 12px;font:inherit;font-size:13.5px;cursor:pointer;text-align:left;color:var(--encre)}
+#mj .fc-t:hover{background:#EEF3FA}
+#mj .fc-t .fl{font-size:11px;color:var(--encre2);width:12px;flex:none}
+#mj .fc-t .fn{font-weight:800;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mj .fc-t .fq{color:var(--encre2);font-size:12.5px;white-space:nowrap}
+#mj .fc-t .fm{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+#mj table.fc-l{width:100%;border-collapse:collapse;font-size:13px}
+#mj table.fc-l th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--encre2);text-align:left;padding:6px 10px;border-top:1px solid var(--bord)}
+#mj table.fc-l td{padding:6px 10px;border-top:1px solid var(--bord);vertical-align:middle}
+#mj table.fc-l .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#mj table.fc-l .ret{color:#A3261C;font-size:12px;font-weight:700}
+#mj table.fc-l a,#mj table.fc-l button{font:inherit;font-size:12.5px;font-weight:700;color:var(--marine-fonce);background:none;border:0;cursor:pointer;padding:0 4px;text-decoration:underline}
 
 /* Fenêtre de détail d'une activité */
 #mj #d60{border:0;border-radius:22px;padding:0;color:var(--encre);width:min(900px,calc(100% - 24px));max-height:calc(100vh - 32px);box-shadow:0 24px 70px rgba(14,31,61,.38)}
@@ -365,7 +380,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026113002"></script>
+<script src="js/cabJournee-i18n.js?v=2026120901"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
@@ -482,7 +497,16 @@ add(5,'liquid',10,'−640 $ le 12 novembre'); add(20,'liquid',6,'−1 280 $ le 8
 add(3,'seuil',14);
 [12,17,19,25,28].forEach(c=>add(c,'concil',6)); add(7,'classer',5); add(27,'classer',5);
 add(19,'t2',27);
-const valeur=t=>((t.id*7919)%4800+350)+((t.id*37)%100)/100;
+const valeur=t=>t.f?(+t.f.m||0):((t.id*7919)%4800+350)+((t.id*37)%100)/100;
+// Date « 2026-06-15 » affichée dans la langue de la page
+const dateLib=s=>{if(!s)return '—';const p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString(LOC,{day:'numeric',month:'short',year:'numeric'})};
+// Factures en retard d'un groupe : un dépliant par client (dossier), puis ses factures
+function facHtml(g,key){
+  const parC=new Map(); g.forEach(x=>{if(!parC.has(x.c))parC.set(x.c,[]);parC.get(x.c).push(x)});
+  const cs=[...parC.entries()].map(([c,l])=>({c,l:l.sort((a,b)=>(a.f.e||'').localeCompare(b.f.e||'')),tot:l.reduce((s,x)=>s+valeur(x),0)})).sort((a,b)=>b.tot-a.tot);
+  return `<div class="ld-fac">${cs.map(o=>{const k=key+'|'+o.c, ouv=!!ouverts[k];
+    return `<div class="fc"><button type="button" class="fc-t" data-voir="${esc(k)}" aria-expanded="${ouv}"><span class="fl">${ouv?'▼':'▶'}</span><span class="fn">${esc(CLI[o.c].nom)}</span><span class="fq">${tr(o.l.length>1?'{0} factures':'{0} facture',o.l.length)}</span><span class="fm">${argent(o.tot)}</span></button>${ouv?`<table class="fc-l"><thead><tr><th>${tr('Numéro')}</th><th>${tr('Client / fournisseur')}</th><th class="r">${tr('Montant')}</th><th>${tr('Date de facturation')}</th><th>${tr('Échéance')}</th><th></th></tr></thead><tbody>${o.l.map(x=>`<tr><td><b>${esc(x.f.n)}</b></td><td>${esc(x.f.tiers||'—')}</td><td class="r">${argent(valeur(x))}</td><td>${dateLib(x.f.d)}</td><td>${dateLib(x.f.e)} <span class="ret">${echLib(x.j)}</span></td><td class="r">${x.lien?`<a href="${esc(x.lien)}">${tr('Ouvrir')}</a>`:''}<button type="button" data-ouvrir="${x.id}">${tr('Détail')}</button></td></tr>`).join('')}</tbody></table>`:''}</div>`}).join('')}</div>`;
+}
 const montant=t=>argent(valeur(t));
 
 // Bascule sur les données réelles (tâches/membres du cabinet) si présentes.
@@ -491,7 +515,7 @@ if(REEL){
   PERS=SRV.pers.map(p=>({id:p.id,nom:p.nom,role:p.role||'',patron:!!p.patron,cap:p.cap||8}));
   CLI=SRV.cli.map(c=>({i:c.i,nom:c.nom,metier:c.metier||'',p:c.p}));
   A=SRV.a; AMT=[];
-  T=SRV.t.map(x=>({id:x.id,taskId:x.taskId,c:x.c,a:x.a,j:x.j,resp:x.resp,x:x.x,lien:x.lien||'',fait:false}));
+  T=SRV.t.map(x=>({id:x.id,taskId:x.taskId,c:x.c,a:x.a,j:x.j,resp:x.resp,x:x.x,lien:x.lien||'',f:x.f||null,fait:false}));
   // Pas de bandeau ni de commutateur « connecté comme » en mode réel.
   const _d=MJ.querySelector('.mj-demo'); if(_d) _d.style.display='none';
   const _v=MJ.querySelector('.mj-vue'); if(_v) _v.style.display='none';
@@ -566,10 +590,13 @@ function rendre(){
       const g=A[t.a].lot?lr.filter(x=>x.a===t.a):[t];
       g.forEach(x=>vus.add(x.id));
       const a=A[t.a], j=Math.min(...g.map(x=>x.j)), c=coul(j), lot=g.length>1;
-      const tot=AMT.includes(t.a)?g.reduce((s,x)=>s+valeur(x),0):0;
+      const facs=g.every(x=>x.f);   // factures en retard : regroupées par client
+      const tot=(facs||AMT.includes(t.a))?g.reduce((s,x)=>s+valeur(x),0):0;
       const mt=tot?argent(tot):'';
-      const noms=g.map(x=>CLI[x.c].nom);
-      const qui=lot?`<b>${tr('{0} clients',noms.length)}</b> · ${esc(noms.slice(0,2).join(', '))}${noms.length>2?' '+tr(noms.length>3?'et {0} autres':'et {0} autre',noms.length-2):''}`
+      const noms=facs?[...new Set(g.map(x=>CLI[x.c].nom))]:g.map(x=>CLI[x.c].nom);
+      const qui=lot&&facs?`<b>${tr(g.length>1?'{0} factures':'{0} facture',g.length)}</b> · ${tr(noms.length>1?'{0} clients':'{0} client',noms.length)} · ${esc(noms.slice(0,2).join(', '))}${noms.length>2?' '+tr(noms.length>3?'et {0} autres':'et {0} autre',noms.length-2):''}`
+               :!lot&&t.f?`<b>${esc(CLI[t.c].nom)}</b> · ${tr('Facture')} ${esc(t.f.n)} · ${esc(t.f.tiers)}`
+               :lot?`<b>${tr('{0} clients',noms.length)}</b> · ${esc(noms.slice(0,2).join(', '))}${noms.length>2?' '+tr(noms.length>3?'et {0} autres':'et {0} autre',noms.length-2):''}`
                    :`<b>${esc(CLI[t.c].nom)}</b> · ${esc(CLI[t.c].metier)}`;
       const gens=[...new Set(g.map(x=>x.resp))];
       const nomCourt=id=>prenomH(P(id));
@@ -586,7 +613,8 @@ function rendre(){
         <span class="ld-mt">${mt}</span>
         ${resp}
         <span class="ld-act">${lot?`<button type="button" class="btn-lot" data-lot="${g.map(x=>x.id).join(',')}">${tr('Faire en lot ({0})',g.length)}</button>`:`<button type="button" class="btn-p" data-ouvrir="${t.id}">${tr(a.verbe)}</button>`}</span>
-        ${lot&&ouverts[key]?`<div class="ld-clients">${g.map(x=>`<button type="button" data-ouvrir="${x.id}"><b>${esc(CLI[x.c].nom)}</b>${AMT.includes(x.a)?` · ${montant(x)}`:''} · ${prenomH(P(x.resp))}</button>`).join('')}</div>`:''}
+        ${lot&&ouverts[key]&&facs?facHtml(g,key):''}
+        ${lot&&ouverts[key]&&!facs?`<div class="ld-clients">${g.map(x=>`<button type="button" data-ouvrir="${x.id}"><b>${esc(CLI[x.c].nom)}</b>${AMT.includes(x.a)?` · ${montant(x)}`:''} · ${prenomH(P(x.resp))}</button>`).join('')}</div>`:''}
       </div>`;
     });
   }
@@ -655,6 +683,7 @@ function ouvrir(ids){
     const ditTxt=(typeof a.dit==='function')?a.dit(cn):(a.dit||t.x||''); $('#d60-dit').textContent=ditTxt; var _dd=$('.dt-dit'); if(_dd)_dd.style.display=ditTxt?'':'none';
     let prepA=(typeof a.prep==='function')?a.prep(cn,montant(t),t.x):(a.prep||[]);
     if(!prepA.length) prepA=[['Dossier',cn],['Échéance',echLib(t.j)],['Responsable',P(t.resp)?P(t.resp).nom:'—']];
+    if(t.f) prepA=[['Dossier',cn],['Facture',t.f.n],['Client / fournisseur',t.f.tiers||'—'],['Montant',argent(valeur(t))],['Date de facturation',dateLib(t.f.d)],['Échéance',dateLib(t.f.e)+' · '+echLib(t.j)],['Responsable',P(t.resp)?P(t.resp).nom:'—']];
     $('#d60-prep').innerHTML=prepA.map(([k,v])=>`<dt>${esc(tr(k))}</dt><dd>${esc(REEL?v:tr(v))}</dd>`).join('');
     if(a.et&&a.et.length){$('#d60-g-t').textContent=tr('Les étapes');$('#d60-gauche').innerHTML=etapesHtml(a);}
     else{$('#d60-g-t').textContent=tr("Ce qu'il faut faire");$('#d60-gauche').innerHTML=`<p style="color:var(--encre2);line-height:1.5;margin:0">${esc(t.x||a.t)}</p>`;}
@@ -664,7 +693,7 @@ function ouvrir(ids){
     $('#d60-meta').innerHTML=`<span class="ech ${c}">${echLib(j)}</span><span class="ch">${tr('Traitement en lot')}</span><span class="ch">${tr('Responsables :')} <b>${[...new Set(g.map(x=>prenomH(P(x.resp))))].join(', ')}</b></span>`;
     $('#d60-dit').textContent=tr("J'ai tout préparé pour les {0} clients. Chaque action sera faite au nom de son client, avec ses propres chiffres, et inscrite à son journal. Décochez un client pour le garder pour plus tard.",g.length); var _dd2=$('.dt-dit'); if(_dd2)_dd2.style.display='';
     $('#d60-g-t').textContent=tr('Les clients du lot');
-    $('#d60-gauche').innerHTML=`<table class="dt-lot"><thead><tr><th></th><th>${tr('Client')}</th>${AMT.includes(t.a)?'<th class="r">'+tr('Montant')+'</th>':''}<th>${tr('Échéance')}</th></tr></thead><tbody>${g.map(x=>`<tr data-tr="${x.id}"><td><input type="checkbox" checked data-inc="${x.id}" aria-label="${tr('Inclure {0}',esc(CLI[x.c].nom))}"></td><td><b>${esc(CLI[x.c].nom)}</b><small>${P(x.resp)?esc(P(x.resp).nom):''}</small></td>${AMT.includes(t.a)?`<td class="r">${montant(x)}</td>`:''}<td><span class="ech ${coul(x.j)}">${echLib(x.j)}</span></td></tr>`).join('')}</tbody></table>${a.et&&a.et.length?`<h3 class="h3b">${tr('Les étapes, pour chaque client')}</h3>${etapesHtml(a)}`:''}`;
+    $('#d60-gauche').innerHTML=`<table class="dt-lot"><thead><tr><th></th><th>${tr('Client')}</th>${(AMT.includes(t.a)||!!t.f)?'<th class="r">'+tr('Montant')+'</th>':''}<th>${tr('Échéance')}</th></tr></thead><tbody>${g.map(x=>`<tr data-tr="${x.id}"><td><input type="checkbox" checked data-inc="${x.id}" aria-label="${tr('Inclure {0}',esc(CLI[x.c].nom))}"></td><td><b>${esc(CLI[x.c].nom)}</b>${x.f?' · '+esc(tr('Facture')+' '+x.f.n)+' · '+esc(x.f.tiers):''}<small>${P(x.resp)?esc(P(x.resp).nom):''}</small></td>${(AMT.includes(t.a)||!!t.f)?`<td class="r">${montant(x)}</td>`:''}<td><span class="ech ${coul(x.j)}">${echLib(x.j)}</span></td></tr>`).join('')}</tbody></table>${a.et&&a.et.length?`<h3 class="h3b">${tr('Les étapes, pour chaque client')}</h3>${etapesHtml(a)}`:''}`;
     const prepL=(typeof a.prep==='function')?a.prep(CLI[t.c].nom,montant(t),t.x).filter(([k])=>!/montant|à remettre|net|total/i.test(k)):[];
     $('#d60-prep').innerHTML=prepL.map(([k,v])=>`<dt>${esc(tr(k))}</dt><dd>${esc(REEL?v:tr(v))}</dd>`).join('')||`<dt>${tr('Lot')}</dt><dd>${tr('Prêt')}</dd>`;
   }

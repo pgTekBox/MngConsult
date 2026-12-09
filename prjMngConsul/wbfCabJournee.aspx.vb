@@ -286,11 +286,16 @@ Public Class wbfCabJournee
 
             Dim dossier As String = Convert.ToString(r("DossierNom")).Trim()
             If dossier = "" Then dossier = Txt("Dossier", "File", "Expediente")
-            ' (T483) Une facture en retard : la ligne nomme le dossier et la facture
-            ' (numéro · tiers · montant · échéance), pour la retrouver dans le lot.
-            If source = "FACT_RETARD" OrElse source = "FACT_FOURN_RETARD" Then
-                Dim dsc As String = If(IsDBNull(r("Description")), "", Convert.ToString(r("Description")).Trim())
-                If dsc <> "" Then dossier &= " — " & dsc
+            ' (T484) Une facture en retard reste rattachée à son dossier (le client du cabinet) :
+            ' l'écran la regroupe par client et montre numéro, tiers, montant et dates (.f).
+            Dim fac As Object = Nothing
+            If (source = "FACT_RETARD" OrElse source = "FACT_FOURN_RETARD") AndAlso r.Table.Columns.Contains("FacNumero") AndAlso Not IsDBNull(r("FacNumero")) Then
+                fac = New With {
+                    .n = Convert.ToString(r("FacNumero")),
+                    .tiers = If(IsDBNull(r("FacTiers")), "", Convert.ToString(r("FacTiers"))),
+                    .d = If(IsDBNull(r("FacDate")), "", CDate(r("FacDate")).ToString("yyyy-MM-dd")),
+                    .e = If(IsDBNull(r("FacEcheance")), "", CDate(r("FacEcheance")).ToString("yyyy-MM-dd")),
+                    .m = If(IsDBNull(r("FacMontant")), 0D, Convert.ToDecimal(r("FacMontant")))}
             End If
             Dim ci As Integer
             If Not idxDossier.TryGetValue(dossier, ci) Then
@@ -315,6 +320,7 @@ Public Class wbfCabJournee
             End If
             tx.Add(New With {
                 .lien = lien,
+                .f = fac,
                 .id = tx.Count + 1,
                 .taskId = Convert.ToInt32(r("Id")),
                 .c = ci, .a = cle, .j = jours, .resp = resp, .fait = False, .x = desc})
