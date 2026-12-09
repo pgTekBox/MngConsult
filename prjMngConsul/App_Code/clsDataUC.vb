@@ -221,20 +221,19 @@ Public Class clsDataUC
             Try
                 ' Nom de la compagnie COURANTE (celle de session), pas la compagnie
                 ' maison de l'utilisateur : le comptable change de dossier via le
-                ' sélecteur, le nom doit suivre. Cache indexé sur le GUID courant.
-                Dim cg As String = Company.ToString()
-                If Session("CompanyName") Is Nothing OrElse CStr(If(Session("CompanyNameGuid"), "")) <> cg Then
-                    Session("CompanyName") = GetCompanyNameByGuid(Company)
-                    Session("CompanyNameGuid") = cg
-                End If
-                Return CStr(If(Session("CompanyName"), ""))
+                ' sélecteur, le nom doit suivre. Relu dans la base à chaque requête
+                ' (cache de la seule requête, HttpContext.Items) : un nom modifié dans
+                ' les Paramètres paraît tout de suite dans l'en-tête et les rapports.
+                Dim ctx As HttpContext = HttpContext.Current
+                Dim cle As String = "CompanyName:" & Company.ToString()
+                If ctx.Items(cle) Is Nothing Then ctx.Items(cle) = GetCompanyNameByGuid(Company)
+                Return CStr(ctx.Items(cle))
             Catch ex As Exception
                 Return ""
             End Try
         End Get
         Set(ByVal Value As String)
-            Session("CompanyName") = Value
-            Session("CompanyNameGuid") = Company.ToString()
+            HttpContext.Current.Items("CompanyName:" & Company.ToString()) = Value
         End Set
     End Property
 
