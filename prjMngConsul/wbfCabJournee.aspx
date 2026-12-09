@@ -94,7 +94,7 @@
 #mj .mail-pied .btn-p[disabled]{opacity:.6;cursor:default}
 /* Boîtes Encaissements / Décaissements */
 #mj .mj-box{border-top-width:5px}
-#mj .mj-box.enc{border-top-color:#2E8B57}
+#mj .mj-box.enc{border-top-color:#C0392B}
 #mj .mj-box.dec{border-top-color:#C0392B}
 #mj .mj-box-nb{font-size:13px;font-weight:700;color:var(--encre2)}
 #mj .mj-box-tot{margin-left:auto;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -380,7 +380,7 @@
     </section>
     <section class="mj-file" aria-labelledby="h-file">
       <div class="mj-file-tete">
-        <h2 id="h-file">À faire, dans l'ordre</h2>
+        <h2 id="h-file">Activités sous le contrôle du cabinet comptable</h2>
         <div class="mj-puces" id="f-bloc" role="group" aria-label="Filtrer par bloc"></div>
       </div>
       <p class="mj-regle">Ordre : échéances gouvernementales proches, puis l'argent qui attend, puis le client qui attend une réponse, puis ce que 60 signale.</p>
@@ -458,7 +458,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026120909"></script>
+<script src="js/cabJournee-i18n.js?v=2026120910"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');

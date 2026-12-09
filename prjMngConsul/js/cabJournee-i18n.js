@@ -24,7 +24,7 @@ window.MJ_I18N={
 "60 a fait aujourd'hui":["60 did today","60 hizo hoy"],
 "activités faites seul pour vos clients : relevés importés, dépenses classées, relances envoyées.":["activities done on its own for your clients: statements imported, expenses classified, reminders sent.","actividades hechas por sí solo para sus clientes: extractos importados, gastos clasificados, recordatorios enviados."],
 "Voir les Activités de l'Avatar 60 ›":["See Avatar 60 activity ›","Ver la actividad del Avatar 60 ›"],
-"À faire, dans l'ordre":["To do, in order","Por hacer, en orden"],
+"Activités sous le contrôle du cabinet comptable":["Activities under the accounting firm's control","Actividades bajo el control del despacho contable"],
 "Filtrer par bloc":["Filter by category","Filtrar por categoría"],
 "Ordre : échéances gouvernementales proches, puis l'argent qui attend, puis le client qui attend une réponse, puis ce que 60 signale.":["Order: upcoming government deadlines, then money that is waiting, then clients awaiting a reply, then what 60 flags.","Orden: vencimientos gubernamentales próximos, luego el dinero en espera, luego el cliente que espera una respuesta y, por último, lo que 60 señala."],
 "Échéances des 30 prochains jours":["Deadlines over the next 30 days","Vencimientos de los próximos 30 días"],
