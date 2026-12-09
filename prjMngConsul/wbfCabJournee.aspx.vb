@@ -91,6 +91,12 @@ Public Class wbfCabJournee
         Response.End()
     End Sub
 
+    ''' <summary>Texte d'une colonne facultative (vide si absente ou NULL).</summary>
+    Private Shared Function Col(r As DataRow, nom As String) As String
+        If Not r.Table.Columns.Contains(nom) OrElse IsDBNull(r(nom)) Then Return ""
+        Return Convert.ToString(r(nom)).Trim()
+    End Function
+
     Private Shared Function Initiales(nom As String) As String
         Dim sb As New StringBuilder()
         For Each mot As String In If(nom, "").Split(New Char() {" "c, "-"c}, StringSplitOptions.RemoveEmptyEntries)
@@ -295,7 +301,15 @@ Public Class wbfCabJournee
                     .tiers = If(IsDBNull(r("FacTiers")), "", Convert.ToString(r("FacTiers"))),
                     .d = If(IsDBNull(r("FacDate")), "", CDate(r("FacDate")).ToString("yyyy-MM-dd")),
                     .e = If(IsDBNull(r("FacEcheance")), "", CDate(r("FacEcheance")).ToString("yyyy-MM-dd")),
-                    .m = If(IsDBNull(r("FacMontant")), 0D, Convert.ToDecimal(r("FacMontant")))}
+                    .m = If(IsDBNull(r("FacMontant")), 0D, Convert.ToDecimal(r("FacMontant"))),
+                    .courriel = Col(r, "FacCourriel"),
+                    .contact = Col(r, "FacContact"),
+                    .tel = Col(r, "FacTel"),
+                    .rel = If(r.Table.Columns.Contains("DernierRelance") AndAlso Not IsDBNull(r("DernierRelance")), CDate(r("DernierRelance")).ToString("yyyy-MM-dd"), ""),
+                    .relCanal = Col(r, "DernierRelanceCanal"),
+                    .client = (source = "FACT_RETARD"),
+                    .g = Convert.ToString(r("CompanyGUID")),
+                    .doc = If(IsDBNull(r("DocumentId")), 0, Convert.ToInt32(r("DocumentId")))}
             End If
             Dim ci As Integer
             If Not idxDossier.TryGetValue(dossier, ci) Then

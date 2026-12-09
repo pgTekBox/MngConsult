@@ -86,14 +86,12 @@ Public Class RappelFactureHandler
             If context.Session("Company") IsNot Nothing Then company = CType(context.Session("Company"), Guid)
         Catch
         End Try
-        If company = Guid.Empty Then
-            Repondre(context, js, 400, New With {.ok = False, .erreur = T("Aucune compagnie sélectionnée.", "No company selected.", "Ninguna empresa seleccionada.")})
-            Return
-        End If
+        ' (la compagnie est exigée plus bas : en portail comptable, elle vient de « cg »)
 
-        ' Corps JSON : { docId, canal }
+        ' Corps JSON : { docId, canal [, cg] }
         Dim docId As Integer = 0
         Dim canal As String = ""
+        Dim cgTexte As String = ""
         Try
             If context.Request.ContentLength > 10000 Then
                 Repondre(context, js, 413, New With {.ok = False, .erreur = "413"})
@@ -107,12 +105,36 @@ Public Class RappelFactureHandler
             If d IsNot Nothing Then
                 If d.ContainsKey("docId") AndAlso d("docId") IsNot Nothing Then Integer.TryParse(Convert.ToString(d("docId")), docId)
                 If d.ContainsKey("canal") AndAlso d("canal") IsNot Nothing Then canal = Convert.ToString(d("canal")).Trim().ToLowerInvariant()
+                If d.ContainsKey("cg") AndAlso d("cg") IsNot Nothing Then cgTexte = Convert.ToString(d("cg")).Trim()
             End If
         Catch
         End Try
 
+        ' (T486) Portail comptable (Ma journée) : la facture d'un dossier du cabinet, passé en « cg ».
+        ' L'accès au dossier est vérifié (s0211) et l'accès complet à « Revenus » dans ce dossier exigé.
+        If cgTexte <> "" Then
+            Dim cg As Guid
+            Dim email As String = CourrielSession(context, userId)
+            If Not Guid.TryParse(cgTexte, cg) OrElse email = "" OrElse Not AccesDossier(email, cg) Then
+                Repondre(context, js, 403, New With {.ok = False, .erreur = T("Vous n'avez pas accès à ce dossier.", "You do not have access to this file.", "No tiene acceso a este expediente.")})
+                Return
+            End If
+            If canal <> "sync" Then
+                Dim niveau As String = clsActionsDossier.NiveauDe(email, cg, "revenus")
+                If niveau <> "complet" Then
+                    Repondre(context, js, 403, New With {.ok = False, .lectureSeule = True, .erreur = clsActionsDossier.MessageRefus(niveau, "revenus", _lang)})
+                    Return
+                End If
+            End If
+            company = cg
+        End If
+        If company = Guid.Empty Then
+            Repondre(context, js, 400, New With {.ok = False, .erreur = T("Aucune compagnie sélectionnée.", "No company selected.", "Ninguna empresa seleccionada.")})
+            Return
+        End If
+
         ' Actions permises dans le dossier (T393-T395) : un rappel écrit dans Revenus (« sync » ne fait que recalculer)
-        If canal <> "sync" Then
+        If canal <> "sync" AndAlso cgTexte = "" Then
             Dim refus As String = clsActionsDossier.RefusHandler(context, "revenus")
             If refus <> "" Then Repondre(context, js, 403, New With {.ok = False, .lectureSeule = True, .erreur = refus}) : Return
         End If
@@ -247,6 +269,44 @@ Public Class RappelFactureHandler
         Inscrire(company, docId, "COURRIEL", email, userId, mailId)
         Repondre(context, js, 200, New With {.ok = True, .email = email})
     End Sub
+
+    ''' <summary>Courriel de l'usager connecté (session, sinon relu par s0314GetUserByUserId).</summary>
+    Private Shared Function CourrielSession(context As HttpContext, userId As Integer) As String
+        Dim email As String = Convert.ToString(context.Session("UserEmail"))
+        If email <> "" Then Return email
+        Try
+            Using conn As New SqlConnection(ConnectionString)
+                Using cmd As New SqlCommand("s0314GetUserByUserId", conn) With {.CommandType = CommandType.StoredProcedure}
+                    cmd.Parameters.AddWithValue("@Id", userId)
+                    conn.Open()
+                    Using rd As SqlDataReader = cmd.ExecuteReader()
+                        If rd.Read() Then email = Convert.ToString(rd("Email"))
+                    End Using
+                End Using
+            End Using
+        Catch
+        End Try
+        Return If(email, "")
+    End Function
+
+    ''' <summary>Vrai si l'usager a accès à la compagnie (membre, ou dossier de son cabinet) — s0211.</summary>
+    Private Shared Function AccesDossier(email As String, company As Guid) As Boolean
+        Try
+            Using conn As New SqlConnection(ConnectionString)
+                Using cmd As New SqlCommand("s0211ValidateCompanyAccess", conn) With {.CommandType = CommandType.StoredProcedure}
+                    cmd.Parameters.AddWithValue("@UserId", email)
+                    cmd.Parameters.AddWithValue("@CompanyGUID", company)
+                    Dim o As New SqlParameter("@HasAccess", SqlDbType.Bit) With {.Direction = ParameterDirection.Output}
+                    cmd.Parameters.Add(o)
+                    conn.Open()
+                    cmd.ExecuteNonQuery()
+                    Return o.Value IsNot Nothing AndAlso Not IsDBNull(o.Value) AndAlso CBool(o.Value)
+                End Using
+            End Using
+        Catch
+            Return False
+        End Try
+    End Function
 
     ' ---------------------------------------------------------------------
     ' Base de données
