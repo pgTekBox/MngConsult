@@ -420,7 +420,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026120904"></script>
+<script src="js/cabJournee-i18n.js?v=2026120905"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
@@ -790,7 +790,7 @@ function relancer(id,btn){
         const auj=new Date(); x.f.rel=auj.getFullYear()+'-'+String(auj.getMonth()+1).padStart(2,'0')+'-'+String(auj.getDate()).padStart(2,'0'); x.f.relCanal='COURRIEL';
         if($('#d60').open&&courant&&courant.length===1&&courant[0]===x.id) ouvrir(courant);
         rendre();
-        toast(d.simule?tr('Relance simulée (rien n’est parti) : {0}',d.email):tr('Relance envoyée à {0}.',d.email),false);
+        toast(d.simule?tr('Relance simulée (rien n’est parti) : {0}',d.email):tr(d.paiement==='square'?'Relance envoyée à {0}, avec lien de paiement et PDF.':'Relance envoyée à {0}, avec instructions Interac et PDF.',d.email),false);
         if(d.simule&&d.apercu) window.open(d.apercu,'_blank');
       }).catch(()=>{if(btn) btn.disabled=false;showAppMessage(tr('La relance n’a pas pu être envoyée.'));});
   };
