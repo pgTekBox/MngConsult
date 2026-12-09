@@ -77,6 +77,15 @@
 #mj .btn-p:hover{background:var(--marine-fonce)}
 #mj .btn-lot{background:#DCE7F6;color:var(--marine-fonce);border:0;border-radius:999px;height:38px;padding:0 14px;font-weight:800;cursor:pointer;white-space:nowrap}
 #mj .vide-file{padding:30px 18px;text-align:center;color:var(--encre2)}
+/* Boîtes Encaissements / Décaissements */
+#mj .mj-box{border-top-width:5px}
+#mj .mj-box.enc{border-top-color:#2E8B57}
+#mj .mj-box.dec{border-top-color:#C0392B}
+#mj .mj-box-nb{font-size:13px;font-weight:700;color:var(--encre2)}
+#mj .mj-box-tot{margin-left:auto;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+#mj .mj-box.enc .mj-box-tot{color:#0F5A3A}
+#mj .mj-box.dec .mj-box-tot{color:#A3261C}
+#mj .mj-box[hidden]{display:none}
 #mj .vide-file b{display:block;font-size:18px;color:var(--encre);margin-bottom:4px}
 
 #mj .mj-cote{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:stretch}
@@ -326,6 +335,17 @@
       </section>
     </aside>
 
+    <%-- Trois boîtes : 1) encaissements à recevoir, 2) décaissements à payer, 3) le reste, dans l'ordre --%>
+    <section class="mj-file mj-box enc" id="box-enc" aria-labelledby="h-enc" hidden>
+      <div class="mj-file-tete"><h2 id="h-enc">Encaissements à recevoir</h2><span class="mj-box-nb" id="nb-enc"></span><span class="mj-box-tot" id="tot-enc"></span></div>
+      <p class="mj-regle" id="r-enc">Factures clients en retard, par client : cliquez sur un client pour voir ses factures.</p>
+      <div id="file-enc"></div>
+    </section>
+    <section class="mj-file mj-box dec" id="box-dec" aria-labelledby="h-dec" hidden>
+      <div class="mj-file-tete"><h2 id="h-dec">Décaissements à payer</h2><span class="mj-box-nb" id="nb-dec"></span><span class="mj-box-tot" id="tot-dec"></span></div>
+      <p class="mj-regle" id="r-dec">Factures fournisseurs en retard, par client : cliquez sur un client pour voir ses factures.</p>
+      <div id="file-dec"></div>
+    </section>
     <section class="mj-file" aria-labelledby="h-file">
       <div class="mj-file-tete">
         <h2 id="h-file">À faire, dans l'ordre</h2>
@@ -380,7 +400,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026120901"></script>
+<script src="js/cabJournee-i18n.js?v=2026120902"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
@@ -578,12 +598,15 @@ function rendre(){
 
   const L=visibles(false);
   let h='';
-  let nr=0; // encaissements (rang 0) puis décaissements (rang 1) en tête, chacun groupé
+  let nr=0; // rangs 0 et 1 : boîtes Encaissements / Décaissements ; le reste numéroté dans la 3e boîte
+  const box={0:{h:'',n:0,tot:0},1:{h:'',n:0,tot:0}};
   for(let r=0;r<=6;r++){
+    const avant=h;
     // Factures en retard : encaissements (ordre 0) avant le reste (1), décaissements (2) ensuite
     const ord=t=>{const o=A[t.a]&&A[t.a].ordre;return typeof o==='number'?o:1};
     const lr=L.filter(t=>rang(t)===r).sort((x,y)=>ord(x)-ord(y)||x.j-y.j); if(!lr.length) continue;
-    h+=`<div class="rang"><span class="n">${++nr}</span>${tr(RANGS[r])}</div>`;
+    if(r>1) h+=`<div class="rang"><span class="n">${++nr}</span>${tr(RANGS[r])}</div>`;
+    else {box[r].n=lr.length; box[r].tot=lr.reduce((s,x)=>s+valeur(x),0);}
     const vus=new Set();
     lr.forEach(t=>{
       if(vus.has(t.id)) return;
@@ -591,6 +614,7 @@ function rendre(){
       g.forEach(x=>vus.add(x.id));
       const a=A[t.a], j=Math.min(...g.map(x=>x.j)), c=coul(j), lot=g.length>1;
       const facs=g.every(x=>x.f);   // factures en retard : regroupées par client
+      if(facs&&r<2&&ouverts[t.a+'-'+r]===undefined) ouverts[t.a+'-'+r]=true;   // dans leur boîte : clients affichés d'emblée
       const tot=(facs||AMT.includes(t.a))?g.reduce((s,x)=>s+valeur(x),0):0;
       const mt=tot?argent(tot):'';
       const noms=facs?[...new Set(g.map(x=>CLI[x.c].nom))]:g.map(x=>CLI[x.c].nom);
@@ -617,7 +641,14 @@ function rendre(){
         ${lot&&ouverts[key]&&!facs?`<div class="ld-clients">${g.map(x=>`<button type="button" data-ouvrir="${x.id}"><b>${esc(CLI[x.c].nom)}</b>${AMT.includes(x.a)?` · ${montant(x)}`:''} · ${prenomH(P(x.resp))}</button>`).join('')}</div>`:''}
       </div>`;
     });
+    if(r<2){box[r].h=h.slice(avant.length); h=avant;}
   }
+  [[0,'enc'],[1,'dec']].forEach(([r,k])=>{
+    const b=box[r]; $('#box-'+k).hidden=!b.h;
+    $('#file-'+k).innerHTML=b.h;
+    $('#nb-'+k).textContent=tr(b.n>1?'{0} factures':'{0} facture',b.n);
+    $('#tot-'+k).textContent=argent(b.tot);
+  });
   $('#file').innerHTML=h||`<div class="vide-file"><b>${tr('Rien à faire ici')}</b>${tr('Changez le filtre ou la personne.')}</div>`;
 
   const ouv=T.filter(t=>!t.fait);

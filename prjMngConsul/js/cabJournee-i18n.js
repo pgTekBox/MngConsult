@@ -39,6 +39,8 @@ window.MJ_I18N={
 "Plus tard":["Later","Más tarde"],
 "Encaissements à recevoir":["Receipts to collect","Cobros por recibir"],
 "Décaissements à payer":["Disbursements to pay","Desembolsos por pagar"],
+"Factures clients en retard, par client : cliquez sur un client pour voir ses factures.":["Overdue customer invoices, by client: click a client to see its invoices.","Facturas de clientes vencidas, por cliente: haga clic en un cliente para ver sus facturas."],
+"Factures fournisseurs en retard, par client : cliquez sur un client pour voir ses factures.":["Overdue supplier invoices, by client: click a client to see its invoices.","Facturas de proveedores vencidas, por cliente: haga clic en un cliente para ver sus facturas."],
 "{0} factures":["{0} invoices","{0} facturas"],
 "{0} facture":["{0} invoice","{0} factura"],
 "{0} client":["{0} client","{0} cliente"],
