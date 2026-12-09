@@ -227,6 +227,8 @@ Public Class RappelFactureHandler
         Dim compagnie As String = Txt(f("CompanyName"))
         Dim reste As Decimal = Dec(f("ResteAPayer"))
         Dim replyTo As String = CompanyMail.GetVerifiedReplyTo(ConnectionString, company)
+        ' Courriel affiché pour le virement Interac : l'adresse vérifiée, sinon l'adresse d'envoi de la compagnie
+        Dim courrielInterac As String = If(replyTo <> "", replyTo, LireCourrielInterac(company))
 
         ' La facture (PDF + date de facturation + GUID pour le lien de consultation)
         Dim inv As DataRow = LireFacturePdf(docId)
@@ -241,13 +243,19 @@ Public Class RappelFactureHandler
         End If
         dateFacture = LireDateFacture(company, docId)
 
-        ' Moyen de paiement : lien Square (compagnie connectée), sinon Interac
+        ' Paiement par carte : lien Square réel si la compagnie est connectée à Square, sinon lien
+        ' Square de TEST (compte sandbox de 60sec, cartes de test seulement). Interac est toujours offert.
         Dim lienPayer As String = ""
+        Dim carteTest As Boolean = (JetonSquare(company) = "")
         ' En aperçu, aucun lien n'est créé chez Square : le bouton est montré s'il le sera à l'envoi.
         If apercu Then
-            If JetonSquare(company) <> "" AndAlso reste > 0.005D Then lienPayer = "#"
+            If reste > 0.005D AndAlso (Not carteTest OrElse clsSquare.TestDisponible()) Then lienPayer = "#"
         ElseIf Not Simule Then
-            lienPayer = LienSquare(company, docId, numero, compagnie, email, reste, CourrielSession(context, userId))
+            If carteTest Then
+                lienPayer = LienSquareTest(company, numero, compagnie, email, reste, CourrielSession(context, userId))
+            Else
+                lienPayer = LienSquare(company, docId, numero, compagnie, email, reste, CourrielSession(context, userId))
+            End If
         End If
 
         Dim enc = Function(s As String) HttpUtility.HtmlEncode(s)
@@ -295,17 +303,17 @@ Public Class RappelFactureHandler
         c.Append("<tr><td style=""padding:4px 24px 6px;text-align:center"">")
         If lienPayer <> "" Then
             c.Append("<a href=""").Append(enc(lienPayer)).Append(""" style=""display:inline-block;background:#16A34A;color:#ffffff;text-decoration:none;font-weight:800;font-size:15px;padding:11px 26px;border-radius:999px"">")
-            c.Append(enc(String.Format(T("Payer maintenant — {0}", "Pay now — {0}", "Pagar ahora — {0}"), Montant(reste)))).Append("</a>")
-            c.Append("<div style=""font-size:12px;color:#5B6B86;margin-top:8px"">").Append(enc(T("Paiement sécurisé par carte ou Interac débit.", "Secure payment by card or Interac debit.", "Pago seguro con tarjeta o Interac débito."))).Append("</div>")
-        Else
-            c.Append("<div style=""text-align:left;background:#EEF7F1;border:1px solid #CDE8D6;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.5"">")
-            c.Append("<strong>").Append(enc(T("Payer par virement Interac", "Pay by Interac e-Transfer", "Pagar por transferencia Interac"))).Append("</strong><br>")
-            If replyTo <> "" Then
-                c.Append(enc(T("Envoyez le montant à : ", "Send the amount to: ", "Envíe el importe a: "))).Append("<strong>").Append(enc(replyTo)).Append("</strong><br>")
-            End If
-            c.Append(enc(String.Format(T("Indiquez le numéro de facture {0} dans le message du virement.", "Include invoice number {0} in the transfer message.", "Indique el número de factura {0} en el mensaje de la transferencia."), numero)))
-            c.Append("</div>")
+            c.Append("&#128179; ").Append(enc(String.Format(T("Payer par carte de crédit — {0}", "Pay by credit card — {0}", "Pagar con tarjeta de crédito — {0}"), Montant(reste)))).Append("</a>")
+            c.Append("<div style=""font-size:12px;color:#5B6B86;margin-top:6px"">").Append(enc(T("Paiement sécurisé par Square (Visa, Mastercard, Amex).", "Secure payment by Square (Visa, Mastercard, Amex).", "Pago seguro con Square (Visa, Mastercard, Amex)."))).Append("</div>")
+            c.Append("<div style=""font-size:12px;color:#5B6B86;margin:10px 0 8px"">").Append(enc(T("— ou —", "— or —", "— o —"))).Append("</div>")
         End If
+        c.Append("<div style=""text-align:left;background:#EEF7F1;border:1px solid #CDE8D6;border-radius:12px;padding:12px 16px;font-size:14px;line-height:1.5"">")
+        c.Append("<strong>").Append(enc(T("Payer par virement Interac", "Pay by Interac e-Transfer", "Pagar por transferencia Interac"))).Append("</strong><br>")
+        If courrielInterac <> "" Then
+            c.Append(enc(T("Envoyez le montant à : ", "Send the amount to: ", "Envíe el importe a: "))).Append("<a href=""mailto:").Append(enc(courrielInterac)).Append(""" style=""color:#0E1F3D;font-weight:800"">").Append(enc(courrielInterac)).Append("</a><br>")
+        End If
+        c.Append(enc(String.Format(T("Indiquez le numéro de facture {0} dans le message du virement.", "Include invoice number {0} in the transfer message.", "Indique el número de factura {0} en el mensaje de la transferencia."), numero)))
+        c.Append("</div>")
         If docGuid <> "" Then
             c.Append("<div style=""margin-top:14px""><a href=""https://60sec.ca/InvoicePdf.ashx?g=").Append(enc(docGuid)).Append(""" style=""color:#1B4F9C;font-weight:700;font-size:14px"">")
             c.Append(enc(T("Voir la facture en ligne", "View the invoice online", "Ver la factura en línea"))).Append("</a></div>")
@@ -386,7 +394,7 @@ Public Class RappelFactureHandler
         If logo IsNot Nothing Then apercuHtml = apercuHtml.Replace(MarqueLogo, "data:image/png;base64," & Convert.ToBase64String(logo))
         Dim pieces As New List(Of String)
         If pdf IsNot Nothing AndAlso pdf.Length > 0 Then pieces.Add(pdfNom)
-        Repondre(context, js, 200, New With {.ok = True, .email = email, .paiement = If(lienPayer <> "", "square", "interac"), .pdf = (pdf IsNot Nothing),
+        Repondre(context, js, 200, New With {.ok = True, .email = email, .paiement = If(lienPayer = "", "interac", If(carteTest, "test", "square")), .pdf = (pdf IsNot Nothing),
                                              .copie = New With {.a = email, .repondreA = replyTo, .sujet = sujet, .html = apercuHtml, .pieces = pieces}})
     End Sub
 
@@ -540,6 +548,41 @@ Public Class RappelFactureHandler
             Return res.Url
         Catch ex As Exception
             System.Diagnostics.Debug.WriteLine("RappelFacture LienSquare : " & ex.Message)
+            Return ""
+        End Try
+    End Function
+
+    ''' <summary>Lien de paiement par carte sur le compte Square de TEST de 60sec (aucun argent réel,
+    ''' aucun rapprochement : la commande n'est pas liée à la facture). "" si indisponible.</summary>
+    Private Function LienSquareTest(company As Guid, numero As String, compagnie As String,
+                                    acheteur As String, reste As Decimal, courrielUsager As String) As String
+        Try
+            If reste <= 0.005D Then Return ""
+            Dim cents As Long = CLng(Math.Round(reste * 100D))
+            Dim retour As String = clsSquare.PaymentRedirectUrl(_lang, reste, compagnie, company)
+            Dim res As clsSquare.SquarePaymentLinkResult =
+                clsSquare.CreateTestPaymentLink(cents, "Facture " & numero, "Facture client " & numero & " (test)",
+                                                compagnie, acheteur, courrielUsager, retour)
+            If res Is Nothing OrElse String.IsNullOrEmpty(res.Url) Then Return ""
+            Return res.Url
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine("RappelFacture LienSquareTest : " & ex.Message)
+            Return ""
+        End Try
+    End Function
+
+    ''' <summary>Courriel à afficher pour le virement Interac (s1110 : adresse d'envoi de la compagnie).</summary>
+    Private Shared Function LireCourrielInterac(company As Guid) As String
+        Try
+            Using conn As New SqlConnection(ConnectionString)
+                Using cmd As New SqlCommand("s1110GetCourrielInterac", conn) With {.CommandType = CommandType.StoredProcedure}
+                    cmd.Parameters.Add(New SqlParameter("@CompanyGUID", company))
+                    conn.Open()
+                    Dim o As Object = cmd.ExecuteScalar()
+                    Return If(o Is Nothing OrElse IsDBNull(o), "", o.ToString())
+                End Using
+            End Using
+        Catch
             Return ""
         End Try
     End Function

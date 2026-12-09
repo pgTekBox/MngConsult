@@ -78,6 +78,7 @@ window.MJ_I18N={
 "Aucune":["None","Ninguno"],
 "Relance envoyée à {0}, avec lien de paiement et PDF.":["Reminder sent to {0}, with payment link and PDF.","Recordatorio enviado a {0}, con enlace de pago y PDF."],
 "Relance envoyée à {0}, avec instructions Interac et PDF.":["Reminder sent to {0}, with Interac instructions and PDF.","Recordatorio enviado a {0}, con instrucciones Interac y PDF."],
+"Relance envoyée à {0}, avec paiement par carte, Interac et PDF.":["Reminder sent to {0}, with card payment, Interac and PDF.","Recordatorio enviado a {0}, con pago con tarjeta, Interac y PDF."],
 "Envoyer une relance pour la facture {0} ({1}) à {2} ?":["Send a reminder for invoice {0} ({1}) to {2}?","¿Enviar un recordatorio de la factura {0} ({1}) a {2}?"],
 "La facture a des modifications non enregistrées. Fermer quand même ?":["The invoice has unsaved changes. Close anyway?","La factura tiene cambios sin guardar. ¿Cerrar de todos modos?"],
 "Annuler":["Undo","Deshacer"],

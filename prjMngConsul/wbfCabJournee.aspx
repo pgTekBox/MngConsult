@@ -439,7 +439,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026120907"></script>
+<script src="js/cabJournee-i18n.js?v=2026120908"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
@@ -823,7 +823,7 @@ function relEnvoyer(){
     copieFermer();
     if($('#d60').open&&courant&&courant.length===1&&courant[0]===x.id) ouvrir(courant);
     rendre();
-    toast(d.simule?tr('Relance simulée (rien n’est parti) : {0}',d.email):tr(d.paiement==='square'?'Relance envoyée à {0}, avec lien de paiement et PDF.':'Relance envoyée à {0}, avec instructions Interac et PDF.',d.email),false);
+    toast(d.simule?tr('Relance simulée (rien n’est parti) : {0}',d.email):tr(d.paiement==='interac'?'Relance envoyée à {0}, avec instructions Interac et PDF.':'Relance envoyée à {0}, avec paiement par carte, Interac et PDF.',d.email),false);
     if(d.simule&&d.apercu) window.open(d.apercu,'_blank');
   }).catch(()=>{b.disabled=false;b.textContent=tr('Envoyer la relance');showAppMessage(tr('La relance n’a pas pu être envoyée.'));});
 }

@@ -46,7 +46,11 @@ Public Class clsSquare
         Public Property VariationVersion As Long
     End Class
 
+    ' Forcé le temps d'un appel de CreateTestPaymentLink (compte Square de test, sans argent réel).
+    <ThreadStatic> Private Shared _sandbox As Boolean
+
     Private Shared Function ApiBase() As String
+        If _sandbox Then Return "https://connect.squareupsandbox.com"
         Dim env As String = ConfigurationManager.AppSettings("Square.Environment")
         If Not String.IsNullOrEmpty(env) AndAlso env.Trim().ToLowerInvariant() = "production" Then
             Return "https://connect.squareup.com"
@@ -885,6 +889,32 @@ Public Class clsSquare
             r.OrderId = JStr(pl("order_id"))
         End If
         Return r
+    End Function
+
+    ''' <summary>
+    ''' Lien de paiement « de test » : créé sur le compte Square SANDBOX de 60sec (Square.AccessToken_SANDBOX),
+    ''' quelle que soit Square.Environment. La page Square est réelle mais n'accepte que les cartes de test
+    ''' (ex. 4111 1111 1111 1111) : aucun argent ne bouge et aucun webhook ne revient. Nothing si non configuré.
+    ''' </summary>
+    Public Shared Function CreateTestPaymentLink(amountCents As Long, name As String, note As String,
+                                                 Optional businessName As String = Nothing,
+                                                 Optional buyerEmail As String = Nothing,
+                                                 Optional supportEmail As String = Nothing,
+                                                 Optional redirectUrl As String = Nothing) As SquarePaymentLinkResult
+        Dim jeton As String = ConfigurationManager.AppSettings("Square.AccessToken_SANDBOX")
+        If String.IsNullOrEmpty(jeton) Then Return Nothing
+        _sandbox = True
+        Try
+            Dim location As String = GetMainLocationId(jeton)
+            Return CreatePaymentLink(jeton, location, amountCents, name, note, businessName, buyerEmail, supportEmail, redirectUrl)
+        Finally
+            _sandbox = False
+        End Try
+    End Function
+
+    ''' <summary>Vrai si un compte Square de test est configuré (Square.AccessToken_SANDBOX).</summary>
+    Public Shared Function TestDisponible() As Boolean
+        Return Not String.IsNullOrEmpty(ConfigurationManager.AppSettings("Square.AccessToken_SANDBOX"))
     End Function
 
     Private Shared Function PostJson(path As String, jsonBody As String, accessToken As String) As String
