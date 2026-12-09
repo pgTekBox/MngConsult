@@ -94,6 +94,24 @@
     #tecEdCorps .retrait { border-top: 1px solid #E3E9F1; padding-top: 12px }
     #tecEdCorps .retrait .btn.danger { background: #fff; color: #A3261C; border: 1px solid #E8B4AE }
     #tec .carte.off { opacity: .6 }
+    /* Groupes par rôle : administrateurs, superviseurs, autres employés */
+    #tec .grp { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 8px; padding-bottom: 6px; border-bottom: 2px solid #E3E9F1 }
+    #tec .grp:first-of-type { margin-top: 4px }
+    #tec .grp .gt { font-size: 14.5px; font-weight: 800 }
+    #tec .grp .gt .nb { font-weight: 700; color: #5B6B86; margin-left: 4px }
+    #tec .grp .ga { font-size: 12.5px; color: #5B6B86 }
+    #tec .grp.admin { border-color: #1B4F9C } #tec .grp.admin .gt { color: #143A73 }
+    #tec .grp.sup { border-color: #2E8B57 } #tec .grp.sup .gt { color: #0F5A3A }
+    #tec .grp.autre { border-color: #B8C3D3 } #tec .grp.autre .gt { color: #44536E }
+    #tec .carte.g-admin { border-left: 5px solid #1B4F9C; background: #EEF3FA }
+    #tec .carte.g-sup { border-left: 5px solid #2E8B57; background: #EEF7F1 }
+    #tec .carte.g-autre { border-left: 5px solid #B8C3D3 }
+    #tec .carte.g-admin .av { background: #1B4F9C; color: #fff }
+    #tec .carte.g-sup .av { background: #2E8B57; color: #fff }
+    #tec .rolePuce { display: inline-block; font-size: 12px; font-weight: 800; padding: 2px 9px; border-radius: 999px }
+    #tec .rolePuce.admin { background: #DCE7F7; color: #143A73 }
+    #tec .rolePuce.sup { background: #DDF1E4; color: #0F5A3A }
+    #tec .rolePuce.autre { background: #E8EDF3; color: #44536E }
     #tec .tag.off { background: #ECEFF3; color: #44536E }
     #tec .tag.sansrecup { margin-left: 0; background: #FDECEA; color: #A3261C }
     #tec .fen .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px }
@@ -192,20 +210,23 @@
     function tRoleDefaut() { var r = TEC.roles.find(function (x) { return x.acces !== 'admin'; }) || TEC.roles[0]; return r ? r.id : 0; }
     function tMembre(id) { return TEC.membres.find(function (t) { return t.id === id; }); }
 
+    // Groupe d'un membre : administrateurs (admin, solo), superviseurs (employé), autres (accès restreint)
+    function tGroupe(x) { return (x.role === 'admin' || x.role === 'solo') ? 'admin' : x.role === 'technicien' ? 'autre' : 'sup'; }
     function tCarte(x) {
         var tech = x.role === 'technicien';
         var second = tech
             ? '<div class="lab2" style="margin-top:8px">' + tEsc(TL.superviseur) + '</div><div>' + tEsc(x.supNom || '—') + '</div>' +
               (x.nbTechs ? '<div class="lab2" style="margin-top:8px">' + tEsc(TL.supervise) + '</div><div>' + x.nbTechs + '</div>' : '')
             : '<div class="lab2" style="margin-top:8px">' + tEsc(TL.supervise) + '</div><div>' + x.nbTechs + '</div>';
-        return '<div class="carte' + (x.inactif ? ' off' : '') + '"><div class="av">' + tEsc(tInit(x.nom)) + '</div>' +
+        var grp = tGroupe(x);
+        return '<div class="carte g-' + grp + (x.inactif ? ' off' : '') + '"><div class="av">' + tEsc(tInit(x.nom)) + '</div>' +
              '<div><div class="nm">' + tEsc(x.nom) + (x.moi ? '<span class="tag moi">' + tEsc(TL.moi) + '</span>' : '') +
              (x.attente ? '<span class="tag">' + tEsc(TL.attente) + '</span>' : '') +
              (x.inactif ? '<span class="tag off">' + tEsc(TL.inactif) + '</span>' : '') + '</div>' +
              '<div class="em">' + tEsc(x.email) + '</div>' +
              '<div class="pt">' + (x.recup ? tEsc(TL.recupLab) + ' : ' + tEsc(x.recup) : '<span class="tag sansrecup">' + tEsc(TL.sansRecup) + '</span>') + '</div>' +
              '<div class="pt">' + tEsc(TL.connexion) + ' : ' + tEsc(x.connexion || TL.jamais) + '</div></div>' +
-             '<div><div class="lab2">' + tEsc(TL.role) + '</div><div>' + tEsc(x.role === 'solo' ? TL.rSolo : (x.roleNom || tRoleNom(x.role))) + '</div>' + second + '</div>' +
+             '<div><div class="lab2">' + tEsc(TL.role) + '</div><div><span class="rolePuce ' + grp + '">' + tEsc(x.role === 'solo' ? TL.rSolo : (x.roleNom || tRoleNom(x.role))) + '</span></div>' + second + '</div>' +
              '<div><div class="lab2">' + tEsc(TL.dossiers) + ' (' + x.nbDossiers + ')</div>' +
              '<div class="doss" title="' + tEsc(x.dossiers) + '">' + tEsc(x.dossiers || TL.aucunDossier) + '</div>' +
              '<div class="charge">' + x.taches + ' ' + tEsc(TL.taches) + (x.retard ? ' · <b class="r">' + x.retard + ' ' + tEsc(TL.retard) + '</b>' : '') + '</div></div>' +
@@ -357,9 +378,16 @@
                 '<button type="button" class="btn" onclick="tecNouveau()">+ ' + tEsc(TL.nouveau) + '</button></div><div id="tecInvMsg"></div>';
         }
 
+        // En haut les administrateurs, puis les superviseurs, puis les autres employés (chaque groupe trié par nom)
+        var groupes = [['admin', TL.grpAdmin, TL.grpAdminAide], ['sup', TL.grpSup, TL.grpSupAide], ['autre', TL.grpAutres, TL.grpAutresAide]];
         document.getElementById('tecListe').innerHTML =
             '<h2>' + tEsc(TL.secEmployes) + '<span class="nb">(' + tous.length + ')</span></h2>' +
-            (tous.length ? tous.map(tCarte).join('') : '<div class="vide">' + tEsc(TL.videEmployes) + '</div>');
+            (tous.length ? groupes.map(function (g) {
+                var m = tous.filter(function (x) { return tGroupe(x) === g[0]; });
+                if (!m.length) return '';
+                return '<div class="grp ' + g[0] + '"><span class="gt">' + tEsc(g[1]) + '<span class="nb">(' + m.length + ')</span></span><span class="ga">' + tEsc(g[2]) + '</span></div>' +
+                    m.map(tCarte).join('');
+            }).join('') : '<div class="vide">' + tEsc(TL.videEmployes) + '</div>');
     }
 
     // Fenêtre « Nouveau membre » : courriel par défaut prenom.nom@60sec.ca (T383)
