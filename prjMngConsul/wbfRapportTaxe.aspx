@@ -271,6 +271,9 @@
             </script>
         </telerik:RadCodeBlock>
 
+        <%-- Le rapport d'une période : seulement dans la fenêtre (?popup=1) ; la page
+             principale n'affiche que la liste de l'exercice en cours. --%>
+        <div class="rt-rapport">
         <!-- Navigation période -->
         <div class="tax-card">
             <div class="tax-toolbar">
@@ -401,6 +404,7 @@
             </div>
 
         </asp:PlaceHolder>
+        </div><%-- /rt-rapport --%>
 
     </div>
 

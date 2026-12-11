@@ -64,20 +64,75 @@ Partial Public Class wbfRapportTaxe
                 ".mc-mainwrap { margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important }" &
                 ".tax-page { max-width: none; padding: 10px 16px 16px }" &
                 "</style>"
+        Else
+            ' Page principale : la liste des rapports de l'exercice en cours ; le rapport
+            ' d'une période (et le détail de ses écritures) s'ouvre dans la fenêtre.
+            litPopupCss.Text = "<style>.rt-rapport { display: none !important }</style>"
         End If
 
         If Not IsPostBack Then
             DateReference = Date.Today
             ' Ouvert depuis l'activité « Déclaration de taxes à produire » (ACT_TAXES, T375) :
             ' ?date=aaaa-mm-jj = une date de la période à afficher.
-            Dim qDate As Date
+            Dim qDate As Date = Date.MinValue
             If Date.TryParseExact(Request.QueryString("date"), "yyyy-MM-dd", Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, qDate) Then
                 DateReference = qDate
+            Else
+                qDate = Date.MinValue
             End If
             dpDatePaiement.SelectedDate = Date.Today
             LoadFrequence()
-            ChargerRapport()
+            If EnFenetre Then
+                ChargerRapport()
+            Else
+                PreparerExercice()
+                AfficherListe()
+                ' ?date= (activité « Déclaration de taxes à produire ») : ouvrir ce rapport tout de suite.
+                If qDate <> Date.MinValue Then
+                    Dim per As DataRow = LirePeriode(qDate)
+                    If per IsNot Nothing Then
+                        Dim deb As Date = CDate(per("DebutPeriode"))
+                        Dim titre As String = L("listeTitre") & " — " & FormaterLibellePeriode(deb, CDate(per("FinPeriode")), per)
+                        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "ouvrirRapport",
+                            "Sys.Application.add_load(function f(){Sys.Application.remove_load(f);choisirRapportTaxe('" & deb.ToString("yyyy-MM-dd") & "'," &
+                            System.Web.HttpUtility.JavaScriptStringEncode(titre, True) & ");});", True)
+                    End If
+                End If
+            End If
         End If
+    End Sub
+
+    ''' <summary>
+    ''' Les rapports de toutes les périodes de l'exercice en cours (fPeriodeTaxe, via s0995) :
+    ''' chacun est calculé par sp_GenererRapportTaxe (créé s'il manque, recalculé s'il est en
+    ''' brouillon ; un rapport finalisé ou remis ne change pas). Bornes gardées pour la liste.
+    ''' </summary>
+    Private Sub PreparerExercice()
+        Dim per As DataRow = LirePeriode(Date.Today)
+        If per Is Nothing Then Return
+        Dim exDebut As Date = CDate(per("ExerciceDebut")), exFin As Date = CDate(per("ExerciceFin"))
+        ViewState("ExDebut") = exDebut
+        ViewState("ExFin") = exFin
+        Dim d As Date = exDebut, garde As Integer = 0
+        While d <= exFin AndAlso garde < 13
+            Try
+                Using cn As New SqlConnection(ConnectionString)
+                    Using cmd As New SqlCommand("dbo.sp_GenererRapportTaxe", cn)
+                        cmd.CommandType = CommandType.StoredProcedure
+                        cmd.Parameters.AddWithValue("@CompanyGUID", Company)
+                        cmd.Parameters.AddWithValue("@DateReference", d)
+                        cmd.Parameters.AddWithValue("@UserId", UserId)
+                        cn.Open()
+                        cmd.ExecuteNonQuery()
+                    End Using
+                End Using
+            Catch
+            End Try
+            Dim p As DataRow = LirePeriode(d)
+            If p Is Nothing Then Exit While
+            d = CDate(p("FinPeriode")).AddDays(1)
+            garde += 1
+        End While
     End Sub
 
     ''' <summary>Applique la langue (fr/en/es) aux contrôles serveur et Literal de mise en page.</summary>
@@ -228,7 +283,8 @@ Partial Public Class wbfRapportTaxe
             Case "listeAVenir" : Return Choose3(lang, "À venir", "Upcoming", "Por venir")
             Case "listeVoir" : Return Choose3(lang, "Afficher ce rapport et son détail", "Show this report and its details", "Mostrar este informe y su detalle")
             Case "listeVide" : Return Choose3(lang, "Aucun rapport de taxes pour l’instant.", "No tax report yet.", "Aún no hay informes de impuestos.")
-            Case "listeNote" : Return Choose3(lang, "Montants des brouillons : ceux du dernier calcul. Cliquez sur une période : son rapport s’ouvre dans une fenêtre, recalculé, avec le détail de ses écritures.", "Draft amounts: those of the last calculation. Click a period: its report opens in a window, recalculated, with the detail of its entries.", "Importes de los borradores: los del último cálculo. Haga clic en un período: su informe se abre en una ventana, recalculado, con el detalle de sus asientos.")
+            Case "listeNote" : Return Choose3(lang, "Cliquez sur une période : son rapport s’ouvre dans une fenêtre, avec le détail de ses écritures et les boutons de remise.", "Click a period: its report opens in a window, with the detail of its entries and the remittance buttons.", "Haga clic en un período: su informe se abre en una ventana, con el detalle de sus asientos y los botones de remesa.")
+            Case "listeExercice" : Return Choose3(lang, "exercice", "fiscal year", "ejercicio")
             Case Else : Return ""
         End Select
     End Function
@@ -290,7 +346,7 @@ Partial Public Class wbfRapportTaxe
         If Date.TryParseExact(hfDateRapport.Value, "yyyy-MM-dd", Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, d) Then
             DateReference = d
         End If
-        ChargerRapport()
+        AfficherListe()
     End Sub
 
     Protected Sub btnPrev_Click(sender As Object, e As EventArgs)
@@ -585,6 +641,11 @@ Partial Public Class wbfRapportTaxe
                     cmd.CommandType = CommandType.StoredProcedure
                     cmd.Parameters.AddWithValue("@CompanyGUID", Company)
                     cmd.Parameters.AddWithValue("@Frequence", Frequence)
+                    ' L'exercice en cours (PreparerExercice) ; sans bornes, tous les rapports.
+                    If ViewState("ExDebut") IsNot Nothing Then
+                        cmd.Parameters.AddWithValue("@Debut", CDate(ViewState("ExDebut")))
+                        cmd.Parameters.AddWithValue("@Fin", CDate(ViewState("ExFin")))
+                    End If
                     Using da As New SqlDataAdapter(cmd)
                         da.Fill(dt)
                     End Using
@@ -595,6 +656,10 @@ Partial Public Class wbfRapportTaxe
             Return
         End Try
         If EnFenetre Then Return
+        If ViewState("ExDebut") IsNot Nothing Then
+            Dim exD As Date = CDate(ViewState("ExDebut")), exF As Date = CDate(ViewState("ExFin"))
+            SetLiteral(Me, "litListeTitre", Server.HtmlEncode(L("listeTitre") & " — " & L("listeExercice") & " " & If(exD.Month = 1, exF.Year.ToString(), exD.Year & "-" & exF.Year)))
+        End If
         If dt.Rows.Count = 0 Then
             litListe.Text = "<p class=""rt-vide"">" & Server.HtmlEncode(L("listeVide")) & "</p>"
             Return
