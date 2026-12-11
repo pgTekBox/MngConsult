@@ -412,3 +412,16 @@ pre.verification { background: #f4f6f8; border: 1px solid var(--bord); border-ra
 .ia-pied { display: flex; justify-content: space-between; gap: 8px; padding: 6px 12px 8px; font-size: 11.5px; color: var(--encre-douce); background: var(--carte); }
 .ia-pied a { color: var(--accent-fonce); }
 @media (max-width: 600px) { .ia-flottant { right: 10px; bottom: 10px; } .ia-panneau { right: 10px; bottom: 10px; height: calc(100vh - 20px); } }
+
+/* ---------- Fenêtre de documentation (Rapports/Feuillets) ---------- */
+.msg-boite.doc-boite { max-width: 720px; padding: 0; border-top-color: var(--accent); display: flex; flex-direction: column; max-height: 88vh; }
+.doc-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px 10px; border-bottom: 1px solid var(--bord); }
+.doc-tete h2 { margin: 0; font-size: 17px; color: var(--accent-fonce); }
+.doc-x { border: 0; background: none; font-size: 18px; cursor: pointer; color: var(--encre-douce); }
+.doc-corps { overflow: auto; padding: 12px 22px 4px; line-height: 1.55; font-size: 14px; }
+.doc-corps .doc-intro { font-weight: 600; background: #eef5f9; border-left: 4px solid var(--accent); border-radius: 6px; padding: 10px 14px; margin: 0 0 6px; }
+.doc-corps h3 { font-size: 15px; margin: 14px 0 4px; color: var(--accent); }
+.doc-corps p { margin: 0; color: #334155; }
+.doc-corps ol { margin: 4px 0 8px; padding-left: 22px; }
+.doc-corps li { margin: 4px 0; }
+.doc-boite .msg-actions { padding: 12px 22px 16px; margin: 0; border-top: 1px solid var(--bord); }

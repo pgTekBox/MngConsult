@@ -4854,3 +4854,84 @@ es: Instrucciones T4 (CRA)
 fr: Instructions T4 de l'ARC ({#0}) :
 en: CRA T4 instructions ({#0}):
 es: Instrucciones T4 de la CRA ({#0}):
+
+fr: Pourquoi et comment produire les feuillets ?
+en: Why and how to file the slips?
+es: ¿Por qué y cómo presentar los comprobantes?
+
+fr: Le T4 (ARC) et le Relevé 1 (Revenu Québec) déclarent, pour chaque employé, le revenu d'emploi de l'année et toutes les retenues faites sur ses paies. L'employé s'en sert pour produire ses déclarations de revenus, et les gouvernements les comparent avec les remises que vous avez faites.
+en: The T4 (CRA) and the RL-1 (Revenu Québec) report, for each employee, the year's employment income and all deductions made on their pays. The employee uses them to file their income tax returns, and the governments compare them with the remittances you made.
+es: El T4 (ARC) y el Relevé 1 (Revenu Québec) declaran, para cada empleado, el ingreso de empleo del año y todas las retenciones hechas en sus nóminas. El empleado los usa para presentar sus declaraciones de impuestos, y los gobiernos los comparan con las remesas que usted hizo.
+
+fr: 1. Pour l'employé
+en: 1. For the employee
+es: 1. Para el empleado
+
+fr: Sans ses feuillets, l'employé ne peut pas produire correctement ses déclarations de revenus : ils donnent son revenu, l'impôt déjà retenu et ses cotisations (RRQ, assurance-emploi, RQAP), qui ouvrent droit à des crédits. Il doit les recevoir au plus tard le dernier jour de février, sur papier ou par voie électronique s'il y a consenti.
+en: Without their slips, the employee cannot file their income tax returns correctly: they give their income, the tax already withheld and their contributions (QPP, employment insurance, QPIP), which entitle them to credits. They must receive them by the last day of February, on paper or electronically if they consented to it.
+es: Sin sus comprobantes, el empleado no puede presentar correctamente sus declaraciones de impuestos: dan su ingreso, el impuesto ya retenido y sus cotizaciones (RRQ, seguro de empleo, RQAP), que dan derecho a créditos. Debe recibirlos a más tardar el último día de febrero, en papel o por vía electrónica si lo consintió.
+
+fr: 2. Pour les gouvernements
+en: 2. For the governments
+es: 2. Para los gobiernos
+
+fr: L'ARC et Revenu Québec rapprochent les feuillets de l'année avec les retenues que vous avez remises. Le Sommaire T4 et le Sommaire 1 totalisent les feuillets, les comparent aux remises faites et font apparaître un solde dû ou un paiement en trop.
+en: The CRA and Revenu Québec reconcile the year's slips with the deductions you remitted. The T4 Summary and the RL-1 Summary total the slips, compare them with the remittances made and show a balance owing or an overpayment.
+es: La ARC y Revenu Québec concilian los comprobantes del año con las retenciones que usted remitió. El Sumario T4 y el Sumario 1 totalizan los comprobantes, los comparan con las remesas efectuadas y muestran un saldo adeudado o un pago en exceso.
+
+fr: 3. Deux feuillets, deux gouvernements
+en: 3. Two slips, two governments
+es: 3. Dos comprobantes, dos gobiernos
+
+fr: Le T4 couvre l'impôt fédéral, le RPC ou le RRQ, l'assurance-emploi et le RQAP ; le Relevé 1 couvre l'impôt du Québec, le RRQ et le RQAP, avec ses propres cases (A, B, C, E, H…). Hors Québec, il n'y a pas de relevé provincial : la case 22 du T4 réunit l'impôt fédéral et l'impôt provincial.
+en: The T4 covers federal tax, CPP or QPP, employment insurance and QPIP; the RL-1 covers Québec tax, QPP and QPIP, with its own boxes (A, B, C, E, H…). Outside Québec, there is no provincial slip: box 22 of the T4 combines federal and provincial tax.
+es: El T4 cubre el impuesto federal, el RPC o el RRQ, el seguro de empleo y el RQAP; el Relevé 1 cubre el impuesto de Quebec, el RRQ y el RQAP, con sus propias casillas (A, B, C, E, H…). Fuera de Quebec no hay comprobante provincial: la casilla 22 del T4 reúne el impuesto federal y el provincial.
+
+fr: 4. Échéance et transmission
+en: 4. Deadline and filing
+es: 4. Plazo y transmisión
+
+fr: Les feuillets et les sommaires se produisent au plus tard le dernier jour de février de l'année suivante. Au-delà de 5 feuillets, l'ARC exige la transmission électronique ; Formulaires Web (ARC) et Mon dossier pour les entreprises (Revenu Québec) permettent de les saisir en ligne.
+en: Slips and summaries are filed by the last day of February of the following year. Above 5 slips, the CRA requires electronic filing; Web Forms (CRA) and My Account for businesses (Revenu Québec) let you enter them online.
+es: Los comprobantes y los sumarios se presentan a más tardar el último día de febrero del año siguiente. Por encima de 5 comprobantes, la ARC exige la transmisión electrónica; Formulaires Web (ARC) y Mon dossier para empresas (Revenu Québec) permiten ingresarlos en línea.
+
+fr: 5. En cas de retard ou d'erreur
+en: 5. If you are late or make an error
+es: 5. En caso de retraso o error
+
+fr: Une production en retard entraîne une pénalité par feuillet, plus des intérêts sur un solde dû. Une erreur découverte après l'envoi se corrige par un feuillet modifié (T4 modifié, Relevé 1 portant le code A), jamais par un second feuillet en double.
+en: Late filing brings a penalty per slip, plus interest on any balance owing. An error found after filing is corrected with an amended slip (amended T4, RL-1 with code A), never with a second duplicate slip.
+es: Una presentación tardía conlleva una penalidad por comprobante, más intereses sobre un saldo adeudado. Un error descubierto después del envío se corrige con un comprobante modificado (T4 modificado, Relevé 1 con el código A), nunca con un segundo comprobante duplicado.
+
+fr: 6. Ce que cette page fait pour vous
+en: 6. What this page does for you
+es: 6. Lo que esta página hace por usted
+
+fr: Elle calcule les montants de chaque case à partir des paies confirmées et des cumulatifs de départ, produit les T4 et Relevés 1 en PDF (copie de l'employeur, de l'employé, ou du gouvernement avec les sommaires) et envoie la copie de l'employé par courriel. Elle ne transmet rien aux gouvernements : la saisie ou l'envoi se fait dans leurs services en ligne.
+en: It calculates each box's amount from confirmed pay runs and opening year-to-date amounts, produces the T4s and RL-1s in PDF (employer, employee, or government copy with the summaries) and emails the employee copy. It sends nothing to the governments: entry or filing is done in their online services.
+es: Calcula los importes de cada casilla a partir de las nóminas confirmadas y de los acumulados iniciales, produce los T4 y Relevés 1 en PDF (copia del empleador, del empleado, o del gobierno con los sumarios) y envía la copia del empleado por correo. No transmite nada a los gobiernos: el ingreso o el envío se hace en sus servicios en línea.
+
+fr: Marche à suivre
+en: Steps
+es: Pasos
+
+fr: Confirmez toutes les paies de l'année et faites la remise de décembre.
+en: Confirm all the year's pay runs and make the December remittance.
+es: Confirme todas las nóminas del año y haga la remesa de diciembre.
+
+fr: Choisissez l'année et vérifiez les cases de chaque employé avec les guides RC4120 (T4) et RL-1.G (Relevé 1).
+en: Choose the year and check each employee's boxes with the RC4120 (T4) and RL-1.G (RL-1) guides.
+es: Elija el año y verifique las casillas de cada empleado con las guías RC4120 (T4) y RL-1.G (Relevé 1).
+
+fr: Saisissez ou transmettez les feuillets et les sommaires dans Formulaires Web (ARC) et dans Mon dossier pour les entreprises (Revenu Québec).
+en: Enter or file the slips and summaries in Web Forms (CRA) and in My Account for businesses (Revenu Québec).
+es: Ingrese o transmita los comprobantes y los sumarios en Formulaires Web (ARC) y en Mon dossier para empresas (Revenu Québec).
+
+fr: Remettez à chaque employé sa copie : bouton « Envoyer les feuillets par courriel », ou impression de la copie de l'employé.
+en: Give each employee their copy: Send the slips by email button, or print the employee copy.
+es: Entregue a cada empleado su copia: botón «Enviar los comprobantes por correo», o impresión de la copia del empleado.
+
+fr: Payez le solde dû indiqué par les sommaires, s'il y en a un, et conservez les feuillets et les registres de paie pendant six ans.
+en: Pay the balance owing shown by the summaries, if any, and keep the slips and payroll records for six years.
+es: Pague el saldo adeudado indicado por los sumarios, si lo hay, y conserve los comprobantes y los registros de nómina durante seis años.
+
