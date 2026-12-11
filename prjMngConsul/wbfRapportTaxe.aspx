@@ -266,6 +266,8 @@
                 <h1><asp:Literal ID="litH2Title" runat="server" /></h1>
                 <p><asp:Literal ID="litSubtitle" runat="server" /> <asp:Literal ID="litFreqInfo" runat="server" /></p>
             </div>
+            <%-- Bouton de la documentation « Pourquoi et comment remettre ? » --%>
+            <asp:Literal ID="litDocBouton" runat="server" />
         </div>
 
         <asp:PlaceHolder ID="phStatus" runat="server" Visible="false">
@@ -488,6 +490,8 @@
     <asp:Button ID="btnRemiseOk" runat="server" ClientIDMode="Static" Style="display:none"
         OnClick="btnConfirmerRemise_Click" CausesValidation="false" />
     <asp:Literal ID="litRemiseLib" runat="server" />
+    <%-- Fenêtre de documentation des remises de TPS/TVQ --%>
+    <asp:Literal ID="litDoc" runat="server" />
 
     <%-- La facture d'une pièce du détail (lien sur le numéro de pièce, T373). --%>
     <telerik:RadWindow ID="rwFacture" runat="server"
@@ -557,7 +561,12 @@
             document.getElementById('rmOk').disabled = true;
             document.getElementById('btnRemiseOk').click();
         }
+        // Fenêtre de documentation
+        function taxDocOuvrir() { var v = document.getElementById('taxDoc'); if (v) { v.hidden = false; } }
+        function taxDocFermer() { var v = document.getElementById('taxDoc'); if (v) { v.hidden = true; } }
+        document.addEventListener('click', function (e) { if (e.target && e.target.id === 'taxDoc') { taxDocFermer(); } });
         document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { taxDocFermer(); }
             var v = document.getElementById('rmVoile');
             if (e.key === 'Escape' && v && !v.hidden) { fermerRemise(); }
         });

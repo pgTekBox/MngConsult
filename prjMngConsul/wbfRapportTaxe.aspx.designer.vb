@@ -119,6 +119,8 @@ Partial Public Class wbfRapportTaxe
     Protected WithEvents hfRemiseRef As Global.System.Web.UI.WebControls.HiddenField
     Protected WithEvents btnRemiseOk As Global.System.Web.UI.WebControls.Button
     Protected WithEvents litRemiseLib As Global.System.Web.UI.WebControls.Literal
+    Protected WithEvents litDocBouton As Global.System.Web.UI.WebControls.Literal
+    Protected WithEvents litDoc As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents hfRapportId As Global.System.Web.UI.WebControls.HiddenField
     Protected WithEvents litListe As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents hfDateRapport As Global.System.Web.UI.WebControls.HiddenField

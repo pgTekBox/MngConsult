@@ -151,6 +151,10 @@ Partial Public Class wbfRapportTaxe
             {"confirmer", L("btnConfirmerRemise")}, {"annuler", L("btnAnnuler")},
             {"lienTxt", L("lienMonDossier")}, {"lienAide", L("lienMonDossierAide")}, {"lienUrl", UrlMonDossier()}}).Replace("</", "<\/") & ";</script>"
 
+        ' Documentation « Pourquoi et comment remettre ? » (bouton + fenêtre)
+        litDocBouton.Text = "<button type=""button"" class=""tax-doc-btn"" onclick=""taxDocOuvrir()"">" & Server.HtmlEncode(L("docBouton")) & "</button>"
+        litDoc.Text = DocRemiseTaxe()
+
         ' Titre + sous-titre (Literal : pas de <%= %> dans la zone RadAjax)
         SetLiteral(Me, "litH2Title", L("h2Title"))
         SetLiteral(Me, "litRubrique", L("rubrique"))
@@ -296,6 +300,30 @@ Partial Public Class wbfRapportTaxe
             Case "confAnnulerProduite" : Return Choose3(lang, "Annuler la production de la déclaration {0} ? Le rapport redeviendra un brouillon.", "Cancel the filing of the {0} return? The report will be a draft again.", "¿Anular la presentación de la declaración {0}? El informe volverá a ser un borrador.")
             Case "msgAnnuleOk" : Return Choose3(lang, "Remise annulée : le rapport est redevenu un brouillon.", "Remittance cancelled: the report is a draft again.", "Remesa anulada: el informe volvió a ser un borrador.")
             Case "msgErreurAnnule" : Return Choose3(lang, "Annulation impossible : ", "Cannot cancel: ", "No se puede anular: ")
+            Case "docBouton" : Return Choose3(lang, "Pourquoi et comment remettre ?", "Why and how to remit?", "¿Por qué y cómo remitir?")
+            Case "docFermer" : Return Choose3(lang, "Fermer", "Close", "Cerrar")
+            Case "docTitre" : Return Choose3(lang, "Pourquoi et comment remettre la TPS et la TVQ ?", "Why and how to remit GST and QST?", "¿Por qué y cómo remitir la TPS y la TVQ?")
+            Case "docIntro" : Return Choose3(lang, "Quand vous facturez la TPS et la TVQ, vous les percevez pour le gouvernement : cet argent ne vous appartient pas. À chaque période, vous déclarez ce que vous avez perçu, vous déduisez les taxes payées sur vos achats d’affaires, et vous remettez la différence.", "When you charge GST and QST, you collect them for the government: this money is not yours. Each period, you report what you collected, deduct the taxes paid on your business purchases, and remit the difference.", "Cuando factura la TPS y la TVQ, las recauda para el gobierno: ese dinero no le pertenece. En cada período, declara lo que recaudó, deduce los impuestos pagados en sus compras de negocio y remite la diferencia.")
+            Case "docT1" : Return Choose3(lang, "1. Des taxes perçues pour l’État", "1. Taxes collected for the State", "1. Impuestos recaudados para el Estado")
+            Case "docP1" : Return Choose3(lang, "La TPS (5 %) et la TVQ (9,975 %) ajoutées à vos factures sont détenues en fiducie. Ne pas les remettre expose à des pénalités, à des intérêts et, pour une société, à la responsabilité personnelle des administrateurs. Mieux vaut garder ces montants à part dès l’encaissement.", "The GST (5%) and QST (9.975%) added to your invoices are held in trust. Not remitting them exposes you to penalties, interest and, for a corporation, the directors’ personal liability. It is best to set these amounts aside as soon as they are collected.", "La TPS (5 %) y la TVQ (9,975 %) añadidas a sus facturas se guardan en fideicomiso. No remitirlas expone a penalidades, intereses y, para una sociedad, a la responsabilidad personal de los administradores. Conviene apartar esos importes desde el cobro.")
+            Case "docT2" : Return Choose3(lang, "2. Le calcul : perçu moins CTI / RTI", "2. The calculation: collected minus ITC / ITR", "2. El cálculo: recaudado menos CTI / RTI")
+            Case "docP2" : Return Choose3(lang, "Taxe nette = taxes perçues sur vos ventes − crédits de taxe sur les intrants (CTI, pour la TPS) et remboursements de taxe sur les intrants (RTI, pour la TVQ) sur vos achats et dépenses d’affaires, ± ajustements. Un CTI ou un RTI n’est permis qu’avec une facture du fournisseur portant ses numéros de taxes.", "Net tax = taxes collected on your sales − input tax credits (ITC, for GST) and input tax refunds (ITR, for QST) on your business purchases and expenses, ± adjustments. An ITC or ITR is allowed only with a supplier invoice showing its tax numbers.", "Impuesto neto = impuestos recaudados en sus ventas − créditos de impuesto sobre insumos (CTI, para la TPS) y reembolsos de impuesto sobre insumos (RTI, para la TVQ) en sus compras y gastos de negocio, ± ajustes. Un CTI o RTI solo se permite con una factura del proveedor que muestre sus números de impuestos.")
+            Case "docT3" : Return Choose3(lang, "3. Au Québec, une seule déclaration", "3. In Québec, a single return", "3. En Quebec, una sola declaración")
+            Case "docP3" : Return Choose3(lang, "Pour la plupart des entreprises québécoises, Revenu Québec administre à la fois la TPS et la TVQ : vous produisez une seule déclaration et faites un seul paiement à Revenu Québec, qui comporte une partie TPS et une partie TVQ.", "For most Québec businesses, Revenu Québec administers both GST and QST: you file a single return and make a single payment to Revenu Québec, with a GST part and a QST part.", "Para la mayoría de las empresas de Quebec, Revenu Québec administra tanto la TPS como la TVQ: usted presenta una sola declaración y hace un solo pago a Revenu Québec, con una parte TPS y una parte TVQ.")
+            Case "docT4" : Return Choose3(lang, "4. Fréquence et échéance", "4. Frequency and due date", "4. Frecuencia y vencimiento")
+            Case "docP4" : Return Choose3(lang, "La période de déclaration dépend de votre chiffre d’affaires : annuelle (petites entreprises, ou sur choix), trimestrielle ou mensuelle. La déclaration et le paiement sont dus au plus tard un mois après la fin de la période (trois mois pour une période annuelle, sauf exceptions). La fréquence se règle dans les paramètres de la compagnie.", "The reporting period depends on your revenue: annual (small businesses, or by election), quarterly or monthly. The return and payment are due no later than one month after the end of the period (three months for an annual period, with exceptions). The frequency is set in the company parameters.", "El período de declaración depende de su volumen de negocios: anual (pequeñas empresas, o por elección), trimestral o mensual. La declaración y el pago vencen a más tardar un mes después del fin del período (tres meses para un período anual, salvo excepciones). La frecuencia se configura en los parámetros de la compañía.")
+            Case "docT5" : Return Choose3(lang, "5. Si le montant est négatif", "5. If the amount is negative", "5. Si el importe es negativo")
+            Case "docP5" : Return Choose3(lang, "Quand vos CTI et RTI dépassent les taxes perçues (beaucoup d’achats, ventes détaxées ou exportations), la déclaration donne un remboursement. Il faut quand même la produire pour l’obtenir.", "When your ITCs and ITRs exceed the taxes collected (many purchases, zero-rated sales or exports), the return gives a refund. You still have to file it to get it.", "Cuando sus CTI y RTI superan los impuestos recaudados (muchas compras, ventas de tasa cero o exportaciones), la declaración da un reembolso. Hay que presentarla igualmente para obtenerlo.")
+            Case "docT6" : Return Choose3(lang, "6. Payer, et le retard", "6. Paying, and late filing", "6. Pagar, y el retraso")
+            Case "docP6" : Return Choose3(lang, "On produit et on paie dans Mon dossier de Revenu Québec, par la banque en ligne (fournisseur Revenu Québec – TPS/TVQ) ou au comptoir de son institution financière. Une déclaration ou un paiement en retard entraîne des pénalités et des intérêts.", "You file and pay in Revenu Québec’s My Account, through online banking (Revenu Québec – GST/QST payee) or at your financial institution’s counter. A late return or payment brings penalties and interest.", "Se declara y se paga en Mon dossier de Revenu Québec, por banca en línea (beneficiario Revenu Québec – TPS/TVQ) o en la ventanilla de su institución financiera. Una declaración o un pago atrasado conlleva penalidades e intereses.")
+            Case "docT7" : Return Choose3(lang, "7. Ce que cette page fait pour vous", "7. What this page does for you", "7. Lo que esta página hace por usted")
+            Case "docP7" : Return Choose3(lang, "Elle calcule, à partir de vos factures comptabilisées, les taxes perçues, les CTI/RTI et le montant net de chaque période, et liste les rapports de l’exercice. Marquer un rapport comme remis le fige et passe l’écriture de remise en comptabilité ; « Annuler la remise » la contrepasse. Elle n’envoie ni la déclaration ni l’argent : cela se fait dans Mon dossier.", "From your posted invoices, it calculates the taxes collected, the ITCs/ITRs and the net amount of each period, and lists the year’s reports. Marking a report as remitted locks it and posts the remittance entry; Cancel the remittance reverses it. It does not send the return or the money: that is done in My Account.", "A partir de sus facturas contabilizadas, calcula los impuestos recaudados, los CTI/RTI y el importe neto de cada período, y lista los informes del ejercicio. Marcar un informe como remitido lo fija y registra el asiento de remesa; «Anular la remesa» lo revierte. No envía ni la declaración ni el dinero: eso se hace en Mon dossier.")
+            Case "docT8" : Return Choose3(lang, "Marche à suivre", "Steps", "Pasos")
+            Case "docE1" : Return Choose3(lang, "Vérifiez que toutes les factures clients et fournisseurs de la période sont saisies et comptabilisées, puis Recalculer.", "Check that all customer and supplier invoices for the period are entered and posted, then Recalculate.", "Verifique que todas las facturas de clientes y proveedores del período estén ingresadas y contabilizadas, y luego Recalcular.")
+            Case "docE2" : Return Choose3(lang, "Contrôlez le détail TPS / TVQ : taxes perçues, CTI, RTI et ajustements.", "Check the GST / QST detail: taxes collected, ITCs, ITRs and adjustments.", "Controle el detalle TPS / TVQ: impuestos recaudados, CTI, RTI y ajustes.")
+            Case "docE3" : Return Choose3(lang, "Dans Mon dossier, produisez la déclaration avec ces montants et payez le total avant l’échéance ; notez le numéro de confirmation.", "In My Account, file the return with these amounts and pay the total before the due date; note the confirmation number.", "En Mon dossier, presente la declaración con esos importes y pague el total antes del vencimiento; anote el número de confirmación.")
+            Case "docE4" : Return Choose3(lang, "Revenez ici, cliquez Remettre sur la ligne du rapport, entrez la date du paiement et la référence, puis confirmez.", "Come back here, click Remit on the report’s row, enter the payment date and reference, then confirm.", "Vuelva aquí, haga clic en Remitir en la fila del informe, ingrese la fecha del pago y la referencia, y confirme.")
+            Case "docE5" : Return Choose3(lang, "Conservez les factures qui appuient vos CTI et RTI : Revenu Québec peut les demander pendant six ans.", "Keep the invoices that support your ITCs and ITRs: Revenu Québec can ask for them for six years.", "Conserve las facturas que respaldan sus CTI y RTI: Revenu Québec puede pedirlas durante seis años.")
             Case Else : Return ""
         End Select
     End Function
@@ -470,6 +498,37 @@ Partial Public Class wbfRapportTaxe
     ''' URL_RQ_DOSSIER_FR / URL_RQ_DOSSIER_EN (T0000Parameters, s0000GetParameter), modifiable dans l'admin.
     ''' Seules les adresses https sont acceptées ; sans paramètre, pas de lien.
     ''' </summary>
+    ''' <summary>
+    ''' La fenêtre « Pourquoi et comment remettre la TPS et la TVQ ? » : argent perçu pour l'État,
+    ''' calcul (perçu − CTI/RTI), une seule déclaration au Québec, fréquence et échéance, remboursement,
+    ''' payer et retard, ce que fait la page, et la marche à suivre.
+    ''' </summary>
+    Private Function DocRemiseTaxe() As String
+        Dim url As String = UrlMonDossier()
+        Dim sb As New System.Text.StringBuilder()
+        sb.Append("<style>.tax-doc-btn{font:inherit;font-weight:800;font-size:14px;border-radius:999px;padding:9px 18px;cursor:pointer;background:#fff;color:#1B4F9C;border:1px solid #C9D3E1}.tax-doc-btn:hover{background:#F4F7FB}")
+        sb.Append(".rm-boite.rm-large{width:min(720px,calc(100vw - 24px))}.tax-doc{line-height:1.55;max-height:64vh;overflow:auto}")
+        sb.Append(".tax-doc-intro{font-size:15px;font-weight:600;background:#F4F7FB;border-left:4px solid #1B4F9C;border-radius:8px;padding:10px 14px;margin:0 0 6px}")
+        sb.Append(".tax-doc h3{font-size:15px;font-weight:800;margin:16px 0 4px;color:#1B4F9C}.tax-doc p{margin:0;color:#24324D}.tax-doc ol{margin:4px 0 0;padding-left:22px}.tax-doc li{margin:4px 0}a.rm-b{text-decoration:none;display:inline-block}</style>")
+        sb.Append("<div id=""taxDoc"" class=""rm-voile"" hidden><div class=""rm-boite rm-large"" role=""dialog"" aria-modal=""true"" aria-labelledby=""taxDocTitre"">")
+        sb.Append("<div class=""rm-tete""><span id=""taxDocTitre"">").Append(Server.HtmlEncode(L("docTitre"))).Append("</span>")
+        sb.Append("<button type=""button"" class=""rm-x"" onclick=""taxDocFermer()"" aria-label=""").Append(Server.HtmlEncode(L("docFermer"))).Append(""">✕</button></div>")
+        sb.Append("<div class=""rm-corps tax-doc""><p class=""tax-doc-intro"">").Append(Server.HtmlEncode(L("docIntro"))).Append("</p>")
+        For i As Integer = 1 To 7
+            sb.Append("<h3>").Append(Server.HtmlEncode(L("docT" & i))).Append("</h3><p>").Append(Server.HtmlEncode(L("docP" & i))).Append("</p>")
+        Next
+        sb.Append("<h3>").Append(Server.HtmlEncode(L("docT8"))).Append("</h3><ol>")
+        For i As Integer = 1 To 5
+            sb.Append("<li>").Append(Server.HtmlEncode(L("docE" & i))).Append("</li>")
+        Next
+        sb.Append("</ol></div><div class=""rm-pied"">")
+        If url <> "" Then
+            sb.Append("<a class=""rm-b sec"" href=""").Append(Server.HtmlEncode(url)).Append(""" target=""_blank"" rel=""noopener noreferrer"">").Append(Server.HtmlEncode(L("lienMonDossier"))).Append(" ↗</a>")
+        End If
+        sb.Append("<button type=""button"" class=""rm-b"" onclick=""taxDocFermer()"">").Append(Server.HtmlEncode(L("docFermer"))).Append("</button></div></div></div>")
+        Return sb.ToString()
+    End Function
+
     Private Function UrlMonDossier() As String
         Dim cle As String = If(CurrentLang = "en", "URL_RQ_DOSSIER_EN", "URL_RQ_DOSSIER_FR")
         Try
