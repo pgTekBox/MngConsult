@@ -58,6 +58,10 @@
         .rm-total { margin-top: 12px; background: #fef3c7; border: 1px solid #fbbf24; border-radius: 10px; padding: 10px 14px; display: flex; justify-content: space-between;
                     align-items: center; color: #92400e; font-weight: 700; }
         .rm-total b { font-size: 20px; font-variant-numeric: tabular-nums; }
+        .rm-lien { margin-top: 10px; padding: 10px 14px; border: 1px solid #C9D3E1; border-radius: 10px; background: #F4F7FB; }
+        .rm-lien a { font-weight: 800; color: #1B4F9C; text-decoration: none; }
+        .rm-lien a:hover { text-decoration: underline; }
+        .rm-lien > span { display: block; font-size: 12.5px; color: #5B6B86; margin-top: 3px; }
         .rm-intro { margin: 12px 0 4px; }
         .rm-li { margin: 0 0 10px; padding-left: 20px; font-size: 13px; color: #44536E; }
         .rm-champs { display: grid; grid-template-columns: 160px 1fr; gap: 10px; }
@@ -534,6 +538,8 @@
                 '<div class="rm-periode">' + rmEsc(d.periode) + (d.limite ? '<span>' + rmEsc(d.limite) + '</span>' : '') + '</div>' +
                 '<table class="rm-mt">' + bloc(L.tps, d.tpsP, L.cti, d.tpsA, d.ctiAj, L.tpsN, d.tpsN) + bloc(L.tvq, d.tvqP, L.rti, d.tvqA, d.rtiAj, L.tvqN, d.tvqN) + '</table>' +
                 '<div class="rm-total"><span>' + rmEsc(L.total) + '</span><b>' + rmEsc(d.total) + '</b></div>' +
+                (L.lienUrl ? '<div class="rm-lien"><a href="' + rmEsc(L.lienUrl) + '" target="_blank" rel="noopener noreferrer">' + rmEsc(L.lienTxt) +
+                    ' <span aria-hidden="true">↗</span></a><span>' + rmEsc(L.lienAide) + '</span></div>' : '') +
                 '<p class="rm-intro">' + rmEsc(L.intro) + '</p><ul class="rm-li"><li>' + rmEsc(L.li1) + '</li><li>' + rmEsc(L.li2) + '</li></ul>' +
                 '<div class="rm-champs"><label>' + rmEsc(L.date) + '<input type="date" id="rmDate" value="' + auj.toISOString().slice(0, 10) + '"></label>' +
                 '<label>' + rmEsc(L.ref) + '<input type="text" id="rmRef" maxlength="200" placeholder="' + rmEsc(L.refPh) + '"></label></div>';

@@ -148,7 +148,8 @@ Partial Public Class wbfRapportTaxe
             {"cti", L("ctiAchats")}, {"rti", L("rtiAchats")}, {"ajust", L("ajustement")}, {"tpsN", L("tpsNette")}, {"tvqN", L("tvqNette")},
             {"total", L("totalARemettre")}, {"intro", L("winIntro")}, {"li1", L("winLi1")}, {"li2", L("winLi2")},
             {"date", L("winDateLbl").TrimEnd(":"c, " "c)}, {"ref", L("winRefLbl").TrimEnd(":"c, " "c)}, {"refPh", L("refPlaceholder")},
-            {"confirmer", L("btnConfirmerRemise")}, {"annuler", L("btnAnnuler")}}).Replace("</", "<\/") & ";</script>"
+            {"confirmer", L("btnConfirmerRemise")}, {"annuler", L("btnAnnuler")},
+            {"lienTxt", L("lienMonDossier")}, {"lienAide", L("lienMonDossierAide")}, {"lienUrl", UrlMonDossier()}}).Replace("</", "<\/") & ";</script>"
 
         ' Titre + sous-titre (Literal : pas de <%= %> dans la zone RadAjax)
         SetLiteral(Me, "litH2Title", L("h2Title"))
@@ -286,6 +287,8 @@ Partial Public Class wbfRapportTaxe
             Case "listeExercice" : Return Choose3(lang, "exercice", "fiscal year", "ejercicio")
             Case "btnRemettreListe" : Return Choose3(lang, "Remettre", "Remit", "Remitir")
             Case "ajustement" : Return Choose3(lang, "Ajustement", "Adjustment", "Ajuste")
+            Case "lienMonDossier" : Return Choose3(lang, "Ouvrir Mon dossier pour les entreprises", "Open My Account for businesses", "Abrir Mon dossier para empresas")
+            Case "lienMonDossierAide" : Return Choose3(lang, "Produisez la déclaration et payez chez Revenu Québec, puis confirmez la remise ici.", "File the return and pay with Revenu Québec, then confirm the remittance here.", "Presente la declaración y pague en Revenu Québec; luego confirme la remesa aquí.")
             Case "btnConfirmerRemise" : Return Choose3(lang, "Confirmer la remise", "Confirm the remittance", "Confirmar la remesa")
             Case "btnAnnulerRemise" : Return Choose3(lang, "Annuler la remise", "Cancel the remittance", "Anular la remesa")
             Case "btnAnnulerProduite" : Return Choose3(lang, "Annuler « produite »", "Cancel ""filed""", "Anular «presentada»")
@@ -460,6 +463,26 @@ Partial Public Class wbfRapportTaxe
             {"rtiAj", If(rtiAj = 0D, "", FormatMontant(rtiAj))}, {"tvqN", FormatMontant(tvqN)},
             {"total", FormatMontant(dec("TotalARemettre"))}}
         Return Newtonsoft.Json.JsonConvert.SerializeObject(d)
+    End Function
+
+    ''' <summary>
+    ''' (T498) Adresse de « Mon dossier pour les entreprises » de Revenu Québec : paramètre global
+    ''' URL_RQ_DOSSIER_FR / URL_RQ_DOSSIER_EN (T0000Parameters, s0000GetParameter), modifiable dans l'admin.
+    ''' Seules les adresses https sont acceptées ; sans paramètre, pas de lien.
+    ''' </summary>
+    Private Function UrlMonDossier() As String
+        Dim cle As String = If(CurrentLang = "en", "URL_RQ_DOSSIER_EN", "URL_RQ_DOSSIER_FR")
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@Parameter", cle))
+            Dim ds As DataSet = ExecuteSQLds("s0000GetParameter", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                Dim u As String = Convert.ToString(ds.Tables(0).Rows(0)("Value")).Trim()
+                If u.StartsWith("https://", StringComparison.OrdinalIgnoreCase) Then Return u
+            End If
+        Catch
+        End Try
+        Return ""
     End Function
 
     ''' <summary>(T496) Le rapport appartient-il à la compagnie de session ? (s1116, sans bornes)</summary>
