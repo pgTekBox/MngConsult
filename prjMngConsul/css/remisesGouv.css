@@ -96,3 +96,6 @@
 .rg-btn.sec { background: #fff; color: #1B4F9C; border-color: #C9D3E1; }
 .rg-btn.sec:hover { background: #F4F7FB; color: #1B4F9C; }
 a.rm-b { text-decoration: none; display: inline-block; }
+
+/* wbfRemisesDAS : bouton de documentation */
+.rg-barre-doc { display: flex; justify-content: flex-end; margin: -8px 0 12px; }

@@ -111,7 +111,7 @@ Partial Public Class wbfRemisesDAS
         p.Add(New SqlParameter("@CompanyGUID", Company))
         Dim ds As DataSet = ExecuteSQLds("s1118GetRemisesDasPaie", p)
         If ds Is Nothing OrElse ds.Tables.Count < 4 OrElse ds.Tables(0).Rows.Count = 0 Then
-            litContenu.Text = "<div class=""rg-msg info"">" & Server.HtmlEncode(L("sansPaie")) & "</div>"
+            litContenu.Text = BarreDoc() & "<div class=""rg-msg info"">" & Server.HtmlEncode(L("sansPaie")) & "</div>" & DocRemises()
             Return
         End If
         Dim cie As DataRow = ds.Tables(0).Rows(0)
@@ -207,7 +207,7 @@ Partial Public Class wbfRemisesDAS
             sb.Append("</tbody></table>")
         End If
         sb.Append("<p class=""rg-note"">").Append(Server.HtmlEncode(L("note"))).Append("</p></div>")
-        litContenu.Text = sb.ToString()
+        litContenu.Text = BarreDoc() & sb.ToString() & DocRemises()
 
         Dim libelles As New Dictionary(Of String, String) From {
             {"periode", L("bPeriode")}, {"total", L("bTotal")}, {"date", L("bDate")}, {"ref", L("bRef")},
@@ -334,6 +334,38 @@ Partial Public Class wbfRemisesDAS
     Private Function MoisAnnee(d As Date) As String
         Dim s As String = d.ToString("MMMM yyyy", Culture())
         Return Char.ToUpper(s(0)) & s.Substring(1)
+    End Function
+
+    ''' <summary>Le bouton qui ouvre la documentation des remises (en haut de la page).</summary>
+    Private Function BarreDoc() As String
+        Return "<div class=""rg-barre-doc""><button type=""button"" class=""rg-btn sec"" onclick=""rgDocOuvrir()"">" &
+               Server.HtmlEncode(L("docBouton")) & "</button></div>"
+    End Function
+
+    ''' <summary>
+    ''' La fenêtre « Pourquoi et comment remettre les DAS ? » : ce que sont les retenues (argent détenu en
+    ''' fiducie), où va chaque montant, la fréquence et l'échéance, les façons de payer, les pénalités, la
+    ''' fin d'année (T4 / RL-1), ce que fait la page, et la marche à suivre.
+    ''' </summary>
+    Private Function DocRemises() As String
+        Dim urlRQ As String = ParametreUrl(If(CurrentLang = "en", "URL_RQ_DOSSIER_EN", "URL_RQ_DOSSIER_FR"))
+        Dim urlARC As String = ParametreUrl(If(CurrentLang = "en", "URL_ARC_DOSSIER_EN", "URL_ARC_DOSSIER_FR"))
+        Dim sb As New StringBuilder("<div id=""rgDoc"" class=""rm-voile"" hidden><div class=""rm-boite rm-large"" role=""dialog"" aria-modal=""true"" aria-labelledby=""rgDocTitre"">")
+        sb.Append("<div class=""rm-tete""><span id=""rgDocTitre"">").Append(Server.HtmlEncode(L("docTitre"))).Append("</span>")
+        sb.Append("<button type=""button"" class=""rm-x"" onclick=""rgDocFermer()"" aria-label=""").Append(Server.HtmlEncode(L("docFermer"))).Append(""">✕</button></div>")
+        sb.Append("<div class=""rm-corps rg-doc""><p class=""rg-doc-intro"">").Append(Server.HtmlEncode(L("docIntro"))).Append("</p>")
+        For i As Integer = 1 To 7
+            sb.Append("<h3>").Append(Server.HtmlEncode(L("docT" & i))).Append("</h3><p>").Append(Server.HtmlEncode(L("docP" & i))).Append("</p>")
+        Next
+        sb.Append("<h3>").Append(Server.HtmlEncode(L("docT8"))).Append("</h3><ol>")
+        For i As Integer = 1 To 5
+            sb.Append("<li>").Append(Server.HtmlEncode(L("docE" & i))).Append("</li>")
+        Next
+        sb.Append("</ol></div><div class=""rm-pied"">")
+        If urlRQ <> "" Then sb.Append("<a class=""rm-b sec"" href=""").Append(Server.HtmlEncode(urlRQ)).Append(""" target=""_blank"" rel=""noopener noreferrer"">").Append(Server.HtmlEncode(L("lienRQ"))).Append(" ↗</a>")
+        If urlARC <> "" Then sb.Append("<a class=""rm-b sec"" href=""").Append(Server.HtmlEncode(urlARC)).Append(""" target=""_blank"" rel=""noopener noreferrer"">").Append(Server.HtmlEncode(L("lienARC"))).Append(" ↗</a>")
+        sb.Append("<button type=""button"" class=""rm-b"" onclick=""rgDocFermer()"">").Append(Server.HtmlEncode(L("docFermer"))).Append("</button></div></div></div>")
+        Return sb.ToString()
     End Function
 
     ''' <summary>Une période proposée : les lignes de la remise des paies jusqu'à <paramref name="fin"/> (s1119, rien n'est écrit).</summary>
@@ -471,6 +503,30 @@ Partial Public Class wbfRemisesDAS
             Case "msgAnnule" : Return Choose3(lang, "Remise annulée : ses paies sont de nouveau à remettre.", "Remittance cancelled: its pays are to remit again.", "Remesa anulada: sus nóminas vuelven a estar por remitir.")
             Case "msgSaisie" : Return Choose3(lang, "Saisie invalide.", "Invalid entry.", "Entrada no válida.")
             Case "msgErreur" : Return Choose3(lang, "Erreur : ", "Error: ", "Error: ")
+            Case "docBouton" : Return Choose3(lang, "Pourquoi et comment remettre ?", "Why and how to remit?", "¿Por qué y cómo remitir?")
+            Case "docFermer" : Return Choose3(lang, "Fermer", "Close", "Cerrar")
+            Case "docTitre" : Return Choose3(lang, "Pourquoi et comment remettre les retenues à la source (DAS) ?", "Why and how to remit source deductions?", "¿Por qué y cómo remitir las retenciones en la fuente?")
+            Case "docIntro" : Return Choose3(lang, "À chaque paie, vous retenez de l’impôt et des cotisations sur le salaire de vos employés et vous y ajoutez vos propres cotisations d’employeur. Cet argent ne vous appartient pas : vous le détenez pour les gouvernements et devez le leur remettre à date fixe.", "With each pay, you withhold tax and contributions from your employees’ wages and add your own employer contributions. This money is not yours: you hold it for the governments and must remit it to them on a set date.", "En cada nómina, usted retiene impuestos y cotizaciones del salario de sus empleados y añade sus propias cotizaciones de empleador. Ese dinero no le pertenece: lo guarda para los gobiernos y debe remitírselo en una fecha fija.")
+            Case "docT1" : Return Choose3(lang, "1. De l’argent détenu en fiducie", "1. Money held in trust", "1. Dinero guardado en fideicomiso")
+            Case "docP1" : Return Choose3(lang, "Les retenues appartiennent aux employés et aux gouvernements dès la paie. Ne pas les remettre, c’est garder l’argent des autres : les pénalités sont sévères et les administrateurs de la compagnie peuvent en être tenus personnellement responsables. C’est souvent la première dette réclamée quand une entreprise éprouve des difficultés.", "Deductions belong to the employees and the governments from the moment of the pay. Not remitting them means keeping other people’s money: penalties are severe and the company’s directors can be held personally liable. It is often the first debt claimed when a business struggles.", "Las retenciones pertenecen a los empleados y a los gobiernos desde la nómina. No remitirlas es quedarse con el dinero ajeno: las penalidades son severas y los administradores de la empresa pueden ser responsables personalmente. A menudo es la primera deuda reclamada cuando una empresa tiene dificultades.")
+            Case "docT2" : Return Choose3(lang, "2. Deux gouvernements, deux remises", "2. Two governments, two remittances", "2. Dos gobiernos, dos remesas")
+            Case "docP2" : Return Choose3(lang, "Au Québec, chaque période donne deux paiements séparés. Au fédéral (Agence du revenu du Canada, Receveur général) : l’impôt fédéral et l’assurance-emploi, part de l’employé et de l’employeur. À Revenu Québec : l’impôt du Québec, le RRQ, le RQAP (employé et employeur), le Fonds des services de santé et le versement périodique à la CNESST.", "In Québec, each period gives two separate payments. To the federal government (Canada Revenue Agency, Receiver General): federal tax and employment insurance, employee and employer shares. To Revenu Québec: Québec tax, QPP, QPIP (employee and employer), the Health Services Fund and the CNESST periodic payment.", "En Quebec, cada período da dos pagos separados. Al gobierno federal (Agencia de ingresos de Canadá, Receptor general): impuesto federal y seguro de empleo, parte del empleado y del empleador. A Revenu Québec: impuesto de Quebec, RRQ, RQAP (empleado y empleador), el Fondo de servicios de salud y el pago periódico a la CNESST.")
+            Case "docT3" : Return Choose3(lang, "3. Fréquence et échéance", "3. Frequency and due date", "3. Frecuencia y vencimiento")
+            Case "docP3" : Return Choose3(lang, "Chaque gouvernement vous attribue une fréquence selon le montant moyen de vos retenues : trimestrielle pour les petits employeurs, mensuelle (le cas le plus courant, paiement au plus tard le 15 du mois suivant), ou deux à quatre fois par mois pour les plus gros. Le paiement doit être reçu à la date d’échéance, pas seulement envoyé : prévoyez le délai de votre banque.", "Each government assigns you a frequency based on your average deductions: quarterly for small employers, monthly (the most common case, payment due by the 15th of the following month), or two to four times a month for the largest. The payment must be received by the due date, not just sent: allow for your bank’s delay.", "Cada gobierno le asigna una frecuencia según el importe medio de sus retenciones: trimestral para los pequeños empleadores, mensual (el caso más común, pago a más tardar el 15 del mes siguiente), o de dos a cuatro veces al mes para los más grandes. El pago debe recibirse en la fecha de vencimiento, no solo enviarse: prevea el plazo de su banco.")
+            Case "docT4" : Return Choose3(lang, "4. Comment payer", "4. How to pay", "4. Cómo pagar")
+            Case "docP4" : Return Choose3(lang, "Par la banque en ligne (fournisseurs Receveur général – retenues et Revenu Québec – retenues, avec votre numéro d’entreprise ou d’identification), par débit préautorisé dans Mon dossier d’entreprise de l’ARC ou Mon dossier de Revenu Québec, ou au comptoir de votre institution financière avec le bordereau. Les liens Mon dossier sont sur chaque carte de cette page.", "Through online banking (Receiver General – payroll deductions and Revenu Québec – source deductions payees, with your business or identification number), by pre-authorized debit in the CRA’s My Business Account or Revenu Québec’s My Account, or at your financial institution’s counter with the voucher. The My Account links are on each card of this page.", "Por banca en línea (beneficiarios Receptor general – retenciones y Revenu Québec – retenciones, con su número de empresa o de identificación), por débito preautorizado en Mon dossier d’entreprise de la ARC o Mon dossier de Revenu Québec, o en la ventanilla de su institución financiera con el comprobante. Los enlaces Mon dossier están en cada tarjeta de esta página.")
+            Case "docT5" : Return Choose3(lang, "5. En cas de retard", "5. If you are late", "5. En caso de retraso")
+            Case "docP5" : Return Choose3(lang, "Une remise en retard entraîne une pénalité qui augmente avec le nombre de jours de retard (de 3 % à 10 % du montant, et davantage en cas de récidive au fédéral), plus des intérêts. Une remise partielle à temps vaut mieux qu’aucune remise.", "A late remittance brings a penalty that grows with the number of days late (3% to 10% of the amount, and more for repeated late federal remittances), plus interest. A partial remittance on time is better than none.", "Una remesa atrasada conlleva una penalidad que aumenta con los días de retraso (del 3 % al 10 % del importe, y más en caso de reincidencia a nivel federal), más intereses. Una remesa parcial a tiempo es mejor que ninguna.")
+            Case "docT6" : Return Choose3(lang, "6. En fin d’année", "6. At year end", "6. Al final del año")
+            Case "docP6" : Return Choose3(lang, "Avant la fin de février, les feuillets T4 et RL-1 et leurs sommaires concilient les retenues de l’année avec les remises faites. Des remises complètes et à l’heure évitent un solde à payer et les avis de cotisation qui suivent.", "Before the end of February, the T4 and RL-1 slips and their summaries reconcile the year’s deductions with the remittances made. Complete, on-time remittances avoid a balance to pay and the notices of assessment that follow.", "Antes de fin de febrero, los comprobantes T4 y RL-1 y sus resúmenes concilian las retenciones del año con las remesas efectuadas. Remesas completas y a tiempo evitan un saldo a pagar y los avisos de cotización que siguen.")
+            Case "docT7" : Return Choose3(lang, "7. Ce que cette page fait pour vous", "7. What this page does for you", "7. Lo que esta página hace por usted")
+            Case "docP7" : Return Choose3(lang, "Les montants viennent de vos paies de 60secPaie : soldes dus, échéances, lignes de chaque remise et liste des remises de l’exercice. Une remise confirmée ici est enregistrée dans 60secPaie et retire l’activité du tableau de bord ; elle n’envoie pas l’argent : le paiement se fait chez le gouvernement.", "The amounts come from your 60secPaie payrolls: balances due, due dates, each remittance’s lines and the list of the year’s remittances. A remittance confirmed here is recorded in 60secPaie and removes the dashboard activity; it does not send the money: payment is made with the government.", "Los importes vienen de sus nóminas de 60secPaie: saldos adeudados, vencimientos, líneas de cada remesa y lista de las remesas del ejercicio. Una remesa confirmada aquí se registra en 60secPaie y retira la actividad del tablero; no envía el dinero: el pago se hace con el gobierno.")
+            Case "docT8" : Return Choose3(lang, "Marche à suivre", "Steps", "Pasos")
+            Case "docE1" : Return Choose3(lang, "Vérifiez que les paies de la période sont faites et comptabilisées dans 60secPaie.", "Check that the period’s pays are done and posted in 60secPaie.", "Verifique que las nóminas del período estén hechas y contabilizadas en 60secPaie.")
+            Case "docE2" : Return Choose3(lang, "Sur la carte du gouvernement, cliquez Remettre et choisissez la période : la boîte donne chaque ligne et le total à payer.", "On the government’s card, click Remit and choose the period: the box gives each line and the total to pay.", "En la tarjeta del gobierno, haga clic en Remitir y elija el período: el cuadro da cada línea y el total a pagar.")
+            Case "docE3" : Return Choose3(lang, "Payez ce total au gouvernement (lien Mon dossier, banque en ligne ou institution financière) avant l’échéance et notez le numéro de confirmation.", "Pay that total to the government (My Account link, online banking or financial institution) before the due date and note the confirmation number.", "Pague ese total al gobierno (enlace Mon dossier, banca en línea o institución financiera) antes del vencimiento y anote el número de confirmación.")
+            Case "docE4" : Return Choose3(lang, "Revenez dans la boîte, entrez la date du paiement et la référence, puis Confirmer la remise.", "Come back to the box, enter the payment date and reference, then Confirm the remittance.", "Vuelva al cuadro, ingrese la fecha del pago y la referencia, y luego Confirmar la remesa.")
+            Case "docE5" : Return Choose3(lang, "Faites de même pour l’autre gouvernement ; la période est alors entièrement remise dans la liste de l’exercice.", "Do the same for the other government; the period is then fully remitted in the year’s list.", "Haga lo mismo con el otro gobierno; el período queda entonces totalmente remitido en la lista del ejercicio.")
             Case "exTitre" : Return Choose3(lang, "Remises de l’exercice {0}", "Remittances for fiscal year {0}", "Remesas del ejercicio {0}")
             Case "exercice" : Return Choose3(lang, "Exercice :", "Fiscal year:", "Ejercicio:")
             Case "exDu" : Return Choose3(lang, "Du {0} au {1}", "From {0} to {1}", "Del {0} al {1}")

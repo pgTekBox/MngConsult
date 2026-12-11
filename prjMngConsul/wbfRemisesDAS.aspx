@@ -5,7 +5,7 @@
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server"><asp:Literal ID="litTitre" runat="server" /></asp:Content>
 
 <asp:Content ID="ContentMain" ContentPlaceHolderID="MainContent" runat="server">
-    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121103" />
+    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121104" />
 
     <div class="rg-page">
         <div class="rg-tete">
@@ -99,6 +99,11 @@
         document.addEventListener('keydown', function (e) {
             var v = document.getElementById('rgVoile');
             if (e.key === 'Escape' && v && !v.hidden) { rgFermer(); }
+            if (e.key === 'Escape') { rgDocFermer(); }
         });
+        // Fenêtre de documentation des remises
+        function rgDocOuvrir() { var v = document.getElementById('rgDoc'); if (v) { v.hidden = false; } }
+        function rgDocFermer() { var v = document.getElementById('rgDoc'); if (v) { v.hidden = true; } }
+        document.addEventListener('click', function (e) { if (e.target && e.target.id === 'rgDoc') { rgDocFermer(); } });
     </script>
 </asp:Content>
