@@ -86,6 +86,8 @@
     Private Shared Sub RegimeTaxePdf(inv As InvoiceData, r As DataRow)
         If Not r.Table.Columns.Contains("NomT1") Then Return
         Dim n1 As String = ColStr(r, "NomT1"), n2 As String = ColStr(r, "NomT2"), reg As String = ColStr(r, "RegimeTaxe")
+        ' (T504) Facture comptabilisée avant T504 avec une TVQ, pour un client hors province : noms et taux d origine
+        If n2 = "" AndAlso r.Table.Columns.Contains("TVQ") AndAlso Not r.IsNull("TVQ") AndAlso CDec(r("TVQ")) <> 0D Then Return
         If n1 <> "" Then inv.NomT1 = n1
         inv.NomT2 = n2
         If reg <> "" AndAlso reg <> "QC" Then inv.CompanyTvqNumber = ""

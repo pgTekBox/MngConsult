@@ -219,7 +219,6 @@ Partial Public Class wbfInvoiceEdit
 
     Protected WithEvents litCapTax1 As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents litCapTax2 As Global.System.Web.UI.WebControls.Literal
-    Protected WithEvents phTax2 As Global.System.Web.UI.WebControls.PlaceHolder
 
     '''<summary>
     '''lblTotal control.

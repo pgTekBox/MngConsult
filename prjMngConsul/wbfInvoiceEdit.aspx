@@ -786,20 +786,17 @@
                             <asp:Label ID="lblSubTotal" runat="server" Text="0.00" /></strong>
                     </div>
 
-                    <div class="tot"><asp:Literal ID="litCapTax1" runat="server" Text="TPS" /></div>
+                    <div class="tot"><span id="capTax1"><asp:Literal ID="litCapTax1" runat="server" Text="TPS" /></span></div>
                     <div class="tot" style="justify-self: end;">
                         <strong>
                             <asp:Label ID="lblTax1" runat="server" Text="0.00" /></strong>
                     </div>
-
-                    <%-- (T503) Deuxième taxe (TVQ, TVP ou TVD) : cachée quand la province n'en a pas --%>
-                    <asp:PlaceHolder ID="phTax2" runat="server">
-                    <div class="tot"><asp:Literal ID="litCapTax2" runat="server" Text="TVQ" /></div>
-                    <div class="tot" style="justify-self: end;">
+                    <%-- (T503/T504) Deuxième taxe (TVQ, TVP ou TVD) : cachée par le script quand elle ne s applique pas au client --%>
+                    <div class="tot js-tax2"><span id="capTax2"><asp:Literal ID="litCapTax2" runat="server" Text="TVQ" /></span></div>
+                    <div class="tot js-tax2" style="justify-self: end;">
                         <strong>
                             <asp:Label ID="lblTax2" runat="server" Text="0.00" /></strong>
                     </div>
-                    </asp:PlaceHolder>
 
                     <div class="tot"><asp:Literal ID="litCapTotal" runat="server" /></div>
                     <div class="tot" style="justify-self: end;">
@@ -1042,8 +1039,22 @@
                 el.value = (neg ? "-" : "") + v;
             }
 
-            var TAX_TPS = <%= RegimeTaxe().TauxJs(1) %>;   // T503 : taux de la province de la compagnie
-            var TAX_TVQ = <%= RegimeTaxe().TauxJs(2) %>;
+            var TAX_TPS = <%= RegimeDoc().TauxJs(1) %>;   // T504 : taux selon la province du client (lieu de fourniture)
+            var TAX_TVQ = <%= RegimeDoc().TauxJs(2) %>;
+            // T504 : facture comptabilisée → les totaux enregistrés, jamais recalculés à un autre taux
+            var FIGES = <%= TotauxFigesJs() %>;
+            // Au changement de client (réponse AJAX) : taux et noms des taxes de sa province
+            function appliquerTaxes(t1, t2, c1, c2) {
+                TAX_TPS = t1; TAX_TVQ = t2;
+                var a = document.getElementById("capTax1"), b = document.getElementById("capTax2");
+                if (a) a.textContent = c1;
+                if (b) b.textContent = c2;
+                recalcTotals();
+            }
+            function majTax2(tvq) {
+                var voir = TAX_TVQ > 0 || tvq !== 0;
+                document.querySelectorAll(".js-tax2").forEach(function (el) { el.style.display = voir ? "" : "none"; });
+            }
             // T467 : Id des statuts « Taxable » (un par compagnie), pas seulement l'Id 1.
             var TAXABLE_IDS = <%= TaxableIdsJs() %>;
 
@@ -1123,6 +1134,12 @@
                 var tvq = Math.round(taxableSubtotal * TAX_TVQ * 100) / 100;
 
                 var total = Math.round((subtotal + tps + tvq) * 100) / 100;
+
+
+                if (FIGES) { subtotal = FIGES.s; tps = FIGES.t1; tvq = FIGES.t2; total = FIGES.t; }
+
+
+                majTax2(tvq);
 
                 var elSub = document.getElementById("<%= lblSubTotal.ClientID %>");
              var elTps = document.getElementById("<%= lblTax1.ClientID %>");

@@ -188,6 +188,28 @@ Public Class clsData
         Return x
     End Function
 
+    ''' <summary>(T504) Les taxes d une vente au client donné : TPS/TVH de la province du client, 2e taxe
+    ''' seulement dans la province de la compagnie, 0 hors Canada. Sans client : régime de la compagnie.</summary>
+    Public Function RegimeTaxeTiers(partyGuid As Guid) As clsRegimeTaxe
+        If partyGuid = Guid.Empty Then Return RegimeTaxe()
+        Dim cle As String = "__regimeTaxe_" & partyGuid.ToString()
+        Dim ctx = HttpContext.Current
+        If ctx IsNot Nothing AndAlso TypeOf ctx.Items(cle) Is clsRegimeTaxe Then Return DirectCast(ctx.Items(cle), clsRegimeTaxe)
+        Dim x As clsRegimeTaxe
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@PartyGUID", partyGuid))
+            Dim ds As DataSet = ExecuteSQLds("s1128GetRegimeTaxeTiers", p)
+            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then Return RegimeTaxe()
+            x = clsRegimeTaxe.DepuisLigne(ds.Tables(0).Rows(0))
+        Catch
+            Return RegimeTaxe()
+        End Try
+        If ctx IsNot Nothing Then ctx.Items(cle) = x
+        Return x
+    End Function
+
     Public Property UserId() As Integer
         Get
             Try

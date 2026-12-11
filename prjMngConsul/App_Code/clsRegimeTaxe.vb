@@ -64,6 +64,8 @@ Public Class clsRegimeTaxe
 
     ''' <summary>« TVH (13 %) », « GST (5%) »…</summary>
     Public Function Libelle(n As Integer, lang As String) As String
+        ' (T504) Client hors Canada : exportation détaxée
+        If Regime = "EXP" AndAlso n = 1 Then Return Nom(1, lang) & If(lang = "en", " (0% — export)", If(lang = "es", " (0 % — exportación)", " (0 % — exportation)"))
         Return Nom(n, lang) & " (" & TauxTexte(n, lang) & If(lang = "en", "%", " %") & ")"
     End Function
 

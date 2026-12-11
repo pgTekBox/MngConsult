@@ -75,6 +75,8 @@ Public Class wbfSoumissionEdit
     End Property
     ' Courriel de chaque client (PartyGUID → adresse), pour remplir le champ au changement de client.
     Private Courriels As New Dictionary(Of String, String)
+    ' (T504) Taxes de chaque client (PartyGUID → taux et noms selon sa province).
+    Private Taxes As New Dictionary(Of String, Object)
     Private LignesJson As String = "[]"
     Private Message As String = "", MessageTitre As String = ""
     Private FermerAvec As Object = Nothing
@@ -108,8 +110,7 @@ Public Class wbfSoumissionEdit
         If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then
             For Each r As DataRow In ds.Tables(0).Rows
                 ddlClient.Items.Add(New ListItem(Convert.ToString(r("Nom")), Convert.ToString(r("PartyGUID"))))
-                Dim em As String = Convert.ToString(r("Email"))
-                If em <> "" Then Courriels(Convert.ToString(r("PartyGUID"))) = em
+                RetenirClient(r)
             Next
         End If
     End Sub
@@ -121,9 +122,19 @@ Public Class wbfSoumissionEdit
         Dim ds As DataSet = ExecuteSQLds("s1099GetClientsSoumission", p)
         If ds Is Nothing OrElse ds.Tables.Count = 0 Then Return
         For Each r As DataRow In ds.Tables(0).Rows
-            Dim em As String = Convert.ToString(r("Email"))
-            If em <> "" Then Courriels(Convert.ToString(r("PartyGUID"))) = em
+            RetenirClient(r)
         Next
+    End Sub
+
+    ''' <summary>Courriel et taxes (T504 : selon la province du client) d un client de s1099.</summary>
+    Private Sub RetenirClient(r As DataRow)
+        Dim g As String = Convert.ToString(r("PartyGUID"))
+        Dim em As String = Convert.ToString(r("Email"))
+        If em <> "" Then Courriels(g) = em
+        Dim rt As clsRegimeTaxe = clsRegimeTaxe.DepuisLigne(r)
+        If Convert.ToString(r("Province")) = "EX" Then rt.Regime = "EXP"
+        Taxes(g) = New Dictionary(Of String, Object) From {
+            {"t1", rt.TauxT1}, {"t2", rt.TauxT2}, {"c1", rt.Libelle(1, CurrentLang)}, {"c2", rt.Libelle(2, CurrentLang)}}
     End Sub
 
     ''' <summary>Lit la soumission (ou prépare une nouvelle) et remplit la fiche.</summary>
@@ -417,7 +428,7 @@ Public Class wbfSoumissionEdit
         Dim d As New Dictionary(Of String, Object) From {
             {"lignes", js.DeserializeObject(LignesJson)}, {"produits", produits},
             {"tps", TauxTps}, {"tvq", TauxTvq}, {"lecture", lecture}, {"lang", CurrentLang}, {"txt", txt},
-            {"courriels", Courriels},
+            {"courriels", Courriels}, {"taxes", Taxes},
             {"message", Message}, {"messageTitre", If(MessageTitre = "", L("info"), MessageTitre)}, {"fermerAvec", FermerAvec}}
         ' « </ » neutralisé : le JSON est posé dans un bloc <script>.
         litDonnees.Text = "var DONNEES = " & js.Serialize(d).Replace("</", "<\/") & ";"
@@ -438,7 +449,7 @@ Public Class wbfSoumissionEdit
         Dim rt As clsRegimeTaxe = RegimeTaxe()
         litNomT1.Text = Server.HtmlEncode(rt.Libelle(1, CurrentLang))
         litNomT2.Text = Server.HtmlEncode(rt.Libelle(2, CurrentLang))
-        pnlTvq.Visible = rt.AvecTaxe2
+        If Not rt.AvecTaxe2 Then pnlTvq.Style("display") = "none"
         litLblCourriel.Text = L("courriel") : btnEnvoyer.Text = L("envoyer")
         btnSave.Text = L("enregistrer") : btnConvertir.Text = L("convertir") : btnAccepter.Text = L("accepter")
         btnRefuser.Text = L("refuser") : btnRouvrir.Text = L("rouvrir") : btnAnnuler.Text = L("annulerSoum")

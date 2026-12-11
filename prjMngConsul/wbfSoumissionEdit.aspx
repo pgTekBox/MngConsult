@@ -108,9 +108,9 @@
             <button type="button" id="btnAjout" class="se-ajout" onclick="ajouterLigne()"><asp:Literal ID="litAjout" runat="server" /></button>
             <div class="se-totaux">
                 <div><span><asp:Literal ID="litSousTotal" runat="server" /></span><span id="totSous"></span></div>
-                <div><span><asp:Literal ID="litNomT1" runat="server" Text="TPS" /></span><span id="totTps"></span></div>
-                <%-- (T503) 2e taxe (TVQ, TVP, TVD) : cachée quand la province n'en a pas --%>
-                <asp:Panel ID="pnlTvq" runat="server"><span><asp:Literal ID="litNomT2" runat="server" Text="TVQ" /></span><span id="totTvq"></span></asp:Panel>
+                <div><span id="nomT1"><asp:Literal ID="litNomT1" runat="server" Text="TPS" /></span><span id="totTps"></span></div>
+                <%-- (T503/T504) 2e taxe (TVQ, TVP, TVD) : cachée quand elle ne s applique pas au client --%>
+                <asp:Panel ID="pnlTvq" runat="server" ClientIDMode="Static"><span id="nomT2"><asp:Literal ID="litNomT2" runat="server" Text="TVQ" /></span><span id="totTvq"></span></asp:Panel>
                 <div class="tot"><span><asp:Literal ID="litTotal" runat="server" /></span><span id="totTotal"></span></div>
             </div>
         </section>
@@ -220,7 +220,35 @@
             if (w) { w.close(arg); } else { window.location.href = 'wbfSoumissions.aspx'; }
         }
         function ouvrirFacture(id, titre) { fermer({ facture: id, titre: titre }); }
+        // T504 : les taxes suivent la province du client choisi
+
+        function taxesClient() {
+
+            var dd = document.getElementById('ddlClient'), t = dd ? (DONNEES.taxes || {})[dd.value] : null;
+
+            if (t) {
+
+                DONNEES.tps = t.t1; DONNEES.tvq = t.t2;
+
+                document.getElementById('nomT1').textContent = t.c1;
+
+                document.getElementById('nomT2').textContent = t.c2;
+
+            }
+
+            var p = document.getElementById('pnlTvq');
+
+            if (p) p.style.display = DONNEES.tvq > 0 ? '' : 'none';
+
+            calculer();
+
+        }
+
         afficher();
+
+        taxesClient();
+
+        (function () { var dd = document.getElementById('ddlClient'); if (dd) dd.addEventListener('change', taxesClient); })();
         if (DONNEES.message) { showAppMessage(DONNEES.message, DONNEES.messageTitre); }
 
         // Changer de client propose son courriel, sauf si l'adresse a été tapée à la main.

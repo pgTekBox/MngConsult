@@ -115,11 +115,10 @@ Public Class wbfInvoiceEdit
     ''' lecture seule quand la facture est comptabilisée.
     ''' </summary>
     Private Sub wbfInvoiceEdit_PreRender(sender As Object, e As EventArgs) Handles Me.PreRender
-        ' (T503) Noms et taux des taxes selon la province de la compagnie ; la 2e taxe seulement si elle existe
-        Dim rt As clsRegimeTaxe = RegimeTaxe()
+        ' (T504) Noms et taux des taxes selon la province du client (la 2e taxe : cachée par le script si sans objet)
+        Dim rt As clsRegimeTaxe = RegimeDoc()
         litCapTax1.Text = Server.HtmlEncode(rt.Libelle(1, CurrentLang))
         litCapTax2.Text = Server.HtmlEncode(rt.Libelle(2, CurrentLang))
-        phTax2.Visible = rt.AvecTaxe2 OrElse MontantAffiche(lblTax2.Text) <> 0D
         litRubrique.Text = Server.HtmlEncode(L("rubrique"))
         Dim no As String = lblDocNumber.Text.Trim()      ' déjà encodé par ShowDocNumber
         litTitre.Text = If(no.Length > 0, Server.HtmlEncode(L("invoiceTitle")) & " " & no,
@@ -446,6 +445,8 @@ Public Class wbfInvoiceEdit
             dpIssueDate.SelectedDate = If(IsDBNull(orow("IssueDate")), Nothing, CType(orow("IssueDate"), Date?))
             dpDueDate.SelectedDate = If(IsDBNull(orow("DueDate")), Nothing, CType(orow("DueDate"), Date?))
             Comptabilise = orow("Comptabilise")
+            ' T504 : totaux enregistrés d une facture comptabilisée (affichés tels quels)
+            ViewState("Figes") = If(Comptabilise, New Decimal() {Dcm(orow("SubTotal")), Dcm(orow("TPS")), Dcm(orow("TVQ")), Dcm(orow("Total"))}, Nothing)
             If Comptabilise Then
                 chkPost.Checked = True
             Else
@@ -1044,6 +1045,10 @@ Public Class wbfInvoiceEdit
         rdLabel.Text = Fullanme
         lblCustomer.Text = ds.Tables(0).Rows(0)("Name").ToString()
         CustomerGUID = ds.Tables(0).Rows(0)("PartyGUID")
+        ' T504 : les taxes suivent la province du nouveau client
+        Dim rt As clsRegimeTaxe = RegimeDoc()
+        Ram1.ResponseScripts.Add(String.Format("appliquerTaxes({0}, {1}, '{2}', '{3}');", rt.TauxJs(1), rt.TauxJs(2),
+            HttpUtility.JavaScriptStringEncode(rt.Libelle(1, CurrentLang)), HttpUtility.JavaScriptStringEncode(rt.Libelle(2, CurrentLang))))
     End Sub
 
 
@@ -1278,12 +1283,26 @@ Public Class wbfInvoiceEdit
     End Sub
 
 
-    ''' <summary>(T503) Un montant affiché (« 1 234,56 », « 0.00 ») en nombre ; 0 si illisible.</summary>
-    Private Shared Function MontantAffiche(s As String) As Decimal
-        Dim t As String = (If(s, "")).Replace(ChrW(160), "").Replace(" ", "").Replace("$", "").Replace(",", ".")
-        Dim d As Decimal
-        If Decimal.TryParse(t, Globalization.NumberStyles.Any, Globalization.CultureInfo.InvariantCulture, d) Then Return d
-        Return 0D
+    ''' <summary>(T504) Taxes de la facture : province du client (lieu de fourniture). Une facture
+    ''' comptabilisée avant T504 avec une 2e taxe garde les noms de la province de la compagnie.</summary>
+    Public Function RegimeDoc() As clsRegimeTaxe
+        Dim rt As clsRegimeTaxe = RegimeTaxeTiers(CustomerGUID)
+        Dim f As Decimal() = TryCast(ViewState("Figes"), Decimal())
+        If f IsNot Nothing AndAlso f(2) <> 0D AndAlso Not rt.AvecTaxe2 Then rt = RegimeTaxe()
+        Return rt
+    End Function
+
+    ''' <summary>(T504) Totaux enregistrés d une facture comptabilisée, en objet JavaScript ; « null » sinon.</summary>
+    Public Function TotauxFigesJs() As String
+        Dim f As Decimal() = TryCast(ViewState("Figes"), Decimal())
+        If f Is Nothing Then Return "null"
+        Dim ic = Globalization.CultureInfo.InvariantCulture
+        Return String.Format(ic, "{{ s: {0}, t1: {1}, t2: {2}, t: {3} }}", f(0), f(1), f(2), f(3))
+    End Function
+
+    Private Shared Function Dcm(v As Object) As Decimal
+        If v Is Nothing OrElse IsDBNull(v) Then Return 0D
+        Return Convert.ToDecimal(v)
     End Function
 
 End Class
