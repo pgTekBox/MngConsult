@@ -80,7 +80,7 @@ Partial Public Class wbfRapportTaxe
             Else
                 qDate = Date.MinValue
             End If
-            dpDatePaiement.SelectedDate = Date.Today
+
             LoadFrequence()
             If EnFenetre Then
                 ChargerRapport()
@@ -142,10 +142,13 @@ Partial Public Class wbfRapportTaxe
         btnNext.Text = L("btnNext")
         btnRecalcul.Text = L("btnRecalcul")
         btnRemettre.Text = L("btnRemettre")
-        winRemise.Title = L("winTitle")
-        btnConfirmerRemise.Text = L("btnConfirmer")
-        btnAnnulerRemise.Text = L("btnAnnuler")
-        txtReference.EmptyMessage = L("refPlaceholder")
+        ' (T497) Libellés de la boîte « Confirmer la remise » (construite en JavaScript)
+        litRemiseLib.Text = "<script>window.REM_L=" & Newtonsoft.Json.JsonConvert.SerializeObject(New Dictionary(Of String, String) From {
+            {"titre", L("winTitle")}, {"tps", L("tpsTitre")}, {"tvq", L("tvqTitre")}, {"percue", L("percueVentes")},
+            {"cti", L("ctiAchats")}, {"rti", L("rtiAchats")}, {"ajust", L("ajustement")}, {"tpsN", L("tpsNette")}, {"tvqN", L("tvqNette")},
+            {"total", L("totalARemettre")}, {"intro", L("winIntro")}, {"li1", L("winLi1")}, {"li2", L("winLi2")},
+            {"date", L("winDateLbl").TrimEnd(":"c, " "c)}, {"ref", L("winRefLbl").TrimEnd(":"c, " "c)}, {"refPh", L("refPlaceholder")},
+            {"confirmer", L("btnConfirmerRemise")}, {"annuler", L("btnAnnuler")}}).Replace("</", "<\/") & ";</script>"
 
         ' Titre + sous-titre (Literal : pas de <%= %> dans la zone RadAjax)
         SetLiteral(Me, "litH2Title", L("h2Title"))
@@ -178,11 +181,7 @@ Partial Public Class wbfRapportTaxe
         SetLiteral(Me, "litColCredit", L("colCredit"))
 
         ' Modale de confirmation de remise
-        SetLiteral(Me, "litWinIntro", L("winIntro"))
-        SetLiteral(Me, "litWinLi1", L("winLi1"))
-        SetLiteral(Me, "litWinLi2", L("winLi2"))
-        SetLiteral(Me, "litWinDateLbl", L("winDateLbl"))
-        SetLiteral(Me, "litWinRefLbl", L("winRefLbl"))
+
     End Sub
 
     ''' <summary>Traductions de l'interface Rapport de remise de taxes (fr/en/es).</summary>
@@ -286,6 +285,8 @@ Partial Public Class wbfRapportTaxe
             Case "listeNote" : Return Choose3(lang, "Cliquez sur une période : son rapport s’ouvre dans une fenêtre, avec le détail de ses écritures et les boutons de remise.", "Click a period: its report opens in a window, with the detail of its entries and the remittance buttons.", "Haga clic en un período: su informe se abre en una ventana, con el detalle de sus asientos y los botones de remesa.")
             Case "listeExercice" : Return Choose3(lang, "exercice", "fiscal year", "ejercicio")
             Case "btnRemettreListe" : Return Choose3(lang, "Remettre", "Remit", "Remitir")
+            Case "ajustement" : Return Choose3(lang, "Ajustement", "Adjustment", "Ajuste")
+            Case "btnConfirmerRemise" : Return Choose3(lang, "Confirmer la remise", "Confirm the remittance", "Confirmar la remesa")
             Case "btnAnnulerRemise" : Return Choose3(lang, "Annuler la remise", "Cancel the remittance", "Anular la remesa")
             Case "btnAnnulerProduite" : Return Choose3(lang, "Annuler « produite »", "Cancel ""filed""", "Anular «presentada»")
             Case "confAnnulerRemise" : Return Choose3(lang, "Annuler la remise de {0} ? L’écriture de remise sera extournée (retirée des livres) et le rapport redeviendra un brouillon.", "Cancel the remittance of {0}? The remittance entry will be reversed (removed from the books) and the report will be a draft again.", "¿Anular la remesa de {0}? El asiento de remesa se anulará (saldrá de los libros) y el informe volverá a ser un borrador.")
@@ -388,8 +389,11 @@ Partial Public Class wbfRapportTaxe
             Return
         End If
 
-        Dim datePaie = If(dpDatePaiement.SelectedDate.HasValue, dpDatePaiement.SelectedDate.Value, Date.Today)
-        Dim ref = If(String.IsNullOrWhiteSpace(txtReference.Text), Nothing, txtReference.Text.Trim())
+        ' (T497) Date et référence saisies dans la boîte « Confirmer la remise »
+        Dim datePaie As Date
+        If Not Date.TryParseExact(hfRemiseDate.Value, "yyyy-MM-dd", Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, datePaie) Then datePaie = Date.Today
+        Dim ref As String = If(String.IsNullOrWhiteSpace(hfRemiseRef.Value), Nothing, hfRemiseRef.Value.Trim())
+        hfRemiseDate.Value = "" : hfRemiseRef.Value = ""
 
         Try
             Dim res = MarquerCommeRemis(id, datePaie, ref)
@@ -397,7 +401,7 @@ Partial Public Class wbfRapportTaxe
                 L("msgRemiseOk") & " " & L("lblTPS") & " : " & FormatMontant(Convert.ToDecimal(res("TPS_Remise"))) &
                 " — " & L("lblTVQ") & " : " & FormatMontant(Convert.ToDecimal(res("TVQ_Remise"))) &
                 " — " & L("lblTotal") & " : " & FormatMontant(Convert.ToDecimal(res("TotalRemis"))))
-            txtReference.Text = ""
+
             If EnFenetre Then ChargerRapport() Else AfficherListe()
         Catch ex As Exception
             ShowStatus("danger", L("msgErreurRemise") & ex.Message)
@@ -433,6 +437,30 @@ Partial Public Class wbfRapportTaxe
         End Try
         AfficherListe()
     End Sub
+
+    ''' <summary>
+    ''' (T497) Les montants d'une remise, en JSON pour la boîte « Confirmer la remise » :
+    ''' période, date limite, TPS / TVQ perçues, CTI / RTI, ajustements, nettes et total.
+    ''' r = une ligne de s1116 ou de sp_GenererRapportTaxe (mêmes colonnes de montants).
+    ''' </summary>
+    Private Function DonneesRemise(id As Integer, libelle As String, limite As Date?, r As DataRow) As String
+        Dim ci = System.Globalization.CultureInfo.GetCultureInfo(PeriodeCulture())
+        Dim dec = Function(c As String) As Decimal
+                      Return If(r.Table.Columns.Contains(c) AndAlso Not IsDBNull(r(c)), Convert.ToDecimal(r(c)), 0D)
+                  End Function
+        Dim ctiAj As Decimal = dec("CTI_Ajustement"), rtiAj As Decimal = dec("RTI_Ajustement")
+        Dim tpsN As Decimal = dec("TPS_Nette") + ctiAj, tvqN As Decimal = dec("TVQ_Nette") + rtiAj
+        If Not r.Table.Columns.Contains("TPS_Nette") Then tpsN = dec("TPS") : tvqN = dec("TVQ")
+        Dim d As New Dictionary(Of String, Object) From {
+            {"id", id}, {"periode", libelle},
+            {"limite", If(limite.HasValue, String.Format(L("echeance"), limite.Value.ToString("d MMMM yyyy", ci)), "")},
+            {"tpsP", FormatMontant(dec("TPS_Percue"))}, {"tpsA", FormatMontant(dec("TPS_Payee"))},
+            {"ctiAj", If(ctiAj = 0D, "", FormatMontant(ctiAj))}, {"tpsN", FormatMontant(tpsN)},
+            {"tvqP", FormatMontant(dec("TVQ_Percue"))}, {"tvqA", FormatMontant(dec("TVQ_Payee"))},
+            {"rtiAj", If(rtiAj = 0D, "", FormatMontant(rtiAj))}, {"tvqN", FormatMontant(tvqN)},
+            {"total", FormatMontant(dec("TotalARemettre"))}}
+        Return Newtonsoft.Json.JsonConvert.SerializeObject(d)
+    End Function
 
     ''' <summary>(T496) Le rapport appartient-il à la compagnie de session ? (s1116, sans bornes)</summary>
     Private Function RapportDeLaCompagnie(id As Integer) As Boolean
@@ -665,6 +693,9 @@ Partial Public Class wbfRapportTaxe
         ' quand il n'y a rien à remettre (remboursement ou solde nul).
         Dim per As DataRow = LirePeriode(DateReference)
         lblPeriode.Text = FormaterLibellePeriode(debut, fin, per) & LigneEcheance(per, statut)
+        ' (T497) Les montants de ce rapport pour la boîte « Confirmer la remise »
+        hfRemiseJson.Value = DonneesRemise(RapportId, FormaterLibellePeriode(debut, fin, per),
+            If(per Is Nothing OrElse IsDBNull(per("DateLimite")), CType(Nothing, Date?), CDate(per("DateLimite"))), r)
         Dim total As Decimal = Convert.ToDecimal(r("TotalARemettre"))
         Dim terminee As Boolean = fin < Date.Today
         btnProduite.Visible = (statut = "BROUILLON" AndAlso total <= 0D AndAlso terminee)
@@ -775,8 +806,8 @@ Partial Public Class wbfRapportTaxe
             Dim idR As Integer = Convert.ToInt32(r("Id"))
             sb.Append("<td class=""act"">")
             If statut = "BROUILLON" AndAlso total > 0D AndAlso Not aVenir Then
-                Dim titreR As String = L("winTitle") & " — " & libelle & " : " & FormatMontant(total)
-                sb.Append("<button type=""button"" class=""rt-btn"" onclick=""").Append(Server.HtmlEncode("event.stopPropagation();remettreRapportTaxe(" & idR & ", " & System.Web.HttpUtility.JavaScriptStringEncode(titreR, True) & ")")).Append(""">")
+                Dim donnees As String = DonneesRemise(idR, libelle, If(IsDBNull(r("DateLimitePaiement")), Nothing, CType(CDate(r("DateLimitePaiement")), Date?)), r)
+                sb.Append("<button type=""button"" class=""rt-btn"" onclick=""").Append(Server.HtmlEncode("event.stopPropagation();remettreRapportTaxe(" & donnees & ")")).Append(""">")
                 sb.Append(Server.HtmlEncode(L("btnRemettreListe"))).Append("</button>")
             ElseIf statut = "PAYE" OrElse statut = "FINALISE" Then
                 Dim msg As String = String.Format(L(If(statut = "PAYE", "confAnnulerRemise", "confAnnulerProduite")), libelle)

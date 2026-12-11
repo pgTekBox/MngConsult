@@ -114,6 +114,11 @@ Partial Public Class wbfRapportTaxe
 
     Protected WithEvents litPopupCss As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents phListe As Global.System.Web.UI.WebControls.PlaceHolder
+    Protected WithEvents hfRemiseJson As Global.System.Web.UI.WebControls.HiddenField
+    Protected WithEvents hfRemiseDate As Global.System.Web.UI.WebControls.HiddenField
+    Protected WithEvents hfRemiseRef As Global.System.Web.UI.WebControls.HiddenField
+    Protected WithEvents btnRemiseOk As Global.System.Web.UI.WebControls.Button
+    Protected WithEvents litRemiseLib As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents hfRapportId As Global.System.Web.UI.WebControls.HiddenField
     Protected WithEvents litListe As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents hfDateRapport As Global.System.Web.UI.WebControls.HiddenField
@@ -248,49 +253,4 @@ Partial Public Class wbfRapportTaxe
     '''<summary>Déclaration en remboursement ou à solde nul : marquer produite (T375).</summary>
     Protected WithEvents btnProduite As Global.Telerik.Web.UI.RadButton
     Protected WithEvents litActionNote As Global.System.Web.UI.WebControls.Literal
-
-    '''<summary>
-    '''winRemise control.
-    '''</summary>
-    '''<remarks>
-    '''Auto-generated field.
-    '''To modify move field declaration from designer file to code-behind file.
-    '''</remarks>
-    Protected WithEvents winRemise As Global.Telerik.Web.UI.RadWindow
-
-    '''<summary>
-    '''dpDatePaiement control.
-    '''</summary>
-    '''<remarks>
-    '''Auto-generated field.
-    '''To modify move field declaration from designer file to code-behind file.
-    '''</remarks>
-    Protected WithEvents dpDatePaiement As Global.Telerik.Web.UI.RadDatePicker
-
-    '''<summary>
-    '''txtReference control.
-    '''</summary>
-    '''<remarks>
-    '''Auto-generated field.
-    '''To modify move field declaration from designer file to code-behind file.
-    '''</remarks>
-    Protected WithEvents txtReference As Global.Telerik.Web.UI.RadTextBox
-
-    '''<summary>
-    '''btnConfirmerRemise control.
-    '''</summary>
-    '''<remarks>
-    '''Auto-generated field.
-    '''To modify move field declaration from designer file to code-behind file.
-    '''</remarks>
-    Protected WithEvents btnConfirmerRemise As Global.Telerik.Web.UI.RadButton
-
-    '''<summary>
-    '''btnAnnulerRemise control.
-    '''</summary>
-    '''<remarks>
-    '''Auto-generated field.
-    '''To modify move field declaration from designer file to code-behind file.
-    '''</remarks>
-    Protected WithEvents btnAnnulerRemise As Global.Telerik.Web.UI.RadButton
 End Class

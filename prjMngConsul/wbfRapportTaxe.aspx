@@ -38,6 +38,35 @@
         .rt-liste button.rt-lien { all: unset; color: #143A73; font-weight: 700; cursor: pointer; }
         .rt-liste button.rt-lien:hover { text-decoration: underline; }
         .rt-note { font-size: 12px; color: #5B6B86; margin: 8px 0 0; }
+        /* (T497) Boîte « Confirmer la remise » */
+        .rm-voile { position: fixed; inset: 0; background: rgba(14,31,61,.45); z-index: 9000; display: flex; align-items: center; justify-content: center; }
+        .rm-voile[hidden] { display: none; }
+        .rm-boite { background: #fff; border-radius: 14px; width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 24px); display: flex; flex-direction: column;
+                    box-shadow: 0 20px 50px rgba(14,31,61,.3); overflow: hidden; font-size: 14px; color: #0E1F3D; }
+        .rm-tete { background: #1B4F9C; color: #fff; padding: 12px 18px; font-weight: 800; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+        .rm-x { all: unset; cursor: pointer; font-size: 16px; padding: 2px 6px; border-radius: 6px; }
+        .rm-x:hover { background: rgba(255,255,255,.18); }
+        .rm-corps { padding: 14px 18px; overflow: auto; }
+        .rm-periode { font-weight: 800; font-size: 15px; margin-bottom: 8px; }
+        .rm-periode span { display: block; font-weight: 600; font-size: 12.5px; color: #5B6B86; margin-top: 2px; }
+        .rm-mt { width: 100%; border-collapse: collapse; }
+        .rm-mt td { padding: 4px 0; }
+        .rm-mt td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .rm-mt tr.rm-g td { padding-top: 10px; font-size: 11.5px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: #44536E; border-bottom: 1px solid #D5DDE8; }
+        .rm-mt tr.moins td.n { color: #dc2626; }
+        .rm-mt tr.net td { font-weight: 800; border-top: 1px solid #cbd5e1; }
+        .rm-total { margin-top: 12px; background: #fef3c7; border: 1px solid #fbbf24; border-radius: 10px; padding: 10px 14px; display: flex; justify-content: space-between;
+                    align-items: center; color: #92400e; font-weight: 700; }
+        .rm-total b { font-size: 20px; font-variant-numeric: tabular-nums; }
+        .rm-intro { margin: 12px 0 4px; }
+        .rm-li { margin: 0 0 10px; padding-left: 20px; font-size: 13px; color: #44536E; }
+        .rm-champs { display: grid; grid-template-columns: 160px 1fr; gap: 10px; }
+        .rm-champs label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 700; color: #44536E; }
+        .rm-champs input { font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid #C9D3E1; border-radius: 8px; color: #0E1F3D; }
+        .rm-pied { padding: 12px 18px; border-top: 1px solid #E3E9F1; display: flex; justify-content: flex-end; gap: 10px; }
+        .rm-b { font: inherit; font-weight: 800; border-radius: 999px; padding: 9px 20px; cursor: pointer; background: #1B4F9C; color: #fff; border: 1px solid #1B4F9C; }
+        .rm-b.sec { background: #fff; color: #1B4F9C; border-color: #C9D3E1; }
+        .rm-b:disabled { opacity: .6; cursor: wait; }
         .rt-liste td.act { white-space: nowrap; text-align: right; }
         .rt-btn { font: inherit; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 12px; cursor: pointer;
                   background: #1B4F9C; color: #fff; border: 1px solid #1B4F9C; }
@@ -279,15 +308,8 @@
                     w.show();
                     w.center();
                 }
-                // (T496) Remettre depuis la liste : la même boîte de confirmation (date, référence).
-                function remettreRapportTaxe(id, titre) {
-                    document.getElementById('hfRapportId').value = id;
-                    var w = $find('winRemise');
-                    if (!w) { return; }
-                    if (titre) { w.set_title(titre); }
-                    w.show();
-                    w.center();
-                }
+                // (T496/T497) Remettre depuis la liste : la boîte de confirmation, avec les montants de la ligne.
+                function remettreRapportTaxe(d) { ouvrirRemise(d); }
                 // (T496) Annuler la remise (ou la production) d'un rapport de la liste, après confirmation.
                 function annulerRemiseTaxe(id, msg) {
                     appConfirm(msg).then(function (ok) {
@@ -418,6 +440,8 @@
                 </div>
             </asp:PlaceHolder>
 
+            <%-- (T497) Les montants du rapport affiché, pour la boîte « Confirmer la remise » --%>
+            <asp:HiddenField ID="hfRemiseJson" runat="server" ClientIDMode="Static" />
             <!-- Action bar -->
             <div class="tax-card">
                 <div class="action-bar">
@@ -441,37 +465,25 @@
 
     </div>
 
-    <!-- Modale de confirmation de remise -->
-    <telerik:RadWindow ID="winRemise"  runat="server" Title="Confirmer la remise"
-        Width="450" Height="280" Modal="true" Behaviors="Close" VisibleStatusbar="false"
-        Skin="Bootstrap" AutoSizeBehaviors="Default" ClientIDMode="Static">
-        <ContentTemplate>
-            <div style="padding:16px;">
-                <p><asp:Literal ID="litWinIntro" runat="server" /></p>
-                <ul style="font-size:13px;color:#44536E;">
-                    <li><asp:Literal ID="litWinLi1" runat="server" /></li>
-                    <li><asp:Literal ID="litWinLi2" runat="server" /></li>
-                </ul>
-                <table style="width:100%;margin-top:12px;">
-                    <tr>
-                        <td style="width:130px;padding:6px 0;"><asp:Literal ID="litWinDateLbl" runat="server" /></td>
-                        <td><telerik:RadDatePicker ID="dpDatePaiement" runat="server" Skin="Bootstrap" Width="150px" /></td>
-                    </tr>
-                    <tr>
-                        <td style="padding:6px 0;"><asp:Literal ID="litWinRefLbl" runat="server" /></td>
-                        <td><telerik:RadTextBox ID="txtReference" runat="server" Skin="Bootstrap" Width="250px"
-                                EmptyMessage="Numéro de chèque, confirmation, ..." /></td>
-                    </tr>
-                </table>
-                <div style="margin-top:16px;text-align:right;">
-                    <telerik:RadButton ID="btnConfirmerRemise" runat="server" Text="Confirmer" Skin="Bootstrap"
-                        OnClick="btnConfirmerRemise_Click" />
-                    <telerik:RadButton ID="btnAnnulerRemise" runat="server" Text="Annuler" Skin="Bootstrap"
-                        AutoPostBack="false" OnClientClicked="closeRemiseDialog" />
-                </div>
+    <%-- (T497) Boîte « Confirmer la remise » : tous les montants de la remise, la date du
+         paiement et la référence ; ouverte par ouvrirRemise(données) depuis la liste (bouton
+         Remettre) ou depuis la fenêtre d'un rapport (Marquer comme remis). La confirmation
+         passe par les champs cachés et btnRemiseOk (btnConfirmerRemise_Click). --%>
+    <div id="rmVoile" class="rm-voile" hidden>
+        <div class="rm-boite" role="dialog" aria-modal="true" aria-labelledby="rmTitre">
+            <div class="rm-tete"><span id="rmTitre"></span><button type="button" class="rm-x" onclick="fermerRemise()" aria-label="Fermer">✕</button></div>
+            <div class="rm-corps" id="rmCorps"></div>
+            <div class="rm-pied">
+                <button type="button" class="rm-b sec" id="rmAnnuler" onclick="fermerRemise()"></button>
+                <button type="button" class="rm-b" id="rmOk" onclick="confirmerRemise()"></button>
             </div>
-        </ContentTemplate>
-    </telerik:RadWindow>
+        </div>
+    </div>
+    <asp:HiddenField ID="hfRemiseDate" runat="server" ClientIDMode="Static" />
+    <asp:HiddenField ID="hfRemiseRef" runat="server" ClientIDMode="Static" />
+    <asp:Button ID="btnRemiseOk" runat="server" ClientIDMode="Static" Style="display:none"
+        OnClick="btnConfirmerRemise_Click" CausesValidation="false" />
+    <asp:Literal ID="litRemiseLib" runat="server" />
 
     <%-- La facture d'une pièce du détail (lien sur le numéro de pièce, T373). --%>
     <telerik:RadWindow ID="rwFacture" runat="server"
@@ -499,15 +511,50 @@
         function confirmProduite(sender, args) {
             appConfirmRad(sender, args, sender.get_commandArgument());
         }
+        // « Marquer comme remis » de la fenêtre d'un rapport : la boîte, avec les montants du rapport affiché.
         function confirmRemise(sender, args) {
             args.set_cancel(true);
-            var win = $find('winRemise');
-            win.show();
+            var h = document.getElementById('hfRemiseJson');
+            var d = null; try { d = JSON.parse(h && h.value || 'null'); } catch (e) { }
+            if (d) { ouvrirRemise(d); }
         }
-        function closeRemiseDialog(sender, args) {
-            var win = $find('winRemise');
-            win.close();
+        function rmEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        // (T497) La boîte « Confirmer la remise » : période, montants TPS / TVQ, total, date et référence.
+        function ouvrirRemise(d) {
+            var L = window.REM_L || {};
+            var hid = document.getElementById('hfRapportId'); if (hid) { hid.value = d.id || ''; }
+            var lig = function (lib, val, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + rmEsc(lib) + '</td><td class="n">' + rmEsc(val) + '</td></tr>'; };
+            var bloc = function (titre, perc, libA, paye, aj, libN, net) {
+                return '<tr class="rm-g"><td colspan="2">' + rmEsc(titre) + '</td></tr>' + lig(L.percue, perc) + lig(libA, '(' + paye + ')', 'moins') +
+                    (aj ? lig(L.ajust, aj) : '') + lig(libN, net, 'net');
+            };
+            var auj = new Date(); auj.setMinutes(auj.getMinutes() - auj.getTimezoneOffset());
+            document.getElementById('rmTitre').textContent = L.titre || '';
+            document.getElementById('rmCorps').innerHTML =
+                '<div class="rm-periode">' + rmEsc(d.periode) + (d.limite ? '<span>' + rmEsc(d.limite) + '</span>' : '') + '</div>' +
+                '<table class="rm-mt">' + bloc(L.tps, d.tpsP, L.cti, d.tpsA, d.ctiAj, L.tpsN, d.tpsN) + bloc(L.tvq, d.tvqP, L.rti, d.tvqA, d.rtiAj, L.tvqN, d.tvqN) + '</table>' +
+                '<div class="rm-total"><span>' + rmEsc(L.total) + '</span><b>' + rmEsc(d.total) + '</b></div>' +
+                '<p class="rm-intro">' + rmEsc(L.intro) + '</p><ul class="rm-li"><li>' + rmEsc(L.li1) + '</li><li>' + rmEsc(L.li2) + '</li></ul>' +
+                '<div class="rm-champs"><label>' + rmEsc(L.date) + '<input type="date" id="rmDate" value="' + auj.toISOString().slice(0, 10) + '"></label>' +
+                '<label>' + rmEsc(L.ref) + '<input type="text" id="rmRef" maxlength="200" placeholder="' + rmEsc(L.refPh) + '"></label></div>';
+            document.getElementById('rmAnnuler').textContent = L.annuler || '';
+            document.getElementById('rmOk').textContent = L.confirmer || '';
+            document.getElementById('rmVoile').hidden = false;
+            document.getElementById('rmDate').focus();
         }
+        function fermerRemise() { document.getElementById('rmVoile').hidden = true; }
+        function confirmerRemise() {
+            var dt = document.getElementById('rmDate').value;
+            if (!dt) { document.getElementById('rmDate').focus(); return; }
+            document.getElementById('hfRemiseDate').value = dt;
+            document.getElementById('hfRemiseRef').value = document.getElementById('rmRef').value;
+            document.getElementById('rmOk').disabled = true;
+            document.getElementById('btnRemiseOk').click();
+        }
+        document.addEventListener('keydown', function (e) {
+            var v = document.getElementById('rmVoile');
+            if (e.key === 'Escape' && v && !v.hidden) { fermerRemise(); }
+        });
     </script>
 
 </asp:Content>
