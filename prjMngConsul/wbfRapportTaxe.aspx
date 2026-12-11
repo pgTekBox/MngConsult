@@ -211,6 +211,8 @@
 
     <telerik:RadAjaxLoadingPanel ID="ralp" runat="server" Skin="Bootstrap" />
 
+    <%-- (T493) Dans la fenêtre ouverte depuis la liste (?popup=1) : ni menu, ni en-tête, ni liste --%>
+    <asp:Literal ID="litPopupCss" runat="server" />
     <div class="tax-page">
 
         <div class="fc-tete">
@@ -228,7 +230,8 @@
         </asp:PlaceHolder>
 
         <!-- (T493) Liste des rapports de taxes : un clic sur une ligne affiche ce rapport et son détail -->
-        <div class="tax-card">
+        <asp:PlaceHolder ID="phListe" runat="server">
+        <div class="tax-card rt-carte">
             <h3><asp:Literal ID="litListeTitre" runat="server" /></h3>
             <asp:Panel ID="pnlListe" runat="server">
                 <asp:Literal ID="litListe" runat="server" />
@@ -237,14 +240,33 @@
             <asp:Button ID="btnChoisirRapport" runat="server" ClientIDMode="Static" Style="display:none"
                 OnClick="btnChoisirRapport_Click" CausesValidation="false" />
         </div>
+        </asp:PlaceHolder>
+        <%-- Le rapport choisi dans la liste s'ouvre dans cette fenêtre (wbfRapportTaxe?date=…&popup=1) --%>
+        <telerik:RadWindow ID="rwRapport" runat="server"
+            Modal="true"
+            VisibleOnPageLoad="false"
+            Behaviors="Close,Move,Resize,Maximize"
+            DestroyOnClose="false" ReloadOnShow="true"
+            OnClientClose="rapportTaxeFerme"
+            ClientIDMode="Static">
+        </telerik:RadWindow>
         <telerik:RadCodeBlock ID="rcbListe" runat="server">
             <script type="text/javascript">
-                // Choisit un rapport de la liste : la date de début de sa période, puis le bouton caché (AJAX).
-                function choisirRapportTaxe(d) {
-                    document.getElementById('hfDateRapport').value = d;
+                // Un rapport de la liste : son détail dans une fenêtre par-dessus la page.
+                function choisirRapportTaxe(d, titre) {
+                    var w = $find('rwRapport');
+                    if (!w || !d) { return; }
+                    w.set_title(titre || '');
+                    w.set_width(Math.min(window.innerWidth - 20, 1150));
+                    w.set_height(Math.min(window.innerHeight - 20, 820));
+                    w.setUrl('wbfRapportTaxe.aspx?popup=1&date=' + encodeURIComponent(d));
+                    w.show();
+                    w.center();
+                }
+                // Fenêtre fermée : le rapport a pu être recalculé, remis ou produit → la page se relit (AJAX).
+                function rapportTaxeFerme() {
+                    document.getElementById('hfDateRapport').value = '';
                     document.getElementById('btnChoisirRapport').click();
-                    var c = document.querySelector('.tax-grid');
-                    if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
             </script>
         </telerik:RadCodeBlock>

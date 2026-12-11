@@ -56,6 +56,15 @@ Partial Public Class wbfRapportTaxe
         ' Les boîtes posent sur le fond de la page, comme dans le gabarit.
         DirectCast(Master, SiteMaster).FondDePage = True
         ApplyLocalization()
+        If EnFenetre Then
+            ' (T493) Le détail d'un rapport, dans la fenêtre ouverte depuis la liste.
+            litPopupCss.Text = "<style>" &
+                ".mc-sidebar, .mc-app > *:not(.mc-shell), .ia-flottant, .cp-flottant, .fc-tete, .rt-carte, .period-nav .RadButton { display: none !important }" &
+                ".mc-shell, .mc-maincol { padding: 0 !important; margin: 0 !important; display: block !important }" &
+                ".mc-mainwrap { margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important }" &
+                ".tax-page { max-width: none; padding: 10px 16px 16px }" &
+                "</style>"
+        End If
 
         If Not IsPostBack Then
             DateReference = Date.Today
@@ -219,7 +228,7 @@ Partial Public Class wbfRapportTaxe
             Case "listeAVenir" : Return Choose3(lang, "À venir", "Upcoming", "Por venir")
             Case "listeVoir" : Return Choose3(lang, "Afficher ce rapport et son détail", "Show this report and its details", "Mostrar este informe y su detalle")
             Case "listeVide" : Return Choose3(lang, "Aucun rapport de taxes pour l’instant.", "No tax report yet.", "Aún no hay informes de impuestos.")
-            Case "listeNote" : Return Choose3(lang, "Montants des brouillons : ceux du dernier calcul. Cliquez sur une période pour la recalculer et voir le détail de ses écritures.", "Draft amounts: those of the last calculation. Click a period to recalculate it and see its entries.", "Importes de los borradores: los del último cálculo. Haga clic en un período para recalcularlo y ver el detalle de sus asientos.")
+            Case "listeNote" : Return Choose3(lang, "Montants des brouillons : ceux du dernier calcul. Cliquez sur une période : son rapport s’ouvre dans une fenêtre, recalculé, avec le détail de ses écritures.", "Draft amounts: those of the last calculation. Click a period: its report opens in a window, recalculated, with the detail of its entries.", "Importes de los borradores: los del último cálculo. Haga clic en un período: su informe se abre en una ventana, recalculado, con el detalle de sus asientos.")
             Case Else : Return ""
         End Select
     End Function
@@ -265,13 +274,23 @@ Partial Public Class wbfRapportTaxe
     '  ÉVÉNEMENTS
     ' =========================================================
 
-    ''' <summary>(T493) Un rapport choisi dans la liste : sa période devient la période affichée.</summary>
+    ''' <summary>Dans la fenêtre ouverte depuis la liste des rapports (?popup=1).</summary>
+    Private ReadOnly Property EnFenetre As Boolean
+        Get
+            Return Request.QueryString("popup") = "1"
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' (T493) La fenêtre d'un rapport vient de se fermer : la page se relit (le rapport a pu
+    ''' y être recalculé, remis ou produit). Avec une date, cette période devient celle affichée.
+    ''' </summary>
     Protected Sub btnChoisirRapport_Click(sender As Object, e As EventArgs)
         Dim d As Date
         If Date.TryParseExact(hfDateRapport.Value, "yyyy-MM-dd", Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, d) Then
             DateReference = d
-            ChargerRapport()
         End If
+        ChargerRapport()
     End Sub
 
     Protected Sub btnPrev_Click(sender As Object, e As EventArgs)
@@ -575,6 +594,7 @@ Partial Public Class wbfRapportTaxe
             litListe.Text = "<p class=""rt-vide"">" & Server.HtmlEncode(ex.Message) & "</p>"
             Return
         End Try
+        If EnFenetre Then Return
         If dt.Rows.Count = 0 Then
             litListe.Text = "<p class=""rt-vide"">" & Server.HtmlEncode(L("listeVide")) & "</p>"
             Return
@@ -596,11 +616,12 @@ Partial Public Class wbfRapportTaxe
             Dim fait As Boolean = (statut = "PAYE" OrElse statut = "FINALISE")
             Dim choisi As Boolean = (Convert.ToInt32(r("Id")) = RapportId)
             Dim cle As String = debut.ToString("yyyy-MM-dd")
-            Dim js As String = "choisirRapportTaxe('" & cle & "')"
+            Dim libelle As String = FormaterLibellePeriode(debut, fin, LirePeriode(debut))
+            Dim js As String = Server.HtmlEncode("choisirRapportTaxe('" & cle & "', " & System.Web.HttpUtility.JavaScriptStringEncode(L("listeTitre") & " — " & libelle, True) & ")")
             Dim cls As String = (If(choisi, "choisi ", "") & If(aVenir, "avenir", "")).Trim()
             sb.Append("<tr").Append(If(cls = "", "", " class=""" & cls & """")).Append(" onclick=""").Append(js).Append(""">")
             sb.Append("<td><button type=""button"" class=""rt-lien"" title=""").Append(Server.HtmlEncode(L("listeVoir"))).Append(""" onclick=""event.stopPropagation();").Append(js).Append(""">")
-            sb.Append(Server.HtmlEncode(FormaterLibellePeriode(debut, fin, LirePeriode(debut)))).Append("</button></td>")
+            sb.Append(Server.HtmlEncode(libelle)).Append("</button></td>")
             Dim limiteTxt As String = "", retard As Boolean = False
             If Not IsDBNull(r("DateLimitePaiement")) Then
                 Dim limite As Date = CDate(r("DateLimitePaiement"))
