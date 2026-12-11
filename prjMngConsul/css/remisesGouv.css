@@ -84,3 +84,15 @@
 .rg-pill.rt { background: #fee2e2; color: #991b1b; }
 .rg-pill.af { background: #fef3c7; color: #92400e; }
 .rg-btn.petit { font-size: 12px; padding: 4px 12px; margin-top: 6px; }
+
+/* wbfCNESST : fenêtre de documentation de la Déclaration des salaires */
+.rm-boite.rm-large { width: min(720px, calc(100vw - 24px)); }
+.rg-doc { line-height: 1.55; }
+.rg-doc-intro { font-size: 15px; font-weight: 600; background: #F4F7FB; border-left: 4px solid #1B4F9C; border-radius: 8px; padding: 10px 14px; margin: 0 0 6px; }
+.rg-doc h3 { font-size: 15px; font-weight: 800; margin: 16px 0 4px; color: #1B4F9C; }
+.rg-doc p { margin: 0; color: #24324D; }
+.rg-doc ol { margin: 4px 0 0; padding-left: 22px; }
+.rg-doc li { margin: 4px 0; }
+.rg-btn.sec { background: #fff; color: #1B4F9C; border-color: #C9D3E1; }
+.rg-btn.sec:hover { background: #F4F7FB; color: #1B4F9C; }
+a.rm-b { text-decoration: none; display: inline-block; }

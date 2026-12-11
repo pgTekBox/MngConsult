@@ -114,11 +114,41 @@ Partial Public Class wbfCNESST
         sb.Append(Server.HtmlEncode(String.Format(L("dsa"), annee))).Append("</h2>")
         sb.Append("<p class=""rg-info").Append(If(ech < Date.Today, "", "")).Append(""">").Append(Server.HtmlEncode(String.Format(L("dsaEch"), DateLongue(ech)))).Append("</p>")
         sb.Append("<p class=""rg-info"">").Append(Server.HtmlEncode(L("dsaTexte"))).Append("</p>")
+        sb.Append("<div class=""rg-actions"">")
         If url <> "" Then
-            sb.Append("<div class=""rg-actions""><a class=""rg-btn"" href=""").Append(Server.HtmlEncode(url)).Append(""" target=""_blank"" rel=""noopener noreferrer"">")
-            sb.Append(Server.HtmlEncode(L("lienEspace"))).Append(" ↗</a></div>")
+            sb.Append("<a class=""rg-btn"" href=""").Append(Server.HtmlEncode(url)).Append(""" target=""_blank"" rel=""noopener noreferrer"">")
+            sb.Append(Server.HtmlEncode(L("lienEspace"))).Append(" ↗</a>")
         End If
-        sb.Append("</div>")
+        ' Documentation de la déclaration, dans une fenêtre
+        sb.Append("<button type=""button"" class=""rg-btn sec"" onclick=""dsaDocOuvrir()"">").Append(Server.HtmlEncode(L("docBouton"))).Append("</button>")
+        sb.Append("</div></div>")
+        sb.Append(DocDeclaration(annee, ech, url))
+        Return sb.ToString()
+    End Function
+
+    ''' <summary>
+    ''' La fenêtre « Pourquoi produire la Déclaration des salaires ? » : à quoi elle sert (cotisation
+    ''' réelle, ajustement des versements, taux de l'année suivante, unités de classification, couverture
+    ''' des employés), l'échéance, le retard, et comment la préparer avec cette page.
+    ''' </summary>
+    Private Function DocDeclaration(annee As Integer, ech As Date, url As String) As String
+        Dim sb As New StringBuilder("<div id=""dsaDoc"" class=""rm-voile"" hidden><div class=""rm-boite rm-large"" role=""dialog"" aria-modal=""true"" aria-labelledby=""dsaDocTitre"">")
+        sb.Append("<div class=""rm-tete""><span id=""dsaDocTitre"">").Append(Server.HtmlEncode(L("docTitre"))).Append("</span>")
+        sb.Append("<button type=""button"" class=""rm-x"" onclick=""dsaDocFermer()"" aria-label=""").Append(Server.HtmlEncode(L("docFermer"))).Append(""">✕</button></div>")
+        sb.Append("<div class=""rm-corps rg-doc"">")
+        sb.Append("<p class=""rg-doc-intro"">").Append(Server.HtmlEncode(L("docIntro"))).Append("</p>")
+        For i As Integer = 1 To 6
+            sb.Append("<h3>").Append(Server.HtmlEncode(L("docT" & i))).Append("</h3><p>").Append(Server.HtmlEncode(String.Format(L("docP" & i), annee, DateLongue(ech), annee + 1))).Append("</p>")
+        Next
+        sb.Append("<h3>").Append(Server.HtmlEncode(L("docT7"))).Append("</h3><ol>")
+        For i As Integer = 1 To 5
+            sb.Append("<li>").Append(Server.HtmlEncode(String.Format(L("docE" & i), annee, DateLongue(ech), annee + 1))).Append("</li>")
+        Next
+        sb.Append("</ol></div><div class=""rm-pied"">")
+        If url <> "" Then
+            sb.Append("<a class=""rm-b sec"" href=""").Append(Server.HtmlEncode(url)).Append(""" target=""_blank"" rel=""noopener noreferrer"">").Append(Server.HtmlEncode(L("lienEspace"))).Append(" ↗</a>")
+        End If
+        sb.Append("<button type=""button"" class=""rm-b"" onclick=""dsaDocFermer()"">").Append(Server.HtmlEncode(L("docFermer"))).Append("</button></div></div></div>")
         Return sb.ToString()
     End Function
 
@@ -183,6 +213,28 @@ Partial Public Class wbfCNESST
             Case "dsaEch" : Return Choose3(lang, "À produire avant le {0}", "To file by {0}", "A presentar antes del {0}")
             Case "dsaTexte" : Return Choose3(lang, "Déclarez dans Mon espace CNESST le salaire assurable de l’année, par unité de classification (tableau ci-dessous). La CNESST établit ensuite la cotisation réelle et l’ajuste selon les versements périodiques.", "Report the year’s insurable earnings by classification unit (table below) in Mon espace CNESST. The CNESST then sets the actual premium and adjusts it against the periodic payments.", "Declare en Mon espace CNESST el salario asegurable del año, por unidad de clasificación (tabla abajo). La CNESST fija luego la cotización real y la ajusta según los pagos periódicos.")
             Case "lienEspace" : Return Choose3(lang, "Ouvrir Mon espace CNESST", "Open Mon espace CNESST", "Abrir Mon espace CNESST")
+            Case "docBouton" : Return Choose3(lang, "Pourquoi cette déclaration ?", "Why this statement?", "¿Por qué esta declaración?")
+            Case "docFermer" : Return Choose3(lang, "Fermer", "Close", "Cerrar")
+            Case "docTitre" : Return Choose3(lang, "Pourquoi produire la Déclaration des salaires ?", "Why file the Statement of wages?", "¿Por qué presentar la Declaración de salarios?")
+            Case "docIntro" : Return Choose3(lang, "Pendant l’année, vous payez la CNESST par versements périodiques, avec vos remises à Revenu Québec. Ces versements ne sont qu’une estimation : la Déclaration des salaires donne à la CNESST les vrais chiffres de l’année, et c’est elle qui fixe ce que vous devez réellement.", "During the year, you pay the CNESST through periodic payments, with your Revenu Québec remittances. These payments are only an estimate: the Statement of wages gives the CNESST the year’s actual figures, and it sets what you really owe.", "Durante el año, usted paga a la CNESST mediante pagos periódicos, con sus remesas a Revenu Québec. Esos pagos son solo una estimación: la Declaración de salarios da a la CNESST las cifras reales del año, y fija lo que usted debe realmente.")
+            Case "docT1" : Return Choose3(lang, "1. Établir la cotisation réelle de {0}", "1. Set the actual {0} premium", "1. Fijar la cotización real de {0}")
+            Case "docP1" : Return Choose3(lang, "Les versements périodiques sont calculés avec un taux provisoire. La CNESST ne voit pas vos paies : elle a besoin de votre salaire assurable réel de {0} pour calculer la cotisation exacte. Elle la compare ensuite aux versements déjà payés : si vous avez trop payé, elle vous crédite la différence ; sinon, elle vous la facture sur votre avis de cotisation.", "Periodic payments are calculated with a provisional rate. The CNESST does not see your payroll: it needs your actual {0} insurable earnings to calculate the exact premium. It then compares it with the payments already made: if you overpaid, it credits you the difference; otherwise, it bills it on your notice of assessment.", "Los pagos periódicos se calculan con una tasa provisional. La CNESST no ve sus nóminas: necesita su salario asegurable real de {0} para calcular la cotización exacta. Luego la compara con los pagos ya efectuados: si pagó de más, le acredita la diferencia; si no, se la factura en su aviso de cotización.")
+            Case "docT2" : Return Choose3(lang, "2. Préparer la cotisation de {2}", "2. Prepare the {2} premium", "2. Preparar la cotización de {2}")
+            Case "docP2" : Return Choose3(lang, "La déclaration contient aussi une estimation de vos salaires de {2}. La CNESST s’en sert pour fixer votre taux de versement périodique de cette année-là : une bonne estimation évite un gros rattrapage l’année suivante.", "The statement also includes an estimate of your {2} wages. The CNESST uses it to set your periodic payment rate for that year: a good estimate avoids a large catch-up the following year.", "La declaración contiene también una estimación de sus salarios de {2}. La CNESST la usa para fijar su tasa de pago periódico de ese año: una buena estimación evita un gran ajuste el año siguiente.")
+            Case "docT3" : Return Choose3(lang, "3. Classer les salaires par activité", "3. Classify wages by activity", "3. Clasificar los salarios por actividad")
+            Case "docP3" : Return Choose3(lang, "Chaque unité de classification correspond à un type de travail, avec son propre taux : un employé de bureau coûte moins cher qu’un ouvrier de chantier. C’est pourquoi la déclaration se fait par unité, et non en un seul total ; le tableau « Par unité de classification » de cette page donne les montants dans ce format.", "Each classification unit corresponds to a type of work, with its own rate: an office employee costs less than a construction worker. That is why the statement is made by unit, not as a single total; this page’s By classification unit table gives the amounts in that format.", "Cada unidad de clasificación corresponde a un tipo de trabajo, con su propia tasa: un empleado de oficina cuesta menos que un obrero de obra. Por eso la declaración se hace por unidad, y no en un solo total; la tabla «Por unidad de clasificación» de esta página da los importes en ese formato.")
+            Case "docT4" : Return Choose3(lang, "4. Garder vos employés couverts", "4. Keep your employees covered", "4. Mantener cubiertos a sus empleados")
+            Case "docP4" : Return Choose3(lang, "La cotisation finance l’indemnisation des accidents du travail et des maladies professionnelles. Un dossier d’employeur à jour assure que vos employés seront indemnisés s’ils se blessent au travail ; en contrepartie, vous êtes protégé contre les poursuites de vos employés pour une lésion professionnelle.", "The premium funds compensation for work accidents and occupational diseases. An up-to-date employer file ensures your employees are compensated if injured at work; in return, you are protected from lawsuits by your employees for an employment injury.", "La cotización financia la indemnización de los accidentes de trabajo y las enfermedades profesionales. Un expediente de empleador al día asegura que sus empleados serán indemnizados si se lesionan en el trabajo; a cambio, usted está protegido contra las demandas de sus empleados por una lesión profesional.")
+            Case "docT5" : Return Choose3(lang, "5. Échéance : avant le {1}", "5. Deadline: by {1}", "5. Plazo: antes del {1}")
+            Case "docP5" : Return Choose3(lang, "La déclaration de {0} se produit dans Mon espace CNESST avant le {1}. Sans déclaration, la CNESST estime elle-même vos salaires, souvent à la hausse, et peut ajouter une pénalité et des intérêts.", "The {0} statement is filed in Mon espace CNESST by {1}. Without a statement, the CNESST estimates your wages itself, often upward, and may add a penalty and interest.", "La declaración de {0} se presenta en Mon espace CNESST antes del {1}. Sin declaración, la CNESST estima ella misma sus salarios, a menudo al alza, y puede añadir una penalidad e intereses.")
+            Case "docT6" : Return Choose3(lang, "6. Ce que cette page vous donne", "6. What this page gives you", "6. Lo que le da esta página")
+            Case "docP6" : Return Choose3(lang, "Les montants viennent de vos paies de 60secPaie : salaire assurable et cotisation par unité et par mois, versements périodiques payés et écart. L’écart donne une idée de l’ajustement à venir ; le montant officiel est celui de l’avis de cotisation de la CNESST.", "The amounts come from your 60secPaie payrolls: insurable earnings and premium by unit and by month, periodic payments made and the difference. The difference gives an idea of the coming adjustment; the official amount is the one on the CNESST notice of assessment.", "Los importes vienen de sus nóminas de 60secPaie: salario asegurable y cotización por unidad y por mes, pagos periódicos efectuados y la diferencia. La diferencia da una idea del ajuste por venir; el importe oficial es el del aviso de cotización de la CNESST.")
+            Case "docT7" : Return Choose3(lang, "Marche à suivre", "Steps", "Pasos")
+            Case "docE1" : Return Choose3(lang, "Choisissez l’année {0} en haut de la page et vérifiez que toutes les paies de l’année sont faites dans 60secPaie.", "Choose the year {0} at the top of the page and check that all the year’s pays are done in 60secPaie.", "Elija el año {0} arriba de la página y verifique que todas las nóminas del año estén hechas en 60secPaie.")
+            Case "docE2" : Return Choose3(lang, "Retirez du salaire assurable les salaires des travailleurs non couverts, selon les règles de la CNESST.", "Remove from insurable earnings the wages of workers not covered, according to CNESST rules.", "Retire del salario asegurable los salarios de los trabajadores no cubiertos, según las reglas de la CNESST.")
+            Case "docE3" : Return Choose3(lang, "Ouvrez Mon espace CNESST et entrez le salaire assurable de {0} pour chaque unité de classification (tableau « Par unité de classification »).", "Open Mon espace CNESST and enter the {0} insurable earnings for each classification unit (By classification unit table).", "Abra Mon espace CNESST e ingrese el salario asegurable de {0} para cada unidad de clasificación (tabla «Por unidad de clasificación»).")
+            Case "docE4" : Return Choose3(lang, "Entrez l’estimation des salaires de {2}, puis transmettez la déclaration avant le {1}.", "Enter the {2} wage estimate, then submit the statement by {1}.", "Ingrese la estimación de salarios de {2} y luego envíe la declaración antes del {1}.")
+            Case "docE5" : Return Choose3(lang, "À la réception de l’avis de cotisation, payez le solde ou vérifiez le crédit ; le nouveau taux de versement périodique s’applique à vos remises suivantes.", "When you receive the notice of assessment, pay the balance or check the credit; the new periodic payment rate applies to your next remittances.", "Al recibir el aviso de cotización, pague el saldo o verifique el crédito; la nueva tasa de pago periódico se aplica a sus remesas siguientes.")
             Case "parUnite" : Return Choose3(lang, "Par unité de classification", "By classification unit", "Por unidad de clasificación")
             Case "parMois" : Return Choose3(lang, "Par mois", "By month", "Por mes")
             Case "uUnite" : Return Choose3(lang, "Unité", "Unit", "Unidad")
