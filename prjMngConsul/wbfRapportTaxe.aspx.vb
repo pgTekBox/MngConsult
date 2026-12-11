@@ -285,6 +285,13 @@ Partial Public Class wbfRapportTaxe
             Case "listeVide" : Return Choose3(lang, "Aucun rapport de taxes pour l’instant.", "No tax report yet.", "Aún no hay informes de impuestos.")
             Case "listeNote" : Return Choose3(lang, "Cliquez sur une période : son rapport s’ouvre dans une fenêtre, avec le détail de ses écritures et les boutons de remise.", "Click a period: its report opens in a window, with the detail of its entries and the remittance buttons.", "Haga clic en un período: su informe se abre en una ventana, con el detalle de sus asientos y los botones de remesa.")
             Case "listeExercice" : Return Choose3(lang, "exercice", "fiscal year", "ejercicio")
+            Case "btnRemettreListe" : Return Choose3(lang, "Remettre", "Remit", "Remitir")
+            Case "btnAnnulerRemise" : Return Choose3(lang, "Annuler la remise", "Cancel the remittance", "Anular la remesa")
+            Case "btnAnnulerProduite" : Return Choose3(lang, "Annuler « produite »", "Cancel ""filed""", "Anular «presentada»")
+            Case "confAnnulerRemise" : Return Choose3(lang, "Annuler la remise de {0} ? L’écriture de remise sera extournée (retirée des livres) et le rapport redeviendra un brouillon.", "Cancel the remittance of {0}? The remittance entry will be reversed (removed from the books) and the report will be a draft again.", "¿Anular la remesa de {0}? El asiento de remesa se anulará (saldrá de los libros) y el informe volverá a ser un borrador.")
+            Case "confAnnulerProduite" : Return Choose3(lang, "Annuler la production de la déclaration {0} ? Le rapport redeviendra un brouillon.", "Cancel the filing of the {0} return? The report will be a draft again.", "¿Anular la presentación de la declaración {0}? El informe volverá a ser un borrador.")
+            Case "msgAnnuleOk" : Return Choose3(lang, "Remise annulée : le rapport est redevenu un brouillon.", "Remittance cancelled: the report is a draft again.", "Remesa anulada: el informe volvió a ser un borrador.")
+            Case "msgErreurAnnule" : Return Choose3(lang, "Annulation impossible : ", "Cannot cancel: ", "No se puede anular: ")
             Case Else : Return ""
         End Select
     End Function
@@ -369,7 +376,14 @@ Partial Public Class wbfRapportTaxe
     End Sub
 
     Protected Sub btnConfirmerRemise_Click(sender As Object, e As EventArgs)
-        If RapportId = 0 Then
+        ' (T496) Depuis la liste : le rapport de la ligne (hfRapportId), s'il est bien à la compagnie.
+        Dim id As Integer = RapportId
+        Dim x As Integer
+        If Not EnFenetre AndAlso Integer.TryParse(hfRapportId.Value, x) AndAlso x > 0 Then
+            id = If(RapportDeLaCompagnie(x), x, 0)
+        End If
+        hfRapportId.Value = ""
+        If id = 0 Then
             ShowStatus("warning", L("msgAucunRapport"))
             Return
         End If
@@ -378,16 +392,68 @@ Partial Public Class wbfRapportTaxe
         Dim ref = If(String.IsNullOrWhiteSpace(txtReference.Text), Nothing, txtReference.Text.Trim())
 
         Try
-            Dim res = MarquerCommeRemis(RapportId, datePaie, ref)
+            Dim res = MarquerCommeRemis(id, datePaie, ref)
             ShowStatus("success",
                 L("msgRemiseOk") & " " & L("lblTPS") & " : " & FormatMontant(Convert.ToDecimal(res("TPS_Remise"))) &
                 " — " & L("lblTVQ") & " : " & FormatMontant(Convert.ToDecimal(res("TVQ_Remise"))) &
                 " — " & L("lblTotal") & " : " & FormatMontant(Convert.ToDecimal(res("TotalRemis"))))
-            ChargerRapport()
+            txtReference.Text = ""
+            If EnFenetre Then ChargerRapport() Else AfficherListe()
         Catch ex As Exception
             ShowStatus("danger", L("msgErreurRemise") & ex.Message)
         End Try
     End Sub
+
+    ''' <summary>
+    ''' (T496) Annuler la remise (ou la production) d'un rapport de la liste :
+    ''' s1117AnnulerRemiseTaxe extourne l'écriture de remise et remet le rapport en brouillon.
+    ''' </summary>
+    Protected Sub btnAnnulerRemiseRapport_Click(sender As Object, e As EventArgs)
+        Dim id As Integer
+        Integer.TryParse(hfRapportId.Value, id)
+        hfRapportId.Value = ""
+        If id <= 0 Then
+            ShowStatus("warning", L("msgAucunRapport"))
+            Return
+        End If
+        Try
+            Using cn As New SqlConnection(ConnectionString)
+                Using cmd As New SqlCommand("dbo.s1117AnnulerRemiseTaxe", cn)
+                    cmd.CommandType = CommandType.StoredProcedure
+                    cmd.Parameters.AddWithValue("@CompanyGUID", Company)
+                    cmd.Parameters.AddWithValue("@RapportId", id)
+                    cmd.Parameters.AddWithValue("@UserId", UserId)
+                    cn.Open()
+                    cmd.ExecuteNonQuery()
+                End Using
+            End Using
+            ShowStatus("success", L("msgAnnuleOk"))
+        Catch ex As Exception
+            ShowStatus("danger", L("msgErreurAnnule") & ex.Message)
+        End Try
+        AfficherListe()
+    End Sub
+
+    ''' <summary>(T496) Le rapport appartient-il à la compagnie de session ? (s1116, sans bornes)</summary>
+    Private Function RapportDeLaCompagnie(id As Integer) As Boolean
+        Try
+            Using cn As New SqlConnection(ConnectionString)
+                Using cmd As New SqlCommand("dbo.s1116ListRapportsTaxe", cn)
+                    cmd.CommandType = CommandType.StoredProcedure
+                    cmd.Parameters.AddWithValue("@CompanyGUID", Company)
+                    Dim dt As New DataTable()
+                    Using da As New SqlDataAdapter(cmd)
+                        da.Fill(dt)
+                    End Using
+                    For Each r As DataRow In dt.Rows
+                        If Convert.ToInt32(r("Id")) = id Then Return True
+                    Next
+                End Using
+            End Using
+        Catch
+        End Try
+        Return False
+    End Function
 
     ' =========================================================
     '  CALCUL DE LA PÉRIODE (selon fréquence)
@@ -672,7 +738,7 @@ Partial Public Class wbfRapportTaxe
         sb.Append("</th><th class=""num"">").Append(Server.HtmlEncode(L("lblTPS")))
         sb.Append("</th><th class=""num"">").Append(Server.HtmlEncode(L("lblTVQ")))
         sb.Append("</th><th class=""num"">").Append(Server.HtmlEncode(L("listeTotal")))
-        sb.Append("</th><th>").Append(Server.HtmlEncode(L("listeStatut"))).Append("</th></tr></thead><tbody>")
+        sb.Append("</th><th>").Append(Server.HtmlEncode(L("listeStatut"))).Append("</th><th></th></tr></thead><tbody>")
         For Each r As DataRow In dt.Rows
             Dim debut As Date = CDate(r("DebutPeriode")), fin As Date = CDate(r("FinPeriode"))
             Dim statut As String = Convert.ToString(r("Statut"))
@@ -704,7 +770,20 @@ Partial Public Class wbfRapportTaxe
                 Dim txt As String = If(statut = "PAYE", L("pillRemis"), If(statut = "FINALISE", L("pillFinalise"), If(statut = "BROUILLON", L("pillBrouillon"), statut)))
                 pill = "<span class='status-pill " & statut.ToLower() & "'>" & Server.HtmlEncode(txt) & "</span>"
             End If
-            sb.Append("<td>").Append(pill).Append("</td></tr>")
+            sb.Append("<td>").Append(pill).Append("</td>")
+            ' (T496) Remettre (brouillon avec un montant à remettre, période commencée) ou annuler la remise / la production
+            Dim idR As Integer = Convert.ToInt32(r("Id"))
+            sb.Append("<td class=""act"">")
+            If statut = "BROUILLON" AndAlso total > 0D AndAlso Not aVenir Then
+                Dim titreR As String = L("winTitle") & " — " & libelle & " : " & FormatMontant(total)
+                sb.Append("<button type=""button"" class=""rt-btn"" onclick=""").Append(Server.HtmlEncode("event.stopPropagation();remettreRapportTaxe(" & idR & ", " & System.Web.HttpUtility.JavaScriptStringEncode(titreR, True) & ")")).Append(""">")
+                sb.Append(Server.HtmlEncode(L("btnRemettreListe"))).Append("</button>")
+            ElseIf statut = "PAYE" OrElse statut = "FINALISE" Then
+                Dim msg As String = String.Format(L(If(statut = "PAYE", "confAnnulerRemise", "confAnnulerProduite")), libelle)
+                sb.Append("<button type=""button"" class=""rt-btn annul"" onclick=""").Append(Server.HtmlEncode("event.stopPropagation();annulerRemiseTaxe(" & idR & ", " & System.Web.HttpUtility.JavaScriptStringEncode(msg, True) & ")")).Append(""">")
+                sb.Append(Server.HtmlEncode(L(If(statut = "PAYE", "btnAnnulerRemise", "btnAnnulerProduite")))).Append("</button>")
+            End If
+            sb.Append("</td></tr>")
         Next
         sb.Append("</tbody></table><p class=""rt-note"">").Append(Server.HtmlEncode(L("listeNote"))).Append("</p>")
         litListe.Text = sb.ToString()

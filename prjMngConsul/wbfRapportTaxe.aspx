@@ -38,6 +38,12 @@
         .rt-liste button.rt-lien { all: unset; color: #143A73; font-weight: 700; cursor: pointer; }
         .rt-liste button.rt-lien:hover { text-decoration: underline; }
         .rt-note { font-size: 12px; color: #5B6B86; margin: 8px 0 0; }
+        .rt-liste td.act { white-space: nowrap; text-align: right; }
+        .rt-btn { font: inherit; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 12px; cursor: pointer;
+                  background: #1B4F9C; color: #fff; border: 1px solid #1B4F9C; }
+        .rt-btn:hover { background: #143A73; }
+        .rt-btn.annul { background: #fff; color: #B42318; border-color: #F1B8B2; }
+        .rt-btn.annul:hover { background: #FDECEA; }
         .rt-vide { font-size: 13px; color: #5B6B86; }
 
         .tax-toolbar {
@@ -161,6 +167,12 @@
 
     <telerik:RadAjaxManager ID="RadAjaxManager1" runat="server">
         <AjaxSettings>
+            <telerik:AjaxSetting AjaxControlID="btnAnnulerRemiseRapport">
+                <UpdatedControls>
+                    <telerik:AjaxUpdatedControl ControlID="pnlListe" LoadingPanelID="ralp" />
+                    <telerik:AjaxUpdatedControl ControlID="phStatus" />
+                </UpdatedControls>
+            </telerik:AjaxSetting>
             <telerik:AjaxSetting AjaxControlID="btnChoisirRapport">
                 <UpdatedControls>
                     <telerik:AjaxUpdatedControl ControlID="phReport" LoadingPanelID="ralp" />
@@ -237,6 +249,10 @@
                 <asp:Literal ID="litListe" runat="server" />
             </asp:Panel>
             <asp:HiddenField ID="hfDateRapport" runat="server" ClientIDMode="Static" />
+            <%-- (T496) Le rapport visé par les boutons Remettre / Annuler la remise de la liste --%>
+            <asp:HiddenField ID="hfRapportId" runat="server" ClientIDMode="Static" />
+            <asp:Button ID="btnAnnulerRemiseRapport" runat="server" ClientIDMode="Static" Style="display:none"
+                OnClick="btnAnnulerRemiseRapport_Click" CausesValidation="false" />
             <asp:Button ID="btnChoisirRapport" runat="server" ClientIDMode="Static" Style="display:none"
                 OnClick="btnChoisirRapport_Click" CausesValidation="false" />
         </div>
@@ -262,6 +278,23 @@
                     w.setUrl('wbfRapportTaxe.aspx?popup=1&date=' + encodeURIComponent(d));
                     w.show();
                     w.center();
+                }
+                // (T496) Remettre depuis la liste : la même boîte de confirmation (date, référence).
+                function remettreRapportTaxe(id, titre) {
+                    document.getElementById('hfRapportId').value = id;
+                    var w = $find('winRemise');
+                    if (!w) { return; }
+                    if (titre) { w.set_title(titre); }
+                    w.show();
+                    w.center();
+                }
+                // (T496) Annuler la remise (ou la production) d'un rapport de la liste, après confirmation.
+                function annulerRemiseTaxe(id, msg) {
+                    appConfirm(msg).then(function (ok) {
+                        if (!ok) { return; }
+                        document.getElementById('hfRapportId').value = id;
+                        document.getElementById('btnAnnulerRemiseRapport').click();
+                    });
                 }
                 // Fenêtre fermée : le rapport a pu être recalculé, remis ou produit → la page se relit (AJAX).
                 function rapportTaxeFerme() {

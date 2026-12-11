@@ -114,6 +114,7 @@ Partial Public Class wbfRapportTaxe
 
     Protected WithEvents litPopupCss As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents phListe As Global.System.Web.UI.WebControls.PlaceHolder
+    Protected WithEvents hfRapportId As Global.System.Web.UI.WebControls.HiddenField
     Protected WithEvents litListe As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents hfDateRapport As Global.System.Web.UI.WebControls.HiddenField
     Protected WithEvents btnChoisirRapport As Global.System.Web.UI.WebControls.Button
