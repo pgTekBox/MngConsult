@@ -6,7 +6,7 @@ Imports Newtonsoft.Json
 ''' <summary>
 ''' Comptabilité › Remises DAS (T500) : les retenues à la source dues au fédéral (ARC, Receveur
 ''' général) et au Québec (Revenu Québec), calculées sur les paies de 60secPaie (schéma paie, même
-''' base) ; « Remettre » enregistre le paiement (paie.spRemise_Enregistrer via s1120), l'historique
+''' base) ; « Remettre » enregistre le paiement (paie.spRemise_Enregistrer via s1120) et retire l activité DAS du tableau de bord (T501), l historique
 ''' permet d'annuler une remise (s1121). La CNESST (versement périodique) fait partie de la remise
 ''' à Revenu Québec. Liens Mon dossier : paramètres globaux URL_RQ_DOSSIER_* / URL_ARC_DOSSIER_*.
 ''' </summary>
@@ -50,6 +50,7 @@ Partial Public Class wbfRemisesDAS
             p.Add(New SqlParameter("@DatePaiement", paie))
             p.Add(New SqlParameter("@Reference", If(ref = "", CObj(DBNull.Value), ref)))
             p.Add(New SqlParameter("@Utilisateur", If(String.IsNullOrEmpty(UserEmail), CObj(DBNull.Value), UserEmail)))
+            p.Add(New SqlParameter("@UserId", UserId))
             Dim ds As DataSet = ExecuteSQLds("s1120EnregistrerRemiseDas", p)
             Dim id As Integer = 0
             If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(ds.Tables.Count - 1).Rows.Count > 0 Then
@@ -77,6 +78,7 @@ Partial Public Class wbfRemisesDAS
             Dim p As New Collection
             p.Add(New SqlParameter("@CompanyGUID", Company))
             p.Add(New SqlParameter("@RemiseId", id))
+            p.Add(New SqlParameter("@UserId", UserId))
             ExecuteSQLds("s1121AnnulerRemiseDas", p)
             Retour("ok", L("msgAnnule"))
         Catch ex As LectureSeuleException
