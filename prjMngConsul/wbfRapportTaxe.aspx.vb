@@ -90,6 +90,7 @@ Partial Public Class wbfRapportTaxe
 
         ' Bloc TPS / TVQ (Literal de libellés statiques)
         SetLiteral(Me, "litDetailTitre", L("detailTitre"))
+        SetLiteral(Me, "litListeTitre", L("listeTitre"))
         SetLiteral(Me, "litTPSTitre", L("tpsTitre"))
         SetLiteral(Me, "litTPSPercueLbl", L("percueVentes"))
         SetLiteral(Me, "litTPSPayeeLbl", L("ctiAchats"))
@@ -210,6 +211,15 @@ Partial Public Class wbfRapportTaxe
             Case "lblTotal" : Return Choose3(lang, "Total", "Total", "Total")
             Case "periodeAnnee" : Return Choose3(lang, "Année", "Year", "Año")
             Case "periodeTrim" : Return Choose3(lang, "T", "Q", "T")
+            Case "listeTitre" : Return Choose3(lang, "Rapports de taxes", "Tax reports", "Informes de impuestos")
+            Case "listePeriode" : Return Choose3(lang, "Période", "Period", "Período")
+            Case "listeLimite" : Return Choose3(lang, "Date limite", "Due date", "Fecha límite")
+            Case "listeTotal" : Return Choose3(lang, "Total à remettre", "Total to remit", "Total a remitir")
+            Case "listeStatut" : Return Choose3(lang, "Statut", "Status", "Estado")
+            Case "listeAVenir" : Return Choose3(lang, "À venir", "Upcoming", "Por venir")
+            Case "listeVoir" : Return Choose3(lang, "Afficher ce rapport et son détail", "Show this report and its details", "Mostrar este informe y su detalle")
+            Case "listeVide" : Return Choose3(lang, "Aucun rapport de taxes pour l’instant.", "No tax report yet.", "Aún no hay informes de impuestos.")
+            Case "listeNote" : Return Choose3(lang, "Montants des brouillons : ceux du dernier calcul. Cliquez sur une période pour la recalculer et voir le détail de ses écritures.", "Draft amounts: those of the last calculation. Click a period to recalculate it and see its entries.", "Importes de los borradores: los del último cálculo. Haga clic en un período para recalcularlo y ver el detalle de sus asientos.")
             Case Else : Return ""
         End Select
     End Function
@@ -254,6 +264,15 @@ Partial Public Class wbfRapportTaxe
     ' =========================================================
     '  ÉVÉNEMENTS
     ' =========================================================
+
+    ''' <summary>(T493) Un rapport choisi dans la liste : sa période devient la période affichée.</summary>
+    Protected Sub btnChoisirRapport_Click(sender As Object, e As EventArgs)
+        Dim d As Date
+        If Date.TryParseExact(hfDateRapport.Value, "yyyy-MM-dd", Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, d) Then
+            DateReference = d
+            ChargerRapport()
+        End If
+    End Sub
 
     Protected Sub btnPrev_Click(sender As Object, e As EventArgs)
         DateReference = DeplacerPeriode(DateReference, -1)
@@ -455,6 +474,7 @@ Partial Public Class wbfRapportTaxe
 
         If ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
             lblPeriode.Text = L("aucuneDonnee")
+            AfficherListe()
             Return
         End If
 
@@ -528,6 +548,80 @@ Partial Public Class wbfRapportTaxe
         Else
             phDetail.Visible = False
         End If
+
+        ' (T493) La liste, après le calcul : le rapport affiché y est à jour et surligné.
+        AfficherListe()
+    End Sub
+
+    ''' <summary>
+    ''' (T493) Liste des rapports de taxes de la compagnie (s1116ListRapportsTaxe), à la
+    ''' fréquence configurée, du plus récent au plus ancien. Chaque ligne ouvre son rapport
+    ''' (choisirRapportTaxe → btnChoisirRapport) ; celle affichée est surlignée.
+    ''' </summary>
+    Private Sub AfficherListe()
+        Dim dt As New DataTable()
+        Try
+            Using cn As New SqlConnection(ConnectionString)
+                Using cmd As New SqlCommand("dbo.s1116ListRapportsTaxe", cn)
+                    cmd.CommandType = CommandType.StoredProcedure
+                    cmd.Parameters.AddWithValue("@CompanyGUID", Company)
+                    cmd.Parameters.AddWithValue("@Frequence", Frequence)
+                    Using da As New SqlDataAdapter(cmd)
+                        da.Fill(dt)
+                    End Using
+                End Using
+            End Using
+        Catch ex As Exception
+            litListe.Text = "<p class=""rt-vide"">" & Server.HtmlEncode(ex.Message) & "</p>"
+            Return
+        End Try
+        If dt.Rows.Count = 0 Then
+            litListe.Text = "<p class=""rt-vide"">" & Server.HtmlEncode(L("listeVide")) & "</p>"
+            Return
+        End If
+
+        Dim ci = System.Globalization.CultureInfo.GetCultureInfo(PeriodeCulture())
+        Dim sb As New System.Text.StringBuilder()
+        sb.Append("<table class=""rt-liste""><thead><tr><th>").Append(Server.HtmlEncode(L("listePeriode")))
+        sb.Append("</th><th>").Append(Server.HtmlEncode(L("listeLimite")))
+        sb.Append("</th><th class=""num"">").Append(Server.HtmlEncode(L("lblTPS")))
+        sb.Append("</th><th class=""num"">").Append(Server.HtmlEncode(L("lblTVQ")))
+        sb.Append("</th><th class=""num"">").Append(Server.HtmlEncode(L("listeTotal")))
+        sb.Append("</th><th>").Append(Server.HtmlEncode(L("listeStatut"))).Append("</th></tr></thead><tbody>")
+        For Each r As DataRow In dt.Rows
+            Dim debut As Date = CDate(r("DebutPeriode")), fin As Date = CDate(r("FinPeriode"))
+            Dim statut As String = Convert.ToString(r("Statut"))
+            Dim total As Decimal = Convert.ToDecimal(r("TotalARemettre"))
+            Dim aVenir As Boolean = debut > Date.Today
+            Dim fait As Boolean = (statut = "PAYE" OrElse statut = "FINALISE")
+            Dim choisi As Boolean = (Convert.ToInt32(r("Id")) = RapportId)
+            Dim cle As String = debut.ToString("yyyy-MM-dd")
+            Dim js As String = "choisirRapportTaxe('" & cle & "')"
+            Dim cls As String = (If(choisi, "choisi ", "") & If(aVenir, "avenir", "")).Trim()
+            sb.Append("<tr").Append(If(cls = "", "", " class=""" & cls & """")).Append(" onclick=""").Append(js).Append(""">")
+            sb.Append("<td><button type=""button"" class=""rt-lien"" title=""").Append(Server.HtmlEncode(L("listeVoir"))).Append(""" onclick=""event.stopPropagation();").Append(js).Append(""">")
+            sb.Append(Server.HtmlEncode(FormaterLibellePeriode(debut, fin, LirePeriode(debut)))).Append("</button></td>")
+            Dim limiteTxt As String = "", retard As Boolean = False
+            If Not IsDBNull(r("DateLimitePaiement")) Then
+                Dim limite As Date = CDate(r("DateLimitePaiement"))
+                limiteTxt = limite.ToString("d MMM yyyy", ci)
+                retard = Not fait AndAlso limite < Date.Today AndAlso total > 0D
+            End If
+            sb.Append("<td").Append(If(retard, " class=""retard""", "")).Append(">").Append(Server.HtmlEncode(limiteTxt & If(retard, " — " & L("echeanceRetard"), ""))).Append("</td>")
+            sb.Append("<td class=""num"">").Append(FormatMontant(Convert.ToDecimal(r("TPS")))).Append("</td>")
+            sb.Append("<td class=""num"">").Append(FormatMontant(Convert.ToDecimal(r("TVQ")))).Append("</td>")
+            sb.Append("<td class=""num").Append(If(total < 0D, " neg", "")).Append(""">").Append(FormatMontant(total)).Append("</td>")
+            Dim pill As String
+            If aVenir AndAlso statut = "BROUILLON" Then
+                pill = "<span class='status-pill brouillon'>" & Server.HtmlEncode(L("listeAVenir")) & "</span>"
+            Else
+                Dim txt As String = If(statut = "PAYE", L("pillRemis"), If(statut = "FINALISE", L("pillFinalise"), If(statut = "BROUILLON", L("pillBrouillon"), statut)))
+                pill = "<span class='status-pill " & statut.ToLower() & "'>" & Server.HtmlEncode(txt) & "</span>"
+            End If
+            sb.Append("<td>").Append(pill).Append("</td></tr>")
+        Next
+        sb.Append("</tbody></table><p class=""rt-note"">").Append(Server.HtmlEncode(L("listeNote"))).Append("</p>")
+        litListe.Text = sb.ToString()
     End Sub
 
     ''' <summary>

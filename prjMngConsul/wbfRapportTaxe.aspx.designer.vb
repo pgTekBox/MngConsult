@@ -112,6 +112,10 @@ Partial Public Class wbfRapportTaxe
     '''</remarks>
     Protected WithEvents phReport As Global.System.Web.UI.WebControls.PlaceHolder
 
+    Protected WithEvents litListe As Global.System.Web.UI.WebControls.Literal
+    Protected WithEvents hfDateRapport As Global.System.Web.UI.WebControls.HiddenField
+    Protected WithEvents btnChoisirRapport As Global.System.Web.UI.WebControls.Button
+
     '''<summary>
     '''litStatutPill control.
     '''</summary>

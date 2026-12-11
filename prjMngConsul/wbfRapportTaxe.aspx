@@ -22,6 +22,24 @@
         }
         .tax-card h3 { margin: 0 0 12px 0; font-size: 16px; color: #0E1F3D; }
 
+        /* (T493) Liste des rapports de taxes : un clic affiche le rapport et son détail */
+        .rt-liste { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+        .rt-liste th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .3px; color: #44536E;
+                       border-bottom: 1px solid #D5DDE8; padding: 7px 8px; font-weight: 700; }
+        .rt-liste th.num, .rt-liste td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .rt-liste td { border-bottom: 1px solid #EEF2F7; padding: 7px 8px; }
+        .rt-liste tbody tr { cursor: pointer; }
+        .rt-liste tbody tr:hover td { background: #F4F7FB; }
+        .rt-liste tr.choisi td { background: #E8F0FC; font-weight: 600; }
+        .rt-liste tr.choisi td:first-child { box-shadow: inset 3px 0 0 #1B4F9C; }
+        .rt-liste tr.avenir td { color: #8A97AD; }
+        .rt-liste .retard { color: #B42318; font-weight: 700; }
+        .rt-liste .neg { color: #0F7A3A; }
+        .rt-liste button.rt-lien { all: unset; color: #143A73; font-weight: 700; cursor: pointer; }
+        .rt-liste button.rt-lien:hover { text-decoration: underline; }
+        .rt-note { font-size: 12px; color: #5B6B86; margin: 8px 0 0; }
+        .rt-vide { font-size: 13px; color: #5B6B86; }
+
         .tax-toolbar {
             display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
         }
@@ -143,8 +161,17 @@
 
     <telerik:RadAjaxManager ID="RadAjaxManager1" runat="server">
         <AjaxSettings>
+            <telerik:AjaxSetting AjaxControlID="btnChoisirRapport">
+                <UpdatedControls>
+                    <telerik:AjaxUpdatedControl ControlID="phReport" LoadingPanelID="ralp" />
+                    <telerik:AjaxUpdatedControl ControlID="lblPeriode" />
+                    <telerik:AjaxUpdatedControl ControlID="phStatus" />
+                    <telerik:AjaxUpdatedControl ControlID="pnlListe" />
+                </UpdatedControls>
+            </telerik:AjaxSetting>
             <telerik:AjaxSetting AjaxControlID="btnPrev">
                 <UpdatedControls>
+                    <telerik:AjaxUpdatedControl ControlID="pnlListe" />
                     <telerik:AjaxUpdatedControl ControlID="phReport" LoadingPanelID="ralp" />
                     <telerik:AjaxUpdatedControl ControlID="lblPeriode" />
                     <telerik:AjaxUpdatedControl ControlID="phStatus" />
@@ -152,6 +179,7 @@
             </telerik:AjaxSetting>
             <telerik:AjaxSetting AjaxControlID="btnNext">
                 <UpdatedControls>
+                    <telerik:AjaxUpdatedControl ControlID="pnlListe" />
                     <telerik:AjaxUpdatedControl ControlID="phReport" LoadingPanelID="ralp" />
                     <telerik:AjaxUpdatedControl ControlID="lblPeriode" />
                     <telerik:AjaxUpdatedControl ControlID="phStatus" />
@@ -159,12 +187,14 @@
             </telerik:AjaxSetting>
             <telerik:AjaxSetting AjaxControlID="btnRecalcul">
                 <UpdatedControls>
+                    <telerik:AjaxUpdatedControl ControlID="pnlListe" />
                     <telerik:AjaxUpdatedControl ControlID="phReport" LoadingPanelID="ralp" />
                     <telerik:AjaxUpdatedControl ControlID="phStatus" />
                 </UpdatedControls>
             </telerik:AjaxSetting>
             <telerik:AjaxSetting AjaxControlID="btnProduite">
                 <UpdatedControls>
+                    <telerik:AjaxUpdatedControl ControlID="pnlListe" />
                     <telerik:AjaxUpdatedControl ControlID="phReport" LoadingPanelID="ralp" />
                     <telerik:AjaxUpdatedControl ControlID="lblPeriode" />
                     <telerik:AjaxUpdatedControl ControlID="phStatus" />
@@ -196,6 +226,28 @@
                 <asp:Literal ID="litStatus" runat="server" />
             </div>
         </asp:PlaceHolder>
+
+        <!-- (T493) Liste des rapports de taxes : un clic sur une ligne affiche ce rapport et son détail -->
+        <div class="tax-card">
+            <h3><asp:Literal ID="litListeTitre" runat="server" /></h3>
+            <asp:Panel ID="pnlListe" runat="server">
+                <asp:Literal ID="litListe" runat="server" />
+            </asp:Panel>
+            <asp:HiddenField ID="hfDateRapport" runat="server" ClientIDMode="Static" />
+            <asp:Button ID="btnChoisirRapport" runat="server" ClientIDMode="Static" Style="display:none"
+                OnClick="btnChoisirRapport_Click" CausesValidation="false" />
+        </div>
+        <telerik:RadCodeBlock ID="rcbListe" runat="server">
+            <script type="text/javascript">
+                // Choisit un rapport de la liste : la date de début de sa période, puis le bouton caché (AJAX).
+                function choisirRapportTaxe(d) {
+                    document.getElementById('hfDateRapport').value = d;
+                    document.getElementById('btnChoisirRapport').click();
+                    var c = document.querySelector('.tax-grid');
+                    if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            </script>
+        </telerik:RadCodeBlock>
 
         <!-- Navigation période -->
         <div class="tax-card">
