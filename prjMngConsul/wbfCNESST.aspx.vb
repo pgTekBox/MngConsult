@@ -31,7 +31,7 @@ Partial Public Class wbfCNESST
         p.Add(New SqlParameter("@Annee", annee))
         Dim ds As DataSet = ExecuteSQLds("s1122GetCNESSTPaie", p)
         If ds Is Nothing OrElse ds.Tables.Count < 5 OrElse ds.Tables(0).Rows.Count = 0 Then
-            litContenu.Text = "<div class=""rg-msg info"">" & Server.HtmlEncode(L("sansPaie")) & "</div>" & CarteDeclaration(annee)
+            litContenu.Text = BarreDoc() & "<div class=""rg-msg info"">" & Server.HtmlEncode(L("sansPaie")) & "</div>" & CarteDeclaration(annee)
             Return
         End If
         Dim cie As DataRow = ds.Tables(0).Rows(0)
@@ -103,10 +103,15 @@ Partial Public Class wbfCNESST
         End If
         sb.Append("</div></div>")
         sb.Append("<p class=""rg-note"">").Append(Server.HtmlEncode(L("noteSource"))).Append("</p>")
-        litContenu.Text = sb.ToString()
+        litContenu.Text = BarreDoc() & sb.ToString()
     End Sub
 
     ''' <summary>La Déclaration des salaires de l'année : échéance (15 mars suivant) et lien Mon espace CNESST.</summary>
+    ''' <summary>Le bouton de la documentation, en haut de la page (comme Remises DAS et le rapport de taxe).</summary>
+    Private Function BarreDoc() As String
+        Return "<div class=""rg-barre-doc""><button type=""button"" class=""rg-btn sec"" onclick=""dsaDocOuvrir()"">" & Server.HtmlEncode(L("docBouton")) & "</button></div>"
+    End Function
+
     Private Function CarteDeclaration(annee As Integer) As String
         Dim ech As New Date(annee + 1, 3, 15)
         Dim url As String = ParametreUrl("URL_CNESST_ESPACE")
