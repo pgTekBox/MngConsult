@@ -108,8 +108,9 @@
             <button type="button" id="btnAjout" class="se-ajout" onclick="ajouterLigne()"><asp:Literal ID="litAjout" runat="server" /></button>
             <div class="se-totaux">
                 <div><span><asp:Literal ID="litSousTotal" runat="server" /></span><span id="totSous"></span></div>
-                <div><span>TPS</span><span id="totTps"></span></div>
-                <div><span>TVQ</span><span id="totTvq"></span></div>
+                <div><span><asp:Literal ID="litNomT1" runat="server" Text="TPS" /></span><span id="totTps"></span></div>
+                <%-- (T503) 2e taxe (TVQ, TVP, TVD) : cachée quand la province n'en a pas --%>
+                <asp:Panel ID="pnlTvq" runat="server"><span><asp:Literal ID="litNomT2" runat="server" Text="TVQ" /></span><span id="totTvq"></span></asp:Panel>
                 <div class="tot"><span><asp:Literal ID="litTotal" runat="server" /></span><span id="totTotal"></span></div>
             </div>
         </section>

@@ -33,6 +33,10 @@ Partial Public Class wbfSoumissionEdit
     Protected WithEvents litColMontant As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents litAjout As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents litSousTotal As Global.System.Web.UI.WebControls.Literal
+
+    Protected WithEvents litNomT1 As Global.System.Web.UI.WebControls.Literal
+    Protected WithEvents litNomT2 As Global.System.Web.UI.WebControls.Literal
+    Protected WithEvents pnlTvq As Global.System.Web.UI.WebControls.Panel
     Protected WithEvents litTotal As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents litLblNote As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents tbNote As Global.System.Web.UI.WebControls.TextBox

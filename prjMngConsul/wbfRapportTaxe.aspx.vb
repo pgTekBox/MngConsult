@@ -149,7 +149,7 @@ Partial Public Class wbfRapportTaxe
             {"total", L("totalARemettre")}, {"intro", L("winIntro")}, {"li1", L("winLi1")}, {"li2", L("winLi2")},
             {"date", L("winDateLbl").TrimEnd(":"c, " "c)}, {"ref", L("winRefLbl").TrimEnd(":"c, " "c)}, {"refPh", L("refPlaceholder")},
             {"confirmer", L("btnConfirmerRemise")}, {"annuler", L("btnAnnuler")},
-            {"lienTxt", L("lienMonDossier")}, {"lienAide", L("lienMonDossierAide")}, {"lienUrl", UrlMonDossier()}}).Replace("</", "<\/") & ";</script>"
+            {"lienTxt", L("lienMonDossier")}, {"lienAide", L("lienMonDossierAide")}, {"lienUrl", UrlMonDossier()}, {"t2", If(RegimeTaxe().AvecTaxe2, "1", "0")}}).Replace("</", "<\/") & ";</script>"
 
         ' Documentation « Pourquoi et comment remettre ? » (bouton + fenêtre)
         litDocBouton.Text = "<button type=""button"" class=""tax-doc-btn"" onclick=""taxDocOuvrir()"">" & Server.HtmlEncode(L("docBouton")) & "</button>"
@@ -168,6 +168,7 @@ Partial Public Class wbfRapportTaxe
         SetLiteral(Me, "litTPSPayeeLbl", L("ctiAchats"))
         SetLiteral(Me, "litTPSNetteLbl", L("tpsNette"))
         SetLiteral(Me, "litTVQTitre", L("tvqTitre"))
+        phBlocTvq.Visible = RegimeTaxe().AvecTaxe2   ' (T503) pas de 2e taxe en Ontario, en Alberta…
         SetLiteral(Me, "litTVQPercueLbl", L("percueVentes"))
         SetLiteral(Me, "litTVQPayeeLbl", L("rtiAchats"))
         SetLiteral(Me, "litTVQNetteLbl", L("tvqNette"))
@@ -208,8 +209,82 @@ Partial Public Class wbfRapportTaxe
                Server.HtmlEncode(System.Web.HttpUtility.JavaScriptStringEncode(titre, True)) & ")"">" & Server.HtmlEncode(num) & "</button>"
     End Function
 
+    ''' <summary>
+    ''' (T503) Les libellés d'une compagnie hors Québec, selon son régime de taxes :
+    '''   TVH (ON, NB, NS, NL, PE) : une seule taxe harmonisée, déclarée et payée à l'ARC ;
+    '''   TPS (AB, NT, NU, YT)     : TPS seulement, à l'ARC ;
+    '''   PST (BC, SK, MB)         : TPS à l'ARC + taxe provinciale (TVP/TVD) déclarée à part à la province,
+    '''                              non récupérable sur les achats.
+    ''' Nothing = le libellé du Québec convient.
+    ''' </summary>
+    Private Function LProvince(key As String, lang As String) As String
+        Dim rt As clsRegimeTaxe = RegimeTaxe()
+        Dim n1 As String = rt.Nom(1, lang), n2 As String = rt.Nom(2, lang)
+        Dim pst As Boolean = rt.Regime = "PST"
+        Dim noms As String = n1 & If(rt.AvecTaxe2, " / " & n2, "")
+        Dim et As String = n1 & If(rt.AvecTaxe2, Choose3(lang, " et la ", " and ", " y el ") & n2, "")
+        Dim prov As String = rt.Organisme(2, lang)
+        Dim taux As String = rt.Libelle(1, lang) & If(rt.AvecTaxe2, Choose3(lang, " et ", " and ", " y ") & rt.Libelle(2, lang), "")
+        Select Case key
+            Case "h2Title" : Return Choose3(lang, "Rapport de remise de taxes (", "Tax remittance report (", "Informe de remesa de impuestos (") & noms & ")"
+            Case "tpsTitre" : Return rt.Titre(1, lang)
+            Case "tvqTitre" : Return rt.Titre(2, lang)
+            Case "lblTPS" : Return n1
+            Case "lblTVQ" : Return n2
+            Case "tpsNette" : Return Choose3(lang, n1 & " nette à remettre", "Net " & n1 & " to remit", n1 & " neto a remitir")
+            Case "tvqNette" : Return Choose3(lang, n2 & " nette à remettre", "Net " & n2 & " to remit", n2 & " neto a remitir")
+            Case "rtiAchats"
+                If pst Then Return Choose3(lang, n2 & " sur achats (non récupérable)", n2 & " on purchases (not recoverable)", n2 & " sobre compras (no recuperable)")
+                Return Nothing
+            Case "totalARemettre"
+                If pst Then Return Choose3(lang, "TOTAL À REMETTRE (ARC ET PROVINCE)", "TOTAL TO REMIT (CRA AND PROVINCE)", "TOTAL A REMITIR (ARC Y PROVINCIA)")
+                Return Choose3(lang, "TOTAL À REMETTRE À L’ARC", "TOTAL TO REMIT TO THE CRA", "TOTAL A REMITIR A LA ARC")
+            Case "noteRemb" : Return Choose3(lang, "Rien à remettre : un remboursement de {0} est à réclamer. Produisez quand même la déclaration TPS/TVH auprès de l’ARC, puis marquez-la produite.", "Nothing to remit: a refund of {0} is to be claimed. File the GST/HST return with the CRA anyway, then mark it as filed.", "Nada que remitir: hay que reclamar un reembolso de {0}. Presente igualmente la declaración GST/HST ante la ARC y luego márquela como presentada.")
+            Case "detailEcart" : Return Choose3(lang, "Rapport finalisé : ses montants sont figés, mais les écritures de la période ont changé depuis (écart " & n1 & " {0}, " & If(rt.AvecTaxe2, n2, "—") & " {1}). Le détail montre les écritures actuelles.", "Finalized report: its amounts are frozen, but the period’s entries have changed since (difference " & n1 & " {0}, " & If(rt.AvecTaxe2, n2, "—") & " {1}). The detail shows the current entries.", "Informe finalizado: sus importes están fijados, pero los asientos del período cambiaron desde entonces (diferencia " & n1 & " {0}, " & If(rt.AvecTaxe2, n2, "—") & " {1}). El detalle muestra los asientos actuales.")
+            Case "lienMonDossier" : Return Choose3(lang, "Ouvrir Mon dossier d’entreprise (ARC)", "Open My Business Account (CRA)", "Abrir Mi cuenta de empresa (ARC)")
+            Case "lienMonDossierAide"
+                If pst Then Return Choose3(lang, "Produisez la déclaration TPS/TVH et payez la " & n1 & " à l’ARC ; la " & n2 & " se déclare et se paie à part, à " & prov & ". Confirmez ensuite la remise ici.", "File the GST/HST return and pay the " & n1 & " to the CRA; the " & n2 & " is filed and paid separately to " & prov & ". Then confirm the remittance here.", "Presente la declaración GST/HST y pague el " & n1 & " a la ARC; el " & n2 & " se declara y se paga aparte, a " & prov & ". Luego confirme la remesa aquí.")
+                Return Choose3(lang, "Produisez la déclaration TPS/TVH et payez à l’ARC, puis confirmez la remise ici.", "File the GST/HST return and pay the CRA, then confirm the remittance here.", "Presente la declaración GST/HST y pague a la ARC, luego confirme la remesa aquí.")
+            Case "docTitre" : Return Choose3(lang, "Pourquoi et comment remettre la ", "Why and how to remit ", "¿Por qué y cómo remitir el ") & et & Choose3(lang, " ?", "?", "?")
+            Case "docIntro" : Return Choose3(lang, "Quand vous facturez la " & et & ", vous les percevez pour le gouvernement : cet argent ne vous appartient pas. À chaque période, vous déclarez ce que vous avez perçu, vous déduisez la taxe payée sur vos achats d’affaires quand elle est récupérable, et vous remettez la différence.", "When you charge " & et & ", you collect them for the government: this money is not yours. Each period, you report what you collected, deduct the tax paid on your business purchases when it is recoverable, and remit the difference.", "Cuando factura el " & et & ", lo recauda para el gobierno: ese dinero no le pertenece. En cada período, declara lo recaudado, deduce el impuesto pagado en sus compras de negocio cuando es recuperable y remite la diferencia.")
+            Case "docP1" : Return Choose3(lang, "La " & taux & " ajoutée à vos factures est détenue en fiducie. Ne pas la remettre expose à des pénalités, à des intérêts et, pour une société, à la responsabilité personnelle des administrateurs. Mieux vaut garder ces montants à part dès l’encaissement.", taux & " added to your invoices is held in trust. Not remitting it exposes you to penalties, interest and, for a corporation, the directors’ personal liability. It is best to set these amounts aside as soon as they are collected.", "El " & taux & " añadido a sus facturas se guarda en fideicomiso. No remitirlo expone a penalidades, intereses y, para una sociedad, a la responsabilidad personal de los administradores. Conviene apartar esos importes desde el cobro.")
+            Case "docT2" : Return Choose3(lang, "2. Le calcul : perçu moins CTI", "2. The calculation: collected minus ITCs", "2. El cálculo: recaudado menos CTI")
+            Case "docP2"
+                Dim s As String = Choose3(lang, n1 & " nette = " & n1 & " perçue sur vos ventes − crédits de taxe sur les intrants (CTI) sur vos achats et dépenses d’affaires, ± ajustements. Un CTI n’est permis qu’avec une facture du fournisseur portant son numéro de TPS/TVH.", "Net " & n1 & " = " & n1 & " collected on your sales − input tax credits (ITCs) on your business purchases and expenses, ± adjustments. An ITC is allowed only with a supplier invoice showing its GST/HST number.", n1 & " neto = " & n1 & " recaudado en sus ventas − créditos de impuesto sobre insumos (CTI) en sus compras y gastos de negocio, ± ajustes. Un CTI solo se permite con una factura del proveedor que muestre su número GST/HST.")
+                If pst Then s &= Choose3(lang, " La " & n2 & " payée à vos fournisseurs n’est pas récupérable : elle fait partie du coût de vos achats (l’ERP la passe dans la charge).", " The " & n2 & " paid to your suppliers is not recoverable: it is part of the cost of your purchases (the ERP posts it to the expense).", " El " & n2 & " pagado a sus proveedores no es recuperable: forma parte del costo de sus compras (el ERP lo registra en el gasto).")
+                Return s
+            Case "docT3"
+                If pst Then Return Choose3(lang, "3. Deux déclarations séparées", "3. Two separate returns", "3. Dos declaraciones separadas")
+                Return Choose3(lang, "3. Une seule déclaration, à l’ARC", "3. A single return, to the CRA", "3. Una sola declaración, a la ARC")
+            Case "docP3"
+                Select Case rt.Regime
+                    Case "TVH" : Return Choose3(lang, "La TVH remplace la TPS et la taxe de vente provinciale : vous produisez une seule déclaration TPS/TVH et faites un seul paiement à l’Agence du revenu du Canada. La TVH payée sur vos achats d’affaires est entièrement récupérable par les CTI.", "HST replaces GST and the provincial sales tax: you file a single GST/HST return and make a single payment to the Canada Revenue Agency. HST paid on your business purchases is fully recoverable through ITCs.", "El HST reemplaza al GST y al impuesto provincial: usted presenta una sola declaración GST/HST y hace un solo pago a la Agencia de ingresos de Canadá. El HST pagado en sus compras de negocio es totalmente recuperable mediante los CTI.")
+                    Case "PST" : Return Choose3(lang, "La " & n1 & " se déclare et se paie à l’ARC (déclaration TPS/TVH). La " & n2 & " se déclare et se paie séparément à " & prov & ", avec sa propre inscription, sa propre fréquence et sa propre déclaration. Le total du rapport réunit les deux ; payez chaque partie au bon organisme.", "The " & n1 & " is filed and paid to the CRA (GST/HST return). The " & n2 & " is filed and paid separately to " & prov & ", with its own registration, frequency and return. The report total combines both; pay each part to the right agency.", "El " & n1 & " se declara y se paga a la ARC (declaración GST/HST). El " & n2 & " se declara y se paga aparte a " & prov & ", con su propia inscripción, frecuencia y declaración. El total del informe reúne ambos; pague cada parte al organismo correcto.")
+                    Case Else : Return Choose3(lang, "Votre province n’a pas de taxe de vente provinciale : seule la TPS se déclare, dans la déclaration TPS/TVH produite auprès de l’Agence du revenu du Canada.", "Your province has no provincial sales tax: only GST is reported, on the GST/HST return filed with the Canada Revenue Agency.", "Su provincia no tiene impuesto provincial a las ventas: solo se declara el GST, en la declaración GST/HST presentada ante la Agencia de ingresos de Canadá.")
+                End Select
+            Case "docP5" : Return Choose3(lang, "Quand vos CTI dépassent la taxe perçue (beaucoup d’achats, ventes détaxées ou exportations), la déclaration TPS/TVH donne un remboursement. Il faut quand même la produire pour l’obtenir.", "When your ITCs exceed the tax collected (many purchases, zero-rated sales or exports), the GST/HST return gives a refund. You still have to file it to get it.", "Cuando sus CTI superan el impuesto recaudado (muchas compras, ventas de tasa cero o exportaciones), la declaración GST/HST da un reembolso. Hay que presentarla igualmente para obtenerlo.")
+            Case "docP6"
+                Dim s As String = Choose3(lang, "On produit et on paie la déclaration TPS/TVH dans Mon dossier d’entreprise de l’ARC (ou par IMPÔTNET TPS/TVH), par la banque en ligne (fournisseur « Receveur général – TPS/TVH ») ou au comptoir de son institution financière. Une déclaration ou un paiement en retard entraîne des pénalités et des intérêts.", "You file and pay the GST/HST return in the CRA’s My Business Account (or GST/HST NETFILE), through online banking (payee ""Receiver General – GST/HST"") or at your financial institution’s counter. A late return or payment brings penalties and interest.", "La declaración GST/HST se presenta y se paga en Mi cuenta de empresa de la ARC (o por GST/HST NETFILE), por banca en línea (beneficiario «Receiver General – GST/HST») o en la ventanilla de su institución financiera. Una declaración o un pago atrasado conlleva penalidades e intereses.")
+                If pst Then s &= Choose3(lang, " La " & n2 & " se produit et se paie dans le service en ligne de " & prov & ".", " The " & n2 & " is filed and paid in the online service of " & prov & ".", " El " & n2 & " se presenta y se paga en el servicio en línea de " & prov & ".")
+                Return s
+            Case "docP7" : Return Choose3(lang, "Elle calcule, à partir de vos factures comptabilisées, la taxe perçue, les CTI et le montant net de chaque période, et liste les rapports de l’exercice. Marquer un rapport comme remis le fige et passe l’écriture de remise en comptabilité ; « Annuler la remise » la contrepasse. Elle n’envoie ni la déclaration ni l’argent : cela se fait dans les services en ligne du gouvernement.", "From your posted invoices, it calculates the tax collected, the ITCs and the net amount of each period, and lists the year’s reports. Marking a report as remitted locks it and posts the remittance entry; Cancel the remittance reverses it. It does not send the return or the money: that is done in the government’s online services.", "A partir de sus facturas contabilizadas, calcula el impuesto recaudado, los CTI y el importe neto de cada período, y lista los informes del ejercicio. Marcar un informe como remitido lo fija y registra el asiento de remesa; «Anular la remesa» lo revierte. No envía ni la declaración ni el dinero: eso se hace en los servicios en línea del gobierno.")
+            Case "docE2" : Return Choose3(lang, "Contrôlez le détail " & noms & " : taxe perçue, CTI et ajustements.", "Check the " & noms & " detail: tax collected, ITCs and adjustments.", "Controle el detalle " & noms & ": impuesto recaudado, CTI y ajustes.")
+            Case "docE3"
+                Dim s As String = Choose3(lang, "Dans Mon dossier d’entreprise de l’ARC, produisez la déclaration TPS/TVH et payez avant l’échéance ; notez le numéro de confirmation.", "In the CRA’s My Business Account, file the GST/HST return and pay before the due date; note the confirmation number.", "En Mi cuenta de empresa de la ARC, presente la declaración GST/HST y pague antes del vencimiento; anote el número de confirmación.")
+                If pst Then s &= Choose3(lang, " Faites de même pour la " & n2 & " auprès de " & prov & ".", " Do the same for the " & n2 & " with " & prov & ".", " Haga lo mismo con el " & n2 & " ante " & prov & ".")
+                Return s
+            Case "docE5" : Return Choose3(lang, "Conservez les factures qui appuient vos CTI : l’ARC peut les demander pendant six ans.", "Keep the invoices that support your ITCs: the CRA can ask for them for six years.", "Conserve las facturas que respaldan sus CTI: la ARC puede pedirlas durante seis años.")
+            Case Else : Return Nothing
+        End Select
+    End Function
+
     Protected Function L(key As String) As String
         Dim lang As String = CurrentLang
+        ' (T503) Hors Québec : libellés selon la province (TVH, TPS seule, TPS + TVP)
+        If RegimeTaxe().Regime <> "QC" Then
+            Dim alt As String = LProvince(key, lang)
+            If alt IsNot Nothing Then Return alt
+        End If
         Select Case key
             Case "rubrique" : Return Choose3(lang, "Comptabilité", "Accounting", "Contabilidad")
             Case "pageTitle" : Return Choose3(lang, "Rapport de remise de taxes", "Tax remittance report", "Informe de remesa de impuestos")
@@ -530,7 +605,7 @@ Partial Public Class wbfRapportTaxe
     End Function
 
     Private Function UrlMonDossier() As String
-        Dim cle As String = If(CurrentLang = "en", "URL_RQ_DOSSIER_EN", "URL_RQ_DOSSIER_FR")
+        Dim cle As String = If(RegimeTaxe().Regime = "QC", If(CurrentLang = "en", "URL_RQ_DOSSIER_EN", "URL_RQ_DOSSIER_FR"), If(CurrentLang = "en", "URL_ARC_DOSSIER_EN", "URL_ARC_DOSSIER_FR"))   ' (T503) hors Québec : ARC
         Try
             Dim p As New Collection
             p.Add(New SqlParameter("@Parameter", cle))

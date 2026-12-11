@@ -228,10 +228,10 @@ Public Class InvoicePdfBuilder
                         Ligne(c, inv.CompanyPhone, t)
                         Ligne(c, inv.CompanyEmail, t)
                         If Not String.IsNullOrEmpty(inv.CompanyTpsNumber) Then
-                            c.Item().PaddingTop(4).Text("TPS : " & inv.CompanyTpsNumber).FontSize(t.Taille - 1).FontColor(CLR_TEXT_MUTED)
+                            c.Item().PaddingTop(4).Text(inv.NomT1 & " : " & inv.CompanyTpsNumber).FontSize(t.Taille - 1).FontColor(CLR_TEXT_MUTED)
                         End If
-                        If Not String.IsNullOrEmpty(inv.CompanyTvqNumber) Then
-                            c.Item().Text("TVQ : " & inv.CompanyTvqNumber).FontSize(t.Taille - 1).FontColor(CLR_TEXT_MUTED)
+                        If Not String.IsNullOrEmpty(inv.CompanyTvqNumber) AndAlso Not String.IsNullOrEmpty(inv.NomT2) Then
+                            c.Item().Text(inv.NomT2 & " : " & inv.CompanyTvqNumber).FontSize(t.Taille - 1).FontColor(CLR_TEXT_MUTED)
                         End If
                     End Sub)
 
@@ -319,8 +319,8 @@ Public Class InvoicePdfBuilder
         boite.Column(
             Sub(c)
                 BuildTotalLine(c, "Sous-total", inv.SubTotal, t)
-                If inv.Tps > 0 Then BuildTotalLine(c, "TPS (" & inv.TpsRate.ToString("0.###") & " %)", inv.Tps, t)
-                If inv.Tvq > 0 Then BuildTotalLine(c, "TVQ (" & inv.TvqRate.ToString("0.###") & " %)", inv.Tvq, t)
+                If inv.Tps > 0 Then BuildTotalLine(c, inv.NomT1 & " (" & inv.TpsRate.ToString("0.###") & " %)", inv.Tps, t)
+                If inv.Tvq > 0 Then BuildTotalLine(c, If(inv.NomT2 = "", "TVQ", inv.NomT2) & " (" & inv.TvqRate.ToString("0.###") & " %)", inv.Tvq, t)
 
                 c.Item().PaddingVertical(5).LineHorizontal(0.5F).LineColor(CLR_LINE_DARK)
 
@@ -499,6 +499,9 @@ Public Class InvoiceData
     Public Property TpsRate As Decimal = 5D
     Public Property Tps As Decimal
     Public Property TvqRate As Decimal = 9.975D
+    ''' <summary>(T503) Noms des taxes selon la province de la compagnie : TPS/TVH, et TVQ/TVP/TVD (vide = aucune).</summary>
+    Public Property NomT1 As String = "TPS"
+    Public Property NomT2 As String = "TVQ"
     Public Property Tvq As Decimal
     Public Property Total As Decimal
 

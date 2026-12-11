@@ -170,6 +170,24 @@ Public Class clsData
         End Set
     End Property
 
+    ''' <summary>(T503) Le régime de taxes de la compagnie de session (province → taux et noms des taxes), lu une fois par requête.</summary>
+    Public Function RegimeTaxe() As clsRegimeTaxe
+        Const cle As String = "__regimeTaxe"
+        Dim ctx = HttpContext.Current
+        If ctx IsNot Nothing AndAlso TypeOf ctx.Items(cle) Is clsRegimeTaxe Then Return DirectCast(ctx.Items(cle), clsRegimeTaxe)
+        Dim x As clsRegimeTaxe
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            Dim ds As DataSet = ExecuteSQLds("s1125GetRegimeTaxe", p)
+            x = clsRegimeTaxe.DepuisLigne(If(ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0, ds.Tables(0).Rows(0), Nothing))
+        Catch
+            x = New clsRegimeTaxe()
+        End Try
+        If ctx IsNot Nothing Then ctx.Items(cle) = x
+        Return x
+    End Function
+
     Public Property UserId() As Integer
         Get
             Try

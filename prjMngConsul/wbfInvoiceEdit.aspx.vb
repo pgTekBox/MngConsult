@@ -115,6 +115,11 @@ Public Class wbfInvoiceEdit
     ''' lecture seule quand la facture est comptabilisée.
     ''' </summary>
     Private Sub wbfInvoiceEdit_PreRender(sender As Object, e As EventArgs) Handles Me.PreRender
+        ' (T503) Noms et taux des taxes selon la province de la compagnie ; la 2e taxe seulement si elle existe
+        Dim rt As clsRegimeTaxe = RegimeTaxe()
+        litCapTax1.Text = Server.HtmlEncode(rt.Libelle(1, CurrentLang))
+        litCapTax2.Text = Server.HtmlEncode(rt.Libelle(2, CurrentLang))
+        phTax2.Visible = rt.AvecTaxe2 OrElse MontantAffiche(lblTax2.Text) <> 0D
         litRubrique.Text = Server.HtmlEncode(L("rubrique"))
         Dim no As String = lblDocNumber.Text.Trim()      ' déjà encodé par ShowDocNumber
         litTitre.Text = If(no.Length > 0, Server.HtmlEncode(L("invoiceTitle")) & " " & no,
@@ -1273,5 +1278,12 @@ Public Class wbfInvoiceEdit
     End Sub
 
 
-End Class
+    ''' <summary>(T503) Un montant affiché (« 1 234,56 », « 0.00 ») en nombre ; 0 si illisible.</summary>
+    Private Shared Function MontantAffiche(s As String) As Decimal
+        Dim t As String = (If(s, "")).Replace(ChrW(160), "").Replace(" ", "").Replace("$", "").Replace(",", ".")
+        Dim d As Decimal
+        If Decimal.TryParse(t, Globalization.NumberStyles.Any, Globalization.CultureInfo.InvariantCulture, d) Then Return d
+        Return 0D
+    End Function
 
+End Class

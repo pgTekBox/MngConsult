@@ -379,7 +379,9 @@
                         </div>
                     </div>
 
-                    <!-- TVQ -->
+                    <%-- (T503) 2e taxe : TVQ, TVP ou TVD ; cachée quand la province n'en a pas --%>
+
+                    <asp:PlaceHolder ID="phBlocTvq" runat="server">
                     <div class="tax-block">
                         <h4><asp:Literal ID="litTVQTitre" runat="server" /></h4>
                         <div class="tax-line">
@@ -395,6 +397,9 @@
                             <span class="val"><asp:Literal ID="litTVQNette" runat="server" /></span>
                         </div>
                     </div>
+
+
+                    </asp:PlaceHolder>
                 </div>
 
                 <!-- Total à remettre -->
@@ -540,7 +545,7 @@
             document.getElementById('rmTitre').textContent = L.titre || '';
             document.getElementById('rmCorps').innerHTML =
                 '<div class="rm-periode">' + rmEsc(d.periode) + (d.limite ? '<span>' + rmEsc(d.limite) + '</span>' : '') + '</div>' +
-                '<table class="rm-mt">' + bloc(L.tps, d.tpsP, L.cti, d.tpsA, d.ctiAj, L.tpsN, d.tpsN) + bloc(L.tvq, d.tvqP, L.rti, d.tvqA, d.rtiAj, L.tvqN, d.tvqN) + '</table>' +
+                '<table class="rm-mt">' + bloc(L.tps, d.tpsP, L.cti, d.tpsA, d.ctiAj, L.tpsN, d.tpsN) + (L.t2 === '0' ? '' : bloc(L.tvq, d.tvqP, L.rti, d.tvqA, d.rtiAj, L.tvqN, d.tvqN)) + '</table>' +
                 '<div class="rm-total"><span>' + rmEsc(L.total) + '</span><b>' + rmEsc(d.total) + '</b></div>' +
                 (L.lienUrl ? '<div class="rm-lien"><a href="' + rmEsc(L.lienUrl) + '" target="_blank" rel="noopener noreferrer">' + rmEsc(L.lienTxt) +
                     ' <span aria-hidden="true">↗</span></a><span>' + rmEsc(L.lienAide) + '</span></div>' : '') +

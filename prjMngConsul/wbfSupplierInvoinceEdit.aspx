@@ -767,11 +767,14 @@
                             <asp:Label ID="lblTax1" runat="server" Text="0.00" /></strong>
                     </div>
 
+                    <%-- (T503) Deuxième taxe (TVQ, TVP ou TVD) : cachée quand la province n'en a pas --%>
+                    <asp:PlaceHolder ID="phTax2" runat="server">
                     <div class="tot"><asp:Literal ID="litCapTvq" runat="server" /></div>
                     <div class="tot" style="justify-self: end;">
                         <strong>
                             <asp:Label ID="lblTax2" runat="server" Text="0.00" /></strong>
                     </div>
+                    </asp:PlaceHolder>
 
                     <div class="tot"><asp:Literal ID="litCapTotal" runat="server" /></div>
                     <div class="tot" style="justify-self: end;">
@@ -1019,8 +1022,8 @@
                 el.value = (neg ? "-" : "") + v;
             }
 
-            var TAX_TPS = 0.05;
-            var TAX_TVQ = 0.09975;
+            var TAX_TPS = <%= RegimeTaxe().TauxJs(1) %>;   // T503 : taux de la province de la compagnie
+            var TAX_TVQ = <%= RegimeTaxe().TauxJs(2) %>;
             // T467 : Id des statuts « Taxable » (un par compagnie), pas seulement l'Id 1.
             var TAXABLE_IDS = <%= TaxableIdsJs() %>;
 

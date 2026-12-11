@@ -220,6 +220,8 @@ Partial Public Class wbfSupplierInvoinceEdit
     '''</remarks>
     Protected WithEvents lblTax2 As Global.System.Web.UI.WebControls.Label
 
+    Protected WithEvents phTax2 As Global.System.Web.UI.WebControls.PlaceHolder
+
     '''<summary>
     '''lblTotal control.
     '''</summary>

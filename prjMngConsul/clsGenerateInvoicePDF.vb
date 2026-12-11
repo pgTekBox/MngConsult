@@ -78,6 +78,21 @@
     End Function
 
     ''' <summary>Lit une colonne texte de façon sûre (colonne absente ou NULL → "").</summary>
+    ''' <summary>
+    ''' (T503) Noms et taux des taxes selon la province de la compagnie (colonnes NomT1/NomT2/RegimeTaxe/TauxT1/TauxT2
+    ''' de s0115 et s1102) : « TVH (13 %) » en Ontario, pas de 2e taxe en Alberta, « TVP » en Colombie-Britannique.
+    ''' Le numéro de TVQ ne s'imprime qu'au Québec.
+    ''' </summary>
+    Private Shared Sub RegimeTaxePdf(inv As InvoiceData, r As DataRow)
+        If Not r.Table.Columns.Contains("NomT1") Then Return
+        Dim n1 As String = ColStr(r, "NomT1"), n2 As String = ColStr(r, "NomT2"), reg As String = ColStr(r, "RegimeTaxe")
+        If n1 <> "" Then inv.NomT1 = n1
+        inv.NomT2 = n2
+        If reg <> "" AndAlso reg <> "QC" Then inv.CompanyTvqNumber = ""
+        If r.Table.Columns.Contains("TauxT1") AndAlso Not r.IsNull("TauxT1") Then inv.TpsRate = CDec(r("TauxT1")) * 100D
+        If r.Table.Columns.Contains("TauxT2") AndAlso Not r.IsNull("TauxT2") AndAlso CDec(r("TauxT2")) > 0D Then inv.TvqRate = CDec(r("TauxT2")) * 100D
+    End Sub
+
     Private Shared Function ColStr(r As DataRow, col As String) As String
         If r Is Nothing OrElse Not r.Table.Columns.Contains(col) OrElse r.IsNull(col) Then Return ""
         Return r(col).ToString().Trim()
@@ -155,6 +170,7 @@
         Dim coHst As String = ColStr(r, "CoHstNo")
         inv.CompanyTpsNumber = If(coGst <> "", coGst, coHst)
         inv.CompanyTvqNumber = ColStr(r, "CoQstNo")
+        RegimeTaxePdf(inv, r)
 
         ' Bas de facture : conditions de paiement + notes (paramètres PDF).
         inv.PaymentTerms = ColStr(r, "CoPaymentTerms")
@@ -246,6 +262,7 @@
         Dim coGst As String = ColStr(r, "CoGstNo")
         inv.CompanyTpsNumber = If(coGst <> "", coGst, ColStr(r, "CoHstNo"))
         inv.CompanyTvqNumber = ColStr(r, "CoQstNo")
+        RegimeTaxePdf(inv, r)
         If r.Table.Columns.Contains("CoLogo") AndAlso Not r.IsNull("CoLogo") Then inv.LogoBytes = CType(r("CoLogo"), Byte())
 
         ' Soumission

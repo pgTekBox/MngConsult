@@ -156,8 +156,10 @@ Public Class wbfSupplierInvoinceEdit
         SetLiteral(Me, "litColTx", L("colTx"))
         SetLiteral(Me, "litColOrder", L("colOrder"))
         SetLiteral(Me, "litCapSubTotal", L("subTotal"))
-        SetLiteral(Me, "litCapTps", L("tps"))
-        SetLiteral(Me, "litCapTvq", L("tvq"))
+        ' (T503) Noms et taux des taxes selon la province de la compagnie
+        Dim rt As clsRegimeTaxe = RegimeTaxe()
+        SetLiteral(Me, "litCapTps", Server.HtmlEncode(rt.Libelle(1, CurrentLang)))
+        SetLiteral(Me, "litCapTvq", Server.HtmlEncode(rt.Libelle(2, CurrentLang)))
         SetLiteral(Me, "litCapTotal", L("total"))
 
         lblPostedBadge.Text = L("postedBadge")
@@ -1104,6 +1106,8 @@ Public Class wbfSupplierInvoinceEdit
 
 ''' <summary>Signature « Portail du client » : rubrique de l'en-tête (css/edition-60s.css).</summary>
     Private Sub F60_PreRender(sender As Object, e As EventArgs) Handles Me.PreRender
+        ' (T503) La deuxième taxe ne paraît que si la province en a une (ou si la pièce en porte déjà)
+        phTax2.Visible = RegimeTaxe().AvecTaxe2 OrElse MontantAffiche(lblTax2.Text) <> 0D
         Dim lg As String = CurrentLang
         ' Le titre suit le genre de la pièce : une dépense n'est pas une facture fournisseur
         ' (réglée à la saisie, sans échéance ni reste à payer).
@@ -1118,5 +1122,12 @@ Public Class wbfSupplierInvoinceEdit
         If depense Then SetLiteral(Me, "litLblInvoiceDate", Choose3(lg, "Date de la dépense", "Expense date", "Fecha del gasto"))
     End Sub
 
-End Class
+    ''' <summary>(T503) Un montant affiché (« 1 234,56 », « 0.00 ») en nombre ; 0 si illisible.</summary>
+    Private Shared Function MontantAffiche(s As String) As Decimal
+        Dim t As String = (If(s, "")).Replace(ChrW(160), "").Replace(" ", "").Replace("$", "").Replace(",", ".")
+        Dim d As Decimal
+        If Decimal.TryParse(t, Globalization.NumberStyles.Any, Globalization.CultureInfo.InvariantCulture, d) Then Return d
+        Return 0D
+    End Function
 
+End Class

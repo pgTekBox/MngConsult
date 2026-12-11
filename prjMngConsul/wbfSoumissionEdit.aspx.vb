@@ -434,6 +434,11 @@ Public Class wbfSoumissionEdit
         litColArticle.Text = L("colArticle") : litColQte.Text = L("colQte") : litColPrix.Text = L("colPrix")
         litColTx.Text = "Tx" : litColMontant.Text = L("colMontant") : litAjout.Text = L("ajout")
         litSousTotal.Text = L("sousTotal") : litTotal.Text = L("total") : litFermer.Text = L("fermer")
+        ' (T503) Noms et taux des taxes de la province de la compagnie
+        Dim rt As clsRegimeTaxe = RegimeTaxe()
+        litNomT1.Text = Server.HtmlEncode(rt.Libelle(1, CurrentLang))
+        litNomT2.Text = Server.HtmlEncode(rt.Libelle(2, CurrentLang))
+        pnlTvq.Visible = rt.AvecTaxe2
         litLblCourriel.Text = L("courriel") : btnEnvoyer.Text = L("envoyer")
         btnSave.Text = L("enregistrer") : btnConvertir.Text = L("convertir") : btnAccepter.Text = L("accepter")
         btnRefuser.Text = L("refuser") : btnRouvrir.Text = L("rouvrir") : btnAnnuler.Text = L("annulerSoum")
@@ -479,7 +484,11 @@ Public Class wbfSoumissionEdit
             Case "ajout" : Return Choose3(lang, "+ Ajouter une ligne", "+ Add a line", "+ Añadir una línea")
             Case "sansProduit" : Return Choose3(lang, "(sans produit)", "(no product)", "(sin producto)")
             Case "descPh" : Return Choose3(lang, "Description", "Description", "Descripción")
-            Case "taxable" : Return Choose3(lang, "Taxable (TPS et TVQ)", "Taxable (GST and QST)", "Gravable (TPS y TVQ)")
+            Case "taxable"
+                ' (T503) Les taxes de la province : « Taxable (TVH) », « Taxable (TPS et TVQ) »…
+                Dim rt As clsRegimeTaxe = RegimeTaxe()
+                Dim noms As String = rt.Nom(1, lang) & If(rt.AvecTaxe2, Choose3(lang, " et ", " and ", " y ") & rt.Nom(2, lang), "")
+                Return Choose3(lang, "Taxable (", "Taxable (", "Gravable (") & noms & ")"
             Case "suppr" : Return Choose3(lang, "Retirer la ligne", "Remove the line", "Quitar la línea")
             Case "sousTotal" : Return Choose3(lang, "Sous-total", "Subtotal", "Subtotal")
             Case "total" : Return Choose3(lang, "Total", "Total", "Total")
