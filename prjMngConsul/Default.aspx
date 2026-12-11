@@ -121,6 +121,11 @@
     .ac-modal-ov{ position:fixed; inset:0; z-index:100000; background:rgba(16,28,51,.45); display:flex; align-items:center; justify-content:center; padding:16px; }
     .ac-modal{ background:#FFFFFF; border-radius:16px; box-shadow:0 20px 60px rgba(16,28,51,.35); max-width:420px; width:100%; padding:24px; }
     .ac-modal-msg{ margin:0 0 20px; font-size:15px; font-weight:600; color:#1B2B46; line-height:1.5; white-space:pre-line; }
+    .ac-liens{ display:flex; flex-wrap:wrap; gap:6px 18px; align-items:baseline; padding:10px 14px; margin:0 0 12px; border:1px solid #C9D3E1; border-radius:12px; background:#F4F7FB; }
+    .ac-liens a{ font-weight:800; color:#1B4F9C; text-decoration:none; }
+    .ac-liens a:hover{ text-decoration:underline; }
+    .ac-liens span{ flex-basis:100%; font-size:13px; color:#5B6B86; }
+    .ac-modal .ac-liens{ margin:-8px 0 18px; }
     .ac-modal-btns{ display:flex; gap:10px; justify-content:flex-end; }
     .ac-modal-btn{ min-height:40px; padding:0 18px; border:none; border-radius:999px; background:#1B4F9C; color:#FFFFFF; font-size:14px; font-weight:800; cursor:pointer; }
     .ac-modal-btn:hover{ background:#163F7E; }
@@ -257,6 +262,8 @@
         var bx = document.createElement('div'); bx.className = 'ac-modal';
         bx.setAttribute('role', 'dialog'); bx.setAttribute('aria-modal', 'true');
         var p = document.createElement('p'); p.className = 'ac-modal-msg'; p.textContent = opts.message || ''; bx.appendChild(p);
+        // (T499) Liens facultatifs sous le message : [{ t: texte, href: adresse }], nouvel onglet.
+        if (opts.liens && opts.liens.length) { bx.appendChild(acLiens(opts.liens, opts.liensAide)); }
         var row = document.createElement('div'); row.className = 'ac-modal-btns';
         function close() { if (ov.parentNode) ov.parentNode.removeChild(ov); document.removeEventListener('keydown', onKey); }
         function onKey(e) { if (e.key === 'Escape') { close(); if (opts.onCancel) opts.onCancel(); } }
@@ -274,6 +281,17 @@
         ov.addEventListener('click', function (e) { if (e.target === ov) { close(); if (opts.onCancel) opts.onCancel(); } });
         document.addEventListener('keydown', onKey);
         document.body.appendChild(ov); ok.focus();
+    }
+    // (T499) Bloc de liens externes (Mon dossier RQ / ARC) : nouvel onglet, adresses https des paramètres.
+    function acLiens(liens, aide) {
+        var bl = document.createElement('div'); bl.className = 'ac-liens';
+        liens.forEach(function (x) {
+            if (!x.href) return;
+            var a = document.createElement('a'); a.href = x.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+            a.textContent = x.t + ' ↗'; bl.appendChild(a);
+        });
+        if (aide) { var s = document.createElement('span'); s.textContent = aide; bl.appendChild(s); }
+        return bl;
     }
     // « Facturer » : comptabilise directement le brouillon lié au RDV (crée la
     // facture définitive), puis recharge le tableau de bord. Si le brouillon n'a
@@ -831,6 +849,7 @@
                         var lg = el('div', 'ligne'); lg.appendChild(el('b', '', x[0])); lg.appendChild(el('span', '', x[1])); lg.appendChild(el('strong', '', x[2])); fd.appendChild(lg);
                     });
                     d.appendChild(fd);
+                    if (liensDAS().length) { d.appendChild(acLiens(liensDAS(), T.lienDASAide)); }
                     var gd = el('div', 'actions');
                     var bRd = bouton('ac-btn', T.btnRemiseFaite); bRd.addEventListener('click', function () { remiseDAS(a, bRd); }); gd.appendChild(bRd);
                     var lf = el('a', 'ac-btn clair', T.btnFreqRemise); lf.href = 'wbfsetting.aspx'; gd.appendChild(lf);
@@ -855,9 +874,13 @@
     // fournisseur SMS n'est branché. Courriel : confirmation, puis dépôt dans MailService.
     // Note la remise des DAS de la période (s0996), puis recharge le tableau de bord :
     // la synchronisation des activités retire alors l'activité.
+    function liensDAS() {
+        return [{ t: T.lienRQ, href: T.urlRQ }, { t: T.lienARC, href: T.urlARC }].filter(function (x) { return !!x.href; });
+    }
     function remiseDAS(a, btn) {
         acModal({
             message: fmt(T.confRemiseDAS, a.periode), confirm: true, okText: T.btnRemiseFaite,
+            liens: liensDAS(),
             onOk: function () {
                 btn.disabled = true;
                 fetch('RemiseDAS.ashx', {

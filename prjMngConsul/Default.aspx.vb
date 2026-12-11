@@ -755,7 +755,30 @@ Public Class _Default
         }
         Dim t As New Dictionary(Of String, String)
         For Each k As String In cles : t(k) = L(k) : Next
+        ' (T499) Remise des DAS : liens vers Mon dossier de Revenu Québec et de l'ARC (paramètres globaux)
+        t("lienRQ") = L("lienRQ") : t("lienARC") = L("lienARC") : t("lienDASAide") = L("lienDASAide")
+        Dim en As Boolean = (CurrentLang = "en")
+        t("urlRQ") = ParametreUrl(If(en, "URL_RQ_DOSSIER_EN", "URL_RQ_DOSSIER_FR"))
+        t("urlARC") = ParametreUrl(If(en, "URL_ARC_DOSSIER_EN", "URL_ARC_DOSSIER_FR"))
         Return t
+    End Function
+
+    ''' <summary>
+    ''' (T499) Une adresse des paramètres globaux (T0000Parameters, s0000GetParameter), modifiable
+    ''' dans l'admin. Seules les adresses https sont rendues ; sinon "" (pas de lien).
+    ''' </summary>
+    Private Function ParametreUrl(cle As String) As String
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@Parameter", cle))
+            Dim ds As DataSet = ExecuteSQLds("s0000GetParameter", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                Dim u As String = Convert.ToString(ds.Tables(0).Rows(0)("Value")).Trim()
+                If u.StartsWith("https://", StringComparison.OrdinalIgnoreCase) Then Return u
+            End If
+        Catch
+        End Try
+        Return ""
     End Function
 
     ''' <summary>Traductions du tableau de bord (fr/en/es).</summary>
@@ -1004,6 +1027,9 @@ Public Class _Default
             Case "btnFreqRemise" : Return Choose3(lang, "Changer la fréquence", "Change the frequency", "Cambiar la frecuencia")
             Case "confRemiseDAS" : Return Choose3(lang, "Noter la remise des retenues à la source pour la période {0} ? L’activité disparaîtra.", "Record the source deductions remittance for {0}? The activity will disappear.", "¿Anotar la remesa de retenciones en la fuente del período {0}? La actividad desaparecerá.")
             Case "remiseDASErreur" : Return Choose3(lang, "La remise n’a pas pu être notée.", "The remittance could not be recorded.", "No se pudo anotar la remesa.")
+            Case "lienRQ" : Return Choose3(lang, "Mon dossier — Revenu Québec", "My Account — Revenu Québec", "Mon dossier — Revenu Québec")
+            Case "lienARC" : Return Choose3(lang, "Mon dossier d’entreprise — ARC", "My Business Account — CRA", "Mon dossier d’entreprise — ARC")
+            Case "lienDASAide" : Return Choose3(lang, "Payez les retenues du Québec à Revenu Québec et les retenues fédérales à l’ARC, puis notez la remise ici.", "Pay the Québec deductions to Revenu Québec and the federal deductions to the CRA, then record the remittance here.", "Pague las retenciones de Quebec a Revenu Québec y las federales a la ARC; luego anote la remesa aquí.")
             Case "btnDeclarer" : Return Choose3(lang, "Préparer la déclaration", "Prepare the return", "Preparar la declaración")
             Case "aTaxesRemettre" : Return Choose3(lang, "à remettre {0}", "to remit {0}", "por remitir {0}")
             Case "aTaxesRemb" : Return Choose3(lang, "remboursement {0}", "refund {0}", "reembolso {0}")
