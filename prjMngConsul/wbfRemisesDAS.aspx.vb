@@ -174,6 +174,9 @@ Partial Public Class wbfRemisesDAS
         Next
         sb.Append("</div>")
 
+        ' (T502) Les remises de l'exercice : une ligne par période de remise
+        sb.Append(ListeExercice(cie, donnees))
+
         ' Historique
         sb.Append("<div class=""rg-carte""><h2>").Append(Server.HtmlEncode(L("historique"))).Append("</h2>")
         If histo.Rows.Count = 0 Then
@@ -212,6 +215,126 @@ Partial Public Class wbfRemisesDAS
         litDonnees.Text = "<script>window.RG_D=" & JsonConvert.SerializeObject(donnees).Replace("</", "<\/") &
                           ";window.RG_L=" & JsonConvert.SerializeObject(libelles).Replace("</", "<\/") & ";</script>"
     End Sub
+
+    ''' <summary>
+    ''' (T502) « Remises de l'exercice » : l'exercice choisi (?ex=Id, sinon l'exercice en cours ; à défaut
+    ''' l'année civile), une ligne par fin de période de remise (fréquence de 60secPaie de chaque
+    ''' gouvernement), le montant dû, remis ou à remettre au fédéral et au Québec (s1124), et un bouton
+    ''' Remettre qui ouvre la boîte sur cette période.
+    ''' </summary>
+    Private Function ListeExercice(cie As DataRow, donnees As Dictionary(Of String, Object)) As String
+        Dim debut As New Date(Date.Today.Year, 1, 1), fin As New Date(Date.Today.Year, 12, 31)
+        Dim annee As String = Date.Today.Year.ToString()
+        Dim exId As Integer
+        Integer.TryParse(Request.QueryString("ex"), exId)
+        Dim ex As DataTable = Nothing
+        Try
+            ex = ExercicesCompagnie()
+        Catch
+        End Try
+        Dim choisi As DataRow = Nothing
+        If ex IsNot Nothing Then
+            For Each r As DataRow In ex.Rows
+                If exId > 0 AndAlso Convert.ToInt32(r("Id")) = exId Then choisi = r
+            Next
+            If choisi Is Nothing Then choisi = ex.Rows.Cast(Of DataRow)().FirstOrDefault(Function(r) Convert.ToBoolean(r("Courant")))
+        End If
+        If choisi IsNot Nothing Then
+            debut = CDate(choisi("DateDebut")) : fin = CDate(choisi("DateFin")) : annee = Txt(choisi("Annee"))
+        End If
+
+        Dim p As New Collection
+        p.Add(New SqlParameter("@CompanyGUID", Company))
+        p.Add(New SqlParameter("@Debut", debut))
+        p.Add(New SqlParameter("@Fin", fin))
+        Dim t As DataTable = ExecuteSQLds("s1124ListPeriodesRemiseDas", p).Tables(0)
+
+        Dim freqF As String = Txt(cie("FrequenceRemiseFederale")), freqQ As String = Txt(cie("FrequenceRemiseQuebec"))
+        Dim avecQ As Boolean = Txt(cie("Province")) = "QC" OrElse t.Select("Gouvernement = 'Q'").Length > 0
+        ' Les fins de période de l'exercice, pour chaque gouvernement
+        Dim fins As New SortedSet(Of Date)
+        Dim finsF As New HashSet(Of Date), finsQ As New HashSet(Of Date)
+        Dim m As New Date(debut.Year, debut.Month, 1)
+        While m <= fin
+            Dim fm As Date = m.AddMonths(1).AddDays(-1)
+            If fm > fin Then fm = fin
+            If freqF <> "T" OrElse m.Month Mod 3 = 0 Then finsF.Add(fm) : fins.Add(fm)
+            If avecQ AndAlso (freqQ <> "T" OrElse m.Month Mod 3 = 0) Then finsQ.Add(fm) : fins.Add(fm)
+            m = m.AddMonths(1)
+        End While
+
+        Dim sb As New StringBuilder("<div class=""rg-carte""><h2>")
+        sb.Append(Server.HtmlEncode(String.Format(L("exTitre"), annee))).Append("</h2>")
+        If ex IsNot Nothing AndAlso ex.Rows.Count > 1 Then
+            sb.Append("<div class=""rg-annee"">").Append(Server.HtmlEncode(L("exercice"))).Append(" ")
+            For Each r As DataRow In ex.Rows
+                Dim id As Integer = Convert.ToInt32(r("Id"))
+                sb.Append("<a href=""wbfRemisesDAS.aspx?ex=").Append(id).Append("""").Append(If(choisi IsNot Nothing AndAlso Convert.ToInt32(choisi("Id")) = id, " class=""choisi""", "")).Append(">")
+                sb.Append(Server.HtmlEncode(Txt(r("Annee")))).Append("</a>")
+            Next
+            sb.Append("</div>")
+        End If
+        sb.Append("<p class=""rg-org"">").Append(Server.HtmlEncode(String.Format(L("exDu"), DateLongue(debut), DateLongue(fin)))).Append("</p>")
+        sb.Append("<table class=""rg-table rg-liste""><thead><tr><th>").Append(Server.HtmlEncode(L("lPeriode"))).Append("</th><th>").Append(Server.HtmlEncode(L("lEcheance")))
+        sb.Append("</th><th>").Append(Server.HtmlEncode(NomGouv("F"))).Append("</th>")
+        If avecQ Then sb.Append("<th>").Append(Server.HtmlEncode(NomGouv("Q"))).Append("</th>")
+        sb.Append("</tr></thead><tbody>")
+        Dim totDu As Decimal = 0D, totRemis As Decimal = 0D
+        For Each f As Date In fins
+            Dim ech As Date = f.AddDays(15)
+            Dim trimestre As Boolean = (freqF = "T" OrElse Not avecQ OrElse freqQ = "T") AndAlso (freqF = "T") AndAlso (Not avecQ OrElse freqQ = "T")
+            Dim libelle As String = If(trimestre, String.Format(L("trimestre"), (f.Month - 1) \ 3 + 1, f.Year), MoisAnnee(f))
+            sb.Append("<tr").Append(If(f >= Date.Today, " class=""avenir""", "")).Append("><td><b>").Append(Server.HtmlEncode(libelle)).Append("</b></td><td>").Append(Server.HtmlEncode(DateCourte(ech))).Append("</td>")
+            For Each g As String In If(avecQ, {"F", "Q"}, {"F"})
+                sb.Append("<td>")
+                If Not If(g = "F", finsF, finsQ).Contains(f) Then
+                    sb.Append("<span class=""rg-gris"">—</span>")
+                Else
+                    Dim r As DataRow = t.Select("Gouvernement = '" & g & "' AND FinPeriode = #" & f.ToString("MM/dd/yyyy", CultureInfo.InvariantCulture) & "#").FirstOrDefault()
+                    sb.Append(Cellule(g, f, ech, r, donnees, totDu, totRemis))
+                End If
+                sb.Append("</td>")
+            Next
+            sb.Append("</tr>")
+        Next
+        sb.Append("</tbody><tfoot><tr><td colspan=""2"">").Append(Server.HtmlEncode(L("exTotal"))).Append("</td><td colspan=""").Append(If(avecQ, 2, 1)).Append(""">")
+        sb.Append(Server.HtmlEncode(String.Format(L("exTotaux"), Montant(totRemis), Montant(totDu - totRemis)))).Append("</td></tr></tfoot></table>")
+        sb.Append("<p class=""rg-note"">").Append(Server.HtmlEncode(L("exNote"))).Append("</p></div>")
+        Return sb.ToString()
+    End Function
+
+    ''' <summary>(T502) La case d'un gouvernement pour une période : remis, à remettre (bouton), en cours ou sans paie.</summary>
+    Private Function Cellule(g As String, f As Date, ech As Date, r As DataRow, donnees As Dictionary(Of String, Object),
+                             ByRef totDu As Decimal, ByRef totRemis As Decimal) As String
+        If r Is Nothing Then Return "<span class=""rg-gris"">" & Server.HtmlEncode(L("aucunePaie")) & "</span>"
+        Dim du As Decimal = Dcm(r("Montant")), remis As Decimal = Dcm(r("MontantRemis"))
+        Dim nb As Integer = Ent(r("NbPaies")), nbR As Integer = Ent(r("NbRemises"))
+        totDu += du : totRemis += remis
+        Dim sb As New StringBuilder()
+        If nbR >= nb Then
+            sb.Append("<span class=""rg-pill ok"">✓ ").Append(Server.HtmlEncode(L("remis"))).Append("</span> <b>").Append(Server.HtmlEncode(Montant(du))).Append("</b>")
+            If Not IsDBNull(r("DernierPaiement")) Then sb.Append("<div class=""rg-sous"">").Append(Server.HtmlEncode(String.Format(L("le"), DateCourte(r("DernierPaiement")))))
+            If Txt(r("Reference")) <> "" Then sb.Append(" · ").Append(Server.HtmlEncode(Txt(r("Reference"))))
+            If Not IsDBNull(r("DernierPaiement")) Then sb.Append("</div>")
+            Return sb.ToString()
+        End If
+        Dim reste As Decimal = du - remis
+        Dim enCours As Boolean = f >= Date.Today
+        Dim retard As Boolean = Not enCours AndAlso ech < Date.Today
+        sb.Append("<span class=""rg-pill ").Append(If(retard, "rt", If(enCours, "an", "af"))).Append(""">")
+        sb.Append(Server.HtmlEncode(L(If(retard, "enRetard", If(enCours, "enCours", "aRemettreCourt"))))).Append("</span> <b>").Append(Server.HtmlEncode(Montant(reste))).Append("</b>")
+        If nbR > 0 Then sb.Append("<div class=""rg-sous"">").Append(Server.HtmlEncode(String.Format(L("partiel"), Montant(remis)))).Append("</div>")
+        If donnees.ContainsKey(g) Then
+            sb.Append("<div><button type=""button"" class=""rg-btn petit"" onclick=""rgRemettre('").Append(g).Append("', '").Append(f.ToString("yyyy-MM-dd")).Append("')"">")
+            sb.Append(Server.HtmlEncode(L("btnRemettre"))).Append("</button></div>")
+        End If
+        Return sb.ToString()
+    End Function
+
+    Private Function MoisAnnee(d As Date) As String
+        Dim s As String = d.ToString("MMMM yyyy", Culture())
+        Return Char.ToUpper(s(0)) & s.Substring(1)
+    End Function
 
     ''' <summary>Une période proposée : les lignes de la remise des paies jusqu'à <paramref name="fin"/> (s1119, rien n'est écrit).</summary>
     Private Function Periode(g As String, fin As Date) As Object
@@ -348,6 +471,22 @@ Partial Public Class wbfRemisesDAS
             Case "msgAnnule" : Return Choose3(lang, "Remise annulée : ses paies sont de nouveau à remettre.", "Remittance cancelled: its pays are to remit again.", "Remesa anulada: sus nóminas vuelven a estar por remitir.")
             Case "msgSaisie" : Return Choose3(lang, "Saisie invalide.", "Invalid entry.", "Entrada no válida.")
             Case "msgErreur" : Return Choose3(lang, "Erreur : ", "Error: ", "Error: ")
+            Case "exTitre" : Return Choose3(lang, "Remises de l’exercice {0}", "Remittances for fiscal year {0}", "Remesas del ejercicio {0}")
+            Case "exercice" : Return Choose3(lang, "Exercice :", "Fiscal year:", "Ejercicio:")
+            Case "exDu" : Return Choose3(lang, "Du {0} au {1}", "From {0} to {1}", "Del {0} al {1}")
+            Case "lPeriode" : Return Choose3(lang, "Période", "Period", "Período")
+            Case "lEcheance" : Return Choose3(lang, "Échéance", "Due date", "Vencimiento")
+            Case "trimestre" : Return Choose3(lang, "T{0} {1}", "Q{0} {1}", "T{0} {1}")
+            Case "aucunePaie" : Return Choose3(lang, "Aucune paie", "No pay", "Ninguna nómina")
+            Case "remis" : Return Choose3(lang, "Remis", "Remitted", "Remitido")
+            Case "le" : Return Choose3(lang, "le {0}", "on {0}", "el {0}")
+            Case "enRetard" : Return Choose3(lang, "En retard", "Overdue", "Atrasado")
+            Case "enCours" : Return Choose3(lang, "En cours", "In progress", "En curso")
+            Case "aRemettreCourt" : Return Choose3(lang, "À remettre", "To remit", "Por remitir")
+            Case "partiel" : Return Choose3(lang, "déjà remis : {0}", "already remitted: {0}", "ya remitido: {0}")
+            Case "exTotal" : Return Choose3(lang, "Total de l’exercice", "Fiscal year total", "Total del ejercicio")
+            Case "exTotaux" : Return Choose3(lang, "Remis : {0} · À remettre : {1}", "Remitted: {0} · To remit: {1}", "Remitido: {0} · Por remitir: {1}")
+            Case "exNote" : Return Choose3(lang, "Une ligne par période de remise de l’exercice, selon la fréquence de 60secPaie. « En cours » : la période n’est pas terminée. Remettre ouvre la boîte sur cette période (toutes les paies non remises jusqu’à sa fin).", "One row per remittance period of the fiscal year, according to the 60secPaie frequency. ""In progress"": the period is not over. Remit opens the box on that period (all unremitted pays up to its end).", "Una fila por período de remesa del ejercicio, según la frecuencia de 60secPaie. «En curso»: el período no ha terminado. Remitir abre el cuadro en ese período (todas las nóminas no remitidas hasta su fin).")
         End Select
         Return key
     End Function

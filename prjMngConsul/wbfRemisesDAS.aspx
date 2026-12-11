@@ -5,7 +5,7 @@
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server"><asp:Literal ID="litTitre" runat="server" /></asp:Content>
 
 <asp:Content ID="ContentMain" ContentPlaceHolderID="MainContent" runat="server">
-    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121101" />
+    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121102" />
 
     <div class="rg-page">
         <div class="rg-tete">
@@ -42,7 +42,8 @@
         function rgEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
         var rgCourant = null;
         // Ouvre la boîte de remise d'un gouvernement (F = fédéral, Q = Québec).
-        function rgRemettre(g) {
+        // fin (facultatif, aaaa-mm-jj) : la période à choisir d'emblée (bouton d'une ligne de la liste de l'exercice).
+        function rgRemettre(g, fin) {
             var d = (window.RG_D || {})[g], L = window.RG_L || {};
             if (!d || !d.periodes || !d.periodes.length) { return; }
             rgCourant = g;
@@ -59,6 +60,9 @@
             document.getElementById('rgAnnuler').textContent = L.annuler || '';
             document.getElementById('rgOk').textContent = L.confirmer || '';
             document.getElementById('rgOk').disabled = false;
+            if (fin) {
+                for (var i = 0; i < d.periodes.length; i++) { if (d.periodes[i].fin === fin) { document.getElementById('rgPer').value = String(i); break; } }
+            }
             rgPeindre();
             document.getElementById('rgVoile').hidden = false;
         }
