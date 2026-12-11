@@ -1,0 +1,77 @@
+/* Pages Comptabilité › Remises DAS (wbfRemisesDAS) et CNESST (wbfCNESST) — T500 */
+.rg-page { max-width: 1100px; margin: 0 auto; padding: 12px; color: #0E1F3D; }
+.rg-tete h1 { font-size: 26px; font-weight: 800; margin: 4px 0 4px; }
+.rg-tete p { margin: 0 0 16px; color: #44536E; font-size: 15px; }
+.rg-carte { background: #fff; border: 1px solid #D5DDE8; border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; }
+.rg-carte h2 { font-size: 17px; font-weight: 800; margin: 0 0 10px; }
+.rg-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.rg-grille .rg-carte { margin-bottom: 0; display: flex; flex-direction: column; }
+.rg-org { font-size: 12.5px; color: #5B6B86; margin: -6px 0 10px; }
+.rg-solde { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 2px 0 4px; }
+.rg-solde.zero { color: #16a34a; }
+.rg-info { font-size: 13.5px; color: #44536E; margin: 2px 0; }
+.rg-info.retard { color: #B42318; font-weight: 700; }
+.rg-actions { margin-top: auto; padding-top: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.rg-btn { font: inherit; font-weight: 800; border-radius: 999px; padding: 9px 20px; cursor: pointer; background: #1B4F9C; color: #fff; border: 1px solid #1B4F9C; text-decoration: none; display: inline-block; }
+.rg-btn:hover { background: #143A73; color: #fff; }
+.rg-btn:disabled { opacity: .5; cursor: default; }
+.rg-btn.annul { background: #fff; color: #B42318; border-color: #F1B8B2; font-size: 12px; padding: 4px 12px; }
+.rg-btn.annul:hover { background: #FDECEA; }
+.rg-lien { font-weight: 800; color: #1B4F9C; text-decoration: none; }
+.rg-lien:hover { text-decoration: underline; }
+.rg-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.rg-table th { text-align: left; font-size: 11.5px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: #44536E; border-bottom: 1px solid #D5DDE8; padding: 6px 8px; }
+.rg-table td { padding: 8px; border-bottom: 1px solid #EEF2F7; }
+.rg-table .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rg-table tfoot td { font-weight: 800; border-top: 1px solid #cbd5e1; border-bottom: 0; }
+.rg-table tr.annulee td { color: #8A97AB; text-decoration: line-through; }
+.rg-table tr.annulee td.act, .rg-table tr.annulee td.st { text-decoration: none; }
+.rg-table td.act { text-align: right; white-space: nowrap; }
+.rg-pill { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 800; }
+.rg-pill.ok { background: #dcfce7; color: #166534; }
+.rg-pill.an { background: #EEF2F7; color: #5B6B86; }
+.rg-note { font-size: 13px; color: #5B6B86; margin: 10px 0 0; }
+.rg-vide { color: #5B6B86; font-size: 14px; margin: 4px 0; }
+.rg-msg { border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; font-weight: 600; border-left: 4px solid; }
+.rg-msg.ok { background: #dcfce7; color: #166534; border-color: #16a34a; }
+.rg-msg.err { background: #fee2e2; color: #991b1b; border-color: #dc2626; }
+.rg-msg.info { background: #dbeafe; color: #1e40af; border-color: #3b82f6; }
+.rg-annee { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; font-weight: 700; color: #44536E; }
+.rg-annee a { padding: 5px 14px; border-radius: 999px; border: 1px solid #C9D3E1; color: #1B4F9C; text-decoration: none; font-weight: 800; }
+.rg-annee a.choisi { background: #1B4F9C; color: #fff; border-color: #1B4F9C; }
+.rg-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.rg-kpi div { background: #F4F7FB; border-radius: 12px; padding: 10px 14px; }
+.rg-kpi span { display: block; font-size: 12px; font-weight: 700; color: #5B6B86; }
+.rg-kpi b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.rg-kpi .ecart b { color: #B45309; }
+.rg-champ { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 700; color: #44536E; margin-bottom: 10px; }
+.rg-champ select { font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid #C9D3E1; border-radius: 8px; color: #0E1F3D; }
+.rg-echeance { font-size: 13px; color: #44536E; margin: 0 0 6px; }
+.rg-echeance.retard { color: #B42318; font-weight: 700; }
+
+/* La boîte (mêmes classes que la remise des taxes) */
+.rm-voile { position: fixed; inset: 0; background: rgba(14,31,61,.45); z-index: 9000; display: flex; align-items: center; justify-content: center; }
+.rm-voile[hidden] { display: none; }
+.rm-boite { background: #fff; border-radius: 14px; width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 24px); display: flex; flex-direction: column;
+            box-shadow: 0 20px 50px rgba(14,31,61,.3); overflow: hidden; font-size: 14px; color: #0E1F3D; }
+.rm-tete { background: #1B4F9C; color: #fff; padding: 12px 18px; font-weight: 800; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+.rm-x { all: unset; cursor: pointer; font-size: 16px; padding: 2px 6px; border-radius: 6px; }
+.rm-x:hover { background: rgba(255,255,255,.18); }
+.rm-corps { padding: 14px 18px; overflow: auto; }
+.rm-mt { width: 100%; border-collapse: collapse; }
+.rm-mt td { padding: 4px 0; border-bottom: 1px solid #EEF2F7; }
+.rm-mt td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rm-total { margin-top: 12px; background: #fef3c7; border: 1px solid #fbbf24; border-radius: 10px; padding: 10px 14px; display: flex; justify-content: space-between;
+            align-items: center; color: #92400e; font-weight: 700; }
+.rm-total b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.rm-lien { margin-top: 10px; padding: 10px 14px; border: 1px solid #C9D3E1; border-radius: 10px; background: #F4F7FB; }
+.rm-lien a { font-weight: 800; color: #1B4F9C; text-decoration: none; }
+.rm-lien a:hover { text-decoration: underline; }
+.rm-lien > span { display: block; font-size: 12.5px; color: #5B6B86; margin-top: 3px; }
+.rm-champs { display: grid; grid-template-columns: 160px 1fr; gap: 10px; margin-top: 12px; }
+.rm-champs label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 700; color: #44536E; }
+.rm-champs input { font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid #C9D3E1; border-radius: 8px; color: #0E1F3D; }
+.rm-pied { padding: 12px 18px; border-top: 1px solid #E3E9F1; display: flex; justify-content: flex-end; gap: 10px; }
+.rm-b { font: inherit; font-weight: 800; border-radius: 999px; padding: 9px 20px; cursor: pointer; background: #1B4F9C; color: #fff; border: 1px solid #1B4F9C; }
+.rm-b.sec { background: #fff; color: #1B4F9C; border-color: #C9D3E1; }
+.rm-b:disabled { opacity: .6; cursor: wait; }

@@ -1,0 +1,100 @@
+﻿<%@ Page Title="" Language="vb" AutoEventWireup="false"
+    MasterPageFile="~/Site.Master" CodeBehind="wbfRemisesDAS.aspx.vb"
+    Inherits="MngConsul.wbfRemisesDAS" %>
+
+<asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server"><asp:Literal ID="litTitre" runat="server" /></asp:Content>
+
+<asp:Content ID="ContentMain" ContentPlaceHolderID="MainContent" runat="server">
+    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121101" />
+
+    <div class="rg-page">
+        <div class="rg-tete">
+            <h1><asp:Literal ID="litH1" runat="server" /></h1>
+            <p><asp:Literal ID="litSous" runat="server" /></p>
+        </div>
+
+        <asp:Literal ID="litStatut" runat="server" />
+        <asp:Literal ID="litContenu" runat="server" />
+    </div>
+
+    <%-- La boîte « Remettre » : lignes de la remise, total, lien Mon dossier, date et référence.
+         La confirmation passe par les champs cachés et btnEnregistrer ; l'annulation par btnAnnulerRemise. --%>
+    <div id="rgVoile" class="rm-voile" hidden>
+        <div class="rm-boite" role="dialog" aria-modal="true" aria-labelledby="rgTitre">
+            <div class="rm-tete"><span id="rgTitre"></span><button type="button" class="rm-x" onclick="rgFermer()" aria-label="Fermer">✕</button></div>
+            <div class="rm-corps" id="rgCorps"></div>
+            <div class="rm-pied">
+                <button type="button" class="rm-b sec" id="rgAnnuler" onclick="rgFermer()"></button>
+                <button type="button" class="rm-b" id="rgOk" onclick="rgConfirmer()"></button>
+            </div>
+        </div>
+    </div>
+    <asp:HiddenField ID="hfGouv" runat="server" ClientIDMode="Static" />
+    <asp:HiddenField ID="hfFin" runat="server" ClientIDMode="Static" />
+    <asp:HiddenField ID="hfDate" runat="server" ClientIDMode="Static" />
+    <asp:HiddenField ID="hfRef" runat="server" ClientIDMode="Static" />
+    <asp:HiddenField ID="hfRemiseId" runat="server" ClientIDMode="Static" />
+    <asp:Button ID="btnEnregistrer" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
+    <asp:Button ID="btnAnnulerRemise" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
+    <asp:Literal ID="litDonnees" runat="server" />
+
+    <script>
+        function rgEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        var rgCourant = null;
+        // Ouvre la boîte de remise d'un gouvernement (F = fédéral, Q = Québec).
+        function rgRemettre(g) {
+            var d = (window.RG_D || {})[g], L = window.RG_L || {};
+            if (!d || !d.periodes || !d.periodes.length) { return; }
+            rgCourant = g;
+            var auj = new Date(); auj.setMinutes(auj.getMinutes() - auj.getTimezoneOffset());
+            var opts = d.periodes.map(function (p, i) { return '<option value="' + i + '">' + rgEsc(p.libelle) + '</option>'; }).join('');
+            document.getElementById('rgTitre').textContent = d.titre;
+            document.getElementById('rgCorps').innerHTML =
+                '<label class="rg-champ">' + rgEsc(L.periode) + '<select id="rgPer" onchange="rgPeindre()">' + opts + '</select></label>' +
+                '<div id="rgDetail"></div>' +
+                (d.url ? '<div class="rm-lien"><a href="' + rgEsc(d.url) + '" target="_blank" rel="noopener noreferrer">' + rgEsc(d.lien) +
+                    ' <span aria-hidden="true">↗</span></a><span>' + rgEsc(d.aide) + '</span></div>' : '') +
+                '<div class="rm-champs"><label>' + rgEsc(L.date) + '<input type="date" id="rgDate" value="' + auj.toISOString().slice(0, 10) + '"></label>' +
+                '<label>' + rgEsc(L.ref) + '<input type="text" id="rgRef" maxlength="60" placeholder="' + rgEsc(L.refPh) + '"></label></div>';
+            document.getElementById('rgAnnuler').textContent = L.annuler || '';
+            document.getElementById('rgOk').textContent = L.confirmer || '';
+            document.getElementById('rgOk').disabled = false;
+            rgPeindre();
+            document.getElementById('rgVoile').hidden = false;
+        }
+        function rgPeindre() {
+            var d = window.RG_D[rgCourant], L = window.RG_L || {};
+            var p = d.periodes[+document.getElementById('rgPer').value || 0];
+            var lig = p.lignes.map(function (x) { return '<tr><td>' + rgEsc(x.libelle) + '</td><td class="n">' + rgEsc(x.montant) + '</td></tr>'; }).join('');
+            document.getElementById('rgDetail').innerHTML =
+                '<p class="rg-echeance' + (p.retard ? ' retard' : '') + '">' + rgEsc(p.echeance) + ' · ' + rgEsc(p.nbPaies) + '</p>' +
+                '<table class="rm-mt">' + lig + '</table>' +
+                '<div class="rm-total"><span>' + rgEsc(L.total) + '</span><b>' + rgEsc(p.total) + '</b></div>';
+        }
+        function rgFermer() { document.getElementById('rgVoile').hidden = true; }
+        function rgConfirmer() {
+            var d = window.RG_D[rgCourant];
+            var p = d.periodes[+document.getElementById('rgPer').value || 0];
+            var dt = document.getElementById('rgDate').value;
+            if (!dt) { document.getElementById('rgDate').focus(); return; }
+            document.getElementById('hfGouv').value = rgCourant;
+            document.getElementById('hfFin').value = p.fin;
+            document.getElementById('hfDate').value = dt;
+            document.getElementById('hfRef').value = document.getElementById('rgRef').value;
+            document.getElementById('rgOk').disabled = true;
+            document.getElementById('btnEnregistrer').click();
+        }
+        // Annuler une remise de l'historique, après confirmation.
+        function rgAnnulerRemise(id, msg) {
+            appConfirm(msg).then(function (ok) {
+                if (!ok) { return; }
+                document.getElementById('hfRemiseId').value = id;
+                document.getElementById('btnAnnulerRemise').click();
+            });
+        }
+        document.addEventListener('keydown', function (e) {
+            var v = document.getElementById('rgVoile');
+            if (e.key === 'Escape' && v && !v.hidden) { rgFermer(); }
+        });
+    </script>
+</asp:Content>

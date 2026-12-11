@@ -68,7 +68,7 @@ Public NotInheritable Class clsAide
                  "wbfsupplierstripeonboarding", "wbfreceipt", "wbfreceiptedit", "wbfreceipteditpopup", "receipts" : Return "achats"
             Case "wbfproducts", "wbfproductedit", "wbfproductcategory", "wbfproductcategoryedit", "wbflieux", "wbflieuedit" : Return "produits"
             Case "wbfjournal", "wbfjournallist", "wbfjournalentryedit", "wbftemplate", "wbftemplatelist", "wbftemplateedit",
-                 "plaidaccounts", "wbfreleve", "wbfrapporttaxe", "wbffermetureannee", "wbfplancomptable", "wbfplancomptableedit" : Return "comptabilite"
+                 "plaidaccounts", "wbfreleve", "wbfrapporttaxe", "wbfremisesdas", "wbfcnesst", "wbffermetureannee", "wbfplancomptable", "wbfplancomptableedit" : Return "comptabilite"
             Case "wbfetatresultats", "wbfbilan", "wbffluxtresorerie", "wbfbeneficesnonrepartis",
                  "wbfbalanceverification", "wbfaipaiement", "wbfaisale" : Return "rapports"
             Case "correspondancecomptes" : Return "correspondance-comptes"

@@ -732,6 +732,9 @@
     <Content Include="merci.aspx" />
     <Content Include="SquareOAuth.aspx" />
     <Content Include="wbfRapportTaxe.aspx" />
+    <Content Include="wbfRemisesDAS.aspx" />
+    <Content Include="wbfCNESST.aspx" />
+    <Content Include="css\remisesGouv.css" />
     <Content Include="wbfReceipt.aspx" />
     <Content Include="wbfReceiptEdit.aspx" />
     <Content Include="wbfReceiptEditPopup.aspx" />
@@ -1745,6 +1748,20 @@
     <Compile Include="SquareOAuth.aspx.vb">
       <DependentUpon>SquareOAuth.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="wbfRemisesDAS.aspx.designer.vb">
+      <DependentUpon>wbfRemisesDAS.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="wbfRemisesDAS.aspx.vb">
+      <DependentUpon>wbfRemisesDAS.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="wbfCNESST.aspx.designer.vb">
+      <DependentUpon>wbfCNESST.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="wbfCNESST.aspx.vb">
+      <DependentUpon>wbfCNESST.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="wbfRapportTaxe.aspx.designer.vb">
       <DependentUpon>wbfRapportTaxe.aspx</DependentUpon>
