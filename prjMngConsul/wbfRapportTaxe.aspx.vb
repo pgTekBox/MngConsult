@@ -569,6 +569,138 @@ Partial Public Class wbfRapportTaxe
     End Function
 
     ''' <summary>
+    ''' (T505) Section « Ventes et achats entre provinces » de la fenêtre d'explication :
+    ''' lieu de fourniture, taxe à facturer selon la province du client (taux lus en base,
+    ''' s1130), où déclarer, inscription dans une autre province, achats, ce que fait l'ERP.
+    ''' </summary>
+    Private Function DocInterprovinces() As String
+        Dim lg As String = CurrentLang
+        Dim rt As clsRegimeTaxe = RegimeTaxe()
+        Dim org As String = rt.Organisme(1, lg)
+        Dim n1 As String = rt.Nom(1, lg)
+        Dim estQc As Boolean = (rt.Regime = "QC")
+        Dim sb As New System.Text.StringBuilder()
+        Dim H = Function(s As String) Server.HtmlEncode(s)
+        Dim T = Function(fr As String, en As String, es As String) Choose3(lg, fr, en, es)
+
+        ' Taux de chaque province (compagnie d'abord)
+        Dim rows As New List(Of DataRow)
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            Dim ds As DataSet = ExecuteSQLds("s1130ListTauxProvinces", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then
+                For Each r As DataRow In ds.Tables(0).Rows : rows.Add(r) : Next
+            End If
+        Catch
+        End Try
+        Dim tauxOn As Decimal = 0.13D
+        For Each r As DataRow In rows
+            If Convert.ToString(r("Province")) = "ON" Then tauxOn = Convert.ToDecimal(r("TauxT1"))
+        Next
+
+        sb.Append("<h3>").Append(H(T("8. Ventes et achats entre provinces", "8. Sales and purchases between provinces", "8. Ventas y compras entre provincias"))).Append("</h3>")
+        sb.Append("<p>").Append(H(T(
+            "La taxe à facturer ne dépend pas de l’endroit où se trouve votre entreprise, mais du lieu de fourniture : la province où votre client reçoit le bien ou le service. Une même compagnie perçoit donc des taux différents selon le client, et la remise doit en tenir compte.",
+            "The tax to charge does not depend on where your business is located, but on the place of supply: the province where your customer receives the goods or the service. The same company therefore collects different rates depending on the customer, and the remittance must reflect it.",
+            "El impuesto a facturar no depende de dónde está su empresa, sino del lugar de suministro: la provincia donde su cliente recibe el bien o el servicio. Una misma compañía recauda entonces tasas distintas según el cliente, y la remesa debe reflejarlo."))).Append("</p>")
+
+        ' Lieu de fourniture
+        sb.Append("<h4>").Append(H(T("Le lieu de fourniture", "The place of supply", "El lugar de suministro"))).Append("</h4><ul>")
+        sb.Append("<li>").Append(H(T("Bien : la province où il est livré au client (adresse de livraison).", "Goods: the province where they are delivered to the customer (shipping address).", "Bienes: la provincia donde se entregan al cliente (dirección de entrega)."))).Append("</li>")
+        sb.Append("<li>").Append(H(T("Service : en général, la province de l’adresse du client (son adresse d’affaires ou de facturation).", "Services: generally, the province of the customer’s address (business or billing address).", "Servicios: en general, la provincia de la dirección del cliente (dirección comercial o de facturación)."))).Append("</li>")
+        sb.Append("<li>").Append(H(T("Immeuble, ou service lié à un immeuble (rénovation, entretien de terrain) : la province où se trouve l’immeuble.", "Real property, or a service related to it (renovation, grounds maintenance): the province where the property is located.", "Inmuebles, o servicios relacionados (renovación, mantenimiento de terrenos): la provincia donde está el inmueble."))).Append("</li>")
+        sb.Append("<li>").Append(H(T("Client hors Canada : exportation détaxée (0 %) ; conservez la preuve d’exportation ou l’adresse du client à l’étranger.", "Customer outside Canada: zero-rated export (0%); keep the proof of export or the customer’s foreign address.", "Cliente fuera de Canadá: exportación de tasa cero (0 %); conserve la prueba de exportación o la dirección del cliente en el extranjero."))).Append("</li></ul>")
+
+        ' Tableau des taux
+        sb.Append("<h4>").Append(H(T("Ce que vous facturez selon la province du client", "What you charge based on the customer’s province", "Lo que factura según la provincia del cliente"))).Append("</h4>")
+        sb.Append("<table class=""tax-doc-tab""><thead><tr><th>").Append(H(T("Province du client", "Customer’s province", "Provincia del cliente")))
+        sb.Append("</th><th>").Append(H(T("Taxe à facturer", "Tax to charge", "Impuesto a facturar")))
+        sb.Append("</th><th>").Append(H(T("Où la déclarer", "Where to report it", "Dónde declararlo"))).Append("</th></tr></thead><tbody>")
+        For Each r As DataRow In rows
+            Dim x As clsRegimeTaxe = clsRegimeTaxe.DepuisLigne(r)
+            Dim nom As String = Convert.ToString(r(If(lg = "en", "NomEn", If(lg = "es", "NomEs", "NomFr"))))
+            Dim cie As Boolean = Convert.ToBoolean(r("ProvinceCie"))
+            Dim taxe As String, ou As String
+            If cie Then
+                nom &= T(" (votre province)", " (your province)", " (su provincia)")
+                taxe = x.Libelle(1, lg) & If(x.AvecTaxe2, " + " & x.Libelle(2, lg), "")
+                If x.Regime = "QC" Then
+                    ou = T("Revenu Québec, une seule déclaration TPS/TVQ", "Revenu Québec, a single GST/QST return", "Revenu Québec, una sola declaración TPS/TVQ")
+                ElseIf x.AvecTaxe2 Then
+                    ou = T(x.Nom(1, lg) & " à l’ARC ; " & x.Nom(2, lg) & " à " & x.Organisme(2, lg) & ", déclaration distincte", x.Nom(1, lg) & " to the CRA; " & x.Nom(2, lg) & " to " & x.Organisme(2, lg) & ", separate return", x.Nom(1, lg) & " a la ARC; " & x.Nom(2, lg) & " a " & x.Organisme(2, lg) & ", declaración aparte")
+                Else
+                    ou = T("Votre déclaration TPS/TVH à l’ARC", "Your GST/HST return to the CRA", "Su declaración GST/HST a la ARC")
+                End If
+            Else
+                taxe = x.Libelle(1, lg)
+                If x.AvecTaxe2 Then
+                    taxe &= T(" ; " & x.Nom(2, lg) & " (" & x.TauxTexte(2, lg) & " %) seulement si vous y êtes inscrit", "; " & x.Nom(2, lg) & " (" & x.TauxTexte(2, lg) & "%) only if you are registered there", "; " & x.Nom(2, lg) & " (" & x.TauxTexte(2, lg) & " %) solo si está inscrito allí")
+                End If
+                ou = T("Avec votre " & n1 & ", dans votre déclaration à " & org, "With your " & n1 & ", on your return to " & org, "Con su " & n1 & ", en su declaración a " & org)
+                If x.AvecTaxe2 Then ou &= T(" (la " & x.Nom(2, lg) & " : déclaration distincte à la province)", " (" & x.Nom(2, lg) & ": separate return to the province)", " (el " & x.Nom(2, lg) & ": declaración aparte a la provincia)")
+            End If
+            sb.Append("<tr><td>").Append(H(nom)).Append("</td><td>").Append(H(taxe)).Append("</td><td>").Append(H(ou)).Append("</td></tr>")
+        Next
+        sb.Append("<tr><td>").Append(H(T("Hors Canada", "Outside Canada", "Fuera de Canadá"))).Append("</td><td>").Append(H(T("Aucune (0 %, exportation)", "None (0%, export)", "Ninguno (0 %, exportación)"))).Append("</td><td>").Append(H(T("Ventes détaxées de votre déclaration", "Zero-rated sales on your return", "Ventas de tasa cero de su declaración"))).Append("</td></tr>")
+        sb.Append("</tbody></table>")
+
+        ' Où va l'argent
+        sb.Append("<h4>").Append(H(T("Où va l’argent", "Where the money goes", "Adónde va el dinero"))).Append("</h4><p>")
+        sb.Append(H(T(
+            "La TPS et la TVH sont la même taxe fédérale : la TVH est la TPS à laquelle s’ajoute une part provinciale. Elles se déclarent sous le même numéro d’entreprise (RT) et dans la même déclaration, sans déclaration par province : c’est le gouvernement fédéral qui redistribue la part provinciale.",
+            "GST and HST are the same federal tax: HST is GST plus a provincial part. They are reported under the same business number (RT) and on the same return, with no return per province: the federal government redistributes the provincial part.",
+            "El GST y el HST son el mismo impuesto federal: el HST es el GST más una parte provincial. Se declaran con el mismo número de empresa (RT) y en la misma declaración, sin declaración por provincia: el gobierno federal redistribuye la parte provincial.")))
+        sb.Append(" ")
+        If estQc Then
+            sb.Append(H(T(
+                "Pour une entreprise du Québec, Revenu Québec administre la TPS/TVH : la TVH facturée à un client de l’Ontario se déclare avec votre TPS, dans votre déclaration à Revenu Québec.",
+                "For a Québec business, Revenu Québec administers GST/HST: HST charged to an Ontario customer is reported with your GST, on your return to Revenu Québec.",
+                "Para una empresa de Quebec, Revenu Québec administra el GST/HST: el HST facturado a un cliente de Ontario se declara con su TPS, en su declaración a Revenu Québec.")))
+        Else
+            sb.Append(H(T(
+                "La TVH facturée à un client d’une autre province se déclare donc avec votre " & n1 & ", dans votre déclaration TPS/TVH à l’ARC.",
+                "HST charged to a customer in another province is therefore reported with your " & n1 & ", on your GST/HST return to the CRA.",
+                "El HST facturado a un cliente de otra provincia se declara entonces con su " & n1 & ", en su declaración GST/HST a la ARC.")))
+        End If
+        sb.Append(" ").Append(H(T(
+            "La TVQ, la TVP (Colombie-Britannique, Saskatchewan) et la TVD (Manitoba) sont au contraire des taxes provinciales distinctes : chacune exige une inscription dans sa province, sa propre déclaration et son propre paiement. Si vous n’y êtes pas inscrit, vous ne la facturez pas ; c’est au client de la payer lui-même à sa province lorsque la loi le prévoit.",
+            "QST, PST (British Columbia, Saskatchewan) and RST (Manitoba) are, on the contrary, separate provincial taxes: each requires a registration in its province, its own return and its own payment. If you are not registered there, you do not charge it; the customer pays it to their province when the law requires it.",
+            "El TVQ, el PST (Columbia Británica, Saskatchewan) y el RST (Manitoba) son, al contrario, impuestos provinciales distintos: cada uno exige una inscripción en su provincia, su propia declaración y su propio pago. Si no está inscrito, no lo factura; el cliente lo paga a su provincia cuando la ley lo prevé."))).Append("</p>")
+
+        ' Exemple chiffré
+        Dim mt As Decimal = 1000D
+        Dim tvh As Decimal = Math.Round(mt * tauxOn, 2)
+        Dim ci = System.Globalization.CultureInfo.GetCultureInfo(If(lg = "en", "en-CA", "fr-CA"))
+        sb.Append("<h4>").Append(H(T("Exemple", "Example", "Ejemplo"))).Append("</h4><p>")
+        sb.Append(H(T(
+            "Vous vendez un service de " & mt.ToString("#,##0.00", ci) & " $ à un client de l’Ontario : la facture porte la TVH de " & (tauxOn * 100D).ToString("0.###", ci) & " %, soit " & tvh.ToString("#,##0.00", ci) & " $" & If(estQc, ", et aucune TVQ", "") & ". Ces " & tvh.ToString("#,##0.00", ci) & " $ s’ajoutent à la taxe perçue de la période et sont remis avec votre " & n1 & " à " & org & ".",
+            "You sell a $" & mt.ToString("#,##0.00", ci) & " service to an Ontario customer: the invoice shows HST at " & (tauxOn * 100D).ToString("0.###", ci) & "%, i.e. $" & tvh.ToString("#,##0.00", ci) & If(estQc, ", and no QST", "") & ". This $" & tvh.ToString("#,##0.00", ci) & " is added to the period’s tax collected and remitted with your " & n1 & " to " & org & ".",
+            "Usted vende un servicio de " & mt.ToString("#,##0.00", ci) & " $ a un cliente de Ontario: la factura lleva el HST de " & (tauxOn * 100D).ToString("0.###", ci) & " %, es decir " & tvh.ToString("#,##0.00", ci) & " $" & If(estQc, ", y ningún TVQ", "") & ". Esos " & tvh.ToString("#,##0.00", ci) & " $ se suman al impuesto recaudado del período y se remiten con su " & n1 & " a " & org & "."))).Append("</p>")
+
+        ' Inscription dans une autre province
+        sb.Append("<h4>").Append(H(T("Quand faut-il s’inscrire dans une autre province ?", "When must you register in another province?", "¿Cuándo hay que inscribirse en otra provincia?"))).Append("</h4><ul>")
+        sb.Append("<li>").Append(H(T("TPS/TVH : aucune inscription de plus ; votre numéro couvre toutes les provinces.", "GST/HST: no extra registration; your number covers every province.", "GST/HST: ninguna inscripción adicional; su número cubre todas las provincias."))).Append("</li>")
+        sb.Append("<li>").Append(H(T("TVQ : une entreprise de l’extérieur du Québec qui vend à des consommateurs du Québec doit en général s’inscrire au régime simplifié au-delà de 30 000 $ de ventes taxables au Québec sur 12 mois.", "QST: a business outside Québec selling to Québec consumers generally has to register under the simplified system beyond $30,000 of taxable sales in Québec over 12 months.", "TVQ: una empresa de fuera de Quebec que vende a consumidores de Quebec en general debe inscribirse en el régimen simplificado al superar 30 000 $ de ventas gravables en Quebec en 12 meses."))).Append("</li>")
+        sb.Append("<li>").Append(H(T("TVP de la Colombie-Britannique, TVP de la Saskatchewan et TVD du Manitoba : un vendeur d’une autre province qui livre des biens taxables (ou certains logiciels et services) à des clients de ces provinces doit en général s’y inscrire, souvent dès 10 000 $ de ventes par année dans la province.", "British Columbia PST, Saskatchewan PST and Manitoba RST: a seller from another province delivering taxable goods (or certain software and services) to customers in those provinces generally has to register there, often from $10,000 of sales a year in the province.", "PST de Columbia Británica, PST de Saskatchewan y RST de Manitoba: un vendedor de otra provincia que entrega bienes gravables (o ciertos programas y servicios) a clientes de esas provincias en general debe inscribirse allí, a menudo desde 10 000 $ de ventas al año en la provincia."))).Append("</li>")
+        sb.Append("<li>").Append(H(T("Ces seuils et ces règles changent : validez votre situation avec votre comptable avant de facturer une taxe provinciale d’une autre province.", "These thresholds and rules change: check your situation with your accountant before charging another province’s provincial tax.", "Estos umbrales y reglas cambian: verifique su situación con su contador antes de facturar un impuesto provincial de otra provincia."))).Append("</li></ul>")
+
+        ' Achats
+        sb.Append("<h4>").Append(H(T("Vos achats dans une autre province", "Your purchases in another province", "Sus compras en otra provincia"))).Append("</h4><ul>")
+        sb.Append("<li>").Append(H(T("TPS ou TVH payée à un fournisseur d’une autre province (par exemple la TVH de 13 % d’un fournisseur ontarien) : récupérable en entier en CTI, comme la TPS, avec une facture qui porte son numéro de TPS/TVH.", "GST or HST paid to a supplier in another province (for example 13% HST from an Ontario supplier): fully recoverable as an ITC, like GST, with an invoice showing their GST/HST number.", "GST o HST pagado a un proveedor de otra provincia (por ejemplo el HST de 13 % de un proveedor de Ontario): recuperable por completo como CTI, como el GST, con una factura que lleve su número de GST/HST."))).Append("</li>")
+        sb.Append("<li>").Append(H(T("TVQ : récupérable en RTI seulement si vous êtes inscrit à la TVQ.", "QST: recoverable as an ITR only if you are registered for QST.", "TVQ: recuperable como RTI solo si está inscrito en la TVQ."))).Append("</li>")
+        sb.Append("<li>").Append(H(T("TVP et TVD : jamais récupérables ; elles font partie du coût de l’achat.", "PST and RST: never recoverable; they are part of the cost of the purchase.", "PST y RST: nunca recuperables; forman parte del costo de la compra."))).Append("</li></ul>")
+
+        ' Ce que fait l'ERP
+        sb.Append("<h4>").Append(H(T("Ce que fait l’ERP", "What the ERP does", "Lo que hace el ERP"))).Append("</h4><ul>")
+        sb.Append("<li>").Append(H(T("La province du client est lue dans son adresse (celle de facturation d’abord). Sans province connue, c’est celle de votre compagnie qui s’applique : complétez l’adresse de vos clients hors province.", "The customer’s province is read from their address (billing first). With no known province, your company’s province applies: complete the address of your out-of-province customers.", "La provincia del cliente se lee en su dirección (primero la de facturación). Sin provincia conocida, se aplica la de su compañía: complete la dirección de sus clientes de fuera de la provincia."))).Append("</li>")
+        sb.Append("<li>").Append(H(T("Factures, soumissions et brouillons d’agenda : TPS ou TVH de la province du client ; la 2e taxe (TVQ, TVP, TVD) seulement pour un client de votre province, l’ERP supposant que vous n’êtes inscrit qu’à la taxe de votre propre province ; 0 % pour un client hors Canada.", "Invoices, quotes and calendar drafts: GST or HST of the customer’s province; the 2nd tax (QST, PST, RST) only for a customer in your province, since the ERP assumes you are registered only for your own province’s tax; 0% for a customer outside Canada.", "Facturas, cotizaciones y borradores de agenda: GST o HST de la provincia del cliente; el 2.º impuesto (TVQ, PST, RST) solo para un cliente de su provincia, ya que el ERP supone que solo está inscrito en el impuesto de su propia provincia; 0 % para un cliente fuera de Canadá."))).Append("</li>")
+        sb.Append("<li>").Append(H(T("À la comptabilisation, la TVH perçue va dans le même compte que la TPS (2200) et la TVH payée dans le même compte que la TPS à recevoir (1450) : ce rapport les additionne dans la carte " & n1 & ", comme la déclaration.", "When posted, HST collected goes to the same account as GST (2200) and HST paid to the same account as GST receivable (1450): this report adds them up in the " & n1 & " card, like the return.", "Al contabilizar, el HST recaudado va a la misma cuenta que el GST (2200) y el HST pagado a la misma cuenta que el GST por cobrar (1450): este informe los suma en la tarjeta " & n1 & ", como la declaración."))).Append("</li>")
+        sb.Append("<li>").Append(H(T("Les factures fournisseurs sont calculées au taux de votre province : pour un fournisseur d’une autre province, comparez la taxe avec celle de sa facture avant de comptabiliser.", "Supplier invoices are calculated at your province’s rate: for a supplier in another province, compare the tax with the one on their invoice before posting.", "Las facturas de proveedores se calculan a la tasa de su provincia: para un proveedor de otra provincia, compare el impuesto con el de su factura antes de contabilizar."))).Append("</li></ul>")
+        Return sb.ToString()
+    End Function
+
+    ''' <summary>
     ''' (T498) Adresse de « Mon dossier pour les entreprises » de Revenu Québec : paramètre global
     ''' URL_RQ_DOSSIER_FR / URL_RQ_DOSSIER_EN (T0000Parameters, s0000GetParameter), modifiable dans l'admin.
     ''' Seules les adresses https sont acceptées ; sans paramètre, pas de lien.
@@ -584,7 +716,7 @@ Partial Public Class wbfRapportTaxe
         sb.Append("<style>.tax-doc-btn{font:inherit;font-weight:800;font-size:14px;border-radius:999px;padding:9px 18px;cursor:pointer;background:#fff;color:#1B4F9C;border:1px solid #C9D3E1}.tax-doc-btn:hover{background:#F4F7FB}")
         sb.Append(".rm-boite.rm-large{width:min(720px,calc(100vw - 24px))}.tax-doc{line-height:1.55;max-height:64vh;overflow:auto}")
         sb.Append(".tax-doc-intro{font-size:15px;font-weight:600;background:#F4F7FB;border-left:4px solid #1B4F9C;border-radius:8px;padding:10px 14px;margin:0 0 6px}")
-        sb.Append(".tax-doc h3{font-size:15px;font-weight:800;margin:16px 0 4px;color:#1B4F9C}.tax-doc p{margin:0;color:#24324D}.tax-doc ol{margin:4px 0 0;padding-left:22px}.tax-doc li{margin:4px 0}a.rm-b{text-decoration:none;display:inline-block}</style>")
+        sb.Append(".tax-doc h3{font-size:15px;font-weight:800;margin:16px 0 4px;color:#1B4F9C}.tax-doc p{margin:0;color:#24324D}.tax-doc ol{margin:4px 0 0;padding-left:22px}.tax-doc li{margin:4px 0}.tax-doc h4{font-size:14px;font-weight:800;margin:12px 0 4px;color:#24324D}.tax-doc ul{margin:4px 0 0;padding-left:22px}.tax-doc-tab{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0}.tax-doc-tab th,.tax-doc-tab td{border:1px solid #DCE3EC;padding:5px 8px;text-align:left;vertical-align:top}.tax-doc-tab th{background:#F4F7FB;color:#1B4F9C}a.rm-b{text-decoration:none;display:inline-block}</style>")
         sb.Append("<div id=""taxDoc"" class=""rm-voile"" hidden><div class=""rm-boite rm-large"" role=""dialog"" aria-modal=""true"" aria-labelledby=""taxDocTitre"">")
         sb.Append("<div class=""rm-tete""><span id=""taxDocTitre"">").Append(Server.HtmlEncode(L("docTitre"))).Append("</span>")
         sb.Append("<button type=""button"" class=""rm-x"" onclick=""taxDocFermer()"" aria-label=""").Append(Server.HtmlEncode(L("docFermer"))).Append(""">✕</button></div>")
@@ -592,6 +724,7 @@ Partial Public Class wbfRapportTaxe
         For i As Integer = 1 To 7
             sb.Append("<h3>").Append(Server.HtmlEncode(L("docT" & i))).Append("</h3><p>").Append(Server.HtmlEncode(L("docP" & i))).Append("</p>")
         Next
+        sb.Append(DocInterprovinces())   ' T505
         sb.Append("<h3>").Append(Server.HtmlEncode(L("docT8"))).Append("</h3><ol>")
         For i As Integer = 1 To 5
             sb.Append("<li>").Append(Server.HtmlEncode(L("docE" & i))).Append("</li>")
