@@ -13,9 +13,15 @@
             <div class="entete-haut">
                 <a runat="server" href="~/Default.aspx" class="logo">60sec<span translate="no">Paie</span></a>
                 <div class="session">
-                    <%-- Une seule compagnie : son nom. Plusieurs (comptable) : liste déroulante, comme dans MngConsul. --%>
+                    <%-- Une seule compagnie : son nom. Plusieurs (comptable) : liste déroulante des clients, comme dans 60Sec.
+                         Changer de client recharge la page courante sur la compagnie choisie (SiteMaster.ddlCompagnie_SelectedIndexChanged). --%>
                     <asp:Label ID="lblCompagnie" runat="server" CssClass="session-compagnie" />
-                    <asp:DropDownList ID="ddlCompagnie" runat="server" AutoPostBack="true" CausesValidation="false" CssClass="session-select" Visible="false" ToolTip="Changer de compagnie" />
+                    <asp:PlaceHolder ID="phClient" runat="server" Visible="false">
+                        <span class="session-client">
+                            <asp:Label ID="lblClient" runat="server" AssociatedControlID="ddlCompagnie" Text="Client :" />
+                            <asp:DropDownList ID="ddlCompagnie" runat="server" AutoPostBack="true" CausesValidation="false" CssClass="session-select" ToolTip="Changer de compagnie" />
+                        </span>
+                    </asp:PlaceHolder>
                     <span class="langues"><asp:Literal ID="litLangues" runat="server" /></span>
                     <asp:Label ID="lblUtilisateur" runat="server" />
                     <a runat="server" id="lnkAideHaut" href="~/Aide.html" target="_blank" rel="noopener" title="Guide complet de 60secPaie">Aide</a>

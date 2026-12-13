@@ -220,7 +220,10 @@ pre.verification { background: #f4f6f8; border: 1px solid var(--bord); border-ra
 .session .langues a { color: #cfe8f3; text-decoration: none; }
 .session .langues strong { color: #fff; }
 .connexion-boite .langues a { color: var(--accent); }
-.session-select { width: auto; max-width: 260px; padding: 4px 8px; font-size: 13px; font-weight: 600; }
+/* Liste des clients du comptable : elle hérite du texte blanc de l'en-tête, d'où une couleur explicite (sinon blanc sur blanc). */
+.session-client { display: inline-flex; align-items: center; gap: 6px; }
+.session-client label { color: #cfe8f3; }
+.session-select { width: auto; max-width: 260px; padding: 4px 8px; font-size: 13px; font-weight: 600; color: var(--encre); background: #fff; }
 .identite { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 20px; margin-bottom: 8px; }
 .identite div span { display: block; font-size: 12px; color: var(--encre-douce); }
 

@@ -52,6 +52,10 @@ fr: Changer de compagnie
 en: Switch company
 es: Cambiar de empresa
 
+fr: Client :
+en: Client:
+es: Cliente:
+
 fr: 60secPaie · Taux 2026 : T4127 (ARC) et TP-1015.F (Revenu Québec). Vérifiez toujours vos paies avant de les confirmer.
 en: 60secPaie · 2026 rates: T4127 (CRA) and TP-1015.F (Revenu Québec). Always review your pay runs before confirming them.
 es: 60secPaie · Tasas 2026: T4127 (ARC) y TP-1015.F (Revenu Québec). Revise siempre sus nóminas antes de confirmarlas.

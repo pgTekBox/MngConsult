@@ -46,7 +46,7 @@ Public Class SiteMaster
     Private Sub RemplirCompagnies()
         Dim compagnies = Contexte.Compagnies
         If compagnies.Rows.Count > 1 Then
-            ddlCompagnie.Visible = True
+            phClient.Visible = True
             lblCompagnie.Visible = False
             ddlCompagnie.Items.Clear()
             For Each c As DataRow In compagnies.Rows
@@ -65,9 +65,30 @@ Public Class SiteMaster
         If Guid.TryParse(ddlCompagnie.SelectedValue, nouvelle) AndAlso Contexte.ChangerCompagnie(nouvelle) Then
             Contexte.SynchroniserCompagnie()
         End If
-        ' On repart du tableau de bord : la page courante peut pointer vers une donnée de l'autre compagnie.
-        Response.Redirect("~/Default.aspx", True)
+        ' On recharge la page courante sur la nouvelle compagnie, sans sa chaîne de requête :
+        ' un identifiant (employé, lot, paie, remise...) appartient à l'ancienne compagnie.
+        Response.Redirect(PageApresChangement(), True)
     End Sub
+
+    ''' <summary>
+    ''' La page où revenir après un changement de compagnie : la même page, sans paramètres.
+    ''' Les fiches qui exigent un identifiant (fiche d'employé, détail d'une paie ou d'une remise, talon)
+    ''' n'ont pas de sens sans lui : on remonte alors à leur liste.
+    ''' </summary>
+    Private Function PageApresChangement() As String
+        Dim chemin = Request.AppRelativeCurrentExecutionFilePath
+        Select Case chemin.ToLowerInvariant()
+            Case "~/employes/fiche.aspx", "~/employes/cumulatifs.aspx", "~/employes/elementspaie.aspx"
+                Return "~/Employes/Liste.aspx"
+            Case "~/paie/detail.aspx", "~/paie/talon.aspx"
+                Return "~/Paie/Historique.aspx"
+            Case "~/remises/detail.aspx"
+                Return "~/Remises/Historique.aspx"
+            Case "~/rapports/feuillet.aspx"
+                Return "~/Rapports/Feuillets.aspx"
+        End Select
+        Return chemin
+    End Function
 
     Private Shared Sub Activer(lien As HtmlControls.HtmlAnchor, actif As Boolean)
         If actif Then lien.Attributes("class") = "actif"

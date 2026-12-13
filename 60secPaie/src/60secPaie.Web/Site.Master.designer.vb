@@ -9,6 +9,8 @@ Option Explicit On
 
 Partial Public Class SiteMaster
     Protected WithEvents lblCompagnie As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents phClient As Global.System.Web.UI.WebControls.PlaceHolder
+    Protected WithEvents lblClient As Global.System.Web.UI.WebControls.Label
     Protected WithEvents ddlCompagnie As Global.System.Web.UI.WebControls.DropDownList
     Protected WithEvents litLangues As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents lblUtilisateur As Global.System.Web.UI.WebControls.Label
