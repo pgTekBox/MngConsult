@@ -52,6 +52,14 @@ fr: Changer de compagnie
 en: Switch company
 es: Cambiar de empresa
 
+fr: Retour à 60Sec
+en: Back to 60Sec
+es: Volver a 60Sec
+
+fr: Revenir à 60Sec : votre portail comptable ou votre compagnie
+en: Back to 60Sec: your accountant portal or your company
+es: Volver a 60Sec: su portal del contador o su empresa
+
 fr: Client :
 en: Client:
 es: Cliente:

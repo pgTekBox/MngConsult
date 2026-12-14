@@ -15,6 +15,7 @@ Partial Public Class SiteMaster
     Protected WithEvents litLangues As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents lblUtilisateur As Global.System.Web.UI.WebControls.Label
     Protected WithEvents lnkDeconnexion As Global.System.Web.UI.WebControls.LinkButton
+    Protected WithEvents lnkErp As Global.System.Web.UI.HtmlControls.HtmlAnchor
     Protected WithEvents lnkAideHaut As Global.System.Web.UI.HtmlControls.HtmlAnchor
     Protected WithEvents lnkAidePied As Global.System.Web.UI.HtmlControls.HtmlAnchor
     Protected WithEvents lnkTableau As Global.System.Web.UI.HtmlControls.HtmlAnchor

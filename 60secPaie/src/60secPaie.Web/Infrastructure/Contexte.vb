@@ -162,6 +162,34 @@ Public NotInheritable Class Contexte
         Return If(texte.Length > longueur, texte.Substring(0, longueur), texte)
     End Function
 
+    Private Shared _adresseErp As String
+    Private Shared _adresseErpLue As Date = Date.MinValue
+
+    ''' <summary>
+    ''' Adresse de 60Sec (l'ERP), terminée par « / », pour le lien « Retour à 60Sec » de l'en-tête.
+    ''' L'appSetting « UrlErp » (développement, retiré par Web.Release.config) prime sur le paramètre
+    ''' global URL_ERP de MngConsul (script T508, dbo.s0000GetParameter), relu toutes les 10 minutes.
+    ''' "" si aucune adresse http(s) valide : le lien est alors caché.
+    ''' </summary>
+    Public Shared ReadOnly Property AdresseErp As String
+        Get
+            Dim url = Convert.ToString(System.Configuration.ConfigurationManager.AppSettings("UrlErp")).Trim()
+            If url.Length = 0 Then
+                If _adresseErp Is Nothing OrElse Date.UtcNow - _adresseErpLue > TimeSpan.FromMinutes(10) Then
+                    Try
+                        _adresseErp = Convert.ToString(Db.Scalaire("dbo.s0000GetParameter", Db.P("@Parameter", "URL_ERP"))).Trim()
+                    Catch
+                        _adresseErp = ""      ' le gabarit se dessine sur chaque page : jamais d'erreur ici
+                    End Try
+                    _adresseErpLue = Date.UtcNow
+                End If
+                url = _adresseErp
+            End If
+            If Not (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) OrElse url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) Then Return ""
+            Return If(url.EndsWith("/"), url, url & "/")
+        End Get
+    End Property
+
     Public Shared Sub Journaliser(description As String, Optional lien As String = Nothing)
         Db.Exec("paie.spJournalActivite_Inserer",
                 Db.P("@u", If(Utilisateur.Length = 0, "système", Utilisateur)), Db.P("@d", description), Db.P("@l", lien),

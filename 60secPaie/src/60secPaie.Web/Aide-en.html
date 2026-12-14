@@ -183,6 +183,7 @@ mark{background:#ffe89a}
 <h2 id="demarrer">Signing in and session</h2>
 <p>The <span class="chemin">Login.aspx</span> page asks for your "Email" and your "Password". The Enter key triggers sign-in. After signing in, you land on the page you requested, otherwise on the dashboard.</p>
 <p><strong>From 60Sec, without a password.</strong> The "Payroll (60secPaie)" link of the 60Sec accountant portal signs you in directly: 60Sec creates a single-use token valid for 60 seconds, and payroll opens your session with the same email, in the same language. If you were in a client's file, payroll opens on that client. A link already used or expired leads to the usual sign-in page. Your account must be active and have access to at least one company, as for a password sign-in.</p>
+<p><strong>Back to 60Sec.</strong> The "Back to 60Sec" link, at the top right next to "Help", takes you back to 60Sec in the same language: an accountant finds their accountant portal (or the client file they were in), a user their company. If the 60Sec session has expired, 60Sec asks you to sign in.</p>
 <table>
 <tr><th>Message</th><th>Cause</th><th>What to do</th></tr>
 <tr><td>"Invalid email or password."</td><td>The pair matches no active 60Sec account, or a field is empty.</td><td>Check the case of the password. The email is compared in lowercase.</td></tr>
@@ -1199,6 +1200,7 @@ mark{background:#ffe89a}
 <!-- ============================================================ -->
 <h2 id="faq">Reference › Frequently asked questions</h2>
 <div class="faq">
+<details><summary>How do I get back to 60Sec from payroll?</summary><p>Click "Back to 60Sec", at the top right, next to "Help". An accountant returns to their accountant portal (or the client file they were in), a user to their company. If your 60Sec session has expired, 60Sec asks you to sign in. If you came through the "Payroll (60secPaie)" link of the portal, the 60Sec tab also stayed open.</p></details>
 <details><summary>An employee does not appear in the pay run. Why?</summary><p>Four conditions: they are active in 60Sec; their payroll is "Set up" (record saved at least once); their frequency (their own, otherwise the company's) is that of the run; their hire date is no later than the period end and their termination date is blank or after the period start. Also check that they have lines: without a template, rate or salary, they appear with "No lines".</p></details>
 <details><summary>An employee's QPP is 0.</summary><p>They are under 18 on the pay date, or "Do not contribute to the QPP" is checked, or their annual maximum ($4,479.30 plus $416 of QPP2) is reached, opening balances included, or their pay is below the per-period exemption ($3,500 ÷ periods).</p></details>
 <details><summary>Why is federal tax lower than in another province?</summary><p>Quebec employees benefit from the 16.5% Québec abatement on federal tax, and their EI rate is reduced (1.30%) because they contribute to the QPIP.</p></details>

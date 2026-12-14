@@ -20,6 +20,9 @@ Public Class SiteMaster
         End If
         litLangues.Text = I18n.SelecteurLangues(Request)
         lnkAideHaut.HRef = I18n.CheminAide()
+        Dim erp = Contexte.AdresseErp
+        lnkErp.Visible = erp.Length > 0
+        If erp.Length > 0 Then lnkErp.HRef = erp & "?lang=" & I18n.Langue
         lnkAidePied.HRef = I18n.CheminAide()
 
         If Not IsPostBack Then RemplirCompagnies()
