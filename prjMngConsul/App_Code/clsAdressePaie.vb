@@ -12,7 +12,7 @@ Public NotInheritable Class clsAdressePaie
     End Sub
 
     Public Shared Function Lire() As String
-        Dim url As String = Convert.ToString(System.Configuration.ConfigurationManager.AppSettings("UrlPaie")).Trim()
+        Dim url As String = If(System.Configuration.ConfigurationManager.AppSettings("UrlPaie"), "").Trim()
         If url = "" Then
             Try
                 Using cn As New SqlConnection(System.Configuration.ConfigurationManager.AppSettings("ConnectionString"))

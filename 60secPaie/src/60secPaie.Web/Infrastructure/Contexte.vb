@@ -173,7 +173,7 @@ Public NotInheritable Class Contexte
     ''' </summary>
     Public Shared ReadOnly Property AdresseErp As String
         Get
-            Dim url = Convert.ToString(System.Configuration.ConfigurationManager.AppSettings("UrlErp")).Trim()
+            Dim url = If(System.Configuration.ConfigurationManager.AppSettings("UrlErp"), "").Trim()
             If url.Length = 0 Then
                 If _adresseErp Is Nothing OrElse Date.UtcNow - _adresseErpLue > TimeSpan.FromMinutes(10) Then
                     Try
