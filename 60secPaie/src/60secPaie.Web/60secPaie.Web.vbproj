@@ -117,6 +117,7 @@
     <Content Include="Aide-en.html" />
     <Content Include="Aide-es.html" />
     <Content Include="Login.aspx" />
+    <Content Include="Sso.aspx" />
     <Content Include="Default.aspx" />
     <Content Include="Config\Compagnie.aspx" />
     <Content Include="Config\ElementsPaie.aspx" />
@@ -277,6 +278,10 @@
     </Compile>
     <Compile Include="Accueil.aspx.designer.vb">
       <DependentUpon>Accueil.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Sso.aspx.vb">
+      <DependentUpon>Sso.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="Login.aspx.vb">
       <DependentUpon>Login.aspx</DependentUpon>

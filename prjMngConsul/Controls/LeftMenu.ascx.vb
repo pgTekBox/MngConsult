@@ -298,37 +298,16 @@ Namespace Controls
         End Function
 
         ''' <summary>
-        ''' T506 : lien « Paie » vers 60secPaie, une autre application, ouverte dans un nouvel
-        ''' onglet. Adresse : appSetting « UrlPaie » du Web.config (développement :
-        ''' http://localhost:50960/), sinon le paramètre global URL_PAIE (s0000GetParameter,
-        ''' modifiable dans l'admin). Sans adresse valide, l'item ne s'affiche pas.
+        ''' T506/T507 : lien « Paie » vers 60secPaie, une autre application, ouverte dans un
+        ''' nouvel onglet. Il passe par wbfPaie.aspx, qui crée un jeton de connexion unique :
+        ''' le comptable arrive connecté dans la paie. Sans adresse de paie (clsAdressePaie),
+        ''' l'item ne s'affiche pas.
         ''' </summary>
         Private Function ItemPaie() As String
-            Dim url As String = AdressePaie()
-            If url = "" Then Return ""
-            Return "<a class=""nav-item"" href=""" & HttpUtility.HtmlAttributeEncode(url) & """ target=""_blank"" rel=""noopener"">" &
+            If clsAdressePaie.Lire() = "" Then Return ""
+            Return "<a class=""nav-item"" href=""" & ResolveUrl("~/wbfPaie.aspx") & """ target=""_blank"" rel=""noopener"">" &
                    "<span class=""nav-ico"" aria-hidden=""true"">" & Ico("payments") & "</span>" &
                    "<span class=""nav-txt"">" & L("portalPaie") & "</span></a>"
-        End Function
-
-        Private Function AdressePaie() As String
-            Dim url As String = Convert.ToString(System.Configuration.ConfigurationManager.AppSettings("UrlPaie")).Trim()
-            If url = "" Then
-                Try
-                    Dim p As New Collection
-                    p.Add(New SqlParameter("@Parameter", "URL_PAIE"))
-                    Dim ds As DataSet = ExecuteSQLds("s0000GetParameter", p)
-                    If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
-                        url = Convert.ToString(ds.Tables(0).Rows(0)("Value")).Trim()
-                    End If
-                Catch
-                    ' Le menu se dessine sur chaque page : une erreur ici ne doit pas le faire tomber.
-                    url = ""
-                End Try
-            End If
-            If url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) OrElse
-               url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) Then Return url
-            Return ""
         End Function
 
         ''' <summary>Messages du cabinet non lus par le client (s0955 côté 'client'), pour le badge.</summary>

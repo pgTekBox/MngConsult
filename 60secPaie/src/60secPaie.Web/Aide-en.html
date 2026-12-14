@@ -182,6 +182,7 @@ mark{background:#ffe89a}
 <!-- ============================================================ -->
 <h2 id="demarrer">Signing in and session</h2>
 <p>The <span class="chemin">Login.aspx</span> page asks for your "Email" and your "Password". The Enter key triggers sign-in. After signing in, you land on the page you requested, otherwise on the dashboard.</p>
+<p><strong>From 60Sec, without a password.</strong> The "Payroll (60secPaie)" link of the 60Sec accountant portal signs you in directly: 60Sec creates a single-use token valid for 60 seconds, and payroll opens your session with the same email, in the same language. If you were in a client's file, payroll opens on that client. A link already used or expired leads to the usual sign-in page. Your account must be active and have access to at least one company, as for a password sign-in.</p>
 <table>
 <tr><th>Message</th><th>Cause</th><th>What to do</th></tr>
 <tr><td>"Invalid email or password."</td><td>The pair matches no active 60Sec account, or a field is empty.</td><td>Check the case of the password. The email is compared in lowercase.</td></tr>

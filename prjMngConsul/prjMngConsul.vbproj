@@ -719,6 +719,7 @@
     <Content Include="wbfResetPassword.aspx" />
     <Content Include="wbfLogin.aspx" />
     <Content Include="wbflogout.aspx" />
+    <Content Include="wbfPaie.aspx" />
     <Content Include="wbfPayment.aspx" />
     <Content Include="wbfPaymentSuccess.aspx" />
     <Content Include="wbfPlanComptable.aspx" />
@@ -798,6 +799,11 @@
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="App_Code\clsActionsDossier.vb" />
+    <Compile Include="App_Code\clsAdressePaie.vb" />
+    <Compile Include="wbfPaie.aspx.vb">
+      <DependentUpon>wbfPaie.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
     <Compile Include="App_Code\clsCourrielModele.vb" />
     <Compile Include="App_Code\clsDataUC.vb">
       <SubType>ASPXCodeBehind</SubType>
