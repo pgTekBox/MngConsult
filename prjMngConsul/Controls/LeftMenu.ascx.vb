@@ -270,6 +270,7 @@ Namespace Controls
             sb.Append(Section("portalSecTools"))
             sb.Append(Item("~/wbfCabTraitementLot.aspx", Ico("layers"), "portalTools"))
             sb.Append(Item("~/wbfCabAvatar60.aspx", Avatar60Ico(), "portalAvatar60"))
+            sb.Append(ItemPaie())
 
             ' Section du cabinet (réservée aux responsables)
             Select Case role
@@ -294,6 +295,40 @@ Namespace Controls
             sb.Append(Item("~/wbfLogout.aspx", Ico("logout"), "logout"))
 
             Return sb.ToString()
+        End Function
+
+        ''' <summary>
+        ''' T506 : lien « Paie » vers 60secPaie, une autre application, ouverte dans un nouvel
+        ''' onglet. Adresse : appSetting « UrlPaie » du Web.config (développement :
+        ''' http://localhost:50960/), sinon le paramètre global URL_PAIE (s0000GetParameter,
+        ''' modifiable dans l'admin). Sans adresse valide, l'item ne s'affiche pas.
+        ''' </summary>
+        Private Function ItemPaie() As String
+            Dim url As String = AdressePaie()
+            If url = "" Then Return ""
+            Return "<a class=""nav-item"" href=""" & HttpUtility.HtmlAttributeEncode(url) & """ target=""_blank"" rel=""noopener"">" &
+                   "<span class=""nav-ico"" aria-hidden=""true"">" & Ico("payments") & "</span>" &
+                   "<span class=""nav-txt"">" & L("portalPaie") & "</span></a>"
+        End Function
+
+        Private Function AdressePaie() As String
+            Dim url As String = Convert.ToString(System.Configuration.ConfigurationManager.AppSettings("UrlPaie")).Trim()
+            If url = "" Then
+                Try
+                    Dim p As New Collection
+                    p.Add(New SqlParameter("@Parameter", "URL_PAIE"))
+                    Dim ds As DataSet = ExecuteSQLds("s0000GetParameter", p)
+                    If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                        url = Convert.ToString(ds.Tables(0).Rows(0)("Value")).Trim()
+                    End If
+                Catch
+                    ' Le menu se dessine sur chaque page : une erreur ici ne doit pas le faire tomber.
+                    url = ""
+                End Try
+            End If
+            If url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) OrElse
+               url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) Then Return url
+            Return ""
         End Function
 
         ''' <summary>Messages du cabinet non lus par le client (s0955 côté 'client'), pour le badge.</summary>
@@ -438,6 +473,7 @@ Namespace Controls
                 Case "portalRoles" : Return Choose3(lang, "Rôles", "Roles", "Roles")
                 Case "portalTechniciensMiens" : Return Choose3(lang, "Mes employés", "My employees", "Mis empleados")
                 Case "portalTools" : Return Choose3(lang, "Traitement en lot", "Batch processing", "Procesamiento por lotes")
+                Case "portalPaie" : Return Choose3(lang, "Paie (60secPaie)", "Payroll (60secPaie)", "Nómina (60secPaie)")
                 Case "comingSoon" : Return Choose3(lang, "À venir", "Soon", "Pronto")
                 Case Else : Return ""
             End Select
