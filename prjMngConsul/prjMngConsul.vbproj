@@ -720,6 +720,7 @@
     <Content Include="wbfLogin.aspx" />
     <Content Include="wbflogout.aspx" />
     <Content Include="wbfPaie.aspx" />
+    <Content Include="wbfDepuisPaie.aspx" />
     <Content Include="wbfPayment.aspx" />
     <Content Include="wbfPaymentSuccess.aspx" />
     <Content Include="wbfPlanComptable.aspx" />
@@ -800,6 +801,10 @@
     </Compile>
     <Compile Include="App_Code\clsActionsDossier.vb" />
     <Compile Include="App_Code\clsAdressePaie.vb" />
+    <Compile Include="wbfDepuisPaie.aspx.vb">
+      <DependentUpon>wbfDepuisPaie.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
     <Compile Include="wbfPaie.aspx.vb">
       <DependentUpon>wbfPaie.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
