@@ -24,7 +24,7 @@
                     </asp:PlaceHolder>
                     <span class="langues"><asp:Literal ID="litLangues" runat="server" /></span>
                     <asp:Label ID="lblUtilisateur" runat="server" />
-                    <%-- Retour à 60Sec (l'ERP) : sa racine mène le comptable à son portail ou à sa compagnie. Adresse : Contexte.AdresseErp. --%>
+                    <%-- Retour à 60Sec (l'ERP) : son Default.aspx mène à la connexion, au portail comptable ou au tableau de bord de la compagnie (la racine est la page de présentation). Adresse : Contexte.AdresseErp. --%>
                     <a runat="server" id="lnkErp" title="Revenir à 60Sec : votre portail comptable ou votre compagnie">Retour à 60Sec</a>
                     <a runat="server" id="lnkAideHaut" href="~/Aide.html" target="_blank" rel="noopener" title="Guide complet de 60secPaie">Aide</a>
                     <asp:LinkButton ID="lnkDeconnexion" runat="server" CausesValidation="false">Me déconnecter</asp:LinkButton>

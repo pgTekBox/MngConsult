@@ -22,7 +22,7 @@ Public Class SiteMaster
         lnkAideHaut.HRef = I18n.CheminAide()
         Dim erp = Contexte.AdresseErp
         lnkErp.Visible = erp.Length > 0
-        If erp.Length > 0 Then lnkErp.HRef = erp & "?lang=" & I18n.Langue
+        If erp.Length > 0 Then lnkErp.HRef = erp & "Default.aspx?lang=" & I18n.Langue     ' pas la racine : elle affiche la page de présentation publique
         lnkAidePied.HRef = I18n.CheminAide()
 
         If Not IsPostBack Then RemplirCompagnies()

@@ -3,8 +3,8 @@
 --        60secPaie (Site.Master). Paramètre global de T0000Parameters, lu par
 --        s0000GetParameter (nom ≤ 20 caractères) :
 --          URL_ERP : adresse de production de l'ERP
---        La racine de l'ERP mène un comptable à son portail (s'il y était) ou au
---        tableau de bord de sa compagnie, et un usager déconnecté à la connexion.
+--        Le lien vise {URL_ERP}Default.aspx (la racine est la page de présentation) :
+--        portail du comptable, tableau de bord de la compagnie, ou connexion.
 --        s0031GetOpenAPISetting liste les paramètres URL% : il se modifie dans
 --        l'admin, sans redéploiement. En développement, l'appSetting « UrlErp »
 --        du Web.config de la paie le remplace (retiré par Web.Release.config).
