@@ -478,6 +478,11 @@ Public Class ImportationDonnees
         Dim api As New clsApideck(Company.ToString())
         Dim url As String
         Try
+            ' Chaque import repart du début : on délie la source reliée la fois
+            ' précédente, pour que la connexion redemande le dossier à lire
+            ' (changer de dossier QuickBooks sans passer par Apideck).
+            If api.IsConnected(ServicesApideck(Logiciel)) Then api.DeleteConnection(ServicesApideck(Logiciel))
+            Relie = False
             url = api.CreateVaultSession(CompanyName)
         Catch ex As ApideckHttpException When ex.CodeHttp = 402 OrElse ex.CodeHttp = 401 OrElse ex.CodeHttp = 403
             ' Forfait Apideck expiré ou clé refusée : un message pour l'entrepreneur, pas le texte technique

@@ -128,6 +128,20 @@ Public Class clsApideck
         Return False
     End Function
 
+    ''' <summary>
+    ''' Délie la source comptable de ce consommateur pour un service précis
+    ''' (« quickbooks »…). Sert à changer de dossier : la prochaine session Vault
+    ''' redemande la connexion chez l'éditeur, qui laisse choisir le dossier.
+    ''' Déjà déliée (404) : rien à faire.
+    ''' </summary>
+    Public Sub DeleteConnection(serviceVoulu As String)
+        If String.IsNullOrEmpty(serviceVoulu) Then Return
+        Try
+            SendJson("/vault/connections/accounting/" & Uri.EscapeDataString(serviceVoulu), "DELETE", Nothing)
+        Catch ex As ApideckHttpException When ex.CodeHttp = 404
+        End Try
+    End Sub
+
     ' =========================================================================
     ' LECTURE DES DONNÉES
     ' =========================================================================
