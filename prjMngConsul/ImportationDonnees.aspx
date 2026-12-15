@@ -988,10 +988,8 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     zone.innerHTML = '<div class="vault-ong"><span class="vault-ico" aria-hidden="true">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><rect x="9" y="12" width="6" height="5" rx="1"/><path d="M10.5 12v-1a1.5 1.5 0 0 1 3 0v1"/></svg></span>' +
       '<div><p>' + esc(f(ouverte ? L.vaultOuvert : L.vaultBloque, v)) + '</p>' +
-      '<div class="vault-btns"><button type="button" class="btn' + (ouverte ? ' ghost' : '') + '" id="i2VaultBtn">' + esc(f(ouverte ? L.vaultRemontrer : L.vaultOuvrir, v)) + '</button>' +
-      '<button type="button" class="btn" id="i2VaultNeuf" title="' + esc(f(L.vaultRelancerTip, v)) + '">' + esc(f(L.vaultRelancer, v)) + '</button></div></div></div>';
+      '<div class="vault-btns"><button type="button" class="btn" id="i2VaultNeuf" title="' + esc(f(L.vaultRelancerTip, v)) + '">' + esc(f(L.vaultRelancer, v)) + '</button></div></div></div>';
     zone.hidden = false;
-    $('i2VaultBtn').addEventListener('click', function () { afficherVault(!!ouvrirVault('')); });
     $('i2VaultNeuf').addEventListener('click', relancerConnexion);
   }
   /* « Rouvrir la connexion » : fenêtre fermée trop tôt, ou délai de 5 minutes passé.
