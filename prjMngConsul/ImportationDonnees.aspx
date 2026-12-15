@@ -142,8 +142,10 @@
 #imp2 .vault{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:4px 0 10px}
 #imp2 .vault[hidden]{display:none}
 #imp2 .vault iframe{display:block;width:100%;height:620px;border:0}
-#imp2 .vault-ong{padding:14px 16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
-#imp2 .vault-ong p{margin:0}
+#imp2 .vault-ong{padding:16px 18px;display:flex;gap:14px;align-items:flex-start;background:var(--soft)}
+#imp2 .vault-ong p{margin:0 0 12px;line-height:1.5}
+#imp2 .vault-ico{flex:none;width:40px;height:40px;border-radius:12px;background:var(--primary);color:#fff;display:inline-flex;align-items:center;justify-content:center}
+#imp2 .vault-ico svg{width:20px;height:20px}
 #imp2 .dateauto{margin:0 0 10px;font-size:.85rem;color:var(--muted)}
 #imp2 .dateauto[hidden],#imp2 #i2DateBloc[hidden]{display:none}
 #imp2 .safe{display:flex;gap:8px;align-items:flex-start;font-size:.8rem;color:var(--muted);font-weight:600}
@@ -917,32 +919,69 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       confirmerEffacement(nomC, v).then(function (oui) { if (oui) { S.reinitOk = true; aller(); } });
       return;
     }
-    // OAuth : la page de connexion s'ouvre dans un nouvel onglet (Apideck refuse le
-    // cadre) ; la boîte « Relier » garde un bouton pour la rouvrir. Quand la liaison
-    // est faite, on passe à la suite.
+    // OAuth : la page de connexion s'ouvre dans une petite fenêtre centrée (Apideck
+    // refuse le cadre). Elle est ouverte tout de suite, pendant le clic, pour que le
+    // navigateur ne la bloque pas ; son adresse arrive ensuite. La boîte « Relier »
+    // garde un bouton pour la remontrer. Quand la liaison est faite, on passe à la suite.
+    if (h === 'oauth') ouvrirVault('');
     occupe(true);
     dire('travail', L.etape2Connexion, L.enregistrement, L.connexion, 'run');
     poster('connexion', r).then(function (j) {
-      if (!j || !j.ok || (!j.url && !j.direct)) { occupe(false); return erreur(j && j.erreur, L.etape2Connexion); }
+      if (!j || !j.ok || (!j.url && !j.direct)) { fermerVault(); occupe(false); return erreur(j && j.erreur, L.etape2Connexion); }
       if (j.url && !j.direct) {
-        var zone = $('i2Vault');
         // Apideck refuse d'être affiché dans un cadre (X-Frame-Options: SAMEORIGIN) :
-        // la page de connexion s'ouvre dans un nouvel onglet ; si le navigateur bloque
-        // l'ouverture automatique, le bouton de la boîte « Relier » l'ouvre d'un clic.
-        var ong = null; try { ong = window.open(j.url, '_blank'); } catch (e) { }
-        if (zone) {
-          zone.innerHTML = '<div class="vault-ong"><p>' + esc(f(ong ? L.vaultOuvert : L.vaultBloque, v)) + '</p>' +
-            '<a class="btn" href="' + esc(j.url) + '" target="_blank" rel="noopener">' + esc(f(L.vaultOuvrir, v)) + '</a></div>';
-          zone.hidden = false;
-        }
-      }
+        // la fenêtre ouverte au clic reçoit la page de connexion ; si le navigateur l'a
+        // bloquée, le bouton de la boîte « Relier » l'ouvre d'un clic.
+        VAULT.v = v;
+        afficherVault(!!ouvrirVault(j.url));
+      } else fermerVault();
       dire('travail', L.etape2Connexion, f(L.attenteAutorisation, v), L.connexion, 'run');
       flux(true); sonder(Date.now());
-    }).catch(function () { occupe(false); erreur(); });
+    }).catch(function () { fermerVault(); occupe(false); erreur(); });
+  }
+  /* Fenêtre de connexion Apideck (Vault) : petite fenêtre centrée sur la page,
+     réutilisée d'un clic à l'autre, fermée d'elle-même une fois la source reliée. */
+  var VAULT = { url: '', fen: null, v: null };
+  function ouvrirVault(url) {
+    if (url) VAULT.url = url;
+    var w = 560, ht = 740;
+    var x = (window.screenX != null ? window.screenX : window.screenLeft || 0) + Math.max(0, ((window.outerWidth || screen.width) - w) / 2);
+    var y = (window.screenY != null ? window.screenY : window.screenTop || 0) + Math.max(0, ((window.outerHeight || screen.height) - ht) / 2);
+    try {
+      if (!VAULT.fen || VAULT.fen.closed) {
+        VAULT.fen = window.open('about:blank', 'connexion60Vault',
+          'popup=yes,width=' + w + ',height=' + ht + ',left=' + Math.round(x) + ',top=' + Math.round(y) + ',resizable=yes,scrollbars=yes');
+        if (VAULT.fen && !VAULT.url) {
+          // En attendant l'adresse de la connexion : un mot plutôt qu'une page blanche
+          VAULT.fen.document.write('<!DOCTYPE html><meta charset="utf-8"><title>60Sec</title>' +
+            '<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;font:15px system-ui,Segoe UI,Arial;color:#44536E;background:#f6f8fb">' +
+            esc(L.vaultChargement) + '</body>');
+          VAULT.fen.document.close();
+        }
+      }
+      if (VAULT.fen && url) VAULT.fen.location.replace(url);
+      if (VAULT.fen) VAULT.fen.focus();
+    } catch (e) { VAULT.fen = null; }
+    return VAULT.fen;
+  }
+  function afficherVault(ouverte) {
+    var zone = $('i2Vault'); if (!zone) return;
+    var v = VAULT.v || {};
+    zone.innerHTML = '<div class="vault-ong"><span class="vault-ico" aria-hidden="true">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><rect x="9" y="12" width="6" height="5" rx="1"/><path d="M10.5 12v-1a1.5 1.5 0 0 1 3 0v1"/></svg></span>' +
+      '<div><p>' + esc(f(ouverte ? L.vaultOuvert : L.vaultBloque, v)) + '</p>' +
+      '<button type="button" class="btn' + (ouverte ? ' ghost' : '') + '" id="i2VaultBtn">' + esc(f(ouverte ? L.vaultRemontrer : L.vaultOuvrir, v)) + '</button></div></div>';
+    zone.hidden = false;
+    $('i2VaultBtn').addEventListener('click', function () { afficherVault(!!ouvrirVault('')); });
+  }
+  function fermerVault() {
+    try { if (VAULT.fen && !VAULT.fen.closed) VAULT.fen.close(); } catch (e) { }
+    VAULT.fen = null; VAULT.url = '';
   }
   /* La source reliée : on lit ses données (fil de fond), puis le tableau. */
   function extraire() {
     var s = sysObj() || {}, titre = f(L.extraction, { n: s.n || '' });
+    fermerVault();
     var zone = $('i2Vault'); if (zone) { zone.innerHTML = ''; zone.hidden = true; }
     occupe(true); flux(true);
     dire('travail', titre, L.enregistrement, L.connexion, 'run');
