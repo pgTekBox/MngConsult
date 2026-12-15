@@ -145,7 +145,10 @@
 #imp2 .vault-ong p{margin:0 0 12px;line-height:1.5}
 #imp2 .vault-ico{flex:none;width:40px;height:40px;border-radius:12px;background:var(--primary);color:#fff;display:inline-flex;align-items:center;justify-content:center}
 #imp2 .vault-ico svg{width:20px;height:20px}
-#imp2 .vault-btns{display:flex;flex-wrap:wrap;gap:10px}
+#imp2 .vault-choix{display:flex;flex-direction:column;gap:10px}
+#imp2 .vault-opt{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:center}
+#imp2 .vault-opt .btn{width:100%;justify-content:center;white-space:normal;text-align:center}
+#imp2 .vault-opt span{font-size:12.5px;line-height:1.45;color:var(--muted,#44536E)}
 #imp2 .dateauto{margin:0 0 10px;font-size:.85rem;color:var(--muted)}
 #imp2 .dateauto[hidden],#imp2 #i2DateBloc[hidden]{display:none}
 #imp2 .safe{display:flex;gap:8px;align-items:flex-start;font-size:.8rem;color:var(--muted);font-weight:600}
@@ -988,8 +991,14 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     zone.innerHTML = '<div class="vault-ong"><span class="vault-ico" aria-hidden="true">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><rect x="9" y="12" width="6" height="5" rx="1"/><path d="M10.5 12v-1a1.5 1.5 0 0 1 3 0v1"/></svg></span>' +
       '<div><p>' + esc(f(ouverte ? L.vaultOuvert : L.vaultBloque, v)) + '</p>' +
-      '<div class="vault-btns"><button type="button" class="btn" id="i2VaultNeuf" title="' + esc(f(L.vaultRelancerTip, v)) + '">' + esc(f(L.vaultRelancer, v)) + '</button></div></div></div>';
+      // Chaque bouton dit à quoi il sert : ramener la fenêtre cachée, ou repartir à neuf.
+      '<div class="vault-choix">' +
+        (ouverte ? '<div class="vault-opt"><button type="button" class="btn ghost" id="i2VaultBtn">' + esc(f(L.vaultRemontrer, v)) + '</button>' +
+          '<span>' + esc(f(L.vaultRemontrerAide, v)) + '</span></div>' : '') +
+        '<div class="vault-opt"><button type="button" class="btn" id="i2VaultNeuf">' + esc(f(L.vaultRelancer, v)) + '</button>' +
+          '<span>' + esc(f(L.vaultRelancerAide, v)) + '</span></div></div></div></div>';
     zone.hidden = false;
+    if ($('i2VaultBtn')) $('i2VaultBtn').addEventListener('click', function () { afficherVault(!!ouvrirVault('')); });
     $('i2VaultNeuf').addEventListener('click', relancerConnexion);
   }
   /* « Rouvrir la connexion » : fenêtre fermée trop tôt, ou délai de 5 minutes passé.
