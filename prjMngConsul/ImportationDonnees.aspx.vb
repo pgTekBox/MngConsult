@@ -227,11 +227,27 @@ Public Class ImportationDonnees
     ''' Efface factures, écritures, tiers et produits, ramène le plan comptable au
     ''' plan par défaut et remet la préparation « à faire » (s1026, T402).
     ''' </summary>
+    ''' <summary>Délie toutes les sources reliées chez Apideck (état initial). Jamais bloquant.</summary>
+    Private Sub DelierSources()
+        If Not clsApideck.IsConfigured() Then Return
+        Try
+            Dim api As New clsApideck(Company.ToString())
+            Dim liste As Newtonsoft.Json.Linq.JArray = api.Connections()
+            If liste Is Nothing Then Return
+            For Each c As Newtonsoft.Json.Linq.JToken In liste
+                Dim service As String = Convert.ToString(c("service_id"))
+                If ServicesApideck.ContainsValue(service) Then api.DeleteConnection(service)
+            Next
+        Catch
+        End Try
+    End Sub
+
     ''' <summary>
     ''' « Recommencer l'assistant » : défait ce que la reprise a créé (s1027 :
-    ''' factures, écriture d'ouverture, tiers, produits, comptes créés, décisions),
-    ''' sans toucher aux données importées de QuickBooks ni à ce qui a été validé
-    ''' depuis, puis oublie les choix de l'assistant et revient à l'étape 1.
+    ''' factures, écriture d'ouverture, tiers, produits, comptes créés, décisions,
+    ''' sans toucher à ce qui a été validé depuis), efface toute la préparation de
+    ''' la compagnie et la date de début mémorisée (T510), délie la source Apideck,
+    ''' puis oublie les choix de l'assistant et revient à l'étape 1 : état initial.
     ''' </summary>
     Private Function Recommencer() As Object
         Dim p As New Collection
@@ -239,6 +255,7 @@ Public Class ImportationDonnees
         p.Add(New SqlClient.SqlParameter("@Confirmation", "RECOMMENCER"))
         Dim ds As DataSet = ExecuteSQLds("s1027RecommencerReprise", p)
         AnnulerApprobation()
+        DelierSources()
 
         ToutOublier()
         Session.Remove(Cle("lienSurs"))
@@ -2165,11 +2182,9 @@ Public Class ImportationDonnees
         Return New With {
             .titre = T("Importation des données", "Data import", "Importación de datos"),
             .sousTitre = T("Reprendre une comptabilité tenue ailleurs, dans 60secondes", "Bring accounting kept elsewhere into 60secondes", "Traer a 60secondes una contabilidad llevada en otro lugar"),
-            .demo = T("Démonstration · données fictives", "Demo · sample data", "Demostración · datos ficticios"),
-            .demoTip = T("Les étapes 3 à 7 ne sont pas encore branchées : rien n'est écrit dans votre comptabilité.", "Steps 3 to 7 are not connected yet: nothing is written to your accounting.", "Los pasos 3 a 7 aún no están conectados: no se escribe nada en su contabilidad."),
             .vider = T("Recommencer l'assistant", "Restart the wizard", "Reiniciar el asistente"),
-            .viderTip = T("Défait ce que l'importation a créé et revient à l'étape 1 ; les données importées de QuickBooks restent", "Undoes what the import created and goes back to step 1; the data imported from QuickBooks stays", "Deshace lo que creó la importación y vuelve al paso 1; los datos importados de QuickBooks se quedan"),
-            .viderConfirme = T("Tout ce que l'importation a créé sera retiré : les comptes créés au plan, les clients, fournisseurs et produits créés, les factures en brouillon et l'écriture d'ouverture. Chaque compte redevient « à décider » et l'assistant revient à l'étape 1. Les données importées de QuickBooks restent, prêtes à être reprises. Ce qui a été validé depuis, ou utilisé ailleurs, est gardé.", "Everything the import created will be removed: the accounts created in the chart, the customers, suppliers and products created, the draft invoices and the opening entry. Every account goes back to ""to decide"" and the wizard returns to step 1. The data imported from QuickBooks stays, ready to be imported again. Anything validated since, or used elsewhere, is kept.", "Se retirará todo lo que creó la importación: las cuentas creadas en el plan, los clientes, proveedores y productos creados, las facturas en borrador y el asiento de apertura. Cada cuenta vuelve a «por decidir» y el asistente vuelve al paso 1. Los datos importados de QuickBooks se quedan, listos para importarse de nuevo. Lo validado desde entonces, o usado en otro lugar, se conserva."),
+            .viderTip = T("Remet l'importation à son état initial : défait ce qu'elle a créé, efface toutes les données en préparation et revient à l'étape 1", "Puts the import back to its initial state: undoes what it created, clears all the prepared data and goes back to step 1", "Devuelve la importación a su estado inicial: deshace lo que creó, borra todos los datos en preparación y vuelve al paso 1"),
+            .viderConfirme = T("Tout ce que l'importation a créé sera retiré : les comptes créés au plan, les clients, fournisseurs et produits créés, les factures en brouillon et l'écriture d'ouverture. Toutes les données en préparation sont aussi effacées (ce qui a été lu de QuickBooks ou des fichiers, les décisions de comptes, la date de début), et la liaison avec QuickBooks est défaite. L'assistant revient à l'étape 1, comme au premier jour. Ce qui a été validé depuis, ou utilisé ailleurs, est gardé.", "Everything the import created will be removed: the accounts created in the chart, the customers, suppliers and products created, the draft invoices and the opening entry. All the prepared data is cleared too (what was read from QuickBooks or from files, the account decisions, the start date), and the QuickBooks link is removed. The wizard returns to step 1, as on day one. Anything validated since, or used elsewhere, is kept.", "Se retirará todo lo que creó la importación: las cuentas creadas en el plan, los clientes, proveedores y productos creados, las facturas en borrador y el asiento de apertura. También se borran todos los datos en preparación (lo leído de QuickBooks o de los archivos, las decisiones de cuentas, la fecha de inicio) y se quita la conexión con QuickBooks. El asistente vuelve al paso 1, como el primer día. Lo validado desde entonces, o usado en otro lugar, se conserva."),
             .viderOk = T("Assistant recommencé", "Wizard restarted", "Asistente reiniciado"),
             .changer = T("Changer", "Change", "Cambiar"),
             .origine = T("Origine", "Source", "Origen"),

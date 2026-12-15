@@ -40,7 +40,6 @@
 #imp2 .btn.ghost.danger{color:var(--bad);border-color:#f0b4b4}
 #imp2 .btn.ghost.danger:hover{background:var(--bad-soft)}
 #imp2 .btn:focus-visible,#imp2 .tile:focus-visible,#imp2 .link:focus-visible{outline:none;box-shadow:var(--ring)}
-#imp2 .demo-badge{display:inline-block;vertical-align:middle;margin-left:8px;font-size:.7rem;font-weight:900;padding:3px 10px;border-radius:99px;background:#FFF6C2;color:#524000;border:1px solid #f1d66b}
 #imp2 .link{background:none;border:0;padding:0;color:var(--primary);font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 #imp2 .syschip{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 10px 4px 5px;font-weight:700;font-size:.86rem}
 #imp2 .glyph{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:.78rem;flex:none;letter-spacing:-.02em}
@@ -515,7 +514,7 @@
   <header class="top">
     <div class="ttl">
       <span class="logo" id="i2Logo"></span>
-      <div><h1><span id="i2Titre"></span> <span class="demo-badge" id="i2Demo"></span></h1><p id="i2SousTitre"></p></div>
+      <div><h1><span id="i2Titre"></span></h1><p id="i2SousTitre"></p></div>
     </div>
     <div class="ctrls">
       <div class="syschip" id="i2Chip" hidden><span class="glyph" id="i2ChipG"></span><span id="i2ChipN"></span><button class="link" type="button" id="i2Changer"></button></div>
@@ -728,7 +727,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
 
   /* libellés fixes */
   $('i2Logo').innerHTML = AV('principal', 40);
-  $('i2Titre').textContent = L.titre; $('i2Demo').textContent = L.demo; $('i2Demo').title = L.demoTip;
+  $('i2Titre').textContent = L.titre;
   $('i2SousTitre').textContent = L.sousTitre;
   $('i2Vider').textContent = L.vider; $('i2Vider').title = L.viderTip; $('i2Changer').textContent = L.changer;
   $('i2LblOrigine').textContent = L.origine; $('i2LblDest').textContent = L.destination; $('i2DestVia').textContent = L.destVia;
@@ -1617,7 +1616,6 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     $('i2StEnr').previousElementSibling.textContent = (t.enregistrements || 0).toLocaleString();
     $('i2StSaisie').previousElementSibling.textContent = ((t.enregistrements || 0) * 45 / 3600).toLocaleString(L.lang === 'en' ? 'en-CA' : 'fr-CA', { maximumFractionDigits: 1 }) + ' h';
     puce(L.t3Lecture, '#4ADE80');
-    $('i2Demo').hidden = true;   // l'étape 3 lit les vraies données en préparation
 
     /* 60 parle : la prochaine carte */
     if (!suivante) dire('regle', etapeN(7), L.t3ToutFait, L.t3Fait, 'ok');
