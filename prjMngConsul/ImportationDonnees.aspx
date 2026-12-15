@@ -145,6 +145,7 @@
 #imp2 .vault-ong p{margin:0 0 12px;line-height:1.5}
 #imp2 .vault-ico{flex:none;width:40px;height:40px;border-radius:12px;background:var(--primary);color:#fff;display:inline-flex;align-items:center;justify-content:center}
 #imp2 .vault-ico svg{width:20px;height:20px}
+#imp2 .vault-btns{display:flex;flex-wrap:wrap;gap:10px}
 #imp2 .dateauto{margin:0 0 10px;font-size:.85rem;color:var(--muted)}
 #imp2 .dateauto[hidden],#imp2 #i2DateBloc[hidden]{display:none}
 #imp2 .safe{display:flex;gap:8px;align-items:flex-start;font-size:.8rem;color:var(--muted);font-weight:600}
@@ -953,12 +954,12 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
         afficherVault(!!ouvrirVault(j.url));
       } else fermerVault();
       dire('travail', L.etape2Connexion, f(L.attenteAutorisation, v), L.connexion, 'run');
-      flux(true); sonder(Date.now());
+      flux(true); sonder(Date.now(), ++VAULT.gen);
     }).catch(function () { fermerVault(); occupe(false); erreur(); });
   }
   /* Fenêtre de connexion Apideck (Vault) : petite fenêtre centrée sur la page,
      réutilisée d'un clic à l'autre, fermée d'elle-même une fois la source reliée. */
-  var VAULT = { url: '', fen: null, v: null };
+  var VAULT = { url: '', fen: null, v: null, gen: 0 };
   function ouvrirVault(url) {
     if (url) VAULT.url = url;
     var w = 560, ht = 740;
@@ -987,9 +988,19 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     zone.innerHTML = '<div class="vault-ong"><span class="vault-ico" aria-hidden="true">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><rect x="9" y="12" width="6" height="5" rx="1"/><path d="M10.5 12v-1a1.5 1.5 0 0 1 3 0v1"/></svg></span>' +
       '<div><p>' + esc(f(ouverte ? L.vaultOuvert : L.vaultBloque, v)) + '</p>' +
-      '<button type="button" class="btn' + (ouverte ? ' ghost' : '') + '" id="i2VaultBtn">' + esc(f(ouverte ? L.vaultRemontrer : L.vaultOuvrir, v)) + '</button></div></div>';
+      '<div class="vault-btns"><button type="button" class="btn' + (ouverte ? ' ghost' : '') + '" id="i2VaultBtn">' + esc(f(ouverte ? L.vaultRemontrer : L.vaultOuvrir, v)) + '</button>' +
+      '<button type="button" class="btn" id="i2VaultNeuf" title="' + esc(f(L.vaultRelancerTip, v)) + '">' + esc(f(L.vaultRelancer, v)) + '</button></div></div></div>';
     zone.hidden = false;
     $('i2VaultBtn').addEventListener('click', function () { afficherVault(!!ouvrirVault('')); });
+    $('i2VaultNeuf').addEventListener('click', relancerConnexion);
+  }
+  /* « Rouvrir la connexion » : fenêtre fermée trop tôt, ou délai de 5 minutes passé.
+     Une connexion neuve (nouvelle adresse chez l'éditeur), l'attente repart de zéro. */
+  function relancerConnexion() {
+    VAULT.gen++;          // arrête l'attente en cours
+    fermerVault();
+    occupe(false); flux(false);
+    aller();              // l'accord d'effacement déjà donné n'est pas redemandé
   }
   function fermerVault() {
     try { if (VAULT.fen && !VAULT.fen.closed) VAULT.fen.close(); } catch (e) { }
@@ -1171,13 +1182,20 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     var tu = v.querySelector('.tuile.run'), corps = v.querySelector('.corps'), y = tu.offsetTop - corps.offsetTop;
     if (y < corps.scrollTop || y > corps.scrollTop + corps.clientHeight - 70) corps.scrollTo({ top: Math.max(0, y - corps.clientHeight / 3), behavior: 'smooth' });
   }
-  function sonder(debut) {
-    if (Date.now() - debut > 300000) { occupe(false); flux(false); return dire('pause', L.etape2Connexion, L.pasRecu, L.enAttente, ''); }
+  // gen : chaque connexion relancée (« Rouvrir la connexion ») arrête l'attente précédente.
+  function sonder(debut, gen) {
+    if (gen !== VAULT.gen) return;
+    if (Date.now() - debut > 300000) {
+      occupe(false); flux(false);
+      if (VAULT.v) afficherVault(true);   // le bouton « Rouvrir la connexion » reste offert
+      return dire('pause', L.etape2Connexion, L.pasRecu, L.enAttente, '');
+    }
     poster('etatConnexion').then(function (j) {
+      if (gen !== VAULT.gen) return;
       if (j && j.ok && j.statut === 'connecte') { prendreEtat(j.etat); return extraire(); }
       if (j && !j.ok) { occupe(false); flux(false); return erreur(j.erreur, L.etape2Connexion); }
-      setTimeout(function () { sonder(debut); }, 2000);
-    }).catch(function () { setTimeout(function () { sonder(debut); }, 2000); });
+      setTimeout(function () { sonder(debut, gen); }, 2000);
+    }).catch(function () { setTimeout(function () { sonder(debut, gen); }, 2000); });
   }
 
   /* ===== Étape 3 : le tableau des imports, une fois la source reliée ===== */
