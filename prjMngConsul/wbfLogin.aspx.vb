@@ -98,7 +98,7 @@ Public Class wbfLogin
             Case "welcome"
                 Return Choose3(lang, "Bienvenue", "Welcome", "Bienvenido")
             Case "subtitle"
-                Return Choose3(lang, "Connectez-vous à 60Sec-AI", "Sign in to 60Sec-AI", "Conéctese a 60Sec-AI")
+                Return Choose3(lang, "Connectez-vous à votre espace 60Sec-AI", "Sign in to your 60Sec-AI workspace", "Inicie sesión en su espacio 60Sec-AI")
             Case "email"
                 Return Choose3(lang, "Courriel", "Email", "Correo electrónico")
             Case "emailPh"
@@ -113,6 +113,12 @@ Public Class wbfLogin
                 Return Choose3(lang, "Se connecter", "Sign in", "Iniciar sesión")
             Case "footer"
                 Return Choose3(lang, "© 2026 60Sec-AI — Tous droits réservés", "© 2026 60Sec-AI — All rights reserved", "© 2026 60Sec-AI — Todos los derechos reservados")
+            Case "secure"
+                Return Choose3(lang, "Connexion sécurisée", "Secure sign-in", "Conexión segura")
+            Case "showPwd"
+                Return Choose3(lang, "Afficher le mot de passe", "Show password", "Mostrar la contraseña")
+            Case "hidePwd"
+                Return Choose3(lang, "Masquer le mot de passe", "Hide password", "Ocultar la contraseña")
             Case "errEmpty"
                 Return Choose3(lang, "Veuillez entrer votre courriel et votre mot de passe.", "Please enter your email and password.", "Por favor, introduzca su correo electrónico y contraseña.")
             Case "errInvalid"
