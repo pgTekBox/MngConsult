@@ -536,6 +536,7 @@
     <Content Include="LandingPagesNEW.html" />
     <Content Include="AppliquerPlanComptable.aspx" />
     <Content Include="ImportationsAncienne.aspx" />
+    <Content Include="ApideckRetour.html" />
     <Content Include="ImportationDonnees.aspx" />
     <Content Include="CorrespondanceComptes.aspx" />
     <Content Include="AssocierCompte.aspx" />

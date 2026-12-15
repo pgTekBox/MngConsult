@@ -142,6 +142,36 @@ Public Class clsApideck
         End Try
     End Sub
 
+    ''' <summary>
+    ''' L'adresse qui mène droit à la page de connexion de l'éditeur (Intuit…),
+    ''' sans les écrans de Vault (« Manage your integrations », « Connect to… »).
+    ''' Apideck la donne pour chaque connexion (authorize_url) ; on l'active au
+    ''' besoin, puis on y ajoute l'adresse de retour. Vide si Apideck ne la donne
+    ''' pas : l'appelant retombe alors sur une session Vault.
+    ''' </summary>
+    Public Function AuthorizeUrl(serviceVoulu As String, redirectUri As String) As String
+        Dim liste As JArray = Connections()
+        If liste Is Nothing Then Return ""
+        For Each c As JToken In liste
+            If JStr(c("service_id")) <> serviceVoulu Then Continue For
+            If Not String.Equals(JStr(c("enabled")), "true", StringComparison.OrdinalIgnoreCase) Then
+                Try
+                    SendJson("/vault/connections/accounting/" & Uri.EscapeDataString(serviceVoulu), "PATCH",
+                             New JObject(New JProperty("enabled", True)).ToString())
+                Catch ex As ApideckHttpException
+                    ' L'autorisation ajoute aussi la connexion : on tente quand même.
+                End Try
+            End If
+            Dim url As String = JStr(c("authorize_url"))
+            If url = "" Then Return ""
+            If Not String.IsNullOrEmpty(redirectUri) Then
+                url &= If(url.Contains("?"), "&", "?") & "redirect_uri=" & Uri.EscapeDataString(redirectUri)
+            End If
+            Return url
+        Next
+        Return ""
+    End Function
+
     ' =========================================================================
     ' LECTURE DES DONNÉES
     ' =========================================================================

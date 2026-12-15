@@ -1,0 +1,36 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>60Sec</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; background: #f6f8fb; font: 15px system-ui, "Segoe UI", Arial, sans-serif; color: #1B2A4A; }
+  .carte { text-align: center; padding: 32px 28px; max-width: 360px; }
+  .ok { width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 50%; background: #E3F6EA; color: #1E8E4E; display: flex; align-items: center; justify-content: center; }
+  h1 { font-size: 1.15rem; margin: 0 0 8px; }
+  p { margin: 0; color: #44536E; line-height: 1.5; }
+</style>
+</head>
+<body>
+  <!-- Retour de l'autorisation Apideck (ImportationDonnees) : la page de 60 voit
+       la liaison et ferme cette fenêtre d'elle-même ; on tente aussi de la fermer ici. -->
+  <div class="carte">
+    <div class="ok" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>
+    <h1 id="t">Connexion faite</h1>
+    <p id="p">La lecture de vos données démarre dans 60Sec. Cette fenêtre va se fermer.</p>
+  </div>
+<script>
+  (function () {
+    var l = (navigator.language || 'fr').slice(0, 2);
+    var T = {
+      en: ['Connected', 'Reading your data starts in 60Sec. This window will close.'],
+      es: ['Conexión hecha', 'La lectura de sus datos comienza en 60Sec. Esta ventana se cerrará.']
+    }[l];
+    if (T) { document.documentElement.lang = l; document.getElementById('t').textContent = T[0]; document.getElementById('p').textContent = T[1]; }
+    setTimeout(function () { try { window.close(); } catch (e) { } }, 2500);
+  })();
+</script>
+</body>
+</html>

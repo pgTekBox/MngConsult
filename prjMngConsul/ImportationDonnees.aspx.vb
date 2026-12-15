@@ -500,7 +500,11 @@ Public Class ImportationDonnees
             ' (changer de dossier QuickBooks sans passer par Apideck).
             If api.IsConnected(ServicesApideck(Logiciel)) Then api.DeleteConnection(ServicesApideck(Logiciel))
             Relie = False
-            url = api.CreateVaultSession(CompanyName)
+            ' Droit à la connexion de l'éditeur, sans les écrans de Vault ; à
+            ' défaut, la session Vault habituelle.
+            Dim retour As String = Request.Url.GetLeftPart(UriPartial.Authority) & ResolveUrl("~/ApideckRetour.html")
+            url = api.AuthorizeUrl(ServicesApideck(Logiciel), retour)
+            If String.IsNullOrEmpty(url) Then url = api.CreateVaultSession(CompanyName)
         Catch ex As ApideckHttpException When ex.CodeHttp = 402 OrElse ex.CodeHttp = 401 OrElse ex.CodeHttp = 403
             ' Forfait Apideck expiré ou clé refusée : un message pour l'entrepreneur, pas le texte technique
             Return New With {.ok = False, .erreur = T("La connexion en direct est momentanément indisponible (abonnement du service de connexion à renouveler). Choisissez « Je préfère déposer des fichiers » pour continuer.",
