@@ -352,6 +352,10 @@
 #imp2 .fenEf .bout small{font-size:11px;color:#44536E;text-transform:uppercase;letter-spacing:.05em;font-weight:800}
 #imp2 .fenEf .fleche{font-size:22px;color:#C62E2E;font-weight:900;animation:imp2efFleche 1.4s ease-in-out infinite}
 @keyframes imp2efFleche{50%{transform:translateX(5px)}}
+#imp2 .fenEf .admin{display:flex;gap:12px;align-items:flex-start;margin:18px 26px 0;padding:14px 16px;border-radius:14px;background:#EAF3FF;border:1px solid #b9d6fb;border-left:5px solid #2F6FD6}
+#imp2 .fenEf .admin .ic{flex-shrink:0;width:32px;height:32px;border-radius:10px;background:#2F6FD6;color:#fff;display:flex;align-items:center;justify-content:center}
+#imp2 .fenEf .admin b{display:block;font-size:13.5px;color:#0B3F80;margin-bottom:3px}
+#imp2 .fenEf .admin p{margin:0;font-size:12.5px;line-height:1.5;color:#0E1F3D}
 #imp2 .fenEf .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:20px 26px 4px}
 #imp2 .fenEf .col{border-radius:16px;padding:14px 14px 12px;border:1px solid}
 #imp2 .fenEf .col h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.05em}
@@ -669,7 +673,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
           '<div class="flux"><div class="bout"><span class="g" style="background:' + esc(s.col || '#1B4F9C') + '">' + esc(s.g || '?') + '</span><div><small>' + esc(L.efSource) + '</small><b>' + esc(s.n) + '</b></div></div>' +
           '<span class="fleche" aria-hidden="true">→</span>' +
           '<div class="bout"><span class="g" style="background:#0E1F3D">60</span><div><small>' + esc(L.efCible) + '</small><b>' + esc(nomC) + '</b></div></div></div></div>' +
-        '<div class="cols">' +
+        (S.sys === 'qbo' && how() === 'oauth' ? '<div class="admin" role="note"><span class="ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z"/><path d="M9.5 12.5l2 2 3.5-4"/></svg></span><div><b>' + esc(L.efAdminTitre) + '</b><p>' + esc(f(L.efAdmin, { n: s.n })) + '</p></div></div>' : '') +        '<div class="cols">' +
           '<div class="col efface"><h3><i>✕</i>' + esc(L.efEfface) + '</h3>' + liste(L.efEffaceListe) + '</div>' +
           '<div class="col remplace"><h3><i>⇄</i>' + esc(f(L.efRemplace, { n: s.n })) + '</h3>' + liste(L.efRemplaceListe) + '</div>' +
           '<div class="col garde"><h3><i>✓</i>' + esc(L.efGarde) + '</h3>' +
