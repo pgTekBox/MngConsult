@@ -419,6 +419,20 @@
 #imp2 .fenEf .compris input{width:18px;height:18px;margin:1px 0 0;accent-color:#C62E2E;flex-shrink:0;cursor:pointer}
 #imp2 .fenEf .note{margin:10px 0 0;font-size:12px;color:#44536E;display:flex;gap:6px;align-items:center}
 #imp2 .fenEf .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+/* Fenêtre « L'import remplace toute la comptabilité » : large et sans défilement */
+#imp2 .fenEf .fen{width:min(1180px,100%);max-height:none;overflow:visible}
+#imp2 .fenEf .defile{overflow:visible;padding-bottom:14px}
+#imp2 .fenEf .tete{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"a t f" "a p f";column-gap:16px;align-items:center;padding:18px 24px;border-radius:22px 22px 0 0}
+#imp2 .fenEf .tete .alerte{grid-area:a;margin:0}
+#imp2 .fenEf .tete h2{grid-area:t;align-self:end}
+#imp2 .fenEf .tete > p{grid-area:p;align-self:start}
+#imp2 .fenEf .tete .flux{grid-area:f;margin:0}
+#imp2 .fenEf .admin{margin:14px 24px 0;padding:10px 14px}
+#imp2 .fenEf .cols{padding:14px 24px 0}
+#imp2 .fenEf .bas{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"c act" "n act";column-gap:18px;align-items:center;padding:12px 24px 14px;border-radius:0 0 22px 22px;box-shadow:none}
+#imp2 .fenEf .bas .compris{grid-area:c}
+#imp2 .fenEf .bas .note{grid-area:n;margin:6px 0 0}
+#imp2 .fenEf .bas .actions{grid-area:act;margin:0}
 #imp2 .fenEf .btn.danger{background:#C62E2E}
 #imp2 .fenEf .btn.danger:hover:not(:disabled){background:#a32222}
 #imp2 .fenEf .btn.danger:disabled{background:#e5b3b3;cursor:not-allowed}
