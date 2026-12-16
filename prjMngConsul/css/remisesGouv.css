@@ -109,3 +109,7 @@ a.rm-b { text-decoration: none; display: inline-block; }
 .rg-trans .ln .k { flex: 0 0 170px; color: #44536E; }
 .rg-trans .ln b { font-variant-numeric: tabular-nums; }
 .rg-sim { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #FBF1DC; color: #7A5200; font-size: 11px; font-weight: 800; letter-spacing: .05em; vertical-align: middle; }
+/* (T518) Bouton discret « Réinitialiser (test) » */
+.rg-reinit-zone { text-align: right; margin-top: 6px; }
+.rg-reinit { font: inherit; font-size: 10.5px; padding: 1px 7px; border-radius: 6px; cursor: pointer; background: transparent; color: #94A3B8; border: 1px dashed #CBD5E1; }
+.rg-reinit:hover { color: #B91C1C; border-color: #B91C1C; }

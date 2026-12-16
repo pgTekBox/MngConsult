@@ -88,6 +88,42 @@ Partial Public Class wbfRemisesDAS
         End Try
     End Sub
 
+    ''' <summary>
+    ''' (T518) « Réinitialiser (test) » : annule la remise (s1121, si hfRemiseId est donné) puis la
+    ''' transmission (simulation) de la période (s1142) ; la période peut être remise et transmise de nouveau.
+    ''' </summary>
+    Private Sub btnReinitDas_Click(sender As Object, e As EventArgs) Handles btnReinitDas.Click
+        Dim g As String = hfGouv.Value
+        Dim fin As Date
+        Dim remiseId As Integer
+        Integer.TryParse(hfRemiseId.Value, remiseId)
+        If (g <> "F" AndAlso g <> "Q") OrElse
+           Not Date.TryParseExact(hfFin.Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, fin) Then
+            Retour("err", L("msgSaisie"))
+            Return
+        End If
+        Try
+            If remiseId > 0 Then
+                Dim p As New Collection
+                p.Add(New SqlParameter("@CompanyGUID", Company))
+                p.Add(New SqlParameter("@RemiseId", remiseId))
+                p.Add(New SqlParameter("@UserId", UserId))
+                ExecuteSQLds("s1121AnnulerRemiseDas", p)
+            End If
+            Dim pt As New Collection
+            pt.Add(New SqlParameter("@CompanyGUID", Company))
+            pt.Add(New SqlParameter("@Type", clsTransmissionGouv.TypeDas))
+            pt.Add(New SqlParameter("@Cle", g & ":" & fin.ToString("yyyy-MM-dd")))
+            pt.Add(New SqlParameter("@UserId", UserId))
+            ExecuteSQLds("s1142AnnulerTransmissionGouv", pt)
+            Retour("ok", L("msgReinit"))
+        Catch ex As LectureSeuleException
+            Retour("err", ex.Message)
+        Catch ex As Exception
+            Retour("err", L("msgErreur") & ex.Message)
+        End Try
+    End Sub
+
     ''' <summary>Message gardé en session, puis retour à la page (une actualisation ne renvoie rien).</summary>
     Private Sub Retour(niveau As String, message As String)
         Session(CleMessage) = niveau & "|" & message
@@ -201,6 +237,13 @@ Partial Public Class wbfRemisesDAS
                     Dim msg As String = String.Format(L("confAnnuler"), Montant(Dcm(r("Total"))), NomGouv(g), DateCourte(r("DatePaiement")))
                     sb.Append("<button type=""button"" class=""rg-btn annul"" onclick=""").Append(Server.HtmlEncode("rgAnnulerRemise(" & Ent(r("Id")) & ", " & HttpUtility.JavaScriptStringEncode(msg, True) & ")")).Append(""">")
                     sb.Append(Server.HtmlEncode(L("btnAnnuler"))).Append("</button>")
+                    ' (T518) Réinitialiser pour un test : annule la remise ET sa transmission (simulation)
+                    Dim finR As String = If(IsDBNull(r("DateFinPeriode")), "", CDate(r("DateFinPeriode")).ToString("yyyy-MM-dd"))
+                    If finR <> "" Then
+                        sb.Append(" <button type=""button"" class=""rg-reinit"" title=""").Append(Server.HtmlEncode(L("reinitTitre"))).Append(""" onclick=""").
+                           Append(Server.HtmlEncode("rgReinit(" & Ent(r("Id")) & ", " & HttpUtility.JavaScriptStringEncode(g, True) & ", " & HttpUtility.JavaScriptStringEncode(finR, True) & ", " & HttpUtility.JavaScriptStringEncode(L("reinitConfRemise"), True) & ")")).
+                           Append(""">").Append(Server.HtmlEncode(L("reinit"))).Append("</button>")
+                    End If
                 End If
                 sb.Append("</td></tr>")
             Next
@@ -213,7 +256,7 @@ Partial Public Class wbfRemisesDAS
             {"periode", L("bPeriode")}, {"total", L("bTotal")}, {"date", L("bDate")}, {"ref", L("bRef")},
             {"refPh", L("bRefPh")}, {"confirmer", L("bConfirmer")}, {"annuler", L("bAnnuler")},
             {"transTitre", L("bTransTitre")}, {"transmettre", L("bTransmettre")}, {"transAide", L("bTransAide")}, {"transConf", L("bTransConf")},
-            {"confNo", L("bConfNo")}, {"code", L("bCode")}, {"dest", clsTransmissionGouv.Adresse(ConnectionString, clsTransmissionGouv.TypeDas)}}
+            {"confNo", L("bConfNo")}, {"code", L("bCode")}, {"reinit", L("reinit")}, {"reinitTitre", L("reinitTitre")}, {"reinitConf", L("reinitConfTrans")}, {"dest", clsTransmissionGouv.Adresse(ConnectionString, clsTransmissionGouv.TypeDas)}}
         litDonnees.Text = "<script>window.RG_D=" & JsonConvert.SerializeObject(donnees).Replace("</", "<\/") &
                           ";window.RG_L=" & JsonConvert.SerializeObject(libelles).Replace("</", "<\/") & ";</script>"
     End Sub
@@ -594,6 +637,11 @@ Partial Public Class wbfRemisesDAS
             Case "bAnnuler" : Return Choose3(lang, "Annuler", "Cancel", "Cancelar")
             Case "msgRemis" : Return Choose3(lang, "Remise au {0} enregistrée.", "Remittance to {0} recorded.", "Remesa a {0} registrada.")
             Case "msgTransmise" : Return Choose3(lang, "Remise au {0} transmise (simulation) : confirmation {1}, code de paiement {2}.", "Remittance to {0} filed (simulation): confirmation {1}, payment code {2}.", "Remesa a {0} transmitida (simulación): confirmación {1}, código de pago {2}.")
+            Case "reinit" : Return Choose3(lang, "Réinitialiser (test)", "Reset (test)", "Restablecer (prueba)")
+            Case "reinitTitre" : Return Choose3(lang, "Pour les tests seulement", "For testing only", "Solo para pruebas")
+            Case "reinitConfTrans" : Return Choose3(lang, "Réinitialiser cette période pour un test ? La transmission (simulation) est annulée : vous pourrez la transmettre de nouveau, avec de nouveaux numéros.", "Reset this period for a test? The (simulated) filing is cancelled: you can file it again, with new numbers.", "¿Restablecer este período para una prueba? La transmisión (simulación) se anula: podrá transmitirla de nuevo, con números nuevos.")
+            Case "reinitConfRemise" : Return Choose3(lang, "Réinitialiser cette remise pour un test ? La remise est annulée (ses paies redeviennent à remettre) et sa transmission (simulation) aussi : vous pourrez la remettre et la transmettre de nouveau.", "Reset this remittance for a test? The remittance is cancelled (its pays are to remit again) and so is its (simulated) filing: you can remit and file it again.", "¿Restablecer esta remesa para una prueba? La remesa se anula (sus nóminas vuelven a estar por remitir) y también su transmisión (simulación): podrá remitirla y transmitirla de nuevo.")
+            Case "msgReinit" : Return Choose3(lang, "Réinitialisé : vous pouvez remettre et transmettre cette période de nouveau.", "Reset: you can remit and file this period again.", "Restablecido: puede remitir y transmitir este período de nuevo.")
             Case "msgDejaTransmise" : Return Choose3(lang, "Déjà transmise au {0} : confirmation {1}, code de paiement {2}.", "Already filed with {0}: confirmation {1}, payment code {2}.", "Ya transmitida a {0}: confirmación {1}, código de pago {2}.")
             Case "transLe" : Return Choose3(lang, "Transmise le {0} (simulation : envoyée par courriel à {1}, rien n’a été transmis au gouvernement).", "Filed on {0} (simulation: emailed to {1}; nothing was sent to the government).", "Transmitida el {0} (simulación: enviada por correo a {1}; nada se transmitió al gobierno).")
             Case "bTransTitre" : Return Choose3(lang, "Transmission au gouvernement", "Filing with the government", "Transmisión al gobierno")

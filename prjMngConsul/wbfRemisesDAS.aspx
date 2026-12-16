@@ -5,7 +5,7 @@
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server"><asp:Literal ID="litTitre" runat="server" /></asp:Content>
 
 <asp:Content ID="ContentMain" ContentPlaceHolderID="MainContent" runat="server">
-    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121601" />
+    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121701" />
 
     <div class="rg-page">
         <div class="rg-tete">
@@ -38,6 +38,7 @@
     <asp:Button ID="btnAnnulerRemise" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
     <%-- (T514) « Transmettre » une période (simulation par courriel) : hfGouv + hfFin, puis ce bouton --%>
     <asp:Button ID="btnTransmettreDas" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
+    <asp:Button ID="btnReinitDas" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
     <asp:Literal ID="litDonnees" runat="server" />
 
     <script>
@@ -87,7 +88,8 @@
             if (p.trans) {
                 h += '<p>' + rgEsc(p.trans.le) + '</p>' +
                     '<div class="ln"><span class="k">' + rgEsc(L.confNo) + '</span><b>' + rgEsc(p.trans.conf) + '</b></div>' +
-                    '<div class="ln"><span class="k">' + rgEsc(L.code) + '</span><b>' + rgEsc(p.trans.code) + '</b></div>';
+                    '<div class="ln"><span class="k">' + rgEsc(L.code) + '</span><b>' + rgEsc(p.trans.code) + '</b></div>' +
+                    '<div class="rg-reinit-zone"><button type="button" class="rg-reinit" title="' + rgEsc(L.reinitTitre) + '" onclick="rgReinitPeriode()">' + rgEsc(L.reinit) + '</button></div>';
             } else {
                 h += '<p>' + rgEsc(L.transAide) + '</p><button type="button" class="rm-b" onclick="rgTransmettre()">' + rgEsc(L.transmettre) + '</button>';
             }
@@ -103,6 +105,21 @@
                 document.getElementById('hfFin').value = p.fin;
                 document.getElementById('btnTransmettreDas').click();
             });
+        }
+        // (T518) Reinitialiser pour un test : la transmission de la periode (et la remise, si remiseId).
+        function rgReinit(remiseId, g, fin, msg) {
+            appConfirm(msg).then(function (ok) {
+                if (!ok) { return; }
+                document.getElementById('hfRemiseId').value = remiseId || '';
+                document.getElementById('hfGouv').value = g;
+                document.getElementById('hfFin').value = fin;
+                document.getElementById('btnReinitDas').click();
+            });
+        }
+        function rgReinitPeriode() {
+            var d = window.RG_D[rgCourant], L = window.RG_L || {};
+            var p = d.periodes[+document.getElementById('rgPer').value || 0];
+            rgReinit(0, rgCourant, p.fin, L.reinitConf);
         }
         function rgFermer() { document.getElementById('rgVoile').hidden = true; }
         function rgConfirmer() {
