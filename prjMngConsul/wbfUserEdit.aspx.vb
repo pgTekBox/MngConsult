@@ -165,8 +165,28 @@ Public Class wbfUserEdit
 
             ExecuteSQL("s0204SaveUser", p)
 
+            ' Sa propre fiche : le nom de l'en-tête est gardé en session depuis la
+            ' connexion ; on le met à jour tout de suite (session + en-tête de la
+            ' page ouverte derrière), sans devoir se déconnecter.
+            Dim majEntete As String = ""
+            If Not isCreate AndAlso Session("UserId") IsNot Nothing AndAlso CInt(Session("UserId")) = id Then
+                Dim prenom As String = txtFirstName.Text.Trim(), nom As String = txtLastName.Text.Trim()
+                Session("UserFirstName") = prenom
+                Session("UserLastName") = nom
+                Session("UserEmail") = email
+                Dim complet As String = (prenom & " " & nom).Trim()
+                If complet = "" Then complet = email
+                Dim init As String = ""
+                If prenom <> "" Then init &= prenom.Substring(0, 1)
+                If nom <> "" Then init &= nom.Substring(0, 1)
+                If init = "" AndAlso email <> "" Then init = email.Substring(0, 1)
+                Dim js As New System.Web.Script.Serialization.JavaScriptSerializer()
+                majEntete = "try{var d=window.top.document,n=d.querySelector('.header-user .user-name'),a=d.querySelector('.header-user .user-avatar');" &
+                            "if(n)n.textContent=" & js.Serialize(complet) & ";if(a)a.textContent=" & js.Serialize(init.ToUpperInvariant()) & ";}catch(e){}"
+            End If
+
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "closewin",
-                "if (typeof closeWin === 'function') closeWin();", True)
+                majEntete & "if (typeof closeWin === 'function') closeWin();", True)
 
         Catch ex As SqlException When ex.Number = 51140
             ' Dernier administrateur actif d'un cabinet comptable (T384)
