@@ -998,7 +998,7 @@ Public Class ApideckExtraction
             o("rang") = rang
             o("externe_id") = Valeur(d, "id")
             o("numero") = Valeur(d, "number", "bill_number", "invoice_number", "reference")
-            o("date") = Valeur(d, "invoice_date", "bill_date", "issue_date", "transaction_date")
+            o("date") = DateDocument(d, "invoice_date", "bill_date", "issue_date", "transaction_date", "date_issued")   ' notes de crédit : date_issued
             o("echeance") = Valeur(d, "due_date")
             o("tiers_id") = Valeur(tiers, "id")
             o("tiers") = Valeur(tiers, "display_name", "company_name", "name")
@@ -1008,7 +1008,7 @@ Public Class ApideckExtraction
             ' sous-total et ne peut jamais boucler.
             Dim sousTotal As String = Valeur(d, "sub_total")
             If sousTotal = "" Then
-                Dim tot As Object = Nombre(Valeur(d, "total"))
+                Dim tot As Object = Nombre(Valeur(d, "total", "total_amount"))
                 Dim tax As Object = Nombre(Valeur(d, "total_tax"))
                 If tot IsNot Nothing Then
                     sousTotal = (CDec(tot) - If(tax Is Nothing, 0D, CDec(tax))).ToString(Globalization.CultureInfo.InvariantCulture)
@@ -1016,13 +1016,13 @@ Public Class ApideckExtraction
             End If
             o("sous_total") = sousTotal
             o("taxes") = Valeur(d, "total_tax")
-            o("total") = Valeur(d, "total")
+            o("total") = Valeur(d, "total", "total_amount")   ' notes de crédit : total_amount
             o("solde") = Valeur(d, "balance")
             ' QuickBooks ne remplit pas « status » à travers Apideck : on déduit
             ' l'état des montants. Sans lui, rien ne distinguerait une facture
             ' payée d'une facture due, et les deux se créeraient pareillement.
             Dim etat As String = Valeur(d, "status")
-            If etat = "" Then etat = EtatDocument(Valeur(d, "total"), Valeur(d, "balance"))
+            If etat = "" Then etat = EtatDocument(Valeur(d, "total", "total_amount"), Valeur(d, "balance"))
             o("statut") = etat
 
             Dim lignes As New JArray()
@@ -1694,7 +1694,7 @@ Public Class ApideckExtraction
             ' sous-total et ne peut jamais boucler.
             Dim sousTotal As String = Valeur(d, "sub_total")
             If sousTotal = "" Then
-                Dim tot As Object = Nombre(Valeur(d, "total"))
+                Dim tot As Object = Nombre(Valeur(d, "total", "total_amount"))
                 Dim tax As Object = Nombre(Valeur(d, "total_tax"))
                 If tot IsNot Nothing Then
                     sousTotal = (CDec(tot) - If(tax Is Nothing, 0D, CDec(tax))).ToString(Globalization.CultureInfo.InvariantCulture)
@@ -4420,6 +4420,29 @@ Public Class ApideckExtraction
                 s = v.ToString()
             End If
             If s <> "" Then Return s
+        Next
+        Return ""
+    End Function
+
+    ''' <summary>
+    ''' La date d'une pièce en AAAA-MM-JJ. Les notes de crédit arrivent avec
+    ''' « date_issued » en horodatage ISO (2026-09-01T00:00:00Z), que Json.NET
+    ''' lit comme une date : Valeur la rendrait au format de la culture du serveur.
+    ''' </summary>
+    Private Shared Function DateDocument(t As JToken, ParamArray chemins As String()) As String
+        If t Is Nothing Then Return ""
+        For Each c As String In chemins
+            Dim v As JToken = t.SelectToken(c)
+            If v Is Nothing OrElse v.Type = JTokenType.Null Then Continue For
+            If v.Type = JTokenType.Date Then
+                Dim brut As Object = CType(v, JValue).Value
+                If TypeOf brut Is DateTimeOffset Then Return CType(brut, DateTimeOffset).ToString("yyyy-MM-dd")
+                Return CDate(brut).ToString("yyyy-MM-dd")
+            End If
+            Dim s As String = v.ToString().Trim()
+            If s = "" Then Continue For
+            If s.Length > 10 AndAlso s(4) = "-"c AndAlso s(10) = "T"c Then s = s.Substring(0, 10)
+            Return s
         Next
         Return ""
     End Function
