@@ -540,6 +540,22 @@ Public Class ApideckExtraction
 
         If Not r.Unique Then Return api.ListAll(r.Cle)
 
+        ' Les balances âgées : Apideck plante (400 ConnectorExecutionError) sur
+        ' certains rapports QuickBooks pourtant valides — demo8, dès qu'un solde
+        ' de la tranche 1-30 est négatif au 2026-05-13. On lit alors le rapport
+        ' natif de QuickBooks, rendu sous la forme d'Apideck.
+        If (r.Cle = "aged-debtors" OrElse r.Cle = "aged-creditors") AndAlso
+           String.Equals(clsApideck.ServiceId(), "quickbooks", StringComparison.OrdinalIgnoreCase) Then
+            Try
+                Dim un0 As JToken = api.One(r.Cle)
+                Dim t0 As New JArray()
+                If un0 IsNot Nothing AndAlso un0.Type <> JTokenType.Null Then t0.Add(un0)
+                Return t0
+            Catch ex As ApideckHttpException When ex.CodeHttp = 400
+                Return LireBalanceAgeeNative(api, r.Cle = "aged-debtors")
+            End Try
+        End If
+
         Dim un As JToken = api.One(r.Cle)
         Dim t As New JArray()
         If un IsNot Nothing AndAlso un.Type <> JTokenType.Null Then t.Add(un)
@@ -2195,6 +2211,91 @@ Public Class ApideckExtraction
             Next
         End If
         Return liste
+    End Function
+
+    ''' <summary>
+    ''' Balance âgée lue dans le rapport natif de QuickBooks (AgedReceivables ou
+    ''' AgedPayables, à la date du jour), rendue sous la forme d'Apideck
+    ''' (outstanding_balances → outstanding_balances_by_currency →
+    ''' balances_by_period) pour que VerserBalanceAgee la traite pareil.
+    ''' Les colonnes se reconnaissent à leur ColKey (current, 0, 1, 2, 3, total),
+    ''' jamais à leur titre, qui suit la langue de QuickBooks.
+    ''' </summary>
+    Private Function LireBalanceAgeeNative(api As clsApideck, clients As Boolean) As JArray
+        Dim auj As Date = Date.Today
+        Dim jour As String = auj.ToString("yyyy-MM-dd")
+        Dim url As String = "https://quickbooks.api.intuit.com/v3/company/" & api.RealmId() &
+                            "/reports/" & If(clients, "AgedReceivables", "AgedPayables") &
+                            "?report_date=" & jour & "&minorversion=70"
+        Dim rapport As JObject = api.Proxy(url)
+        Dim t As New JArray()
+        If rapport Is Nothing Then Return t
+
+        Dim devise As String = Convert.ToString(rapport.SelectToken("Header.Currency"))
+        ' Position de chaque tranche dans ColData, d'après sa ColKey.
+        Dim cles As String() = {"current", "0", "1", "2", "3"}
+        Dim pos As New Dictionary(Of String, Integer)
+        Dim colonnes As JArray = TryCast(rapport.SelectToken("Columns.Column"), JArray)
+        If colonnes IsNot Nothing Then
+            For i As Integer = 0 To colonnes.Count - 1
+                Dim md As JArray = TryCast(colonnes(i)("MetaData"), JArray)
+                If md Is Nothing Then Continue For
+                For Each m As JToken In md
+                    If Convert.ToString(m("Name")) = "ColKey" Then pos(Convert.ToString(m("Value"))) = i
+                Next
+            Next
+        End If
+
+        Dim montant = Function(cd As JArray, cle As String) As Decimal
+                          Dim v As Decimal = 0D
+                          If pos.ContainsKey(cle) AndAlso pos(cle) < cd.Count Then
+                              Decimal.TryParse(Convert.ToString(cd(pos(cle))("value")), Globalization.NumberStyles.Number, Globalization.CultureInfo.InvariantCulture, v)
+                          End If
+                          Return v
+                      End Function
+
+        Dim soldes As New JArray()
+        Dim rangs As JArray = TryCast(rapport.SelectToken("Rows.Row"), JArray)
+        If rangs IsNot Nothing Then
+            For Each rg As JToken In rangs
+                Dim cd As JArray = TryCast(rg("ColData"), JArray)
+                If cd Is Nothing OrElse cd.Count = 0 Then Continue For   ' la ligne TOTAL porte « Summary »
+                Dim periodes As New JArray()
+                For k As Integer = 0 To cles.Length - 1
+                    Dim per As New JObject()
+                    ' Courante : à la date du rapport ; 1-30 : de J-30 à J-1 ; … ; 91 et plus : jusqu'à J-91.
+                    If k = 0 Then
+                        per("start_date") = jour
+                    ElseIf k < 4 Then
+                        per("start_date") = auj.AddDays(-30 * k).ToString("yyyy-MM-dd")
+                        per("end_date") = auj.AddDays(-30 * (k - 1) - 1).ToString("yyyy-MM-dd")
+                    Else
+                        per("end_date") = auj.AddDays(-91).ToString("yyyy-MM-dd")
+                    End If
+                    per("total_amount") = montant(cd, cles(k))
+                    periodes.Add(per)
+                Next
+                Dim dev As New JObject()
+                dev("currency") = If(String.IsNullOrEmpty(devise), "CAD", devise)
+                dev("total_amount") = montant(cd, "total")
+                dev("balances_by_period") = periodes
+                Dim tiers As New JObject()
+                tiers(If(clients, "customer_id", "supplier_id")) = Convert.ToString(cd(0)("id"))
+                tiers(If(clients, "customer_name", "supplier_name")) = Convert.ToString(cd(0)("value"))
+                tiers("outstanding_balances_by_currency") = New JArray(dev)
+                soldes.Add(tiers)
+            Next
+        End If
+
+        Dim o As New JObject()
+        o("report_generated_at") = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss")
+        o("report_as_of_date") = jour
+        o("period_count") = 4
+        o("period_length") = 30
+        o("outstanding_balances") = soldes
+        o("source") = "quickbooks-natif"
+        t.Add(o)
+        Return t
     End Function
 
     ''' <summary>Une balance de vérification de QuickBooks, du <paramref name="debut"/> au <paramref name="fin"/>.</summary>
