@@ -134,6 +134,12 @@
 #imp2 .field label{font-size:.72rem;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 #imp2 .field input,#imp2 .field select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);font:inherit;font-weight:600;color:var(--text)}
 #imp2 .field input:focus,#imp2 .field select:focus{outline:none;box-shadow:var(--ring)}
+#imp2 .exo-date{position:relative;display:flex;gap:6px;align-items:stretch}
+#imp2 .exo-date input[type=text]{flex:1;min-width:0}
+#imp2 .exo-date input.invalide{border-color:#d33}
+#imp2 .exo-date .exo-natif{position:absolute;left:0;bottom:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+#imp2 .exo-cal{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);padding:0 10px;cursor:pointer}
+#imp2 .exo-cal:hover{border-color:var(--text)}
 #imp2 .field small{font-size:.74rem;color:var(--muted);font-weight:600}
 #imp2 .box .btn{justify-content:flex-start}
 #imp2 .box .link{align-self:center}
@@ -854,15 +860,74 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   function sur(t) { return '<div class="safe">' + BOUCLIER + '<span>' + esc(t) + '</span></div>'; }
   function li(t, d) { return '<li><span><b>' + esc(t) + '</b><span>' + esc(d) + '</span></span></li>'; }
 
-  var EXO_SAISIE = '';   // date de début d'exercice saisie pendant cette visite
+  // Date de début d'exercice de cette visite : par défaut le 1er janvier de l'année en cours.
+  var EXO_SAISIE = new Date().getFullYear() + '-01-01';
+  // Affichage court « 1 jan 2026 » (le champ date natif suit la langue du navigateur).
+  var MOIS_COURTS = {
+    fr: ['jan', 'fév', 'mar', 'avr', 'mai', 'juin', 'juil', 'août', 'sep', 'oct', 'nov', 'déc'],
+    en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+  };
+  function dateCourte(iso) {
+    if (!iso) return '';
+    var p = iso.split('-');
+    return (+p[2]) + ' ' + (MOIS_COURTS[L.lang] || MOIS_COURTS.fr)[+p[1] - 1] + ' ' + p[0];
+  }
+  function sansAccent(t) { return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ.]/g, ''); }
+  // « 1 jan 2026 », « 1 janvier 2026 », « 3 Mar 2026 », « 2026-01-01 » → AAAA-MM-JJ ; '' si illisible.
+  function lireDateCourte(t) {
+    t = (t || '').trim();
+    var y, mo, d, m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else {
+      m = sansAccent(t).match(/^(\d{1,2})\s*([a-z]+)\s*(\d{4})$/);
+      if (!m) return '';
+      d = +m[1]; y = +m[3]; mo = 0;
+      ['fr', 'en', 'es'].some(function (lg) {
+        return MOIS_COURTS[lg].some(function (a, i) {
+          a = sansAccent(a);
+          if (m[2] === a || m[2].indexOf(a) === 0) { mo = i + 1; return true; }
+          return false;
+        });
+      });
+      if (!mo) return '';
+    }
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return '';
+    return y + '-' + (mo < 10 ? '0' : '') + mo + '-' + (d < 10 ? '0' : '') + d;
+  }
+  function brancherExercice() {
+    var tx = $('i2ExerciceTxt'), nat = $('i2Exercice'), cal = $('i2ExerciceCal');
+    if (!tx || !nat) return;
+    function prendre(iso) { EXO_SAISIE = S.exercice = S.bascule = iso || ''; bilan(); }
+    tx.addEventListener('change', function () {
+      var iso = lireDateCourte(tx.value);
+      nat.value = iso;
+      tx.classList.toggle('invalide', !iso && tx.value.trim() !== '');
+      if (iso) tx.value = dateCourte(iso);
+      prendre(iso);
+    });
+    nat.addEventListener('change', function () {
+      tx.value = dateCourte(nat.value); tx.classList.remove('invalide'); prendre(nat.value);
+    });
+    cal.addEventListener('click', function () {
+      try { nat.showPicker(); } catch (e) { nat.focus(); nat.click(); }
+    });
+  }
   function vueConnexion(ditChoix) {
     var s = sysObj(); if (!s) return vueChoix();
     var h = how(), v = { n: s.n, w: s.who || s.n };
     var freq = '<div class="field"><label for="i2Freq">' + esc(L.taxes) + '</label><select id="i2Freq" data-lecture="1"><option value="trimestre">' + esc(L.trimestre) + '</option><option value="mois">' + esc(L.mois) + '</option><option value="annee">' + esc(L.annee) + '</option></select></div>';
     // La date de début de l'exercice : QuickBooks n'en a pas (seulement un mois).
-    // Le champ part VIDE à chaque nouvel import (pas la date du dossier précédent) :
-    // seule la date saisie pendant cette visite (EXO_SAISIE) y est remise.
-    var exo = '<div class="field"><label for="i2Exercice">' + esc(L.exercice) + '</label><input type="date" id="i2Exercice" value="' + esc(EXO_SAISIE) + '" required data-lecture="1" /><small>' + esc(L.exerciceAide) + '</small></div>';
+    // Le champ ne reprend jamais la date du dossier précédent : 1er janvier de l'année
+    // en cours, ou la date saisie pendant cette visite (EXO_SAISIE). Affiché « 1 jan 2026 » ;
+    // le champ date natif (caché) porte la valeur AAAA-MM-JJ et ouvre le calendrier.
+    var exo = '<div class="field"><label for="i2ExerciceTxt">' + esc(L.exercice) + '</label><div class="exo-date">' +
+      '<input type="text" id="i2ExerciceTxt" value="' + esc(dateCourte(EXO_SAISIE)) + '" placeholder="1 jan ' + new Date().getFullYear() + '" autocomplete="off" spellcheck="false" data-lecture="1" />' +
+      '<button type="button" class="exo-cal" id="i2ExerciceCal" title="' + esc(L.exerciceCalendrier) + '" aria-label="' + esc(L.exerciceCalendrier) + '" data-lecture="1">' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button>' +
+      '<input type="date" id="i2Exercice" class="exo-natif" value="' + esc(EXO_SAISIE) + '" tabindex="-1" aria-hidden="true" data-lecture="1" /></div>' +
+      '<small>' + esc(L.exerciceAide) + '</small></div>';
     var alt = s.how !== 'file'
       ? '<button class="link" type="button" id="i2Alt" data-lecture="1">' + esc(h === 'file' ? L.preferDirect : L.preferFichiers) + '</button>' : '';
     var pas = '', boite = '', titre, lead, dit, expr = 'action';
@@ -895,7 +960,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     brancherPrep();
     var fr = $('i2Freq'); if (fr) fr.value = S.freq;
     if ($('i2Exercice')) S.exercice = S.bascule = EXO_SAISIE;   // le résumé suit le champ
-    var exi = $('i2Exercice'); if (exi) exi.addEventListener('change', function (e) { EXO_SAISIE = S.exercice = S.bascule = e.target.value || ''; bilan(); });
+    brancherExercice();
     $('i2Go').addEventListener('click', aller);
     var a = $('i2Alt'); if (a) a.addEventListener('click', basculerMode);
     S.relie = false; origine(); etapes(2); flux(false); bilan();
@@ -906,7 +971,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     // La date de début de l'exercice est obligatoire : QuickBooks n'en donne que le mois.
     var ex = $('i2Exercice'); S.exercice = ex ? (ex.value || '') : S.exercice;
     S.bascule = S.exercice; bilan();
-    if (!S.exercice) { dire('action', L.exercice, L.exerciceAide, L.aCompleter, 'act'); if (ex) ex.focus(); return null; }
+    if (!S.exercice) { dire('action', L.exercice, L.exerciceAide, L.aCompleter, 'act'); var tx = $('i2ExerciceTxt'); if (tx || ex) (tx || ex).focus(); return null; }
     return { freq: S.freq, exercice: S.exercice };
   }
   function basculerMode() {

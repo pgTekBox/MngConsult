@@ -2272,6 +2272,7 @@ Public Class ImportationDonnees
             .dateALire = T("Date de début de la comptabilité : elle sera proposée d'après {w} (clôture des livres, sinon début de l'exercice en cours).", "Accounting start date: it will be suggested from {w} (books close date, otherwise start of the current fiscal year).", "Fecha de inicio de la contabilidad: se propondrá según {w} (cierre de los libros, si no inicio del ejercicio en curso)."),
             .dateManuelle = T("Choisir une date manuellement", "Choose a date manually", "Elegir una fecha manualmente"),
             .exercice = T("Date de début de l'exercice", "Fiscal year start date", "Fecha de inicio del ejercicio"),
+            .exerciceCalendrier = T("Choisir dans le calendrier", "Pick from the calendar", "Elegir en el calendario"),
             .importEffaceTitre = T("L'import remplace toute la comptabilité", "The import replaces all the accounting", "La importación reemplaza toda la contabilidad"),
             .importEffaceOk = T("Effacer et importer", "Erase and import", "Borrar e importar"),
             .efSous = T("Chaque import repart d'une comptabilité vide : les données de {n} prennent la place de celles de {0}.", "Each import starts from empty accounting: the data from {n} takes the place of {0}'s.", "Cada importación parte de una contabilidad vacía: los datos de {n} ocupan el lugar de los de {0}."),
