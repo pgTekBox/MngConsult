@@ -547,7 +547,6 @@
     <div class="ctrls">
       <div class="syschip" id="i2Chip" hidden><span class="glyph" id="i2ChipG"></span><span id="i2ChipN"></span><button class="link" type="button" id="i2Changer"></button></div>
       <button class="btn ghost danger" type="button" id="i2Reinit" hidden></button>
-      <button class="btn ghost" type="button" id="i2Vider"></button>
     </div>
   </header>
 
@@ -757,7 +756,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   $('i2Logo').innerHTML = AV('principal', 40);
   $('i2Titre').textContent = L.titre;
   $('i2SousTitre').textContent = L.sousTitre;
-  $('i2Vider').textContent = L.vider; $('i2Vider').title = L.viderTip; $('i2Changer').textContent = L.changer;
+  $('i2Changer').textContent = L.changer;
   $('i2LblOrigine').textContent = L.origine; $('i2LblDest').textContent = L.destination; $('i2DestVia').textContent = L.destVia;
   $('i2StRes').textContent = L.stRes; $('i2StImp').textContent = L.stImp; $('i2StEnr').textContent = L.stEnr; $('i2StSaisie').textContent = L.stSaisie;
   $('i2FinAv').innerHTML = AV('pause', 32);
@@ -1867,24 +1866,6 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       else if (confirm(f(L.reinitConfirme, { 0: nom }))) go();
     });
   })();
-  $('i2Vider').addEventListener('click', function () {
-    var b = $('i2Vider');
-    var go = function () {
-      b.disabled = true;
-      dire('travail', L.vider, L.t3Travail, '', 'run');
-      poster('recommencer').then(function (j) {
-        b.disabled = false;
-        if (!j || !j.ok) return erreur(j && j.erreur, L.vider);
-        prendreEtat(j.etat);
-        S.bascule = ''; S.freq = 'trimestre'; S.relie = false;
-        vueChoix();
-        var detail = (j.lignes || []).map(function (l) { return l.quoi + ' : ' + l.nb; }).join('\n');
-        if (detail) { if (window.showAppMessage) showAppMessage(detail, L.viderOk); else alert(detail); }
-      }).catch(function () { b.disabled = false; erreur(); });
-    };
-    if (window.appConfirm) appConfirm(L.viderConfirme, { titre: L.vider, ok: L.vider, danger: true }).then(function (oui) { if (oui) go(); });
-    else go();
-  });
 
   /* flux animé de la bande marine (maquette) */
   var cv = $('i2Flow'), ctx = cv.getContext('2d'), parts = [], coule = false, acc = 0, W = 0, H = 0, avant = performance.now();

@@ -227,52 +227,6 @@ Public Class ImportationDonnees
     ''' Efface factures, écritures, tiers et produits, ramène le plan comptable au
     ''' plan par défaut et remet la préparation « à faire » (s1026, T402).
     ''' </summary>
-    ''' <summary>Délie toutes les sources reliées chez Apideck (état initial). Jamais bloquant.</summary>
-    Private Sub DelierSources()
-        If Not clsApideck.IsConfigured() Then Return
-        Try
-            Dim api As New clsApideck(Company.ToString())
-            Dim liste As Newtonsoft.Json.Linq.JArray = api.Connections()
-            If liste Is Nothing Then Return
-            For Each c As Newtonsoft.Json.Linq.JToken In liste
-                Dim service As String = Convert.ToString(c("service_id"))
-                If ServicesApideck.ContainsValue(service) Then api.DeleteConnection(service)
-            Next
-        Catch
-        End Try
-    End Sub
-
-    ''' <summary>
-    ''' « Recommencer l'assistant » : défait ce que la reprise a créé (s1027 :
-    ''' factures, écriture d'ouverture, tiers, produits, comptes créés, décisions,
-    ''' sans toucher à ce qui a été validé depuis), efface toute la préparation de
-    ''' la compagnie et la date de début mémorisée (T510), délie la source Apideck,
-    ''' puis oublie les choix de l'assistant et revient à l'étape 1 : état initial.
-    ''' </summary>
-    Private Function Recommencer() As Object
-        Dim p As New Collection
-        p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
-        p.Add(New SqlClient.SqlParameter("@Confirmation", "RECOMMENCER"))
-        Dim ds As DataSet = ExecuteSQLds("s1027RecommencerReprise", p)
-        AnnulerApprobation()
-        DelierSources()
-
-        ToutOublier()
-        Session.Remove(Cle("lienSurs"))
-        Session.Remove("AssocierCompte.Sautes")
-        Session.Remove("CreerCompte.Sautes")
-
-        Dim lignes As New List(Of Object)
-        Dim bilan As DataTable = If(ds Is Nothing OrElse ds.Tables.Count = 0, Nothing, ds.Tables(ds.Tables.Count - 1))
-        If bilan IsNot Nothing Then
-            For Each r As DataRow In bilan.Rows
-                Dim nb As Integer = Convert.ToInt32(r("Nb"))
-                If nb > 0 Then lignes.Add(New With {.quoi = Convert.ToString(r("Quoi")), .nb = nb})
-            Next
-        End If
-        Return New With {.ok = True, .lignes = lignes, .etat = Etat()}
-    End Function
-
     Private Function Reinitialiser() As Object
         If Not Reinitialisable() Then
             Return New With {.ok = False, .erreur = T("La réinitialisation n'est pas permise pour cette compagnie.", "Reset is not allowed for this company.", "El reinicio no está permitido para esta compañía.")}
@@ -361,7 +315,6 @@ Public Class ImportationDonnees
                 Case "reinitialiser" : res = Reinitialiser()
                 Case "retour" : Relie = False : ViaPreparation = False : res = New With {.ok = True, .etat = Etat()}
                 Case "vider" : ToutOublier() : res = New With {.ok = True}
-                Case "recommencer" : res = Recommencer()
                 Case "controle" : res = Controle()
                 Case "comptes" : res = ControleComptes()
                 Case "approuver" : res = ApprouverControle()
@@ -671,7 +624,7 @@ Public Class ImportationDonnees
 
     ''' <summary>
     ''' À l'arrivée au tableau, une fois par session (et de nouveau après
-    ''' Réinitialiser ou Recommencer), tout ce qui ne demande aucune décision :
+    ''' Réinitialiser), tout ce qui ne demande aucune décision :
     '''   · lier les comptes dont la proposition est sûre — même numéro, même nom,
     '''     alias QuickBooks (s0760) ; il ne reste à décider un par un que les autres ;
     '''   · créer les nouveaux clients et fournisseurs (s0774) : ils ne dépendent
@@ -2186,10 +2139,6 @@ Public Class ImportationDonnees
         Return New With {
             .titre = T("Importation des données", "Data import", "Importación de datos"),
             .sousTitre = T("Reprendre une comptabilité tenue ailleurs, dans 60secondes", "Bring accounting kept elsewhere into 60secondes", "Traer a 60secondes una contabilidad llevada en otro lugar"),
-            .vider = T("Recommencer l'assistant", "Restart the wizard", "Reiniciar el asistente"),
-            .viderTip = T("Remet l'importation à son état initial : défait ce qu'elle a créé, efface toutes les données en préparation et revient à l'étape 1", "Puts the import back to its initial state: undoes what it created, clears all the prepared data and goes back to step 1", "Devuelve la importación a su estado inicial: deshace lo que creó, borra todos los datos en preparación y vuelve al paso 1"),
-            .viderConfirme = T("Tout ce que l'importation a créé sera retiré : les comptes créés au plan, les clients, fournisseurs et produits créés, les factures en brouillon et l'écriture d'ouverture. Toutes les données en préparation sont aussi effacées (ce qui a été lu de QuickBooks ou des fichiers, les décisions de comptes, la date de début), et la liaison avec QuickBooks est défaite. L'assistant revient à l'étape 1, comme au premier jour. Ce qui a été validé depuis, ou utilisé ailleurs, est gardé.", "Everything the import created will be removed: the accounts created in the chart, the customers, suppliers and products created, the draft invoices and the opening entry. All the prepared data is cleared too (what was read from QuickBooks or from files, the account decisions, the start date), and the QuickBooks link is removed. The wizard returns to step 1, as on day one. Anything validated since, or used elsewhere, is kept.", "Se retirará todo lo que creó la importación: las cuentas creadas en el plan, los clientes, proveedores y productos creados, las facturas en borrador y el asiento de apertura. También se borran todos los datos en preparación (lo leído de QuickBooks o de los archivos, las decisiones de cuentas, la fecha de inicio) y se quita la conexión con QuickBooks. El asistente vuelve al paso 1, como el primer día. Lo validado desde entonces, o usado en otro lugar, se conserva."),
-            .viderOk = T("Assistant recommencé", "Wizard restarted", "Asistente reiniciado"),
             .changer = T("Changer", "Change", "Cambiar"),
             .origine = T("Origine", "Source", "Origen"),
             .aChoisir = T("À choisir", "To choose", "Por elegir"),
