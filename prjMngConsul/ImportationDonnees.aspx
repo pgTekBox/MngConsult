@@ -111,6 +111,9 @@
 #imp2 .badge.live{background:var(--ok-soft);color:var(--ok)}
 #imp2 .badge.live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok)}
 #imp2 .badge.file{background:var(--soft2);color:var(--primary)}
+#imp2 .tile.inactif{cursor:not-allowed;opacity:.55;filter:grayscale(1);background:var(--soft2)}
+#imp2 .tile.inactif:hover{border-color:var(--line);box-shadow:none;transform:none}
+#imp2 .badge.bientot{background:var(--soft2);color:var(--muted);border:1px solid var(--line)}
 /* données déjà en préparation (étapes 1 et 2) */
 #imp2 .prep{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--ok);background:var(--ok-soft);border-radius:14px;padding:12px 16px;margin:0 0 14px}
 #imp2 .prep b{display:block;font-weight:800}
@@ -610,7 +613,8 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     { k: 'acomba', n: 'Acomba', g: 'Ac', col: '#B5121B', how: 'file' },
     { k: 'autre', n: L.autre, g: '…', col: '#44536E', how: 'file' }
   ];
-  SYS.forEach(function (s) { s.line = L['ligne_' + s.k]; s.live = s.how !== 'file'; });
+  // Pour l'instant, seul QuickBooks Online s'importe : les autres cartes sont grisées.
+  SYS.forEach(function (s) { s.line = L['ligne_' + s.k]; s.live = s.how !== 'file'; s.actif = s.k === 'qbo'; });
   /* L'aide « Conservé » : les vraies valeurs de la compagnie (op=conserve, s1077),
      chaque élément expliqué — ce que c'est, ce qui reste, et pourquoi l'import n'y
      touche pas. */
@@ -837,6 +841,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   /* ===== Étape 1 : choisir le logiciel ===== */
   function vueChoix() {
     var tuiles = SYS.map(function (s) {
+      if (!s.actif) return '<button class="tile inactif" type="button" disabled aria-disabled="true" title="' + esc(L.bientotTip) + '"><span class="glyph" style="background:' + s.col + '">' + esc(s.g) + '</span><span><b>' + esc(s.n) + '</b><span class="how">' + esc(s.line) + '</span><span class="badge bientot">' + esc(L.bientot) + '</span></span></button>';
       return '<button class="tile" type="button" data-sys="' + s.k + '" data-lecture="1"><span class="glyph" style="background:' + s.col + '">' + esc(s.g) + '</span><span><b>' + esc(s.n) + '</b><span class="how">' + esc(s.line) + '</span><span class="badge ' + (s.live ? 'live' : 'file') + '">' + esc(s.live ? L.enDirect : L.parFichier) + '</span></span></button>';
     }).join('');
     TAB = null; $('i2Main').className = 'panel';

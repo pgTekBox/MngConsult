@@ -337,6 +337,8 @@ Public Class ImportationDonnees
 
     Private Function ChoisirLogiciel(k As String) As Object
         If Array.IndexOf(Logiciels, k) < 0 Then Return New With {.ok = False, .erreur = T("Logiciel inconnu.", "Unknown software.", "Software desconocido.")}
+        ' Pour l'instant, seul QuickBooks Online s'importe (les autres cartes sont grisées).
+        If k <> "qbo" Then Return New With {.ok = False, .erreur = T("Pour l'instant, seul QuickBooks Online s'importe.", "For now, only QuickBooks Online can be imported.", "Por ahora, solo se importa QuickBooks Online.")}
         Logiciel = k
         Mode = If(Array.IndexOf(ParFichierSeulement, k) >= 0, "fichier", "direct")
         Relie = False
@@ -2168,7 +2170,9 @@ Public Class ImportationDonnees
             .etapeNsur7 = T("Étape {0} sur 7", "Step {0} of 7", "Paso {0} de 7"),
             .question = T("Quel logiciel comptable quittez-vous ?", "Which accounting software are you leaving?", "¿Qué software contable deja?"),
             .lead = T("60 choisit la bonne connexion : lecture en direct quand le logiciel le permet, sinon les exports à déposer, écran par écran.", "60 picks the right connection: live reading when the software allows it, otherwise exports to drop, screen by screen.", "60 elige la conexión adecuada: lectura en directo cuando el software lo permite; si no, exportaciones para depositar, pantalla por pantalla."),
-            .noteAutre = T("Vous ne savez pas ? Choisissez « Autre logiciel ou Excel » : 60 reconnaît les colonnes en français, en anglais et en espagnol.", "Not sure? Choose ""Other software or Excel"": 60 recognizes columns in French, English and Spanish.", "¿No lo sabe? Elija «Otro software o Excel»: 60 reconoce las columnas en francés, inglés y español."),
+            .noteAutre = T("Pour l'instant, seule l'importation depuis QuickBooks Online est offerte. Les autres logiciels arrivent bientôt.", "For now, only importing from QuickBooks Online is available. The other software is coming soon.", "Por ahora, solo se ofrece la importación desde QuickBooks Online. Los demás programas llegarán pronto."),
+            .bientot = T("Bientôt", "Coming soon", "Próximamente"),
+            .bientotTip = T("Pas encore offert : pour l'instant, seul QuickBooks Online s'importe.", "Not available yet: for now, only QuickBooks Online can be imported.", "Aún no disponible: por ahora, solo se importa QuickBooks Online."),
             .enDirect = T("En direct", "Live", "En directo"),
             .parFichier = T("Par fichier", "By file", "Por archivo"),
             .sageEnLigne = T("Sage Comptabilité (en ligne)", "Sage Accounting (online)", "Sage Contabilidad (en línea)"),
