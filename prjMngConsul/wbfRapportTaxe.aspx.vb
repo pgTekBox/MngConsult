@@ -564,8 +564,14 @@ Partial Public Class wbfRapportTaxe
             {"ctiAj", If(ctiAj = 0D, "", FormatMontant(ctiAj))}, {"tpsN", FormatMontant(tpsN)},
             {"tvqP", FormatMontant(dec("TVQ_Percue"))}, {"tvqA", FormatMontant(dec("TVQ_Payee"))},
             {"rtiAj", If(rtiAj = 0D, "", FormatMontant(rtiAj))}, {"tvqN", FormatMontant(tvqN)},
-            {"total", FormatMontant(dec("TotalARemettre"))}}
+            {"total", FormatMontant(dec("TotalARemettre"))}, {"ref", RefTransmission(id)}}
         Return Newtonsoft.Json.JsonConvert.SerializeObject(d)
+    End Function
+
+    ''' <summary>(T514) Le numéro de confirmation de la transmission du rapport : la référence proposée à la remise.</summary>
+    Private Function RefTransmission(id As Integer) As String
+        Dim t As DataTable = clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeTaxe, "RT:" & id)
+        Return If(t.Rows.Count > 0, Convert.ToString(t.Rows(0)("NumeroConfirmation")), "")
     End Function
 
     ''' <summary>
@@ -746,7 +752,70 @@ Partial Public Class wbfRapportTaxe
     ''' Les ajustements du rapport (CTI/RTI_Ajustement) vont en 104/204 s'ils augmentent la
     ''' taxe nette, en 107/207 s'ils la diminuent.
     ''' </summary>
+    ' (T514) La dernière déclaration construite (ChargerRapport), pour la transmettre
+    Private _declLignes As New List(Of String())
+    Private _declJson As New Newtonsoft.Json.Linq.JArray()
+    Private _declSolde As Decimal
+    Private _declOrg As String = ""
+    Private _declFormulaire As String = ""
+    Private _declDebut, _declFin As Date
+
+    ''' <summary>
+    ''' (T514) « Transmettre à Revenu Québec / l'ARC » — SIMULATION : la déclaration du rapport
+    ''' affiché part par courriel (clsTransmissionGouv) avec son corps JSON ; elle reçoit un numéro
+    ''' de confirmation et un code de paiement (s1137). Une seule fois par rapport (clé RT:{Id}) ;
+    ''' seulement une fois la période terminée.
+    ''' </summary>
+    Protected Sub btnTransmettre_Click(sender As Object, e As EventArgs) Handles btnTransmettre.Click
+        If RapportId = 0 Then
+            ShowStatus("warning", L("msgAucunRapport"))
+            Return
+        End If
+        Try
+            ChargerRapport()   ' recalcule et construit la déclaration (_decl*)
+            If _declFin >= Date.Today Then
+                ShowStatus("warning", Choose3(CurrentLang, "La période n’est pas terminée : la déclaration ne peut pas encore être transmise.",
+                    "The period has not ended: the return cannot be filed yet.", "El período no ha terminado: la declaración aún no puede transmitirse."))
+                Return
+            End If
+            Dim orgNom As String = If(_declOrg = "RQ", "Revenu Québec", "ARC")
+            Dim numero As String = LireParametre(If(_declOrg = "RQ", "QST_NO", "GST_NO"), "").Trim()
+            Dim periode As String = _declDebut.ToString("yyyy-MM-dd") & " au " & _declFin.ToString("yyyy-MM-dd")
+            Dim entete As New List(Of KeyValuePair(Of String, String)) From {
+                New KeyValuePair(Of String, String)("Formulaire", _declFormulaire),
+                New KeyValuePair(Of String, String)("Compagnie", Convert.ToString(Company)),
+                New KeyValuePair(Of String, String)(If(_declOrg = "RQ", "Numéro de dossier TVQ", "Numéro d’entreprise"), If(numero = "", "(absent des Paramètres)", numero)),
+                New KeyValuePair(Of String, String)("Période", periode),
+                New KeyValuePair(Of String, String)("Transmise par", Convert.ToString(UserEmail))}
+            Dim corps As New Newtonsoft.Json.Linq.JObject From {
+                {"simulation", True}, {"type", "TPS_TVQ"}, {"organisme", _declOrg}, {"formulaire", If(_declOrg = "RQ", "FPZ-500", "GST34")},
+                {"compagnie", Convert.ToString(Company)}, {"numero", numero},
+                {"periode", New Newtonsoft.Json.Linq.JObject From {{"debut", _declDebut.ToString("yyyy-MM-dd")}, {"fin", _declFin.ToString("yyyy-MM-dd")}}},
+                {"lignes", _declJson}, {"solde", _declSolde},
+                {"reponse", New Newtonsoft.Json.Linq.JObject From {{"numeroConfirmation", "{CONFIRMATION}"}, {"codePaiement", "{CODE_PAIEMENT}"}}}}
+            Dim titre As String = "Déclaration de taxes — " & orgNom & " — " & periode
+            Dim r As DataRow = clsTransmissionGouv.Transmettre(ConnectionString, ConnectionStringMail, Company, clsTransmissionGouv.TypeTaxe, _declOrg,
+                "RT:" & RapportId, _declDebut, _declFin, _declSolde, corps.ToString(Newtonsoft.Json.Formatting.Indented),
+                "[SIMULATION] " & titre & " — {CONFIRMATION}",
+                clsTransmissionGouv.GabaritHtml(titre, entete, _declLignes, "Corps de la transmission (JSON) en pièce jointe."),
+                clsTransmissionGouv.GabaritTexte(titre, entete, _declLignes), UserId, Convert.ToString(UserEmail))
+            If r Is Nothing Then
+                ShowStatus("danger", Choose3(CurrentLang, "La transmission n’a pas pu être enregistrée.", "The filing could not be recorded.", "No se pudo registrar la transmisión."))
+                Return
+            End If
+            ShowStatus("success", String.Format(Choose3(CurrentLang,
+                If(Convert.ToBoolean(r("Existait")), "Déjà transmise : confirmation {0}, code de paiement {1}.", "Transmise (simulation) : confirmation {0}, code de paiement {1}."),
+                If(Convert.ToBoolean(r("Existait")), "Already filed: confirmation {0}, payment code {1}.", "Filed (simulation): confirmation {0}, payment code {1}."),
+                If(Convert.ToBoolean(r("Existait")), "Ya transmitida: confirmación {0}, código de pago {1}.", "Transmitida (simulación): confirmación {0}, código de pago {1}.")),
+                r("NumeroConfirmation"), r("CodePaiement")))
+            ChargerRapport()
+        Catch ex As Exception
+            ShowStatus("danger", ex.Message)
+        End Try
+    End Sub
+
     Private Function Declaration(r As DataRow, debut As Date, fin As Date, statut As String) As String
+        _declDebut = debut : _declFin = fin
         Dim lg As String = CurrentLang
         Dim rt As clsRegimeTaxe = RegimeTaxe()
         Dim estQc As Boolean = (rt.Regime = "QC")
@@ -775,10 +844,15 @@ Partial Public Class wbfRapportTaxe
         Catch
         End Try
 
+        ' (T514) Les mêmes lignes, pour la transmission (courriel et corps JSON)
+        _declLignes = New List(Of String())
+        _declJson = New Newtonsoft.Json.Linq.JArray()
         Dim sb As New System.Text.StringBuilder()
         Dim Ligne = Sub(no As String, libelle As String, m As Decimal, calc As Boolean)
                         sb.Append("<tr").Append(If(calc, " class=""calc""", "")).Append("><td class=""no"">").Append(H(no)).Append("</td><td>").Append(H(libelle)).
                            Append("</td><td class=""mt"">").Append(H(FormatMontant(m))).Append("</td><td class=""cp"">").Append(If(calc, "", Bouton(Brut(m)))).Append("</td></tr>")
+                        _declLignes.Add(New String() {no, libelle, FormatMontant(m), ""})
+                        _declJson.Add(New Newtonsoft.Json.Linq.JObject From {{"ligne", no}, {"libelle", libelle}, {"montant", m}, {"calculee", calc}})
                     End Sub
         Dim Section = Sub(titre As String)
                           sb.Append("<tr class=""sect""><td colspan=""4"">").Append(H(titre)).Append("</td></tr>")
@@ -837,6 +911,43 @@ Partial Public Class wbfRapportTaxe
                 n2, FormatMontant(dec("TVQ_Nette") + dec("RTI_Ajustement")), rt.Organisme(2, lg))))
         End If
         sb.Append("</p>")
+        _declLignes.Add(New String() {"", libSolde, FormatMontant(Math.Abs(solde)), "1"})
+        _declSolde = solde
+        _declOrg = If(estQc, "RQ", "ARC")
+        _declFormulaire = formulaire
+
+        ' (T514) La transmission au gouvernement — SIMULATION par courriel en attendant l'autorisation
+        Dim tr As DataRow = Nothing
+        Dim trs As DataTable = clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeTaxe, "RT:" & RapportId)
+        If trs.Rows.Count > 0 Then tr = trs.Rows(0)
+        Dim org As String = If(estQc, "Revenu Québec", T("l’ARC", "the CRA", "la ARC"))
+        sb.Append("<div class=""dl-trans").Append(If(tr IsNot Nothing, " fait", "")).Append("""><h4>").
+           Append(H(T("Transmission au gouvernement", "Filing with the government", "Transmisión al gobierno"))).Append(" <span class=""dl-sim"">SIMULATION</span></h4>")
+        If tr IsNot Nothing Then
+            sb.Append("<p class=""dl-note"">").Append(H(String.Format(T("Transmise le {0} par {1} (simulation : envoyée par courriel à {2}, rien n’a été transmis à {3}).",
+                "Filed on {0} by {1} (simulation: sent by email to {2}; nothing was sent to {3}).",
+                "Transmitida el {0} por {1} (simulación: enviada por correo a {2}; nada se transmitió a {3})."),
+                CDate(tr("TransmisLe")).ToString("yyyy-MM-dd HH:mm"), If(IsDBNull(tr("TransmisParNom")), "—", Convert.ToString(tr("TransmisParNom"))),
+                Convert.ToString(tr("Destinataire")), org))).Append("</p>")
+            For Each kv In {New KeyValuePair(Of String, String)(T("Numéro de confirmation", "Confirmation number", "Número de confirmación"), Convert.ToString(tr("NumeroConfirmation"))),
+                            New KeyValuePair(Of String, String)(T("Code de paiement", "Payment code", "Código de pago"), Convert.ToString(tr("CodePaiement")))}
+                sb.Append("<div class=""ln""><span class=""k"">").Append(H(kv.Key)).Append("</span><span class=""v"">").Append(H(kv.Value)).Append("</span>").Append(Bouton(kv.Value)).Append("</div>")
+            Next
+        ElseIf fin >= Date.Today Then
+            sb.Append("<p class=""dl-note"">").Append(H(String.Format(T("La déclaration pourra être transmise après la fin de la période, le {0}.",
+                "The return can be filed once the period ends, on {0}.", "La declaración podrá transmitirse al terminar el período, el {0}."), fin.ToString("yyyy-MM-dd")))).Append("</p>")
+        Else
+            Dim conf As String = String.Format(T("Transmettre cette déclaration à {0} ? Simulation : elle sera envoyée par courriel à {1}, avec un numéro de confirmation et un code de paiement fictifs. Une déclaration ne se transmet qu’une fois.",
+                "File this return with {0}? Simulation: it will be emailed to {1}, with a mock confirmation number and payment code. A return is filed only once.",
+                "¿Transmitir esta declaración a {0}? Simulación: se enviará por correo a {1}, con un número de confirmación y un código de pago ficticios. Una declaración se transmite una sola vez."),
+                org, clsTransmissionGouv.Adresse(ConnectionString, clsTransmissionGouv.TypeTaxe))
+            sb.Append("<p class=""dl-note"">").Append(H(T("Envoie la déclaration ci-dessus et reçoit un numéro de confirmation et un code de paiement. En attendant l’autorisation du gouvernement, c’est une simulation : la déclaration part par courriel.",
+                "Sends the return above and receives a confirmation number and a payment code. Until the government authorizes it, this is a simulation: the return is sent by email.",
+                "Envía la declaración anterior y recibe un número de confirmación y un código de pago. Hasta la autorización del gobierno, es una simulación: la declaración se envía por correo."))).Append("</p>")
+            sb.Append("<button type=""button"" class=""dl-btn"" onclick=""").Append(H("dlTransmettre(" & HttpUtility.JavaScriptStringEncode(conf, True) & ")")).Append(""">").
+               Append(H(String.Format(T("Transmettre à {0}", "File with {0}", "Transmitir a {0}"), org))).Append("</button>")
+        End If
+        sb.Append("</div>")
 
         ' Le paiement par la banque en ligne (rapport pas encore remis, solde à payer)
         If statut <> "PAYE" AndAlso solde > 0D Then
@@ -857,6 +968,7 @@ Partial Public Class wbfRapportTaxe
                 Ln(libNo, numero, numero, False)
             End If
             Ln(T("Montant", "Amount", "Monto"), FormatMontant(solde), Brut(solde), False)
+            If tr IsNot Nothing Then Ln(T("Code de paiement (simulation)", "Payment code (simulation)", "Código de pago (simulación)"), Convert.ToString(tr("CodePaiement")), Convert.ToString(tr("CodePaiement")), False)
             Dim url As String = UrlMonDossier()
             If url <> "" Then
                 sb.Append("<div class=""ln""><span class=""k"">").Append(H(T("Ou payez en ligne", "Or pay online", "O pague en línea"))).Append("</span><span class=""v""><a href=""").Append(H(url)).

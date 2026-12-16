@@ -218,6 +218,17 @@
         .dl-paie .ln .v.manque { font-weight: 600; color: #A3261C }
         .dl-paie a { font-weight: 800; color: #1B4F9C; text-decoration: none }
         .dl-paie a:hover { text-decoration: underline }
+        /* (T514) Transmission au gouvernement (simulation) */
+        .dl-trans { margin-top: 16px; padding: 14px 16px; border-radius: 18px; background: #EEF3FB }
+        .dl-trans.fait { background: #E3F3EA }
+        .dl-trans h4 { margin: 0 0 6px; font-size: 14px; font-weight: 800; color: #0E1F3D }
+        .dl-trans .dl-note { margin: 0 0 8px }
+        .dl-trans .ln { display: flex; gap: 10px; align-items: center; padding: 4px 0; font-size: 14px }
+        .dl-trans .ln .k { flex: 0 0 190px; color: #44536E }
+        .dl-trans .ln .v { flex: 1; font-weight: 800; color: #0E1F3D; font-variant-numeric: tabular-nums }
+        .dl-sim { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #FBF1DC; color: #7A5200; font-size: 11px; font-weight: 800; letter-spacing: .05em; vertical-align: middle }
+        .dl-btn { font: inherit; font-weight: 800; border-radius: 999px; padding: 8px 18px; cursor: pointer; background: #1B4F9C; color: #fff; border: 1px solid #1B4F9C }
+        .dl-btn:hover { background: #143A73 }
 
     </style>
 
@@ -257,6 +268,14 @@
                 <UpdatedControls>
                     <telerik:AjaxUpdatedControl ControlID="pnlListe" />
                     <telerik:AjaxUpdatedControl ControlID="phReport" LoadingPanelID="ralp" />
+                    <telerik:AjaxUpdatedControl ControlID="phStatus" />
+                </UpdatedControls>
+            </telerik:AjaxSetting>
+            <telerik:AjaxSetting AjaxControlID="btnTransmettre">
+                <UpdatedControls>
+                    <telerik:AjaxUpdatedControl ControlID="pnlListe" />
+                    <telerik:AjaxUpdatedControl ControlID="phReport" LoadingPanelID="ralp" />
+                    <telerik:AjaxUpdatedControl ControlID="lblPeriode" />
                     <telerik:AjaxUpdatedControl ControlID="phStatus" />
                 </UpdatedControls>
             </telerik:AjaxSetting>
@@ -479,6 +498,8 @@
 
             <%-- (T497) Les montants du rapport affiché, pour la boîte « Confirmer la remise » --%>
             <asp:HiddenField ID="hfRemiseJson" runat="server" ClientIDMode="Static" />
+            <%-- (T514) « Transmettre à … » (simulation) : confirmé par dlTransmettre, puis ce bouton --%>
+            <asp:Button ID="btnTransmettre" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
             <!-- Action bar -->
             <div class="tax-card">
                 <div class="action-bar">
@@ -577,7 +598,7 @@
                     ' <span aria-hidden="true">↗</span></a><span>' + rmEsc(L.lienAide) + '</span></div>' : '') +
                 '<p class="rm-intro">' + rmEsc(L.intro) + '</p><ul class="rm-li"><li>' + rmEsc(L.li1) + '</li><li>' + rmEsc(L.li2) + '</li></ul>' +
                 '<div class="rm-champs"><label>' + rmEsc(L.date) + '<input type="date" id="rmDate" value="' + auj.toISOString().slice(0, 10) + '"></label>' +
-                '<label>' + rmEsc(L.ref) + '<input type="text" id="rmRef" maxlength="200" placeholder="' + rmEsc(L.refPh) + '"></label></div>';
+                '<label>' + rmEsc(L.ref) + '<input type="text" id="rmRef" maxlength="200" value="' + rmEsc(d.ref || '') + '" placeholder="' + rmEsc(L.refPh) + '"></label></div>';
             document.getElementById('rmAnnuler').textContent = L.annuler || '';
             document.getElementById('rmOk').textContent = L.confirmer || '';
             document.getElementById('rmVoile').hidden = false;
@@ -599,6 +620,10 @@
             var fini = function () { var t = b.textContent; b.classList.add('ok'); b.textContent = b.getAttribute('data-ok') || t; setTimeout(function () { b.classList.remove('ok'); b.textContent = t; }, 1400); };
             if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(v).then(fini, function () { dlCopierVieux(v); fini(); }); }
             else { dlCopierVieux(v); fini(); }
+        }
+        // (T514) Transmettre la déclaration (simulation), après confirmation.
+        function dlTransmettre(msg) {
+            appConfirm(msg).then(function (ok) { if (ok) { var b = document.getElementById('btnTransmettre'); if (b) { b.click(); } } });
         }
         function dlCopierVieux(v) {
             var t = document.createElement('textarea'); t.value = v; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';

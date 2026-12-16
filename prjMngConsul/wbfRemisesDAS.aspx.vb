@@ -211,7 +211,9 @@ Partial Public Class wbfRemisesDAS
 
         Dim libelles As New Dictionary(Of String, String) From {
             {"periode", L("bPeriode")}, {"total", L("bTotal")}, {"date", L("bDate")}, {"ref", L("bRef")},
-            {"refPh", L("bRefPh")}, {"confirmer", L("bConfirmer")}, {"annuler", L("bAnnuler")}}
+            {"refPh", L("bRefPh")}, {"confirmer", L("bConfirmer")}, {"annuler", L("bAnnuler")},
+            {"transTitre", L("bTransTitre")}, {"transmettre", L("bTransmettre")}, {"transAide", L("bTransAide")}, {"transConf", L("bTransConf")},
+            {"confNo", L("bConfNo")}, {"code", L("bCode")}, {"dest", clsTransmissionGouv.Adresse(ConnectionString, clsTransmissionGouv.TypeDas)}}
         litDonnees.Text = "<script>window.RG_D=" & JsonConvert.SerializeObject(donnees).Replace("</", "<\/") &
                           ";window.RG_L=" & JsonConvert.SerializeObject(libelles).Replace("</", "<\/") & ";</script>"
     End Sub
@@ -391,8 +393,100 @@ Partial Public Class wbfRemisesDAS
             .echeance = String.Format(L(If(ech < Date.Today, "echeanceRetard", "echeance")), DateLongue(ech)),
             .retard = ech < Date.Today,
             .nbPaies = String.Format(L("nbPaies"), nb),
-            .total = Montant(total), .lignes = lignes}
+            .total = Montant(total), .lignes = lignes, .trans = TransmissionDe(g, fin)}
     End Function
+
+    ''' <summary>(T514) Les transmissions DAS de la compagnie, lues une fois par affichage (clé {F|Q}:{aaaa-mm-jj}).</summary>
+    Private _trans As DataTable
+
+    ''' <summary>(T514) La transmission (simulation) d'une période : numéro de confirmation, code de paiement, date ; sinon Nothing.</summary>
+    Private Function TransmissionDe(g As String, fin As Date) As Object
+        If _trans Is Nothing Then _trans = clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeDas)
+        Dim cle As String = g & ":" & fin.ToString("yyyy-MM-dd")
+        For Each r As DataRow In _trans.Rows
+            If Convert.ToString(r("Cle")) = cle Then
+                Return New With {.conf = Txt(r("NumeroConfirmation")), .code = Txt(r("CodePaiement")),
+                                 .le = String.Format(L("transLe"), CDate(r("TransmisLe")).ToString("yyyy-MM-dd HH:mm"), Txt(r("Destinataire")))}
+            End If
+        Next
+        Return Nothing
+    End Function
+
+    ''' <summary>
+    ''' (T514) « Transmettre » une remise DAS — SIMULATION : les lignes de la période (s1119) partent
+    ''' par courriel (clsTransmissionGouv, adresse TRANSMISSION_COURRIEL_DAS) avec le corps JSON ;
+    ''' la transmission reçoit un numéro de confirmation et un code de paiement (s1137), une seule
+    ''' fois par gouvernement et période.
+    ''' </summary>
+    Private Sub btnTransmettreDas_Click(sender As Object, e As EventArgs) Handles btnTransmettreDas.Click
+        Dim g As String = hfGouv.Value
+        Dim fin As Date
+        If (g <> "F" AndAlso g <> "Q") OrElse
+           Not Date.TryParseExact(hfFin.Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, fin) Then
+            Retour("err", L("msgSaisie"))
+            Return
+        End If
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Gouvernement", g))
+            p.Add(New SqlParameter("@Fin", fin))
+            Dim ds As DataSet = ExecuteSQLds("s1119GetLignesRemiseDas", p)
+            Dim total As Decimal = 0D, nb As Integer = 0
+            If ds.Tables.Count > 1 AndAlso ds.Tables(1).Rows.Count > 0 Then
+                total = Dcm(ds.Tables(1).Rows(0)("Montant")) : nb = Ent(ds.Tables(1).Rows(0)("NbPaies"))
+            End If
+            If nb = 0 Then
+                Retour("err", L("msgRien"))
+                Return
+            End If
+            Dim lignes As New List(Of String())
+            Dim jl As New Newtonsoft.Json.Linq.JArray()
+            For Each r As DataRow In ds.Tables(0).Rows
+                If Dcm(r("Montant")) = 0D Then Continue For
+                lignes.Add(New String() {"", Txt(r("Libelle")), Montant(Dcm(r("Montant"))), ""})
+                jl.Add(New Newtonsoft.Json.Linq.JObject From {{"libelle", Txt(r("Libelle"))}, {"montant", Dcm(r("Montant"))}})
+            Next
+            lignes.Add(New String() {"", "Total à remettre", Montant(total), "1"})
+
+            ' Le numéro d'employeur (s1118, 1re table)
+            Dim pc As New Collection
+            pc.Add(New SqlParameter("@CompanyGUID", Company))
+            Dim dc As DataSet = ExecuteSQLds("s1118GetRemisesDasPaie", pc)
+            Dim numero As String = ""
+            If dc IsNot Nothing AndAlso dc.Tables.Count > 0 AndAlso dc.Tables(0).Rows.Count > 0 Then
+                numero = Txt(dc.Tables(0).Rows(0)(If(g = "F", "NumeroEntrepriseFederal", "NumeroIdentificationRQ")))
+            End If
+
+            Dim org As String = If(g = "F", "ARC", "RQ")
+            Dim titre As String = "Remise des retenues à la source (DAS) — " & If(g = "F", "ARC (Receveur général)", "Revenu Québec") & " — paies jusqu’au " & fin.ToString("yyyy-MM-dd")
+            Dim entete As New List(Of KeyValuePair(Of String, String)) From {
+                New KeyValuePair(Of String, String)("Compagnie", Convert.ToString(Company)),
+                New KeyValuePair(Of String, String)(If(g = "F", "Numéro d’entreprise (RP)", "Numéro d’identification RQ"), If(numero = "", "(absent)", numero)),
+                New KeyValuePair(Of String, String)("Fin de la période", fin.ToString("yyyy-MM-dd")),
+                New KeyValuePair(Of String, String)("Nombre de paies", nb.ToString()),
+                New KeyValuePair(Of String, String)("Transmise par", Convert.ToString(UserEmail))}
+            Dim corps As New Newtonsoft.Json.Linq.JObject From {
+                {"simulation", True}, {"type", "DAS"}, {"organisme", org}, {"gouvernement", g},
+                {"compagnie", Convert.ToString(Company)}, {"numero", numero}, {"finPeriode", fin.ToString("yyyy-MM-dd")},
+                {"nbPaies", nb}, {"lignes", jl}, {"total", total},
+                {"reponse", New Newtonsoft.Json.Linq.JObject From {{"numeroConfirmation", "{CONFIRMATION}"}, {"codePaiement", "{CODE_PAIEMENT}"}}}}
+            Dim r0 As DataRow = clsTransmissionGouv.Transmettre(ConnectionString, ConnectionStringMail, Company, clsTransmissionGouv.TypeDas, org,
+                g & ":" & fin.ToString("yyyy-MM-dd"), Nothing, fin, total, corps.ToString(Newtonsoft.Json.Formatting.Indented),
+                "[SIMULATION] " & titre & " — {CONFIRMATION}",
+                clsTransmissionGouv.GabaritHtml(titre, entete, lignes, "Corps de la transmission (JSON) en pièce jointe."),
+                clsTransmissionGouv.GabaritTexte(titre, entete, lignes), UserId, Convert.ToString(UserEmail))
+            If r0 Is Nothing Then
+                Retour("err", L("msgErreur"))
+                Return
+            End If
+            Retour("ok", String.Format(L(If(Convert.ToBoolean(r0("Existait")), "msgDejaTransmise", "msgTransmise")), NomGouv(g), Txt(r0("NumeroConfirmation")), Txt(r0("CodePaiement"))))
+        Catch ex As LectureSeuleException
+            Retour("err", ex.Message)
+        Catch ex As Exception
+            Retour("err", L("msgErreur") & ex.Message)
+        End Try
+    End Sub
 
     ' ---------- Outils ----------
 
@@ -499,6 +593,15 @@ Partial Public Class wbfRemisesDAS
             Case "bConfirmer" : Return Choose3(lang, "Confirmer la remise", "Confirm the remittance", "Confirmar la remesa")
             Case "bAnnuler" : Return Choose3(lang, "Annuler", "Cancel", "Cancelar")
             Case "msgRemis" : Return Choose3(lang, "Remise au {0} enregistrée.", "Remittance to {0} recorded.", "Remesa a {0} registrada.")
+            Case "msgTransmise" : Return Choose3(lang, "Remise au {0} transmise (simulation) : confirmation {1}, code de paiement {2}.", "Remittance to {0} filed (simulation): confirmation {1}, payment code {2}.", "Remesa a {0} transmitida (simulación): confirmación {1}, código de pago {2}.")
+            Case "msgDejaTransmise" : Return Choose3(lang, "Déjà transmise au {0} : confirmation {1}, code de paiement {2}.", "Already filed with {0}: confirmation {1}, payment code {2}.", "Ya transmitida a {0}: confirmación {1}, código de pago {2}.")
+            Case "transLe" : Return Choose3(lang, "Transmise le {0} (simulation : envoyée par courriel à {1}, rien n’a été transmis au gouvernement).", "Filed on {0} (simulation: emailed to {1}; nothing was sent to the government).", "Transmitida el {0} (simulación: enviada por correo a {1}; nada se transmitió al gobierno).")
+            Case "bTransTitre" : Return Choose3(lang, "Transmission au gouvernement", "Filing with the government", "Transmisión al gobierno")
+            Case "bTransmettre" : Return Choose3(lang, "Transmettre", "File", "Transmitir")
+            Case "bTransAide" : Return Choose3(lang, "Envoie la remise de cette période et reçoit un numéro de confirmation et un code de paiement. En attendant l’autorisation du gouvernement, c’est une simulation : la remise part par courriel.", "Sends this period's remittance and receives a confirmation number and a payment code. Until the government authorizes it, this is a simulation: the remittance is sent by email.", "Envía la remesa de este período y recibe un número de confirmación y un código de pago. Hasta la autorización del gobierno, es una simulación: la remesa se envía por correo.")
+            Case "bTransConf" : Return Choose3(lang, "Transmettre la remise de cette période ({0}) ? Simulation : elle sera envoyée par courriel à {1}, avec un numéro de confirmation et un code de paiement fictifs. Une remise ne se transmet qu’une fois.", "File this period's remittance ({0})? Simulation: it will be emailed to {1}, with a mock confirmation number and payment code. A remittance is filed only once.", "¿Transmitir la remesa de este período ({0})? Simulación: se enviará por correo a {1}, con un número de confirmación y un código de pago ficticios. Una remesa se transmite una sola vez.")
+            Case "bConfNo" : Return Choose3(lang, "Numéro de confirmation", "Confirmation number", "Número de confirmación")
+            Case "bCode" : Return Choose3(lang, "Code de paiement", "Payment code", "Código de pago")
             Case "msgRien" : Return Choose3(lang, "Rien à remettre pour cette période : aucune paie n’a été enregistrée.", "Nothing to remit for this period: no pay was recorded.", "Nada que remitir para este período: no se registró ninguna nómina.")
             Case "msgAnnule" : Return Choose3(lang, "Remise annulée : ses paies sont de nouveau à remettre.", "Remittance cancelled: its pays are to remit again.", "Remesa anulada: sus nóminas vuelven a estar por remitir.")
             Case "msgSaisie" : Return Choose3(lang, "Saisie invalide.", "Invalid entry.", "Entrada no válida.")

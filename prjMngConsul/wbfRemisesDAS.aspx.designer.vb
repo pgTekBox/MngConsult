@@ -19,5 +19,6 @@ Partial Public Class wbfRemisesDAS
     Protected WithEvents hfRemiseId As Global.System.Web.UI.WebControls.HiddenField
     Protected WithEvents btnEnregistrer As Global.System.Web.UI.WebControls.Button
     Protected WithEvents btnAnnulerRemise As Global.System.Web.UI.WebControls.Button
+    Protected WithEvents btnTransmettreDas As Global.System.Web.UI.WebControls.Button
     Protected WithEvents litDonnees As Global.System.Web.UI.WebControls.Literal
 End Class

@@ -99,3 +99,13 @@ a.rm-b { text-decoration: none; display: inline-block; }
 
 /* wbfRemisesDAS : bouton de documentation */
 .rg-barre-doc { display: flex; justify-content: flex-end; margin: -8px 0 12px; }
+
+/* (T514) Transmission au gouvernement (simulation), dans la boîte Remettre */
+.rg-trans { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #EEF3FB; }
+.rg-trans.fait { background: #E3F3EA; }
+.rg-trans h4 { margin: 0 0 6px; font-size: 14px; font-weight: 800; color: #0E1F3D; }
+.rg-trans p { margin: 0 0 8px; font-size: 12.5px; color: #44536E; line-height: 1.5; }
+.rg-trans .ln { display: flex; gap: 10px; padding: 3px 0; font-size: 13.5px; }
+.rg-trans .ln .k { flex: 0 0 170px; color: #44536E; }
+.rg-trans .ln b { font-variant-numeric: tabular-nums; }
+.rg-sim { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #FBF1DC; color: #7A5200; font-size: 11px; font-weight: 800; letter-spacing: .05em; vertical-align: middle; }

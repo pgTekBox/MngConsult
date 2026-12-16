@@ -5,7 +5,7 @@
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server"><asp:Literal ID="litTitre" runat="server" /></asp:Content>
 
 <asp:Content ID="ContentMain" ContentPlaceHolderID="MainContent" runat="server">
-    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121104" />
+    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121601" />
 
     <div class="rg-page">
         <div class="rg-tete">
@@ -36,6 +36,8 @@
     <asp:HiddenField ID="hfRemiseId" runat="server" ClientIDMode="Static" />
     <asp:Button ID="btnEnregistrer" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
     <asp:Button ID="btnAnnulerRemise" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
+    <%-- (T514) « Transmettre » une période (simulation par courriel) : hfGouv + hfFin, puis ce bouton --%>
+    <asp:Button ID="btnTransmettreDas" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
     <asp:Literal ID="litDonnees" runat="server" />
 
     <script>
@@ -56,7 +58,7 @@
                 (d.url ? '<div class="rm-lien"><a href="' + rgEsc(d.url) + '" target="_blank" rel="noopener noreferrer">' + rgEsc(d.lien) +
                     ' <span aria-hidden="true">↗</span></a><span>' + rgEsc(d.aide) + '</span></div>' : '') +
                 '<div class="rm-champs"><label>' + rgEsc(L.date) + '<input type="date" id="rgDate" value="' + auj.toISOString().slice(0, 10) + '"></label>' +
-                '<label>' + rgEsc(L.ref) + '<input type="text" id="rgRef" maxlength="60" placeholder="' + rgEsc(L.refPh) + '"></label></div>';
+                '<label>' + rgEsc(L.ref) + '<input type="text" id="rgRef" maxlength="60" oninput="this.dataset.touche=1" placeholder="' + rgEsc(L.refPh) + '"></label></div>';
             document.getElementById('rgAnnuler').textContent = L.annuler || '';
             document.getElementById('rgOk').textContent = L.confirmer || '';
             document.getElementById('rgOk').disabled = false;
@@ -73,7 +75,34 @@
             document.getElementById('rgDetail').innerHTML =
                 '<p class="rg-echeance' + (p.retard ? ' retard' : '') + '">' + rgEsc(p.echeance) + ' · ' + rgEsc(p.nbPaies) + '</p>' +
                 '<table class="rm-mt">' + lig + '</table>' +
-                '<div class="rm-total"><span>' + rgEsc(L.total) + '</span><b>' + rgEsc(p.total) + '</b></div>';
+                '<div class="rm-total"><span>' + rgEsc(L.total) + '</span><b>' + rgEsc(p.total) + '</b></div>' + rgTrans(p);
+            // (T514) Transmise : le numéro de confirmation est la référence proposée
+            var ref = document.getElementById('rgRef');
+            if (ref && !ref.dataset.touche) { ref.value = p.trans ? p.trans.conf : ''; }
+        }
+        // (T514) La transmission de la période (simulation) : faite (numéro, code) ou bouton Transmettre.
+        function rgTrans(p) {
+            var L = window.RG_L || {};
+            var h = '<div class="rg-trans' + (p.trans ? ' fait' : '') + '"><h4>' + rgEsc(L.transTitre) + ' <span class="rg-sim">SIMULATION</span></h4>';
+            if (p.trans) {
+                h += '<p>' + rgEsc(p.trans.le) + '</p>' +
+                    '<div class="ln"><span class="k">' + rgEsc(L.confNo) + '</span><b>' + rgEsc(p.trans.conf) + '</b></div>' +
+                    '<div class="ln"><span class="k">' + rgEsc(L.code) + '</span><b>' + rgEsc(p.trans.code) + '</b></div>';
+            } else {
+                h += '<p>' + rgEsc(L.transAide) + '</p><button type="button" class="rm-b" onclick="rgTransmettre()">' + rgEsc(L.transmettre) + '</button>';
+            }
+            return h + '</div>';
+        }
+        function rgTransmettre() {
+            var d = window.RG_D[rgCourant], L = window.RG_L || {};
+            var p = d.periodes[+document.getElementById('rgPer').value || 0];
+            var msg = String(L.transConf || '').replace('{0}', p.libelle).replace('{1}', L.dest || '');
+            appConfirm(msg).then(function (ok) {
+                if (!ok) { return; }
+                document.getElementById('hfGouv').value = rgCourant;
+                document.getElementById('hfFin').value = p.fin;
+                document.getElementById('btnTransmettreDas').click();
+            });
         }
         function rgFermer() { document.getElementById('rgVoile').hidden = true; }
         function rgConfirmer() {
