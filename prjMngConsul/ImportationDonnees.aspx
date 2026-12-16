@@ -801,7 +801,8 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     $('i2SrcVia').textContent = !direct ? L.viaFichiers : (S.relie ? L.viaRelie : L.viaDirect);
     $('i2Live').className = 'live' + (direct && S.relie ? ' on' : '');
     if (S.relie) puce(direct ? L.fluxRelie : L.fluxFichiers, '#4ADE80'); else puce(L.enAttente, '#4ADE80');
-    $('i2Chip').hidden = false; $('i2ChipG').textContent = s.g; $('i2ChipG').style.background = s.col; $('i2ChipN').textContent = s.n;
+    // La pastille « logiciel · Changer » de l'en-tête reste cachée : un seul logiciel est offert (QuickBooks Online).
+    $('i2ChipG').textContent = s.g; $('i2ChipG').style.background = s.col; $('i2ChipN').textContent = s.n;
   }
   function puce(t, col) { $('i2FlowT').textContent = t; $('i2FlowChip').style.setProperty('--chip', col); }
 
