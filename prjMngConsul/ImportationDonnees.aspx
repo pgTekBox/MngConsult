@@ -854,13 +854,15 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   function sur(t) { return '<div class="safe">' + BOUCLIER + '<span>' + esc(t) + '</span></div>'; }
   function li(t, d) { return '<li><span><b>' + esc(t) + '</b><span>' + esc(d) + '</span></span></li>'; }
 
+  var EXO_SAISIE = '';   // date de début d'exercice saisie pendant cette visite
   function vueConnexion(ditChoix) {
     var s = sysObj(); if (!s) return vueChoix();
     var h = how(), v = { n: s.n, w: s.who || s.n };
     var freq = '<div class="field"><label for="i2Freq">' + esc(L.taxes) + '</label><select id="i2Freq" data-lecture="1"><option value="trimestre">' + esc(L.trimestre) + '</option><option value="mois">' + esc(L.mois) + '</option><option value="annee">' + esc(L.annee) + '</option></select></div>';
-    // La date de début de l'exercice : QuickBooks n'en a pas (seulement un mois) ;
-    // demandée ici, mémorisée pour la compagnie (T411), proposée ensuite.
-    var exo = '<div class="field"><label for="i2Exercice">' + esc(L.exercice) + '</label><input type="date" id="i2Exercice" value="' + esc(S.exercice || S.exerciceProposee || '') + '" required data-lecture="1" /><small>' + esc(L.exerciceAide) + '</small></div>';
+    // La date de début de l'exercice : QuickBooks n'en a pas (seulement un mois).
+    // Le champ part VIDE à chaque nouvel import (pas la date du dossier précédent) :
+    // seule la date saisie pendant cette visite (EXO_SAISIE) y est remise.
+    var exo = '<div class="field"><label for="i2Exercice">' + esc(L.exercice) + '</label><input type="date" id="i2Exercice" value="' + esc(EXO_SAISIE) + '" required data-lecture="1" /><small>' + esc(L.exerciceAide) + '</small></div>';
     var alt = s.how !== 'file'
       ? '<button class="link" type="button" id="i2Alt" data-lecture="1">' + esc(h === 'file' ? L.preferDirect : L.preferFichiers) + '</button>' : '';
     var pas = '', boite = '', titre, lead, dit, expr = 'action';
@@ -892,7 +894,8 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     $('i2Main').innerHTML = bandeauPrep(s.k) + '<div class="conn"><div><h2>' + esc(titre) + '</h2><p class="lead">' + esc(lead) + '</p><ol>' + pas + '</ol></div><div class="box">' + boite + '</div></div>';
     brancherPrep();
     var fr = $('i2Freq'); if (fr) fr.value = S.freq;
-    var exi = $('i2Exercice'); if (exi) exi.addEventListener('change', function (e) { S.exercice = S.bascule = e.target.value || ''; bilan(); });
+    if ($('i2Exercice')) S.exercice = S.bascule = EXO_SAISIE;   // le résumé suit le champ
+    var exi = $('i2Exercice'); if (exi) exi.addEventListener('change', function (e) { EXO_SAISIE = S.exercice = S.bascule = e.target.value || ''; bilan(); });
     $('i2Go').addEventListener('click', aller);
     var a = $('i2Alt'); if (a) a.addEventListener('click', basculerMode);
     S.relie = false; origine(); etapes(2); flux(false); bilan();
