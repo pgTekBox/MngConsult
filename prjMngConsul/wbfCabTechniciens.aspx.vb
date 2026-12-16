@@ -693,6 +693,12 @@ Public Class wbfCabTechniciens
             Case 7 : Return New With {.ok = False, .erreur = T("Vous ne pouvez pas changer votre propre courriel ici.", "You cannot change your own email here.", "No puede cambiar su propio correo aquí.")}
             Case Else : Return New With {.ok = False, .erreur = MessageErreur(err)}
         End Select
+        ' Sa propre fiche : le nom gardé en session suit, pour que l'en-tête
+        ' (relu au rechargement de la page) l'affiche sans déconnexion.
+        If String.Equals(Txt(m("Email")), Convert.ToString(UserEmail), StringComparison.OrdinalIgnoreCase) Then
+            Session("UserFirstName") = Txt(Request.Form("prenom"))
+            Session("UserLastName") = Txt(Request.Form("nom"))
+        End If
         If PoserRecuperation(membreId, recup) <> 0 Then
             Return New With {.ok = False, .erreur = T("Le courriel de récupération n'a pas pu être enregistré.", "The recovery email could not be saved.", "No se pudo guardar el correo de recuperación.")}
         End If
