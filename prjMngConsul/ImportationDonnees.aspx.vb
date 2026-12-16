@@ -348,7 +348,8 @@ Public Class ImportationDonnees
 
     Private Function ChoisirMode(m As String) As Object
         If Logiciel Is Nothing Then Return SansLogiciel()
-        Mode = If(m = "fichier", "fichier", "direct")
+        ' Pour l'instant, pas d'import par fichiers : QuickBooks Online se lit en direct.
+        Mode = "direct"
         Relie = False
         ViaPreparation = False
         Return New With {.ok = True, .etat = Etat()}

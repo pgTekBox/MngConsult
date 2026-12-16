@@ -932,8 +932,9 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button>' +
       '<input type="date" id="i2Exercice" class="exo-natif" value="' + esc(EXO_SAISIE) + '" tabindex="-1" aria-hidden="true" data-lecture="1" /></div>' +
       '<small>' + esc(L.exerciceAide) + '</small></div>';
-    var alt = s.how !== 'file'
-      ? '<button class="link" type="button" id="i2Alt" data-lecture="1">' + esc(h === 'file' ? L.preferDirect : L.preferFichiers) + '</button>' : '';
+    // Pour l'instant, pas d'import par fichiers : le lien « Je préfère déposer des
+    // fichiers » (et son retour « en direct ») n'est plus offert.
+    var alt = '';
     var pas = '', boite = '', titre, lead, dit, expr = 'action';
     if (h === 'oauth') {
       pas = li(f(L.oa1, v), f(L.oa1d, v)) + li(L.oa2, f(L.oa2d, v)) + li(L.oa3, L.oa3d);
