@@ -119,6 +119,12 @@
 #imp2 .prep b{display:block;font-weight:800}
 #imp2 .prep span{font-size:.86rem;color:var(--muted);font-weight:600}
 #imp2 .prep .btn{flex:none}
+#imp2 .prep .prep-etat{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px}
+#imp2 .prep .prep-etat li{font-size:.86rem;font-weight:600;color:var(--text);padding-left:20px;position:relative}
+#imp2 .prep .prep-etat li b{display:inline;font-weight:800}
+#imp2 .prep .prep-etat li::before{position:absolute;left:0;top:0;font-weight:900}
+#imp2 .prep .prep-etat li.ok::before{content:"\2713";color:var(--ok)}
+#imp2 .prep .prep-etat li.warn::before{content:"!";color:#b45309;left:5px}
 #imp2 .note{font-size:.76rem;color:var(--muted);margin:12px 0 0;font-weight:600}
 #imp2 .suite{display:flex;gap:16px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--page);margin-top:6px}
 #imp2 .suite .glyph{width:52px;height:52px;border-radius:14px;font-size:1.05rem}
@@ -820,7 +826,21 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     var p = S.prep; if (!p || !p.nb) return '';
     if (k && p.logiciel && k !== p.logiciel) return '';   // étape 2 : seulement pour le logiciel extrait
     var n = nomLogiciel(p.logiciel);
-    return '<div class="prep"><div><b>' + esc(L.prepTitre) + '</b><span>' + esc(f(L.prepTexte, { nb: p.nb.toLocaleString(), r: p.ressources, n: n, d: dateLisible(p.derniere) })) + '</span></div>' +
+    // Deux lignes d'état : la lecture de la source est-elle complète, et
+    // l'importation est-elle complétée (contrôle de l'étape 7 approuvé) ?
+    var lec, lecOk = false;
+    switch (p.lecture) {
+      case 'TERMINE': lecOk = true; lec = p.demandees ? f(L.prepLectureOk, { d: p.demandees }) : L.prepLectureOkSans; break;
+      case 'PARTIEL': lec = f(L.prepLecturePartiel, { e: p.echecs, d: p.demandees }); break;
+      case 'ECHEC': lec = L.prepLectureEchec; break;
+      case 'INTERROMPUE': lec = L.prepLectureInterrompue; break;
+      default: lec = L.prepLectureEnCours;
+    }
+    var av = p.approuve ? f(L.prepComplete, { p: p.approuvePar || '—', d: dateLisible(p.approuveLe) }) : L.prepIncomplete;
+    var etat = '<ul class="prep-etat">' +
+      '<li class="' + (lecOk ? 'ok' : 'warn') + '"><b>' + esc(L.prepLecture) + ' :</b> ' + esc(lec) + '</li>' +
+      '<li class="' + (p.approuve ? 'ok' : 'warn') + '"><b>' + esc(L.prepAvancement) + ' :</b> ' + esc(av) + '</li></ul>';
+    return '<div class="prep"><div><b>' + esc(L.prepTitre) + '</b><span>' + esc(f(L.prepTexte, { nb: p.nb.toLocaleString(), r: p.ressources, n: n, d: dateLisible(p.derniere) })) + '</span>' + etat + '</div>' +
       '<button class="btn" type="button" id="i2Prep" data-lecture="1">' + esc(L.prepContinuer) + '</button></div>';
   }
   function brancherPrep() {

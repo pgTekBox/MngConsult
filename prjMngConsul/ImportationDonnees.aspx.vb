@@ -257,6 +257,14 @@ Public Class ImportationDonnees
         Public Property service As String
         ''' <summary>La clé du logiciel (« qbo »…), ou Nothing si le service n'est pas reconnu.</summary>
         Public Property logiciel As String
+        ''' <summary>Statut de la lecture (s1024, T512) : TERMINE, PARTIEL, ECHEC, INTERROMPUE, EN_COURS.</summary>
+        Public Property lecture As String
+        Public Property demandees As Integer
+        Public Property echecs As Integer
+        ''' <summary>Contrôle de la reprise approuvé (étape 7, s1082) : l'importation est complétée.</summary>
+        Public Property approuve As Boolean
+        Public Property approuvePar As String
+        Public Property approuveLe As String
     End Class
 
     ''' <summary>Nothing quand rien n'attend. Une erreur de lecture ne bloque jamais la page.</summary>
@@ -277,12 +285,27 @@ Public Class ImportationDonnees
                 If String.Equals(kv.Value, service, StringComparison.OrdinalIgnoreCase) Then cle = kv.Key : Exit For
             Next
 
-            Return New DonneesEnPreparation With {
+            Dim prep As New DonneesEnPreparation With {
                 .nb = nb,
                 .ressources = If(IsDBNull(r("NbRessources")), 0, CInt(r("NbRessources"))),
                 .derniere = If(IsDBNull(r("Derniere")), "", CDate(r("Derniere")).ToString("yyyy-MM-dd")),
                 .service = service,
-                .logiciel = cle}
+                .logiciel = cle,
+                .lecture = If(IsDBNull(r("LectureStatut")), "", CStr(r("LectureStatut"))),
+                .demandees = If(IsDBNull(r("LectureDemandees")), 0, CInt(r("LectureDemandees"))),
+                .echecs = If(IsDBNull(r("LectureEchecs")), 0, CInt(r("LectureEchecs")))}
+
+            ' L'importation est complétée quand le contrôle de la reprise (étape 7) est approuvé.
+            Try
+                Dim a As DataRow = Rang0(Table(Lire("s1082GetApprobationControle"), 0))
+                If a IsNot Nothing AndAlso Not IsDBNull(a("ApprouveLe")) Then
+                    prep.approuve = True
+                    prep.approuvePar = If(IsDBNull(a("ApprouveParNom")), "", CStr(a("ApprouveParNom")))
+                    prep.approuveLe = CDate(a("ApprouveLe")).ToString("yyyy-MM-dd")
+                End If
+            Catch
+            End Try
+            Return prep
         Catch
             Return Nothing
         End Try
@@ -2427,6 +2450,16 @@ Public Class ImportationDonnees
                            "{nb} records ({r} types) extracted from {n} on {d} are waiting to be validated. You can continue with them, without connecting {n} again.",
                            "{nb} registros ({r} tipos) extraídos de {n} el {d} esperan validación. Puede continuar con ellos, sin volver a conectar {n}."),
             .prepContinuer = T("Continuer avec ces données", "Continue with this data", "Continuar con estos datos"),
+            .prepLecture = T("Lecture", "Reading", "Lectura"),
+            .prepAvancement = T("Avancement", "Progress", "Avance"),
+            .prepLectureOk = T("complète : les {d} ressources ont été lues.", "complete: all {d} resources were read.", "completa: se leyeron los {d} recursos."),
+            .prepLectureOkSans = T("complète.", "complete.", "completa."),
+            .prepLecturePartiel = T("partielle : {e} ressource(s) sur {d} en échec. Refaites l'import pour les relire.", "partial: {e} of {d} resource(s) failed. Run the import again to read them.", "parcial: {e} de {d} recurso(s) fallaron. Repita la importación para leerlos."),
+            .prepLectureEchec = T("en échec. Refaites l'import.", "failed. Run the import again.", "fallida. Repita la importación."),
+            .prepLectureInterrompue = T("interrompue : le serveur s'est arrêté pendant la lecture. Refaites l'import.", "interrupted: the server stopped during the reading. Run the import again.", "interrumpida: el servidor se detuvo durante la lectura. Repita la importación."),
+            .prepLectureEnCours = T("pas terminée (en cours, ou abandonnée). Si rien ne bouge, refaites l'import.", "not finished (in progress, or abandoned). If nothing moves, run the import again.", "sin terminar (en curso o abandonada). Si nada avanza, repita la importación."),
+            .prepComplete = T("importation complétée à 100 % : contrôle approuvé par {p} le {d}.", "import 100% complete: review approved by {p} on {d}.", "importación completada al 100 %: control aprobado por {p} el {d}."),
+            .prepIncomplete = T("importation pas terminée : le contrôle de la reprise (étape 7) n'est pas encore approuvé.", "import not finished: the migration review (step 7) is not approved yet.", "importación sin terminar: el control de la migración (paso 7) aún no está aprobado."),
             .prepOk = T("Données en préparation", "Data in preparation", "Datos en preparación"),
             .prepOkTexte = T("On continue avec les données de {n} déjà extraites, sans nouvelle connexion. Prochaine étape : le plan comptable.",
                              "Continuing with the {n} data already extracted, without a new connection. Next step: the chart of accounts.",
