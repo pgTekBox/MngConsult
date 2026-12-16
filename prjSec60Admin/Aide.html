@@ -70,6 +70,7 @@ ol.etapes li{margin:6px 0}
   <a href="#webhooks">Webhooks Stripe et Square</a>
   <a href="#plaid">Connexions Plaid</a>
   <a href="#apideck">Journal Apideck</a>
+  <a href="#transmissions">Transmissions au gouvernement</a>
   <h2>Paie</h2>
   <a href="#taux">Taux de l'année</a>
   <a href="#formulaires">Formulaires T4 et Relevé 1</a>
@@ -98,7 +99,7 @@ ol.etapes li{margin:6px 0}
 <tr><td>Tableau de bord</td><td>Accueil</td><td>Point d'entrée de la console.</td></tr>
 <tr><td>Courriel</td><td>Courriel, Comptes de courriel</td><td>Lire et envoyer le courriel du service 60Sec ; gérer les adresses @60sec.ca.</td></tr>
 <tr><td>Sécurité</td><td>Utilisateurs, Administrateurs</td><td>Comptes des clients (par compagnie) et comptes de la console.</td></tr>
-<tr><td>Abonnements</td><td>Forfaits, LandingPage, Réservations, Compagnies &amp; abonnements, Webhooks Stripe, Webhooks Square, Connexions Plaid, Journal Apideck</td><td>L'offre commerciale, la page d'accueil publique, les compagnies et leur abonnement, les diagnostics des connexions externes.</td></tr>
+<tr><td>Abonnements</td><td>Forfaits, LandingPage, Réservations, Compagnies &amp; abonnements, Webhooks Stripe, Webhooks Square, Connexions Plaid, Journal Apideck, Transmissions au gouvernement</td><td>L'offre commerciale, la page d'accueil publique, les compagnies et leur abonnement, les diagnostics des connexions externes.</td></tr>
 <tr><td>Paie</td><td>Taux de l'année, Formulaires T4 et Relevé 1</td><td>Ce que 60secPaie ne laisse pas à ses utilisateurs parce que cela vaut pour toutes les compagnies : les taux gouvernementaux de l'année, les formulaires officiels et les instructions T4.</td></tr>
 <tr><td>Tâches</td><td>Tâches, Calendrier, Suivi, Exécution, Tableau des tâches</td><td>Les traitements de fond planifiés (procédures, connecteurs, courriels) et leur historique.</td></tr>
 <tr><td>Outils</td><td>Prompts OpenAI, Plan comptable par défaut, Réinitialiser la démo</td><td>Textes envoyés à l'IA, plan comptable modèle des nouvelles compagnies, remise en état des démos.</td></tr>
@@ -210,6 +211,15 @@ ol.etapes li{margin:6px 0}
 <li><strong>Une ligne</strong> = date, statut (vert 2xx, rouge erreur), méthode et chemin, compagnie, usager et page de l'ERP, durée, numéro d'essai (les 429, 403 et 5xx sont réessayés jusqu'à 5 fois : chaque essai a sa ligne). Cliquer la ligne déplie le détail : service, message d'erreur, adresse du passe-plat, extraits de la requête et de la réponse (4 000 caractères au plus).</li>
 <li><strong>Effacer les entrées de plus de 90 jours</strong> (après confirmation) garde le journal léger ; rien de plus récent n'est touché.</li>
 <li>Statuts fréquents : <strong>402</strong> = forfait Apideck expiré ou insuffisant (à renouveler chez Apideck) ; <strong>401</strong> = clé d'API ou App ID refusés (Web.config de l'ERP) ; <strong>404</strong> = ressource absente ou compagnie pas encore reliée ; <strong>429</strong> = trop d'appels, réessayé.</li>
+</ul>
+
+<h2 id="transmissions">Transmissions au gouvernement</h2>
+<p><span class="chemin">wbfTransmissionsGouv.aspx</span> (Abonnements › Transmissions au gouvernement). Les déclarations de taxes (ERP › Rapport de taxe › « Transmettre à Revenu Québec / l’ARC ») et les remises DAS (ERP › Remises DAS › boîte Remettre › « Transmettre ») de toutes les compagnies. En attendant les autorisations de Revenu Québec et de l’ARC, c’est une <strong>simulation</strong> : la transmission part par courriel aux adresses des paramètres globaux <code>TRANSMISSION_COURRIEL_TAXE</code> (taxe@60sec.ca) et <code>TRANSMISSION_COURRIEL_DAS</code> (das@60sec.ca), modifiables dans Paramètres, avec le contenu en pièce jointe (JSON).</p>
+<ul>
+<li><strong>Filtres</strong> : Toutes, Taxes ou DAS ; 30 jours, 90 jours ou toutes les dates.</li>
+<li><strong>Compteurs</strong> : transmissions, taxes, DAS, montant total, compagnies, et <em>Sans courriel</em> (transmission enregistrée mais courriel pas mis en file : vérifier MailService).</li>
+<li><strong>Une ligne</strong> = date, type, organisme (RQ ou ARC), compagnie, fin de période, montant, numéro de confirmation et code de paiement (préfixe SIM- = simulation). Un clic déplie qui l’a transmise, la pièce (RT:{rapport} ou {F|Q}:{fin de période}), le courriel (numéro) et le contenu transmis.</li>
+<li>Une même déclaration ou période ne se transmet qu’une fois : un deuxième essai dans l’ERP rend les numéros existants sans renvoyer de courriel.</li>
 </ul>
 
 <h2 id="taux">Paie › Taux de l'année</h2>
