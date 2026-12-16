@@ -545,6 +545,34 @@ Partial Public Class wbfRapportTaxe
     End Sub
 
     ''' <summary>
+    ''' (T517) Petit bouton « Réinitialiser (test) » de la déclaration : s1141ReinitialiserRapportTaxe
+    ''' annule la transmission (simulation) et, si le rapport est remis ou produit, la remise.
+    ''' </summary>
+    Protected Sub btnReinitTest_Click(sender As Object, e As EventArgs) Handles btnReinitTest.Click
+        If RapportId = 0 Then
+            ShowStatus("warning", L("msgAucunRapport"))
+            Return
+        End If
+        Try
+            Using cn As New SqlConnection(ConnectionString)
+                Using cmd As New SqlCommand("dbo.s1141ReinitialiserRapportTaxe", cn)
+                    cmd.CommandType = CommandType.StoredProcedure
+                    cmd.Parameters.AddWithValue("@CompanyGUID", Company)
+                    cmd.Parameters.AddWithValue("@RapportId", RapportId)
+                    cmd.Parameters.AddWithValue("@UserId", UserId)
+                    cn.Open()
+                    cmd.ExecuteNonQuery()
+                End Using
+            End Using
+            ShowStatus("success", Choose3(CurrentLang, "Rapport réinitialisé : vous pouvez le remettre et le transmettre de nouveau.",
+                "Report reset: you can remit and file it again.", "Informe restablecido: puede remitirlo y transmitirlo de nuevo."))
+        Catch ex As Exception
+            ShowStatus("danger", ex.Message)
+        End Try
+        ChargerRapport()
+    End Sub
+
+    ''' <summary>
     ''' (T497) Les montants d'une remise, en JSON pour la boîte « Confirmer la remise » :
     ''' période, date limite, TPS / TVQ perçues, CTI / RTI, ajustements, nettes et total.
     ''' r = une ligne de s1116 ou de sp_GenererRapportTaxe (mêmes colonnes de montants).
@@ -946,6 +974,15 @@ Partial Public Class wbfRapportTaxe
                 "Envía la declaración anterior y recibe un número de confirmación y un código de pago. Hasta la autorización del gobierno, es una simulación: la declaración se envía por correo."))).Append("</p>")
             sb.Append("<button type=""button"" class=""dl-btn"" onclick=""").Append(H("dlTransmettre(" & HttpUtility.JavaScriptStringEncode(conf, True) & ")")).Append(""">").
                Append(H(String.Format(T("Transmettre à {0}", "File with {0}", "Transmitir a {0}"), org))).Append("</button>")
+        End If
+        ' (T517) Remise à zéro pour les tests : annule la transmission (simulation) et la remise
+        If tr IsNot Nothing OrElse statut = "PAYE" OrElse statut = "FINALISE" Then
+            Dim confR As String = T("Réinitialiser ce rapport pour un test ? La transmission (simulation) est annulée et, s’il est remis, la remise est annulée et son écriture extournée. Vous pourrez ensuite le remettre et le transmettre de nouveau.",
+                "Reset this report for a test? The (simulated) filing is cancelled and, if remitted, the remittance is cancelled and its entry reversed. You can then remit and file it again.",
+                "¿Restablecer este informe para una prueba? La transmisión (simulación) se anula y, si fue remitido, la remesa se anula y su asiento se revierte. Luego podrá remitirlo y transmitirlo de nuevo.")
+            sb.Append("<div class=""dl-reinit-zone""><button type=""button"" class=""dl-reinit"" title=""").Append(H(T("Pour les tests seulement", "For testing only", "Solo para pruebas"))).
+               Append(""" onclick=""").Append(H("dlReinit(" & HttpUtility.JavaScriptStringEncode(confR, True) & ")")).Append(""">").
+               Append(H(T("Réinitialiser (test)", "Reset (test)", "Restablecer (prueba)"))).Append("</button></div>")
         End If
         sb.Append("</div>")
 

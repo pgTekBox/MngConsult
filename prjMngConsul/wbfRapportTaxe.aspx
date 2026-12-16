@@ -229,6 +229,9 @@
         .dl-sim { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #FBF1DC; color: #7A5200; font-size: 11px; font-weight: 800; letter-spacing: .05em; vertical-align: middle }
         .dl-btn { font: inherit; font-weight: 800; border-radius: 999px; padding: 8px 18px; cursor: pointer; background: #1B4F9C; color: #fff; border: 1px solid #1B4F9C }
         .dl-btn:hover { background: #143A73 }
+        .dl-reinit-zone { text-align: right; margin-top: 6px }
+        .dl-reinit { font: inherit; font-size: 10.5px; padding: 1px 7px; border-radius: 6px; cursor: pointer; background: transparent; color: #94A3B8; border: 1px dashed #CBD5E1 }
+        .dl-reinit:hover { color: #B91C1C; border-color: #B91C1C }
 
     </style>
 
@@ -532,6 +535,7 @@
     <%-- (T514) « Transmettre à … » (simulation) : confirmé par dlTransmettre ; envoi complet de la page,
          comme btnRemiseOk (un envoi Ajax échouait en silence). --%>
     <asp:Button ID="btnTransmettre" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
+    <asp:Button ID="btnReinitTest" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
     <asp:Button ID="btnRemiseOk" runat="server" ClientIDMode="Static" Style="display:none"
         OnClick="btnConfirmerRemise_Click" CausesValidation="false" />
     <asp:Literal ID="litRemiseLib" runat="server" />
@@ -617,6 +621,9 @@
         // (T514) Transmettre la déclaration (simulation), après confirmation.
         function dlTransmettre(msg) {
             appConfirm(msg).then(function (ok) { if (ok) { var b = document.getElementById('btnTransmettre'); if (b) { b.click(); } } });
+        }
+        function dlReinit(msg) {
+            appConfirm(msg).then(function (ok) { if (ok) { var b = document.getElementById('btnReinitTest'); if (b) { b.click(); } } });
         }
         function dlCopierVieux(v) {
             var t = document.createElement('textarea'); t.value = v; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
