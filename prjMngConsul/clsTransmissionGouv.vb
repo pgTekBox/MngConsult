@@ -14,11 +14,13 @@ Public Class clsTransmissionGouv
 
     Public Const TypeTaxe As String = "TAXE"
     Public Const TypeDas As String = "DAS"
+    ''' <summary>(T519) La Déclaration des salaires CNESST (clé DSA:{année}).</summary>
+    Public Const TypeCnesst As String = "CNESST"
 
     ''' <summary>L'adresse de la simulation (paramètre global), sinon celle par défaut.</summary>
     Public Shared Function Adresse(cs As String, type As String) As String
-        Dim cle As String = If(type = TypeDas, "TRANSMISSION_COURRIEL_DAS", "TRANSMISSION_COURRIEL_TAXE")
-        Dim defaut As String = If(type = TypeDas, "das@60sec.ca", "taxe@60sec.ca")
+        Dim cle As String = If(type = TypeDas, "TRANSMISSION_COURRIEL_DAS", If(type = TypeCnesst, "TRANSMISSION_COURRIEL_CNESST", "TRANSMISSION_COURRIEL_TAXE"))
+        Dim defaut As String = If(type = TypeTaxe, "taxe@60sec.ca", "das@60sec.ca")
         Try
             Using cn As New SqlConnection(cs)
                 Using cmd As New SqlCommand("dbo.s0000GetParameter", cn) With {.CommandType = CommandType.StoredProcedure}
@@ -139,6 +141,20 @@ Public Class clsTransmissionGouv
         End Try
         Return r
     End Function
+
+    ''' <summary>(T518) Annule (Statut ANNULEE) la transmission active d'une clé : elle pourra être transmise de nouveau.</summary>
+    Public Shared Sub Annuler(cs As String, company As Object, type As String, cle As String, userId As Integer)
+        Using cn As New SqlConnection(cs)
+            Using cmd As New SqlCommand("dbo.s1142AnnulerTransmissionGouv", cn) With {.CommandType = CommandType.StoredProcedure}
+                cmd.Parameters.AddWithValue("@CompanyGUID", company)
+                cmd.Parameters.AddWithValue("@Type", type)
+                cmd.Parameters.AddWithValue("@Cle", cle)
+                cmd.Parameters.AddWithValue("@UserId", userId)
+                cn.Open()
+                cmd.ExecuteNonQuery()
+            End Using
+        End Using
+    End Sub
 
     ''' <summary>Chaque caractère non ASCII du HTML en entité numérique (&amp;#233; pour é, &amp;#8212; pour —).</summary>
     Public Shared Function EntitesHtml(s As String) As String

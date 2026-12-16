@@ -20,6 +20,8 @@ Public Class wbfTransmissionsGouv
     Protected WithEvents litNb As System.Web.UI.WebControls.Literal
     Protected WithEvents litNbTaxe As System.Web.UI.WebControls.Literal
     Protected WithEvents litNbDas As System.Web.UI.WebControls.Literal
+    Protected WithEvents litNbCnesst As System.Web.UI.WebControls.Literal
+    Protected WithEvents lnkCnesst As System.Web.UI.WebControls.HyperLink
     Protected WithEvents litTotal As System.Web.UI.WebControls.Literal
     Protected WithEvents litCies As System.Web.UI.WebControls.Literal
     Protected WithEvents litSansCourriel As System.Web.UI.WebControls.Literal
@@ -30,7 +32,7 @@ Public Class wbfTransmissionsGouv
     Private ReadOnly Property TypeFiltre As String
         Get
             Dim t As String = If(Request.QueryString("t"), "").Trim().ToLowerInvariant()
-            Return If(t = "taxe" OrElse t = "das", t, "tous")
+            Return If(t = "taxe" OrElse t = "das" OrElse t = "cnesst", t, "tous")
         End Get
     End Property
 
@@ -48,7 +50,7 @@ Public Class wbfTransmissionsGouv
 
     Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
         If IsPostBack Then Return
-        For Each x In {New With {.l = lnkTous, .t = "tous"}, New With {.l = lnkTaxe, .t = "taxe"}, New With {.l = lnkDas, .t = "das"}}
+        For Each x In {New With {.l = lnkTous, .t = "tous"}, New With {.l = lnkTaxe, .t = "taxe"}, New With {.l = lnkDas, .t = "das"}, New With {.l = lnkCnesst, .t = "cnesst"}}
             x.l.NavigateUrl = Adresse(x.t, Jours) : x.l.CssClass = If(TypeFiltre = x.t, "on", "")
         Next
         For Each x In {New With {.l = lnkJ30, .j = 30}, New With {.l = lnkJ90, .j = 90}, New With {.l = lnkJ0, .j = 0}}
@@ -71,19 +73,20 @@ Public Class wbfTransmissionsGouv
         End Try
         If t Is Nothing OrElse t.Rows.Count = 0 Then
             pnlListe.Visible = False : pnlVide.Visible = True
-            litNb.Text = "0" : litNbTaxe.Text = "0" : litNbDas.Text = "0" : litTotal.Text = Montant(0D) : litCies.Text = "0" : litSansCourriel.Text = "0"
+            litNb.Text = "0" : litNbTaxe.Text = "0" : litNbDas.Text = "0" : litNbCnesst.Text = "0" : litTotal.Text = Montant(0D) : litCies.Text = "0" : litSansCourriel.Text = "0"
             Return
         End If
 
         Dim H = Function(o As Object) Server.HtmlEncode(If(o Is Nothing OrElse IsDBNull(o), "", Convert.ToString(o)))
-        Dim nbTaxe, nbDas, sansCourriel As Integer, total As Decimal = 0D
+        Dim nbTaxe, nbDas, nbCnesst, sansCourriel As Integer, total As Decimal = 0D
         Dim cies As New HashSet(Of String)
         Dim sb As New Text.StringBuilder()
         For Each r As DataRow In t.Rows
             Dim type As String = Convert.ToString(r("Type"))
-            If type = "TAXE" Then nbTaxe += 1 Else nbDas += 1
+            Dim annulee As Boolean = Convert.ToString(r("Statut")) = "ANNULEE"   ' (T518/T519) réinitialisée pour un test
+            If type = "TAXE" Then nbTaxe += 1 Else If type = "CNESST" Then nbCnesst += 1 Else nbDas += 1
             If IsDBNull(r("MailId")) Then sansCourriel += 1
-            total += Convert.ToDecimal(r("Montant"))
+            If Not annulee Then total += Convert.ToDecimal(r("Montant"))
             cies.Add(Convert.ToString(r("CompanyGUID")))
             Dim periode As String = If(IsDBNull(r("Debut")), "", CDate(r("Debut")).ToString("yyyy-MM-dd") & " → ") & If(IsDBNull(r("Fin")), "", CDate(r("Fin")).ToString("yyyy-MM-dd"))
             Dim cie As String = Convert.ToString(r("Compagnie"))
@@ -91,7 +94,8 @@ Public Class wbfTransmissionsGouv
 
             sb.Append("<details><summary>")
             sb.Append("<span class=""dt"">").Append(H(CDate(r("TransmisLe")).ToString("yyyy-MM-dd HH:mm"))).Append("</span>")
-            sb.Append("<span><span class=""st ").Append(If(type = "TAXE", "ok", "zero")).Append(""">").Append(If(type = "TAXE", "Taxes", "DAS")).Append("</span></span>")
+            sb.Append("<span><span class=""st ").Append(If(type = "TAXE", "ok", "zero")).Append(""">").Append(If(type = "TAXE", "Taxes", If(type = "CNESST", "CNESST", "DAS"))).Append("</span>").
+               Append(If(annulee, " <span class=""st err"" title=""Réinitialisée pour un test"">annulée</span>", "")).Append("</span>")
             sb.Append("<span>").Append(H(r("Organisme"))).Append("</span>")
             sb.Append("<span class=""cie"" title=""").Append(H(r("CompanyGUID"))).Append(""">").Append(H(cie)).Append("</span>")
             sb.Append("<span class=""dt"" title=""").Append(H(periode)).Append(""">").Append(H(If(IsDBNull(r("Fin")), "", "au " & CDate(r("Fin")).ToString("yyyy-MM-dd")))).Append("</span>")
@@ -110,6 +114,7 @@ Public Class wbfTransmissionsGouv
         litNb.Text = t.Rows.Count.ToString("N0")
         litNbTaxe.Text = nbTaxe.ToString("N0")
         litNbDas.Text = nbDas.ToString("N0")
+        litNbCnesst.Text = nbCnesst.ToString("N0")
         litTotal.Text = Server.HtmlEncode(Montant(total))
         litCies.Text = cies.Count.ToString()
         litSansCourriel.Text = If(sansCourriel > 0, "<span style=""color:#A3261C"">" & sansCourriel & "</span>", "0")

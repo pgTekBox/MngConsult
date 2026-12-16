@@ -60,7 +60,7 @@
     <div class="tg-tete">
         <div>
             <h1>Transmissions au gouvernement</h1>
-            <p class="tg-sous">Les déclarations de taxes (Rapport de taxe) et les remises DAS transmises depuis l'ERP. En attendant les autorisations de Revenu Québec et de l'ARC, c'est une <strong>simulation</strong> : chaque transmission part par courriel (paramètres TRANSMISSION_COURRIEL_TAXE / _DAS) et reçoit un numéro de confirmation et un code de paiement fictifs (SIM-).</p>
+            <p class="tg-sous">Les déclarations de taxes (Rapport de taxe) , les remises DAS et les Déclarations des salaires CNESST transmises depuis l'ERP. En attendant les autorisations de Revenu Québec, de l'ARC et de la CNESST, c'est une <strong>simulation</strong> : chaque transmission part par courriel (paramètres TRANSMISSION_COURRIEL_TAXE / _DAS / _CNESST) et reçoit un numéro de confirmation et un code de paiement fictifs (SIM-).</p>
         </div>
     </div>
 
@@ -69,6 +69,7 @@
             <asp:HyperLink ID="lnkTous" runat="server" Text="Toutes" />
             <asp:HyperLink ID="lnkTaxe" runat="server" Text="Taxes" />
             <asp:HyperLink ID="lnkDas" runat="server" Text="DAS" />
+            <asp:HyperLink ID="lnkCnesst" runat="server" Text="CNESST" />
         </div>
         <div class="tg-filtres">
             <asp:HyperLink ID="lnkJ30" runat="server" Text="30 jours" />
@@ -81,6 +82,7 @@
         <div class="tg-kpi"><span>Transmissions</span><b><asp:Literal ID="litNb" runat="server" /></b></div>
         <div class="tg-kpi"><span>Taxes</span><b><asp:Literal ID="litNbTaxe" runat="server" /></b></div>
         <div class="tg-kpi"><span>DAS</span><b><asp:Literal ID="litNbDas" runat="server" /></b></div>
+        <div class="tg-kpi"><span>CNESST</span><b><asp:Literal ID="litNbCnesst" runat="server" /></b></div>
         <div class="tg-kpi"><span>Montant total</span><b><asp:Literal ID="litTotal" runat="server" /></b></div>
         <div class="tg-kpi"><span>Compagnies</span><b><asp:Literal ID="litCies" runat="server" /></b></div>
         <div class="tg-kpi"><span>Sans courriel</span><b><asp:Literal ID="litSansCourriel" runat="server" /></b><small>courriel non mis en file</small></div>

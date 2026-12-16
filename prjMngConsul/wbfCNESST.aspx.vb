@@ -20,6 +20,7 @@ Partial Public Class wbfCNESST
         litTitre.Text = Server.HtmlEncode(L("titre"))
         litH1.Text = Server.HtmlEncode(L("titre"))
         litSous.Text = Server.HtmlEncode(L("sous"))
+        AfficherMessage()
         Afficher()
     End Sub
 
@@ -106,6 +107,132 @@ Partial Public Class wbfCNESST
         litContenu.Text = BarreDoc() & sb.ToString()
     End Sub
 
+    ' ---------- (T519) Transmission de la Déclaration des salaires — SIMULATION ----------
+
+    Private Const CleMessage As String = "RG_MSG_CNESST"
+
+    ''' <summary>Le bloc « Transmission à la CNESST » de la carte de la déclaration : numéros si transmise
+    ''' (+ petit bouton « Réinitialiser (test) »), sinon le bouton Transmettre une fois l'année terminée.</summary>
+    Private Function BlocTransmission(annee As Integer) As String
+        Dim trs As DataTable = clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeCnesst, "DSA:" & annee)
+        Dim tr As DataRow = If(trs.Rows.Count > 0, trs.Rows(0), Nothing)
+        Dim sb As New StringBuilder("<div class=""rg-trans")
+        sb.Append(If(tr IsNot Nothing, " fait", "")).Append("""><h4>").Append(Server.HtmlEncode(L("transTitre"))).Append(" <span class=""rg-sim"">SIMULATION</span></h4>")
+        If tr IsNot Nothing Then
+            sb.Append("<p>").Append(Server.HtmlEncode(String.Format(L("transLe"), CDate(tr("TransmisLe")).ToString("yyyy-MM-dd HH:mm"), Txt(tr("Destinataire"))))).Append("</p>")
+            sb.Append("<div class=""ln""><span class=""k"">").Append(Server.HtmlEncode(L("confNo"))).Append("</span><b>").Append(Server.HtmlEncode(Txt(tr("NumeroConfirmation")))).Append("</b></div>")
+            sb.Append("<div class=""ln""><span class=""k"">").Append(Server.HtmlEncode(L("codePai"))).Append("</span><b>").Append(Server.HtmlEncode(Txt(tr("CodePaiement")))).Append("</b></div>")
+            sb.Append("<div class=""rg-reinit-zone""><button type=""button"" class=""rg-reinit"" title=""").Append(Server.HtmlEncode(L("reinitTitre"))).Append(""" onclick=""").
+               Append(Server.HtmlEncode("dsaReinit(" & annee & ", " & HttpUtility.JavaScriptStringEncode(L("reinitConf"), True) & ")")).Append(""">").
+               Append(Server.HtmlEncode(L("reinit"))).Append("</button></div>")
+        ElseIf annee > Date.Today.Year Then
+            sb.Append("<p>").Append(Server.HtmlEncode(String.Format(L("transApres"), annee))).Append("</p>")
+        Else
+            Dim conf As String = String.Format(L("transConf"), annee, clsTransmissionGouv.Adresse(ConnectionString, clsTransmissionGouv.TypeCnesst))
+            ' Année en cours : permis en simulation (pour les tests), avec un avertissement
+            If annee = Date.Today.Year Then conf &= " " & L("transEnCours")
+            sb.Append("<p>").Append(Server.HtmlEncode(L("transAide"))).Append("</p>")
+            sb.Append("<button type=""button"" class=""rm-b"" onclick=""").Append(Server.HtmlEncode("dsaTransmettre(" & annee & ", " & HttpUtility.JavaScriptStringEncode(conf, True) & ")")).Append(""">").
+               Append(Server.HtmlEncode(L("transmettre"))).Append("</button>")
+        End If
+        Return sb.Append("</div>").ToString()
+    End Function
+
+    ''' <summary>(T519) Transmettre la Déclaration des salaires de l'année (simulation par courriel, s1137) :
+    ''' salaire assurable et cotisation par unité de classification, versements périodiques et solde.</summary>
+    Private Sub btnTransmettreDsa_Click(sender As Object, e As EventArgs) Handles btnTransmettreDsa.Click
+        Dim annee As Integer
+        If Not Integer.TryParse(hfAnnee.Value, annee) OrElse annee < 2000 OrElse annee > Date.Today.Year Then
+            Retour(annee, "err", L("msgAnnee"))
+            Return
+        End If
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Annee", annee))
+            Dim ds As DataSet = ExecuteSQLds("s1122GetCNESSTPaie", p)
+            If ds Is Nothing OrElse ds.Tables.Count < 5 OrElse ds.Tables(0).Rows.Count = 0 OrElse ds.Tables(2).Rows.Count = 0 Then
+                Retour(annee, "err", L("msgRienDsa"))
+                Return
+            End If
+            Dim payes As Decimal = Dcm(ds.Tables(3).Rows(0)(0))
+            Dim assurable As Decimal = 0D, cotisation As Decimal = 0D
+            Dim lignes As New List(Of String())
+            Dim jl As New Newtonsoft.Json.Linq.JArray()
+            For Each u As DataRow In ds.Tables(2).Rows
+                Dim code As String = Txt(u("Code"))
+                Dim nom As String = If(code = "", "Taux de la compagnie", code & If(Txt(u("Description")) = "", "", " — " & Txt(u("Description"))))
+                assurable += Dcm(u("Assurable")) : cotisation += Dcm(u("Cotisation"))
+                lignes.Add(New String() {code, nom & " — salaire assurable", Montant(Dcm(u("Assurable"))), ""})
+                jl.Add(New Newtonsoft.Json.Linq.JObject From {{"unite", code}, {"description", Txt(u("Description"))}, {"taux", If(IsDBNull(u("Taux")), 0D, Dcm(u("Taux")))},
+                       {"nbEmployes", Convert.ToInt32(u("NbEmployes"))}, {"salaireAssurable", Dcm(u("Assurable"))}, {"cotisation", Dcm(u("Cotisation"))}})
+            Next
+            Dim solde As Decimal = cotisation - payes
+            lignes.Add(New String() {"", "Salaire assurable total", Montant(assurable), "1"})
+            lignes.Add(New String() {"", "Cotisation calculée", Montant(cotisation), ""})
+            lignes.Add(New String() {"", "Versements périodiques payés", Montant(payes), ""})
+            lignes.Add(New String() {"", If(solde >= 0D, "Solde à payer", "Montant versé en trop"), Montant(Math.Abs(solde)), "1"})
+
+            Dim cie As DataRow = ds.Tables(0).Rows(0)
+            Dim titre As String = "Déclaration des salaires " & annee & " — CNESST"
+            Dim entete As New List(Of KeyValuePair(Of String, String)) From {
+                New KeyValuePair(Of String, String)("Compagnie", Txt(cie("Nom")) & " (" & Convert.ToString(Company) & ")"),
+                New KeyValuePair(Of String, String)("Année", annee.ToString()),
+                New KeyValuePair(Of String, String)("Taux de la compagnie", Dcm(cie("TauxCNESST")).ToString("0.00##", CultureInfo.InvariantCulture) & " $ / 100 $"),
+                New KeyValuePair(Of String, String)("Transmise par", Convert.ToString(UserEmail))}
+            Dim corps As New Newtonsoft.Json.Linq.JObject From {
+                {"simulation", True}, {"type", "CNESST"}, {"formulaire", "Déclaration des salaires"}, {"organisme", "CNESST"},
+                {"compagnie", Convert.ToString(Company)}, {"annee", annee}, {"unites", jl},
+                {"salaireAssurable", assurable}, {"cotisation", cotisation}, {"versementsPayes", payes}, {"solde", solde},
+                {"reponse", New Newtonsoft.Json.Linq.JObject From {{"numeroConfirmation", "{CONFIRMATION}"}, {"codePaiement", "{CODE_PAIEMENT}"}}}}
+            Dim r0 As DataRow = clsTransmissionGouv.Transmettre(ConnectionString, ConnectionStringMail, Company, clsTransmissionGouv.TypeCnesst, "CNESST",
+                "DSA:" & annee, New Date(annee, 1, 1), New Date(annee, 12, 31), solde, corps.ToString(Newtonsoft.Json.Formatting.Indented),
+                "[SIMULATION] " & titre & " — {CONFIRMATION}",
+                clsTransmissionGouv.GabaritHtml(titre, entete, lignes, "Corps de la transmission (JSON) en pièce jointe."),
+                clsTransmissionGouv.GabaritTexte(titre, entete, lignes), UserId, Convert.ToString(UserEmail))
+            If r0 Is Nothing Then
+                Retour(annee, "err", L("msgErreur"))
+                Return
+            End If
+            Retour(annee, "ok", String.Format(L(If(Convert.ToBoolean(r0("Existait")), "msgDejaTransmise", "msgTransmise")), Txt(r0("NumeroConfirmation")), Txt(r0("CodePaiement"))))
+        Catch ex As LectureSeuleException
+            Retour(annee, "err", ex.Message)
+        Catch ex As Exception
+            Retour(annee, "err", L("msgErreur") & ex.Message)
+        End Try
+    End Sub
+
+    ''' <summary>(T519) « Réinitialiser (test) » : la transmission de l'année passe à ANNULEE (s1142) ; elle pourra être transmise de nouveau.</summary>
+    Private Sub btnReinitDsa_Click(sender As Object, e As EventArgs) Handles btnReinitDsa.Click
+        Dim annee As Integer
+        If Not Integer.TryParse(hfAnnee.Value, annee) OrElse annee < 2000 Then
+            Retour(annee, "err", L("msgAnnee"))
+            Return
+        End If
+        Try
+            clsTransmissionGouv.Annuler(ConnectionString, Company, clsTransmissionGouv.TypeCnesst, "DSA:" & annee, UserId)
+            Retour(annee, "ok", L("msgReinit"))
+        Catch ex As Exception
+            Retour(annee, "err", L("msgErreur") & ex.Message)
+        End Try
+    End Sub
+
+    ''' <summary>Message gardé en session, puis retour à l'année de la page (une actualisation ne renvoie rien).</summary>
+    Private Sub Retour(annee As Integer, niveau As String, message As String)
+        Session(CleMessage) = niveau & "|" & message
+        Response.Redirect(Request.Url.AbsolutePath & If(annee >= 2000, "?a=" & annee, ""), False)
+        Context.ApplicationInstance.CompleteRequest()
+    End Sub
+
+    Private Sub AfficherMessage()
+        Dim m As String = Convert.ToString(Session(CleMessage))
+        Session.Remove(CleMessage)
+        If String.IsNullOrEmpty(m) Then Return
+        Dim i As Integer = m.IndexOf("|"c)
+        If i < 0 Then Return
+        litStatut.Text = "<div class=""rg-msg " & If(m.Substring(0, i) = "ok", "ok", "err") & """>" & Server.HtmlEncode(m.Substring(i + 1)) & "</div>"
+    End Sub
+
     ''' <summary>La Déclaration des salaires de l'année : échéance (15 mars suivant) et lien Mon espace CNESST.</summary>
     ''' <summary>Le bouton de la documentation, en haut de la page (comme Remises DAS et le rapport de taxe).</summary>
     Private Function BarreDoc() As String
@@ -126,7 +253,7 @@ Partial Public Class wbfCNESST
         End If
         ' Documentation de la déclaration, dans une fenêtre
         sb.Append("<button type=""button"" class=""rg-btn sec"" onclick=""dsaDocOuvrir()"">").Append(Server.HtmlEncode(L("docBouton"))).Append("</button>")
-        sb.Append("</div></div>")
+        sb.Append("</div>").Append(BlocTransmission(annee)).Append("</div>")
         sb.Append(DocDeclaration(annee, ech, url))
         Return sb.ToString()
     End Function
@@ -216,6 +343,24 @@ Partial Public Class wbfCNESST
             Case "lienRemises" : Return Choose3(lang, "Remises DAS", "Source deduction remittances", "Remesas de retenciones")
             Case "dsa" : Return Choose3(lang, "Déclaration des salaires {0}", "{0} Statement of wages", "Declaración de salarios {0}")
             Case "dsaEch" : Return Choose3(lang, "À produire avant le {0}", "To file by {0}", "A presentar antes del {0}")
+            Case "transTitre" : Return Choose3(lang, "Transmission à la CNESST", "Filing with the CNESST", "Transmisión a la CNESST")
+            Case "transLe" : Return Choose3(lang, "Transmise le {0} (simulation : envoyée par courriel à {1}, rien n’a été transmis à la CNESST).", "Filed on {0} (simulation: emailed to {1}; nothing was sent to the CNESST).", "Transmitida el {0} (simulación: enviada por correo a {1}; nada se transmitió a la CNESST).")
+            Case "confNo" : Return Choose3(lang, "Numéro de confirmation", "Confirmation number", "Número de confirmación")
+            Case "codePai" : Return Choose3(lang, "Code de paiement", "Payment code", "Código de pago")
+            Case "transApres" : Return Choose3(lang, "La déclaration {0} pourra être transmise une fois l’année terminée.", "The {0} return can be filed once the year has ended.", "La declaración {0} podrá transmitirse una vez terminado el año.")
+            Case "transAide" : Return Choose3(lang, "Envoie la déclaration (salaire assurable et cotisation par unité, versements et solde) et reçoit un numéro de confirmation et un code de paiement. En attendant l’autorisation, c’est une simulation : la déclaration part par courriel.", "Sends the return (insurable earnings and premium by unit, payments and balance) and receives a confirmation number and a payment code. Until it is authorized, this is a simulation: the return is sent by email.", "Envía la declaración (salario asegurable y cotización por unidad, pagos y saldo) y recibe un número de confirmación y un código de pago. Hasta la autorización, es una simulación: la declaración se envía por correo.")
+            Case "transmettre" : Return Choose3(lang, "Transmettre à la CNESST", "File with the CNESST", "Transmitir a la CNESST")
+            Case "transConf" : Return Choose3(lang, "Transmettre la Déclaration des salaires {0} à la CNESST ? Simulation : elle sera envoyée par courriel à {1}, avec un numéro de confirmation et un code de paiement fictifs.", "File the {0} Declaration of wages with the CNESST? Simulation: it will be emailed to {1}, with a mock confirmation number and payment code.", "¿Transmitir la Declaración de salarios {0} a la CNESST? Simulación: se enviará por correo a {1}, con un número de confirmación y un código de pago ficticios.")
+            Case "reinit" : Return Choose3(lang, "Réinitialiser (test)", "Reset (test)", "Restablecer (prueba)")
+            Case "reinitTitre" : Return Choose3(lang, "Pour les tests seulement", "For testing only", "Solo para pruebas")
+            Case "reinitConf" : Return Choose3(lang, "Réinitialiser cette déclaration pour un test ? La transmission (simulation) est annulée : vous pourrez la transmettre de nouveau, avec de nouveaux numéros.", "Reset this return for a test? The (simulated) filing is cancelled: you can file it again, with new numbers.", "¿Restablecer esta declaración para una prueba? La transmisión (simulación) se anula: podrá transmitirla de nuevo, con números nuevos.")
+            Case "msgTransmise" : Return Choose3(lang, "Déclaration transmise (simulation) : confirmation {0}, code de paiement {1}.", "Return filed (simulation): confirmation {0}, payment code {1}.", "Declaración transmitida (simulación): confirmación {0}, código de pago {1}.")
+            Case "msgDejaTransmise" : Return Choose3(lang, "Déjà transmise : confirmation {0}, code de paiement {1}.", "Already filed: confirmation {0}, payment code {1}.", "Ya transmitida: confirmación {0}, código de pago {1}.")
+            Case "msgReinit" : Return Choose3(lang, "Réinitialisée : vous pouvez transmettre cette déclaration de nouveau.", "Reset: you can file this return again.", "Restablecida: puede transmitir esta declaración de nuevo.")
+            Case "msgAnnee" : Return Choose3(lang, "Année invalide.", "Invalid year.", "Año no válido.")
+            Case "transEnCours" : Return Choose3(lang, "Attention : l’année n’est pas terminée ; la vraie déclaration se produit après le 31 décembre (permis ici parce que c’est une simulation).", "Note: the year has not ended; the real return is filed after December 31 (allowed here because this is a simulation).", "Atención: el año no ha terminado; la declaración real se presenta después del 31 de diciembre (permitido aquí porque es una simulación).")
+            Case "msgRienDsa" : Return Choose3(lang, "Aucune paie au Québec pour cette année : rien à déclarer.", "No Québec pays for this year: nothing to report.", "Ninguna nómina en Quebec este año: nada que declarar.")
+            Case "msgErreur" : Return Choose3(lang, "Erreur : ", "Error: ", "Error: ")
             Case "dsaTexte" : Return Choose3(lang, "Déclarez dans Mon espace CNESST le salaire assurable de l’année, par unité de classification (tableau ci-dessous). La CNESST établit ensuite la cotisation réelle et l’ajuste selon les versements périodiques.", "Report the year’s insurable earnings by classification unit (table below) in Mon espace CNESST. The CNESST then sets the actual premium and adjusts it against the periodic payments.", "Declare en Mon espace CNESST el salario asegurable del año, por unidad de clasificación (tabla abajo). La CNESST fija luego la cotización real y la ajusta según los pagos periódicos.")
             Case "lienEspace" : Return Choose3(lang, "Ouvrir Mon espace CNESST", "Open Mon espace CNESST", "Abrir Mon espace CNESST")
             Case "docBouton" : Return Choose3(lang, "Pourquoi cette déclaration ?", "Why this statement?", "¿Por qué esta declaración?")

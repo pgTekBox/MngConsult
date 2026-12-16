@@ -11,4 +11,12 @@ Partial Public Class wbfCNESST
     Protected WithEvents litH1 As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents litSous As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents litContenu As Global.System.Web.UI.WebControls.Literal
+
+    Protected WithEvents litStatut As Global.System.Web.UI.WebControls.Literal
+
+    Protected WithEvents hfAnnee As Global.System.Web.UI.WebControls.HiddenField
+
+    Protected WithEvents btnTransmettreDsa As Global.System.Web.UI.WebControls.Button
+
+    Protected WithEvents btnReinitDsa As Global.System.Web.UI.WebControls.Button
 End Class
