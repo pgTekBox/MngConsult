@@ -737,6 +737,139 @@ Partial Public Class wbfRapportTaxe
         Return sb.ToString()
     End Function
 
+    ''' <summary>
+    ''' (T513) « Votre déclaration, ligne par ligne » : les montants du rapport sous les numéros
+    ''' de ligne du formulaire officiel — FPZ-500 de Revenu Québec (TPS 101-109, TVQ 203-209)
+    ''' ou déclaration TPS/TVH de l'ARC (101-109) — chacun avec un bouton Copier, puis les
+    ''' renseignements de paiement par la banque en ligne (bénéficiaire, numéro, montant).
+    ''' Ligne 101 = ventes et autres revenus de la période (s1136, classe REV du plan).
+    ''' Les ajustements du rapport (CTI/RTI_Ajustement) vont en 104/204 s'ils augmentent la
+    ''' taxe nette, en 107/207 s'ils la diminuent.
+    ''' </summary>
+    Private Function Declaration(r As DataRow, debut As Date, fin As Date, statut As String) As String
+        Dim lg As String = CurrentLang
+        Dim rt As clsRegimeTaxe = RegimeTaxe()
+        Dim estQc As Boolean = (rt.Regime = "QC")
+        Dim estPst As Boolean = (rt.Regime = "PST")
+        Dim n1 As String = rt.Nom(1, lg), n2 As String = rt.Nom(2, lg)
+        Dim T = Function(fr As String, en As String, es As String) Choose3(lg, fr, en, es)
+        Dim H = Function(s As String) Server.HtmlEncode(s)
+        Dim dec = Function(c As String) As Decimal
+                      Return If(r.Table.Columns.Contains(c) AndAlso Not IsDBNull(r(c)), Convert.ToDecimal(r(c)), 0D)
+                  End Function
+        Dim copie As String = T("Copier", "Copy", "Copiar"), copie2 As String = T("Copié", "Copied", "Copiado")
+        Dim Bouton = Function(v As String) "<button type=""button"" class=""dl-cp"" data-v=""" & H(v) & """ data-ok=""" & H(copie2) & """ onclick=""dlCopier(this)"">" & H(copie) & "</button>"
+        Dim Brut = Function(m As Decimal) m.ToString("0.00", Globalization.CultureInfo.InvariantCulture)
+
+        ' Ventes et autres revenus de la période (ligne 101)
+        Dim ventes As Decimal = 0D
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Debut", debut))
+            p.Add(New SqlParameter("@Fin", fin))
+            Dim ds As DataSet = ExecuteSQLds("s1136GetVentesPeriodeTaxe", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 AndAlso Not IsDBNull(ds.Tables(0).Rows(0)("Ventes")) Then
+                ventes = Convert.ToDecimal(ds.Tables(0).Rows(0)("Ventes"))
+            End If
+        Catch
+        End Try
+
+        Dim sb As New System.Text.StringBuilder()
+        Dim Ligne = Sub(no As String, libelle As String, m As Decimal, calc As Boolean)
+                        sb.Append("<tr").Append(If(calc, " class=""calc""", "")).Append("><td class=""no"">").Append(H(no)).Append("</td><td>").Append(H(libelle)).
+                           Append("</td><td class=""mt"">").Append(H(FormatMontant(m))).Append("</td><td class=""cp"">").Append(If(calc, "", Bouton(Brut(m)))).Append("</td></tr>")
+                    End Sub
+        Dim Section = Sub(titre As String)
+                          sb.Append("<tr class=""sect""><td colspan=""4"">").Append(H(titre)).Append("</td></tr>")
+                      End Sub
+        ' Une taxe : perçue, ajustements, total ; crédits, ajustements, total ; nette.
+        Dim Bloc = Function(base As Integer, nom As String, percue As Decimal, payee As Decimal, aj As Decimal, credits As String) As Decimal
+                       Dim plus As Decimal = If(aj > 0D, aj, 0D), moins As Decimal = If(aj < 0D, -aj, 0D)
+                       Ligne(CStr(base + 3), T(nom & " perçue ou exigible", nom & " collected or collectible", nom & " cobrado o exigible"), percue, False)
+                       If plus <> 0D Then Ligne(CStr(base + 4), T("Redressements à ajouter", "Adjustments to add", "Ajustes a sumar"), plus, False)
+                       Ligne(CStr(base + 5), T("Total (calculé en ligne)", "Total (calculated online)", "Total (calculado en línea)"), percue + plus, True)
+                       Ligne(CStr(base + 6), credits, payee, False)
+                       If moins <> 0D Then Ligne(CStr(base + 7), T("Redressements à déduire", "Adjustments to deduct", "Ajustes a deducir"), moins, False)
+                       Ligne(CStr(base + 8), T("Total des crédits (calculé en ligne)", "Total credits (calculated online)", "Total de créditos (calculado en línea)"), payee + moins, True)
+                       Dim nette As Decimal = (percue + plus) - (payee + moins)
+                       Ligne(CStr(base + 9), T(nom & " nette (calculée en ligne)", "Net " & nom & " (calculated online)", nom & " neto (calculado en línea)"), nette, True)
+                       Return nette
+                   End Function
+
+        Dim formulaire As String = If(estQc,
+            T("Déclaration de la TPS/TVH et de la TVQ (FPZ-500), à Revenu Québec", "GST/HST and QST return (FPZ-500), to Revenu Québec", "Declaración de TPS/TVH y TVQ (FPZ-500), a Revenu Québec"),
+            T("Déclaration de TPS/TVH, à l’ARC", "GST/HST return, to the CRA", "Declaración de TPS/TVH, a la ARC"))
+        sb.Append("<div class=""tax-card""><h3>").Append(H(T("Votre déclaration, ligne par ligne", "Your return, line by line", "Su declaración, línea por línea"))).Append("</h3>")
+        sb.Append("<p class=""dl-intro"">").Append(H(formulaire & ". " &
+            T("Recopiez ces montants dans Mon dossier ; les lignes grisées se calculent seules en ligne : vérifiez qu’elles concordent.",
+              "Enter these amounts in your online account; the greyed lines are calculated online: check that they match.",
+              "Copie estos montos en su cuenta en línea; las líneas en gris se calculan solas: verifique que coincidan."))).Append("</p>")
+        sb.Append("<table class=""dl-table""><tbody>")
+        Ligne("101", T("Ventes et autres revenus (sans les taxes)", "Sales and other revenue (excluding taxes)", "Ventas y otros ingresos (sin impuestos)"), ventes, False)
+
+        Section(n1)
+        Dim net1 As Decimal = Bloc(100, n1, dec("TPS_Percue"), dec("TPS_Payee"), dec("CTI_Ajustement"),
+            T("Crédits de taxe sur les intrants (CTI)", "Input tax credits (ITCs)", "Créditos de impuesto soportado (CTI)"))
+        Dim net2 As Decimal = 0D
+        If estQc Then
+            Section(n2)
+            net2 = Bloc(200, n2, dec("TVQ_Percue"), dec("TVQ_Payee"), dec("RTI_Ajustement"),
+                T("Remboursements de la taxe sur les intrants (RTI)", "Input tax refunds (ITRs)", "Reembolsos de impuesto soportado (RTI)"))
+        End If
+
+        ' Le solde de CETTE déclaration (avec la TVP, déclarée à part, il ne comprend que la TPS).
+        Dim solde As Decimal = If(estQc, net1 + net2, net1)
+        Dim libSolde As String = If(solde > 0D, T("Solde à payer", "Balance to pay", "Saldo a pagar"),
+                                 If(solde < 0D, T("Remboursement à demander", "Refund to claim", "Reembolso a solicitar"), T("Solde nul", "Nil balance", "Saldo cero")))
+        sb.Append("<tr class=""solde""><td class=""no""></td><td>").Append(H(libSolde)).Append("</td><td class=""mt"">").Append(H(FormatMontant(Math.Abs(solde)))).
+           Append("</td><td class=""cp"">").Append(If(solde = 0D, "", Bouton(Brut(Math.Abs(solde))))).Append("</td></tr>")
+        sb.Append("</tbody></table>")
+
+        sb.Append("<p class=""dl-note"">").Append(H(
+            T("Acomptes déjà versés (ligne 110) et autres crédits ou montants (lignes 111 et suivantes) : l’ERP ne les connaît pas ; inscrivez-les dans Mon dossier s’il y a lieu, le solde change alors.",
+              "Instalments already paid (line 110) and other credits or amounts (lines 111 and following): the ERP does not know them; enter them in your online account if applicable, and the balance will change.",
+              "Pagos a cuenta ya hechos (línea 110) y otros créditos o montos (líneas 111 y siguientes): el ERP no los conoce; ingréselos en línea si corresponde, y el saldo cambiará.")))
+        If estPst Then
+            sb.Append(" ").Append(H(String.Format(T("La {0} nette ({1}) ne figure pas sur cette déclaration : elle se déclare et se paie à part, à {2}.",
+                "The net {0} ({1}) is not on this return: it is filed and paid separately, to {2}.",
+                "El {0} neto ({1}) no figura en esta declaración: se declara y se paga aparte, a {2}."),
+                n2, FormatMontant(dec("TVQ_Nette") + dec("RTI_Ajustement")), rt.Organisme(2, lg))))
+        End If
+        sb.Append("</p>")
+
+        ' Le paiement par la banque en ligne (rapport pas encore remis, solde à payer)
+        If statut <> "PAYE" AndAlso solde > 0D Then
+            Dim numero As String = LireParametre(If(estQc, "QST_NO", "GST_NO"), "").Trim()
+            sb.Append("<div class=""dl-paie""><h4>").Append(H(T("Payer par votre banque en ligne", "Pay through your online banking", "Pagar en su banca en línea"))).Append("</h4>")
+            Dim Ln = Sub(k As String, v As String, copiable As String, manque As Boolean)
+                         sb.Append("<div class=""ln""><span class=""k"">").Append(H(k)).Append("</span><span class=""v").Append(If(manque, " manque", "")).Append(""">").
+                            Append(H(v)).Append("</span>").Append(If(copiable = "", "", Bouton(copiable))).Append("</div>")
+                     End Sub
+            Ln(T("Bénéficiaire à ajouter", "Payee to add", "Beneficiario a agregar"),
+               If(estQc, T("Revenu Québec – TPS/TVQ (le nom exact varie selon la banque)", "Revenu Québec – GST/QST (the exact name varies by bank)", "Revenu Québec – TPS/TVQ (el nombre exacto varía según el banco)"),
+                         T("ARC – TPS/TVH, paiement (le nom exact varie selon la banque)", "CRA – GST/HST payment (the exact name varies by bank)", "ARC – TPS/TVH, pago (el nombre exacto varía según el banco)")), "", False)
+            Dim libNo As String = If(estQc, T("Numéro de dossier TVQ", "QST file number", "Número de expediente TVQ"),
+                                            T("Numéro d’entreprise (TPS/TVH)", "Business number (GST/HST)", "Número de empresa (TPS/TVH)"))
+            If numero = "" Then
+                Ln(libNo, T("absent : inscrivez-le dans Paramètres", "missing: enter it in Settings", "falta: ingréselo en Parámetros"), "", True)
+            Else
+                Ln(libNo, numero, numero, False)
+            End If
+            Ln(T("Montant", "Amount", "Monto"), FormatMontant(solde), Brut(solde), False)
+            Dim url As String = UrlMonDossier()
+            If url <> "" Then
+                sb.Append("<div class=""ln""><span class=""k"">").Append(H(T("Ou payez en ligne", "Or pay online", "O pague en línea"))).Append("</span><span class=""v""><a href=""").Append(H(url)).
+                   Append(""" target=""_blank"" rel=""noopener"">").Append(H(L("lienMonDossier"))).Append("</a></span></div>")
+            End If
+            sb.Append("<p class=""dl-note"">").Append(H(T("Après avoir payé, cliquez « Marquer comme remis » : l’ERP enregistre la remise dans votre comptabilité.",
+                "Once paid, click ""Mark as remitted"": the ERP records the remittance in your books.",
+                "Una vez pagado, haga clic en «Marcar como remitido»: el ERP registra la remesa en su contabilidad."))).Append("</p></div>")
+        End If
+        sb.Append("</div>")
+        Return sb.ToString()
+    End Function
+
     Private Function UrlMonDossier() As String
         Dim cle As String = If(RegimeTaxe().Regime = "QC", If(CurrentLang = "en", "URL_RQ_DOSSIER_EN", "URL_RQ_DOSSIER_FR"), If(CurrentLang = "en", "URL_ARC_DOSSIER_EN", "URL_ARC_DOSSIER_FR"))   ' (T503) hors Québec : ARC
         Try
@@ -987,6 +1120,8 @@ Partial Public Class wbfRapportTaxe
         hfRemiseJson.Value = DonneesRemise(RapportId, FormaterLibellePeriode(debut, fin, per),
             If(per Is Nothing OrElse IsDBNull(per("DateLimite")), CType(Nothing, Date?), CDate(per("DateLimite"))), r)
         Dim total As Decimal = Convert.ToDecimal(r("TotalARemettre"))
+        ' (T513) La déclaration ligne par ligne, à recopier dans Mon dossier, et le paiement
+        litDeclaration.Text = Declaration(r, debut, fin, statut)
         Dim terminee As Boolean = fin < Date.Today
         btnProduite.Visible = (statut = "BROUILLON" AndAlso total <= 0D AndAlso terminee)
         btnProduite.Text = L("btnProduite")

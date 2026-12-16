@@ -477,6 +477,8 @@
                     <li>Cliquez sur la période dans la liste de l’exercice : son rapport s’ouvre dans une fenêtre.</li>
                     <li>Cliquez sur <kbd>Recalculer</kbd> après avoir saisi vos dernières factures.</li>
                     <li>Vérifiez le détail des écritures incluses.</li>
+                    <li>Dans <strong>Votre déclaration, ligne par ligne</strong>, copiez chaque montant (<kbd>Copier</kbd>) dans la case du même numéro de ligne, dans Mon dossier de Revenu Québec (FPZ-500) ou de l’ARC (déclaration TPS/TVH). Les lignes grisées (105, 108, 109, 205, 208, 209) se calculent seules en ligne : vérifiez qu’elles concordent.</li>
+                    <li>Payez dans Mon dossier, ou par votre banque en ligne avec les renseignements de la boîte <strong>Payer par votre banque en ligne</strong> : bénéficiaire, numéro de dossier (TVQ, ou numéro d’entreprise à l’ARC, lu dans les Paramètres) et montant.</li>
                     <li>Effectuez le paiement auprès de Revenu Québec, puis cliquez sur <kbd>Marquer comme remis</kbd>, indiquez la date et la référence, et confirmez.</li>
                 </ol>
                 <h3>Messages</h3>
@@ -662,6 +664,7 @@
                 <details><summary>Le bouton « Connecter une banque » ne fait rien dans Comptes bancaires. Que faire ?</summary><p>Utilisez le bouton du même nom dans <span class="chemin">Comptabilité › Relevé bancaire</span> : c’est là que le parcours Plaid est chargé.</p></details>
                 <details><summary>Pourquoi un dépôt s’affiche-t-il en négatif dans le relevé bancaire ?</summary><p>Les montants suivent la convention de Plaid : positif = sortie d’argent, négatif = entrée d’argent.</p></details>
                 <details><summary>Puis-je rapprocher mes mouvements bancaires dans le Relevé bancaire ?</summary><p>Oui. Le bouton <kbd>Relier</kbd> de la ligne la relie à un règlement déjà saisi, ou enregistre le règlement d’une facture encore ouverte puis la relie. <kbd>Ignorer</kbd> écarte les lignes sans facture (frais, loyer).</p></details>
+                <details><summary>D’où vient le montant de la ligne 101 (ventes) ?</summary><p>C’est le total des comptes de revenus de votre plan comptable (classe Revenus) pour la période, sans les taxes : crédits moins débits des écritures validées. Il comprend les ventes taxables, détaxées et exonérées. L’ERP ne connaît pas les acomptes versés (ligne 110) ni les autres crédits : inscrivez-les dans Mon dossier s’il y a lieu.</p></details>
                 <details><summary>« Marquer comme remis » est grisé dans le Rapport de taxes. Pourquoi ?</summary><p>Le bouton est désactivé si le total à remettre est inférieur ou égal à 0 (solde en votre faveur) ou si la période est déjà remise.</p></details>
                 <details><summary>Comment changer la fréquence du rapport de taxes ?</summary><p>Modifiez le paramètre TAX_FREQ dans <span class="chemin">Paramètres › Taxes</span> : MENSUELLE, TRIMESTRIELLE ou ANNUELLE.</p></details>
                 <details><summary>Puis-je rouvrir un exercice fermé ?</summary><p>Non. Après la fermeture, l’exercice disparaît de la liste et l’écran ne permet pas de le rouvrir. Vérifiez soigneusement l’aperçu avant de confirmer.</p></details>
@@ -1153,6 +1156,8 @@
                     <li>Click the period in the fiscal-year list: its report opens in a window.</li>
                     <li>Click <kbd>Recalculate</kbd> after entering your last invoices.</li>
                     <li>Check the detail of included entries.</li>
+                    <li>In <strong>Your return, line by line</strong>, copy each amount (<kbd>Copy</kbd>) into the box with the same line number, in your Revenu Québec (FPZ-500) or CRA (GST/HST return) online account. The greyed lines (105, 108, 109, 205, 208, 209) are calculated online: check that they match.</li>
+                    <li>Pay in your online account, or through your online banking with the details in <strong>Pay through your online banking</strong>: payee, file number (QST, or business number for the CRA, read from Settings) and amount.</li>
                     <li>Pay Revenu Québec, then click <kbd>Mark as remitted</kbd>, enter the date and reference, and confirm.</li>
                 </ol>
                 <h3>Messages</h3>
@@ -1338,6 +1343,7 @@
                 <details><summary>The “Connect a bank” button does nothing in Bank accounts. What now?</summary><p>Use the button of the same name in <span class="chemin">Accounting › Bank statement</span>: that is where the Plaid flow is loaded.</p></details>
                 <details><summary>Why does a deposit show as negative in the bank statement?</summary><p>Amounts follow the Plaid convention: positive = money going out, negative = money coming in.</p></details>
                 <details><summary>Can I reconcile my bank transactions in the Bank statement?</summary><p>Yes. The line’s <kbd>Link</kbd> button links it to a payment already entered, or records the payment of an invoice still open and then links it. <kbd>Ignore</kbd> sets aside lines with no invoice (fees, rent).</p></details>
+                <details><summary>Where does the line 101 (sales) amount come from?</summary><p>It is the total of the revenue accounts in your chart of accounts (Revenue class) for the period, excluding taxes: credits minus debits of validated entries. It includes taxable, zero-rated and exempt sales. The ERP does not know instalments paid (line 110) or other credits: enter them in your online account if applicable.</p></details>
                 <details><summary>“Mark as remitted” is greyed out in the Tax report. Why?</summary><p>The button is disabled when the total to remit is less than or equal to 0 (balance in your favour) or when the period is already remitted.</p></details>
                 <details><summary>How do I change the tax report frequency?</summary><p>Change the TAX_FREQ parameter in <span class="chemin">Settings › Taxes</span>: MONTHLY, QUARTERLY or ANNUAL.</p></details>
                 <details><summary>Can I reopen a closed fiscal year?</summary><p>No. After closing, the year disappears from the list and the screen does not let you reopen it. Check the preview carefully before confirming.</p></details>
@@ -1829,6 +1835,8 @@
                     <li>Haga clic en el período en la lista del ejercicio: su informe se abre en una ventana.</li>
                     <li>Haga clic en <kbd>Recalcular</kbd> después de introducir sus últimas facturas.</li>
                     <li>Compruebe el detalle de los asientos incluidos.</li>
+                    <li>En <strong>Su declaración, línea por línea</strong>, copie cada monto (<kbd>Copiar</kbd>) en la casilla con el mismo número de línea, en su cuenta en línea de Revenu Québec (FPZ-500) o de la ARC (declaración TPS/TVH). Las líneas en gris (105, 108, 109, 205, 208, 209) se calculan solas: verifique que coincidan.</li>
+                    <li>Pague en su cuenta en línea, o en su banca en línea con los datos del recuadro <strong>Pagar en su banca en línea</strong>: beneficiario, número de expediente (TVQ, o número de empresa para la ARC, leído en Parámetros) y monto.</li>
                     <li>Pague a Revenu Québec, haga clic en <kbd>Marcar como remitido</kbd>, indique la fecha y la referencia, y confirme.</li>
                 </ol>
                 <h3>Mensajes</h3>
@@ -2014,6 +2022,7 @@
                 <details><summary>El botón «Conectar un banco» no hace nada en Cuentas bancarias. ¿Qué hago?</summary><p>Use el botón del mismo nombre en <span class="chemin">Contabilidad › Extracto bancario</span>: ahí es donde se carga el recorrido Plaid.</p></details>
                 <details><summary>¿Por qué un depósito aparece en negativo en el extracto bancario?</summary><p>Los importes siguen la convención de Plaid: positivo = salida de dinero, negativo = entrada de dinero.</p></details>
                 <details><summary>¿Puedo conciliar mis movimientos bancarios en el Extracto bancario?</summary><p>Sí. El botón <kbd>Vincular</kbd> de la línea la vincula a un pago ya registrado, o registra el pago de una factura aún abierta y luego la vincula. <kbd>Ignorar</kbd> deja de lado las líneas sin factura (cargos, alquiler).</p></details>
+                <details><summary>¿De dónde viene el monto de la línea 101 (ventas)?</summary><p>Es el total de las cuentas de ingresos de su plan contable (clase Ingresos) del período, sin impuestos: créditos menos débitos de los asientos validados. Incluye las ventas gravables, de tasa cero y exentas. El ERP no conoce los pagos a cuenta (línea 110) ni otros créditos: ingréselos en línea si corresponde.</p></details>
                 <details><summary>«Marcar como remitido» está en gris en el Informe de impuestos. ¿Por qué?</summary><p>El botón está desactivado si el total a remitir es inferior o igual a 0 (saldo a su favor) o si el período ya está remitido.</p></details>
                 <details><summary>¿Cómo cambio la frecuencia del informe de impuestos?</summary><p>Modifique el parámetro TAX_FREQ en <span class="chemin">Parámetros › Impuestos</span>: MENSUAL, TRIMESTRAL o ANUAL.</p></details>
                 <details><summary>¿Puedo reabrir un ejercicio cerrado?</summary><p>No. Después del cierre, el ejercicio desaparece de la lista y la pantalla no permite reabrirlo. Compruebe cuidadosamente la vista previa antes de confirmar.</p></details>

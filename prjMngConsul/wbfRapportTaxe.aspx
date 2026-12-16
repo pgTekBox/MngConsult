@@ -195,6 +195,29 @@
         .period-deadline { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: #44536E; }
         .period-deadline.retard { color: #A3261C; }
         .period-deadline.fait { color: #0F5A3A; }
+        /* (T513) La déclaration ligne par ligne */
+        .dl-intro { margin: -4px 0 12px; font-size: 13.5px; color: #44536E; line-height: 1.5 }
+        .dl-table { width: 100%; border-collapse: collapse; font-size: 14px }
+        .dl-table td { padding: 7px 8px; border-bottom: 1px solid #E3E9F1; vertical-align: middle }
+        .dl-table td.no { width: 64px; font-weight: 800; color: #1B4F9C; font-variant-numeric: tabular-nums }
+        .dl-table td.mt { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap }
+        .dl-table td.cp { width: 96px; text-align: right }
+        .dl-table tr.calc td { color: #5B6B86 }
+        .dl-table tr.calc td.mt { font-weight: 600 }
+        .dl-table tr.sect td { padding-top: 14px; border-bottom: 0; font-size: 12.5px; font-weight: 800; color: #44536E; text-transform: uppercase; letter-spacing: .05em }
+        .dl-table tr.solde td { border-top: 2px solid #D5DDE8; border-bottom: 0; font-weight: 800 }
+        .dl-cp { font: inherit; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 12px; cursor: pointer; background: #fff; color: #1B4F9C; border: 1px solid #C9D3E1 }
+        .dl-cp:hover { background: #F4F7FB }
+        .dl-cp.ok { background: #E3F3EA; color: #0F5A3A; border-color: #9BD3B3 }
+        .dl-note { margin-top: 10px; font-size: 12.5px; color: #5B6B86; line-height: 1.5 }
+        .dl-paie { margin-top: 16px; padding: 14px 16px; border-radius: 18px; background: #F2F5F9 }
+        .dl-paie h4 { margin: 0 0 8px; font-size: 14px; font-weight: 800; color: #0E1F3D }
+        .dl-paie .ln { display: flex; gap: 10px; align-items: center; padding: 4px 0; font-size: 14px }
+        .dl-paie .ln .k { flex: 0 0 190px; color: #44536E }
+        .dl-paie .ln .v { flex: 1; font-weight: 700; color: #0E1F3D }
+        .dl-paie .ln .v.manque { font-weight: 600; color: #A3261C }
+        .dl-paie a { font-weight: 800; color: #1B4F9C; text-decoration: none }
+        .dl-paie a:hover { text-decoration: underline }
 
     </style>
 
@@ -416,6 +439,9 @@
                 </asp:Panel>
             </div>
 
+            <%-- (T513) La déclaration ligne par ligne + les renseignements de paiement --%>
+            <asp:Literal ID="litDeclaration" runat="server" />
+
             <!-- Détail des écritures -->
             <asp:PlaceHolder ID="phDetail" runat="server" Visible="false">
                 <div class="tax-card">
@@ -567,6 +593,17 @@
             document.getElementById('btnRemiseOk').click();
         }
         // Fenêtre de documentation
+        // (T513) Copier un montant ou un numéro de la déclaration (le bouton dit « Copié » un instant).
+        function dlCopier(b) {
+            var v = b.getAttribute('data-v') || '';
+            var fini = function () { var t = b.textContent; b.classList.add('ok'); b.textContent = b.getAttribute('data-ok') || t; setTimeout(function () { b.classList.remove('ok'); b.textContent = t; }, 1400); };
+            if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(v).then(fini, function () { dlCopierVieux(v); fini(); }); }
+            else { dlCopierVieux(v); fini(); }
+        }
+        function dlCopierVieux(v) {
+            var t = document.createElement('textarea'); t.value = v; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+            document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) { } document.body.removeChild(t);
+        }
         function taxDocOuvrir() { var v = document.getElementById('taxDoc'); if (v) { v.hidden = false; } }
         function taxDocFermer() { var v = document.getElementById('taxDoc'); if (v) { v.hidden = true; } }
         document.addEventListener('click', function (e) { if (e.target && e.target.id === 'taxDoc') { taxDocFermer(); } });
