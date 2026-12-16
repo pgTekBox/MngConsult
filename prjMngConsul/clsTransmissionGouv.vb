@@ -95,6 +95,11 @@ Public Class clsTransmissionGouv
         html = html.Replace("{CONFIRMATION}", HttpUtility.HtmlEncode(conf)).Replace("{CODE_PAIEMENT}", HttpUtility.HtmlEncode(code))
         texte = texte.Replace("{CONFIRMATION}", conf).Replace("{CODE_PAIEMENT}", code)
         Dim json As String = If(contenuJson, "").Replace("{CONFIRMATION}", conf).Replace("{CODE_PAIEMENT}", code)
+        ' L'envoi (MailService) brise tout caractère non ASCII écrit tel quel dans le HTML
+        ' (« Num??ro », « ??? » pour — et ’) : en entités numériques, il passe intact.
+        html = EntitesHtml(html)
+        texte = Ascii(texte)
+        sujet = Ascii(sujet)
         Try
             Dim mailId As Integer? = Nothing
             Using conn As New SqlConnection(csMail)
@@ -133,6 +138,33 @@ Public Class clsTransmissionGouv
             ' Le courriel ne doit pas défaire la transmission : elle reste au journal (MailId vide).
         End Try
         Return r
+    End Function
+
+    ''' <summary>Chaque caractère non ASCII du HTML en entité numérique (&amp;#233; pour é, &amp;#8212; pour —).</summary>
+    Public Shared Function EntitesHtml(s As String) As String
+        If String.IsNullOrEmpty(s) Then Return s
+        Dim sb As New Text.StringBuilder(s.Length + 64)
+        Dim i As Integer = 0
+        While i < s.Length
+            Dim c As Char = s(i)
+            If AscW(c) < 128 AndAlso AscW(c) >= 0 Then
+                sb.Append(c)
+            ElseIf Char.IsHighSurrogate(c) AndAlso i + 1 < s.Length AndAlso Char.IsLowSurrogate(s(i + 1)) Then
+                sb.Append("&#").Append(Char.ConvertToUtf32(c, s(i + 1))).Append(";"c)
+                i += 1
+            Else
+                sb.Append("&#").Append(CInt(AscW(c) And &HFFFF)).Append(";"c)
+            End If
+            i += 1
+        End While
+        Return sb.ToString()
+    End Function
+
+    ''' <summary>Pour l'objet et la version texte : la ponctuation typographique en équivalent simple (— → -, ’ → ').</summary>
+    Public Shared Function Ascii(s As String) As String
+        If String.IsNullOrEmpty(s) Then Return s
+        Return s.Replace(ChrW(8212), "-").Replace(ChrW(8211), "-").Replace(ChrW(8217), "'").Replace(ChrW(8216), "'").
+                 Replace(ChrW(8220), """").Replace(ChrW(8221), """").Replace(ChrW(8594), "->").Replace(ChrW(160), " ").Replace(ChrW(8239), " ")
     End Function
 
     ''' <summary>Le gabarit HTML commun du courriel : bandeau SIMULATION, en-tête, tableau, numéros.</summary>
