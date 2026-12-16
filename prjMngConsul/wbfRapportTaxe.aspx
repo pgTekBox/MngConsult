@@ -271,14 +271,6 @@
                     <telerik:AjaxUpdatedControl ControlID="phStatus" />
                 </UpdatedControls>
             </telerik:AjaxSetting>
-            <telerik:AjaxSetting AjaxControlID="btnTransmettre">
-                <UpdatedControls>
-                    <telerik:AjaxUpdatedControl ControlID="pnlListe" />
-                    <telerik:AjaxUpdatedControl ControlID="phReport" LoadingPanelID="ralp" />
-                    <telerik:AjaxUpdatedControl ControlID="lblPeriode" />
-                    <telerik:AjaxUpdatedControl ControlID="phStatus" />
-                </UpdatedControls>
-            </telerik:AjaxSetting>
             <telerik:AjaxSetting AjaxControlID="btnProduite">
                 <UpdatedControls>
                     <telerik:AjaxUpdatedControl ControlID="pnlListe" />
@@ -498,8 +490,6 @@
 
             <%-- (T497) Les montants du rapport affiché, pour la boîte « Confirmer la remise » --%>
             <asp:HiddenField ID="hfRemiseJson" runat="server" ClientIDMode="Static" />
-            <%-- (T514) « Transmettre à … » (simulation) : confirmé par dlTransmettre, puis ce bouton --%>
-            <asp:Button ID="btnTransmettre" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
             <!-- Action bar -->
             <div class="tax-card">
                 <div class="action-bar">
@@ -539,6 +529,9 @@
     </div>
     <asp:HiddenField ID="hfRemiseDate" runat="server" ClientIDMode="Static" />
     <asp:HiddenField ID="hfRemiseRef" runat="server" ClientIDMode="Static" />
+    <%-- (T514) « Transmettre à … » (simulation) : confirmé par dlTransmettre ; envoi complet de la page,
+         comme btnRemiseOk (un envoi Ajax échouait en silence). --%>
+    <asp:Button ID="btnTransmettre" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
     <asp:Button ID="btnRemiseOk" runat="server" ClientIDMode="Static" Style="display:none"
         OnClick="btnConfirmerRemise_Click" CausesValidation="false" />
     <asp:Literal ID="litRemiseLib" runat="server" />

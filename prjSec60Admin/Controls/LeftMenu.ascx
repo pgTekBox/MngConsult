@@ -165,6 +165,10 @@
                         <span class="dot" aria-hidden="true"></span>
                         Journal Apideck
                     </a>
+                    <a class="nav-child" href="~/wbfTransmissionsGouv.aspx" runat="server" data-navlink>
+                        <span class="dot" aria-hidden="true"></span>
+                        Transmissions au gouvernement
+                    </a>
                 </div>
             </div>
 

@@ -410,6 +410,7 @@
     <Content Include="wbfDemoReset.aspx" />
     <Content Include="wbfClaudePrompts.aspx" />
     <Content Include="wbfApideckLog.aspx" />
+    <Content Include="wbfTransmissionsGouv.aspx" />
     <Content Include="wbfReservations.aspx" />
     <Content Include="wbfPlanComptableDefaut.aspx" />
     <Content Include="wbfMail.aspx" />
@@ -662,6 +663,10 @@
     </Compile>
     <Compile Include="wbfClaudePrompts.aspx.vb">
       <DependentUpon>wbfClaudePrompts.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="wbfTransmissionsGouv.aspx.vb">
+      <DependentUpon>wbfTransmissionsGouv.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="wbfApideckLog.aspx.vb">
