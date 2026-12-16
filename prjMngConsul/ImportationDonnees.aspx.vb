@@ -2142,7 +2142,8 @@ Public Class ImportationDonnees
         Return New With {
             .titre = T("Importation des données", "Data import", "Importación de datos"),
             .sousTitre = T("Reprendre une comptabilité tenue ailleurs, dans 60secondes", "Bring accounting kept elsewhere into 60secondes", "Traer a 60secondes una contabilidad llevada en otro lugar"),
-            .changer = T("Changer", "Change", "Cambiar"),
+            .changer = T("Revenir à l'étape 1", "Back to step 1", "Volver al paso 1"),
+            .changerTip = T("Revient à l'étape 1, le choix du logiciel, et oublie les choix faits dans l'assistant : logiciel, date de début de l'exercice, fréquence des taxes. Rien n'est effacé : la comptabilité, les données en préparation et la liaison avec QuickBooks restent telles quelles.", "Goes back to step 1, the software choice, and forgets the choices made in the wizard: software, fiscal year start date, tax frequency. Nothing is erased: the accounting, the prepared data and the QuickBooks link stay as they are.", "Vuelve al paso 1, la elección del software, y olvida las elecciones hechas en el asistente: software, fecha de inicio del ejercicio, frecuencia de impuestos. No se borra nada: la contabilidad, los datos en preparación y la conexión con QuickBooks quedan como están."),
             .origine = T("Origine", "Source", "Origen"),
             .aChoisir = T("À choisir", "To choose", "Por elegir"),
             .origineVia = T("Votre logiciel comptable actuel", "Your current accounting software", "Su software contable actual"),

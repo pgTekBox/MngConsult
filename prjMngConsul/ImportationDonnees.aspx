@@ -760,7 +760,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   $('i2Logo').innerHTML = AV('principal', 40);
   $('i2Titre').textContent = L.titre;
   $('i2SousTitre').textContent = L.sousTitre;
-  $('i2Changer').textContent = L.changer;
+  $('i2Changer').textContent = L.changer; $('i2Changer').title = L.changerTip;
   $('i2LblOrigine').textContent = L.origine; $('i2LblDest').textContent = L.destination; $('i2DestVia').textContent = L.destVia;
   $('i2StRes').textContent = L.stRes; $('i2StImp').textContent = L.stImp; $('i2StEnr').textContent = L.stEnr; $('i2StSaisie').textContent = L.stSaisie;
   $('i2FinAv').innerHTML = AV('pause', 32);
@@ -801,8 +801,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     $('i2SrcVia').textContent = !direct ? L.viaFichiers : (S.relie ? L.viaRelie : L.viaDirect);
     $('i2Live').className = 'live' + (direct && S.relie ? ' on' : '');
     if (S.relie) puce(direct ? L.fluxRelie : L.fluxFichiers, '#4ADE80'); else puce(L.enAttente, '#4ADE80');
-    // La pastille « logiciel · Changer » de l'en-tête reste cachée : un seul logiciel est offert (QuickBooks Online).
-    $('i2ChipG').textContent = s.g; $('i2ChipG').style.background = s.col; $('i2ChipN').textContent = s.n;
+    $('i2Chip').hidden = false; $('i2ChipG').textContent = s.g; $('i2ChipG').style.background = s.col; $('i2ChipN').textContent = s.n;
   }
   function puce(t, col) { $('i2FlowT').textContent = t; $('i2FlowChip').style.setProperty('--chip', col); }
 
