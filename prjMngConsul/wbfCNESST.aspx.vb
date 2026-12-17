@@ -89,6 +89,7 @@ Partial Public Class wbfCNESST
         sb.Append("</div><p class=""rg-note"">").Append(Server.HtmlEncode(L("noteVersements"))).Append(" <a class=""rg-lien"" href=""wbfRemisesDAS.aspx"">").Append(Server.HtmlEncode(L("lienRemises"))).Append("</a></p></div>")
 
         sb.Append(BlocPaiementDetecte(annee, cotisation - payes))
+        sb.Append(BlocRemboursement(annee, cotisation - payes))
         sb.Append("<div class=""rg-carte"">").Append(BlocTransmission(annee)).Append("</div>")
         sb.Append("</div>")
 
@@ -304,6 +305,7 @@ Partial Public Class wbfCNESST
         Dim sb As New StringBuilder("<div class=""rg-carte""><h2>")
         sb.Append(H(L("o4"))).Append("</h2>")
         sb.Append(BlocPaiementDetecte(annee, solde))
+        sb.Append(BlocRemboursement(annee, solde))
         Dim trs As DataTable = clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeCnesst, "DSA:" & annee)
         Dim tr As DataRow = If(trs.Rows.Count > 0, trs.Rows(0), Nothing)
         Dim Ln = Sub(k As String, v As String, c As String)
@@ -312,6 +314,8 @@ Partial Public Class wbfCNESST
         sb.Append("<div class=""cp-besoin""><h4>").Append(H(L("cpBesoin"))).Append("</h4>")
         If solde > 0D Then
             Ln(L("cpSolde"), Montant(solde), solde.ToString("0.00", CultureInfo.InvariantCulture))
+        ElseIf solde < 0D Then
+            Ln(L("cpRemb"), Montant(-solde), "")   ' (T526) versé en trop : un remboursement à recevoir
         Else
             Ln(L("cpSolde"), L("cpRien"), "")
         End If
@@ -354,6 +358,146 @@ Partial Public Class wbfCNESST
         sb.Append("<p>").Append(H(If(egal, L("detEgal"), L("detDiff")))).Append(" <a class=""rg-lien"" href=""wbfReleve.aspx"">").Append(H(L("detLien"))).Append("</a></p></div>")
         Return sb.ToString()
     End Function
+
+    ' ---------- (T526) Réception d'un remboursement de la CNESST ----------
+
+    ''' <summary>La réception de l'année (s1152), ou Nothing.</summary>
+    Private Function RemboursementRecu(annee As Integer) As DataRow
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Annee", annee))
+            Dim ds As DataSet = ExecuteSQLds("s1152GetRemboursementCnesst", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then Return ds.Tables(0).Rows(0)
+        Catch
+        End Try
+        Return Nothing
+    End Function
+
+    ''' <summary>
+    ''' (T526) Le remboursement de l'année : reçu (date, montant, rapprochement, « Annuler la réception »), ou
+    ''' à recevoir quand les versements dépassent la cotisation estimée ou qu'un dépôt de la CNESST paraît dans
+    ''' le relevé pendant l'année qui suit (s1148, @Depots = 1). Le montant réel est celui de l'avis de cotisation.
+    ''' </summary>
+    Private Function BlocRemboursement(annee As Integer, solde As Decimal) As String
+        Dim H = Function(s As String) Server.HtmlEncode(s)
+        Dim rec As DataRow = RemboursementRecu(annee)
+        If rec IsNot Nothing Then
+            Dim sbR As New StringBuilder("<div class=""rg-detect rb-recu""><h4>")
+            sbR.Append(H(String.Format(L("rbRecuTitre"), CDate(rec("DateReception")).ToString("yyyy-MM-dd")))).Append("</h4>")
+            sbR.Append("<div class=""ln""><span class=""k"">").Append(H(L("rbMontant"))).Append("</span><span class=""v"">").Append(H(Txt(rec("Reference")))).Append("</span><b>").Append(H(Montant(Dcm(rec("Montant"))))).Append("</b></div>")
+            sbR.Append("<p>").Append(H(L(If(Convert.ToBoolean(rec("Rapproche")), "rbRapproche", "rbNonRapproche"))))
+            sbR.Append(" <button type=""button"" class=""rg-btn annul"" onclick=""").Append(H("cnRembAnnuler(" & annee & ", " & HttpUtility.JavaScriptStringEncode(String.Format(L("rbConfAnnuler"), annee), True) & ")")).Append(""">").
+                Append(H(L("rbAnnuler"))).Append("</button></p></div>")
+            Return sbR.ToString()
+        End If
+        Dim t As DataTable = Nothing
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Depuis", New Date(annee + 1, 1, 1)))
+            p.Add(New SqlParameter("@Jusqu", New Date(annee + 1, 12, 31)))
+            p.Add(New SqlParameter("@Depots", True))
+            Dim ds As DataSet = ExecuteSQLds("s1148ListRetraitsCNESSTReleve", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then t = ds.Tables(0)
+        Catch
+        End Try
+        Dim depots As Boolean = t IsNot Nothing AndAlso t.Rows.Count > 0
+        If solde >= 0D AndAlso Not depots Then Return ""
+        If Not depots AndAlso annee >= Date.Today.Year Then Return ""   ' l'année n'est pas finie : pas encore d'avis de cotisation
+        Dim libellesBoite As String = Newtonsoft.Json.JsonConvert.SerializeObject(New Dictionary(Of String, String) From {
+            {"titre", L("rbBoiteTitre")}, {"intro", L("rbIntro")}, {"li1", L("rbLi1")}, {"li2", L("rbLi2")},
+            {"montant", L("rbMontantAvis")}, {"date", L("rbDate")}, {"ref", L("rbRef")}, {"annuler", L("rbFermer")}, {"confirmer", L("rbConfirmer")}})
+        Dim Ouvrir = Function(montant As Decimal, dt As String, ref As String, releveId As Integer) "cnRemb(" & Newtonsoft.Json.JsonConvert.SerializeObject(New Dictionary(Of String, Object) From {
+            {"annee", annee}, {"montant", If(montant > 0D, montant.ToString("0.00", CultureInfo.InvariantCulture), "")}, {"date", dt}, {"ref", ref}, {"releveId", releveId}}).TrimEnd("}"c) & ",""txt"":" & libellesBoite & "})"
+        Dim sb As New StringBuilder("<div class=""rg-detect""><h4>")
+        sb.Append(H(L(If(depots, "rbDetTitre", "rbTitre")))).Append("</h4>")
+        If solde < 0D Then sb.Append("<p>").Append(H(String.Format(L("rbEstime"), Montant(-solde)))).Append("</p>")
+        If depots Then
+            For Each r As DataRow In t.Rows
+                Dim m As Decimal = Math.Abs(Dcm(r("Montant")))
+                Dim refRel As String = Txt(r("Reference")).Trim()
+                Dim refProp As String = If(refRel <> "" AndAlso Not refRel.StartsWith("SIM-"), refRel, Txt(r("Description")))
+                If refProp.Length > 60 Then refProp = refProp.Substring(0, 60)
+                sb.Append("<div class=""ln""><span class=""k"">").Append(CDate(r("DateMouvement")).ToString("yyyy-MM-dd")).Append("</span><span class=""v"">").
+                   Append(H(Txt(r("Description")))).Append("</span><b>").Append(H(Montant(m))).Append("</b></div>")
+                sb.Append("<p><button type=""button"" class=""rg-btn"" onclick=""").Append(H(Ouvrir(m, CDate(r("DateMouvement")).ToString("yyyy-MM-dd"), refProp, Convert.ToInt32(r("Id"))))).Append(""">").
+                   Append(H(L("rbAvecDepot"))).Append("</button></p>")
+            Next
+            sb.Append("<p>").Append(H(L("rbDetNote"))).Append("</p>")
+        Else
+            sb.Append("<p>").Append(H(L("rbAttente"))).Append("</p>")
+            sb.Append("<p><button type=""button"" class=""rg-btn"" onclick=""").Append(H(Ouvrir(If(solde < 0D, -solde, 0D), "", "", 0))).Append(""">").
+               Append(H(L("rbMarquer"))).Append("</button></p>")
+        End If
+        Return sb.Append("</div>").ToString()
+    End Function
+
+    ''' <summary>(T526) « Confirmer la réception » : écriture de réception (s1151), rapprochée du dépôt du relevé s'il y en a un.</summary>
+    Private Sub btnRecevoirRemb_Click(sender As Object, e As EventArgs) Handles btnRecevoirRemb.Click
+        Dim annee As Integer
+        If Not Integer.TryParse(hfAnnee.Value, annee) OrElse annee < 2000 OrElse annee > Date.Today.Year Then
+            Retour(annee, "err", L("msgAnnee"))
+            Return
+        End If
+        Dim montant As Decimal, dt As Date, releveId As Integer
+        If Not Decimal.TryParse(hfRbMontant.Value, NumberStyles.Number, CultureInfo.InvariantCulture, montant) OrElse montant <= 0D OrElse
+           Not Date.TryParseExact(hfRbDate.Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, dt) Then
+            Retour(annee, "err", L("rbInvalide"))
+            Return
+        End If
+        Integer.TryParse(hfRbReleve.Value, releveId)
+        Dim ref As String = If(hfRbRef.Value, "").Trim()
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Annee", annee))
+            p.Add(New SqlParameter("@Montant", montant))
+            p.Add(New SqlParameter("@DateReception", dt))
+            p.Add(New SqlParameter("@Reference", If(ref = "", CObj(DBNull.Value), ref)))
+            p.Add(New SqlParameter("@UserId", UserId))
+            Dim ds As DataSet = ExecuteSQLds("s1151RecevoirRemboursementCnesst", p)
+            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
+                Retour(annee, "err", L("msgErreur"))
+                Return
+            End If
+            If releveId > 0 Then
+                Try
+                    Dim pl As New Collection
+                    pl.Add(New SqlParameter("@CompanyGUID", Company))
+                    pl.Add(New SqlParameter("@ReleveId", releveId))
+                    pl.Add(New SqlParameter("@EcrituresId", Convert.ToInt32(ds.Tables(0).Rows(0)("EcritureId"))))
+                    pl.Add(New SqlParameter("@UserId", UserId))
+                    ExecuteSQLds("s1146LierReleveEcriture", pl)
+                Catch
+                End Try
+            End If
+            Retour(annee, "ok", "")
+        Catch ex As LectureSeuleException
+            Retour(annee, "err", ex.Message)
+        Catch ex As Exception
+            Retour(annee, "err", L("msgErreur") & ex.Message)
+        End Try
+    End Sub
+
+    ''' <summary>(T526) « Annuler la réception » : s1153 délie le relevé, extourne l'écriture et annule la réception.</summary>
+    Private Sub btnAnnulerRemb_Click(sender As Object, e As EventArgs) Handles btnAnnulerRemb.Click
+        Dim annee As Integer
+        If Not Integer.TryParse(hfAnnee.Value, annee) OrElse annee < 2000 Then
+            Retour(annee, "err", L("msgAnnee"))
+            Return
+        End If
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Annee", annee))
+            p.Add(New SqlParameter("@UserId", UserId))
+            ExecuteSQLds("s1153AnnulerRemboursementCnesst", p)
+            Retour(annee, "ok", "")
+        Catch ex As Exception
+            Retour(annee, "err", L("msgErreur") & ex.Message)
+        End Try
+    End Sub
 
     Private Function Copier2(v As String) As String
         Return "<button type=""button"" class=""rg-cp"" data-v=""" & Server.HtmlEncode(v) & """ data-ok=""" & Server.HtmlEncode(L("copie")) &
@@ -531,6 +675,31 @@ Partial Public Class wbfCNESST
             Case "detDiff" : Return Choose3(lang, "Ce retrait ne correspond pas au solde estimé : c’est normal si l’avis de cotisation de la CNESST indique un autre montant. Rapprochez la ligne dans le relevé bancaire.", "This withdrawal does not match the estimated balance: that is normal if the CNESST assessment notice shows another amount. Reconcile the line in the bank statement.", "Este retiro no corresponde al saldo estimado: es normal si el aviso de cotización de la CNESST indica otro monto. Concilie la línea en el estado de cuenta.")
             Case "detLien" : Return Choose3(lang, "Ouvrir le relevé bancaire", "Open the bank statement", "Abrir el estado de cuenta")
             Case "cpSolde" : Return Choose3(lang, "Solde estimé à payer", "Estimated balance to pay", "Saldo estimado a pagar")
+            ' (T526) Remboursement de la CNESST
+            Case "cpRemb" : Return Choose3(lang, "Remboursement estimé à recevoir", "Estimated refund to receive", "Reembolso estimado por recibir")
+            Case "rbTitre" : Return Choose3(lang, "Remboursement de la CNESST à recevoir", "CNESST refund to receive", "Reembolso de la CNESST por recibir")
+            Case "rbDetTitre" : Return Choose3(lang, "Remboursement de la CNESST détecté dans votre relevé bancaire", "CNESST refund found in your bank statement", "Reembolso de la CNESST detectado en su estado de cuenta")
+            Case "rbEstime" : Return Choose3(lang, "Les versements périodiques dépassent la cotisation calculée sur les paies : un remboursement d’environ {0} est à recevoir. Le montant réel est celui de l’avis de cotisation de la CNESST.", "The periodic payments exceed the premium calculated on the pays: a refund of about {0} is to be received. The actual amount is the one on the CNESST notice of assessment.", "Los pagos periódicos superan la cotización calculada en las nóminas: hay un reembolso de unos {0} por recibir. El monto real es el del aviso de cotización de la CNESST.")
+            Case "rbAttente" : Return Choose3(lang, "Produisez la Déclaration des salaires ; la CNESST envoie ensuite l’avis de cotisation et verse le remboursement. À son arrivée, marquez-le reçu.", "File the Statement of wages; the CNESST then sends the notice of assessment and pays the refund. When it arrives, mark it as received.", "Presente la Declaración de salarios; la CNESST envía luego el aviso de cotización y paga el reembolso. Cuando llegue, márquelo como recibido.")
+            Case "rbDetNote" : Return Choose3(lang, "Confirmez la réception : l’ERP passe l’écriture (Banque au débit, CNESST à payer au crédit) à la date du dépôt et rapproche la ligne du relevé.", "Confirm the receipt: the ERP posts the entry (Bank debit, CNESST payable credit) on the deposit date and reconciles the statement line.", "Confirme la recepción: el ERP registra el asiento (Banco al débito, CNESST por pagar al crédito) en la fecha del depósito y concilia la línea del estado de cuenta.")
+            Case "rbMarquer" : Return Choose3(lang, "Marquer le remboursement reçu", "Mark the refund as received", "Marcar el reembolso como recibido")
+            Case "rbAvecDepot" : Return Choose3(lang, "Confirmer la réception avec ce dépôt", "Confirm the receipt with this deposit", "Confirmar la recepción con este depósito")
+            Case "rbBoiteTitre" : Return Choose3(lang, "Confirmer la réception du remboursement", "Confirm the refund received", "Confirmar la recepción del reembolso")
+            Case "rbIntro" : Return Choose3(lang, "Vous allez marquer le remboursement de la CNESST comme reçu. Cette action :", "You are about to mark the CNESST refund as received. This action:", "Va a marcar el reembolso de la CNESST como recibido. Esta acción:")
+            Case "rbLi1" : Return Choose3(lang, "créera l’écriture de réception (1010 Banque au débit, 2345 CNESST à payer au crédit)", "will create the receipt entry (1010 Bank debit, 2345 CNESST payable credit)", "creará el asiento de recepción (1010 Banco al débito, 2345 CNESST por pagar al crédito)")
+            Case "rbLi2" : Return Choose3(lang, "rapprochera la ligne du relevé bancaire, si vous partez d’un dépôt détecté", "will reconcile the bank statement line, if you start from a detected deposit", "conciliará la línea del estado de cuenta, si parte de un depósito detectado")
+            Case "rbMontantAvis" : Return Choose3(lang, "Montant reçu (selon l’avis)", "Amount received (per the notice)", "Monto recibido (según el aviso)")
+            Case "rbDate" : Return Choose3(lang, "Date de réception", "Date received", "Fecha de recepción")
+            Case "rbRef" : Return Choose3(lang, "Référence (facultatif)", "Reference (optional)", "Referencia (opcional)")
+            Case "rbFermer" : Return Choose3(lang, "Annuler", "Cancel", "Cancelar")
+            Case "rbConfirmer" : Return Choose3(lang, "Confirmer la réception", "Confirm the receipt", "Confirmar la recepción")
+            Case "rbRecuTitre" : Return Choose3(lang, "Remboursement de la CNESST reçu le {0}", "CNESST refund received on {0}", "Reembolso de la CNESST recibido el {0}")
+            Case "rbMontant" : Return Choose3(lang, "Montant reçu", "Amount received", "Monto recibido")
+            Case "rbRapproche" : Return Choose3(lang, "L’écriture de réception est passée et rapprochée du relevé bancaire.", "The receipt entry is posted and reconciled with the bank statement.", "El asiento de recepción está registrado y conciliado con el estado de cuenta.")
+            Case "rbNonRapproche" : Return Choose3(lang, "L’écriture de réception est passée ; rapprochez le dépôt dans le relevé bancaire.", "The receipt entry is posted; reconcile the deposit in the bank statement.", "El asiento de recepción está registrado; concilie el depósito en el estado de cuenta.")
+            Case "rbAnnuler" : Return Choose3(lang, "Annuler la réception", "Cancel the receipt", "Anular la recepción")
+            Case "rbConfAnnuler" : Return Choose3(lang, "Annuler la réception du remboursement CNESST {0} ? L’écriture sera extournée (retirée des livres) et le dépôt redeviendra à rapprocher.", "Cancel the receipt of the {0} CNESST refund? The entry will be reversed (removed from the books) and the deposit will be back to reconcile.", "¿Anular la recepción del reembolso CNESST {0}? El asiento se anulará (saldrá de los libros) y el depósito volverá a estar por conciliar.")
+            Case "rbInvalide" : Return Choose3(lang, "Montant ou date invalide.", "Invalid amount or date.", "Monto o fecha no válidos.")
             Case "cpRien" : Return Choose3(lang, "rien à payer selon les paies (versements suffisants)", "nothing to pay according to the pays (payments sufficient)", "nada que pagar según las nóminas (pagos suficientes)")
             Case "cpSoldeNote" : Return Choose3(lang, "Le solde réel est celui de l’avis de cotisation que la CNESST envoie après la Déclaration des salaires : payez ce montant-là, avec votre numéro de dossier CNESST.", "The actual balance is the one on the assessment notice the CNESST sends after the Statement of wages: pay that amount, with your CNESST file number.", "El saldo real es el del aviso de cotización que la CNESST envía después de la Declaración de salarios: pague ese monto, con su número de expediente CNESST.")
             Case "cpLienEspace" : Return Choose3(lang, "Ouvrir Mon espace CNESST", "Open Mon espace CNESST", "Abrir Mon espace CNESST")

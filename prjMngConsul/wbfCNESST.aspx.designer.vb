@@ -19,4 +19,12 @@ Partial Public Class wbfCNESST
     Protected WithEvents btnTransmettreDsa As Global.System.Web.UI.WebControls.Button
 
     Protected WithEvents btnReinitDsa As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>(T526) Réception d'un remboursement de la CNESST.</summary>
+    Protected WithEvents hfRbMontant As Global.System.Web.UI.WebControls.HiddenField
+    Protected WithEvents hfRbDate As Global.System.Web.UI.WebControls.HiddenField
+    Protected WithEvents hfRbRef As Global.System.Web.UI.WebControls.HiddenField
+    Protected WithEvents hfRbReleve As Global.System.Web.UI.WebControls.HiddenField
+    Protected WithEvents btnRecevoirRemb As Global.System.Web.UI.WebControls.Button
+    Protected WithEvents btnAnnulerRemb As Global.System.Web.UI.WebControls.Button
 End Class
