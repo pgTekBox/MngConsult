@@ -22,6 +22,11 @@ Partial Public Class wbfCNESST
         litSous.Text = Server.HtmlEncode(L("sous"))
         AfficherMessage()
         Afficher()
+        If Session(CleOngletPayer) IsNot Nothing Then
+            Session.Remove(CleOngletPayer)
+            ' Lu par cnOnglet() au chargement (onglet gardé pour la session du navigateur).
+            litContenu.Text &= "<script>try { sessionStorage.setItem('cnesstOnglet', '4'); } catch (e) { }</script>"
+        End If
     End Sub
 
     Private Sub Afficher()
@@ -138,6 +143,8 @@ Partial Public Class wbfCNESST
     ' ---------- (T519) Transmission de la Déclaration des salaires — SIMULATION ----------
 
     Private Const CleMessage As String = "RG_MSG_CNESST"
+    ' Après une transmission : la page (relue, statut à jour) s'ouvre sur l'onglet « Comment payer ».
+    Private Const CleOngletPayer As String = "RG_ONGLET_PAYER_CNESST"
 
     ''' <summary>Le bloc « Transmission à la CNESST » de la carte de la déclaration : numéros si transmise
     ''' (+ petit bouton « Réinitialiser (test) »), sinon le bouton Transmettre une fois l'année terminée.</summary>
@@ -221,6 +228,7 @@ Partial Public Class wbfCNESST
                 Retour(annee, "err", L("msgErreur"))
                 Return
             End If
+            Session(CleOngletPayer) = True   ' la page revient sur l'onglet « Comment payer »
             Retour(annee, "ok", String.Format(L(If(Convert.ToBoolean(r0("Existait")), "msgDejaTransmise", "msgTransmise")), Txt(r0("NumeroConfirmation")), Txt(r0("CodePaiement"))))
         Catch ex As LectureSeuleException
             Retour(annee, "err", ex.Message)
