@@ -146,7 +146,6 @@ Partial Public Class wbfCNESST
         If tr IsNot Nothing Then
             sb.Append("<p>").Append(Server.HtmlEncode(String.Format(L("transLe"), CDate(tr("TransmisLe")).ToString("yyyy-MM-dd HH:mm"), Txt(tr("Destinataire"))))).Append("</p>")
             sb.Append("<div class=""ln""><span class=""k"">").Append(Server.HtmlEncode(L("confNo"))).Append("</span><b>").Append(Server.HtmlEncode(Txt(tr("NumeroConfirmation")))).Append("</b></div>")
-            sb.Append("<div class=""ln""><span class=""k"">").Append(Server.HtmlEncode(L("codePai"))).Append("</span><b>").Append(Server.HtmlEncode(Txt(tr("CodePaiement")))).Append("</b></div>")
             sb.Append("<div class=""rg-reinit-zone""><button type=""button"" class=""rg-reinit"" title=""").Append(Server.HtmlEncode(L("reinitTitre"))).Append(""" onclick=""").
                Append(Server.HtmlEncode("dsaReinit(" & annee & ", " & HttpUtility.JavaScriptStringEncode(L("reinitConf"), True) & ")")).Append(""">").
                Append(Server.HtmlEncode(L("reinit"))).Append("</button></div>")
@@ -290,7 +289,6 @@ Partial Public Class wbfCNESST
             Ln(L("cpSolde"), L("cpRien"), "")
         End If
         If tr IsNot Nothing Then
-            Ln(L("codePai"), Txt(tr("CodePaiement")), Txt(tr("CodePaiement")))
             Ln(L("confNo"), Txt(tr("NumeroConfirmation")), Txt(tr("NumeroConfirmation")))
         End If
         sb.Append("<p class=""cp-p"">").Append(H(L("cpSoldeNote"))).Append("</p></div>")
@@ -456,9 +454,9 @@ Partial Public Class wbfCNESST
             Case "confNo" : Return Choose3(lang, "Numéro de confirmation", "Confirmation number", "Número de confirmación")
             Case "codePai" : Return Choose3(lang, "Code de paiement", "Payment code", "Código de pago")
             Case "transApres" : Return Choose3(lang, "La déclaration {0} pourra être transmise une fois l’année terminée.", "The {0} return can be filed once the year has ended.", "La declaración {0} podrá transmitirse una vez terminado el año.")
-            Case "transAide" : Return Choose3(lang, "Envoie la déclaration (salaire assurable et cotisation par unité, versements et solde) et reçoit un numéro de confirmation et un code de paiement. En attendant l’autorisation, c’est une simulation : la déclaration part par courriel.", "Sends the return (insurable earnings and premium by unit, payments and balance) and receives a confirmation number and a payment code. Until it is authorized, this is a simulation: the return is sent by email.", "Envía la declaración (salario asegurable y cotización por unidad, pagos y saldo) y recibe un número de confirmación y un código de pago. Hasta la autorización, es una simulación: la declaración se envía por correo.")
+            Case "transAide" : Return Choose3(lang, "Envoie la déclaration (salaire assurable et cotisation par unité, versements et solde) et reçoit un numéro de confirmation. En attendant l’autorisation, c’est une simulation : la déclaration part par courriel.", "Sends the return (insurable earnings and premium by unit, payments and balance) and receives a confirmation number. Until it is authorized, this is a simulation: the return is sent by email.", "Envía la declaración (salario asegurable y cotización por unidad, pagos y saldo) y recibe un número de confirmación. Hasta la autorización, es una simulación: la declaración se envía por correo.")
             Case "transmettre" : Return Choose3(lang, "Transmettre à la CNESST", "File with the CNESST", "Transmitir a la CNESST")
-            Case "transConf" : Return Choose3(lang, "Transmettre la Déclaration des salaires {0} à la CNESST ? Simulation : elle sera envoyée par courriel à {1}, avec un numéro de confirmation et un code de paiement fictifs.", "File the {0} Declaration of wages with the CNESST? Simulation: it will be emailed to {1}, with a mock confirmation number and payment code.", "¿Transmitir la Declaración de salarios {0} a la CNESST? Simulación: se enviará por correo a {1}, con un número de confirmación y un código de pago ficticios.")
+            Case "transConf" : Return Choose3(lang, "Transmettre la Déclaration des salaires {0} à la CNESST ? Simulation : elle sera envoyée par courriel à {1}, avec un numéro de confirmation fictif.", "File the {0} Declaration of wages with the CNESST? Simulation: it will be emailed to {1}, with a mock confirmation number.", "¿Transmitir la Declaración de salarios {0} a la CNESST? Simulación: se enviará por correo a {1}, con un número de confirmación ficticio.")
             Case "reinit" : Return Choose3(lang, "Réinitialiser (test)", "Reset (test)", "Restablecer (prueba)")
             Case "reinitTitre" : Return Choose3(lang, "Pour les tests seulement", "For testing only", "Solo para pruebas")
             Case "reinitConf" : Return Choose3(lang, "Réinitialiser cette déclaration pour un test ? La transmission (simulation) est annulée : vous pourrez la transmettre de nouveau, avec de nouveaux numéros.", "Reset this return for a test? The (simulated) filing is cancelled: you can file it again, with new numbers.", "¿Restablecer esta declaración para una prueba? La transmisión (simulación) se anula: podrá transmitirla de nuevo, con números nuevos.")

@@ -101,7 +101,7 @@
             var ln = function (k, v, c, manque) { return '<div class="ln"><span class="k">' + rgEsc(k) + '</span><span class="v' + (manque ? ' manque' : '') + '">' + rgEsc(v) + '</span>' + (c ? cp(c) : '') + '</div>'; };
             var h = '<div class="cp-besoin"><h4>' + rgEsc(L.cpBesoin) + '</h4>' + ln(L.cpMontant, p.total, p.brutTotal) +
                 (d.numero ? ln(d.numLib, d.numero, d.numero) : ln(d.numLib, L.cpManque, '', true));
-            if (p.trans) { h += ln(L.code, p.trans.code, p.trans.code) + ln(L.confNo, p.trans.conf, p.trans.conf); }
+            if (p.trans) { h += ln(L.confNo, p.trans.conf, p.trans.conf); }
             return h + '</div>' + (d.facons || '') + '<div class="cp-besoin"><h4>' + rgEsc(L.cpFini) + '</h4><p class="cp-p">' + rgEsc(L.cpFiniTxt) + '</p></div>';
         }
         // Onglets de la boîte : l'onglet choisi reste ouvert quand on change de période.
@@ -125,7 +125,6 @@
             if (p.trans) {
                 h += '<p>' + rgEsc(p.trans.le) + '</p>' +
                     '<div class="ln"><span class="k">' + rgEsc(L.confNo) + '</span><b>' + rgEsc(p.trans.conf) + '</b></div>' +
-                    '<div class="ln"><span class="k">' + rgEsc(L.code) + '</span><b>' + rgEsc(p.trans.code) + '</b></div>' +
                     '<div class="rg-reinit-zone"><button type="button" class="rg-reinit" title="' + rgEsc(L.reinitTitre) + '" onclick="rgReinitPeriode()">' + rgEsc(L.reinit) + '</button></div>';
             } else {
                 h += '<p>' + rgEsc(L.transAide) + '</p><button type="button" class="rm-b" onclick="rgTransmettre()">' + rgEsc(L.transmettre) + '</button>';

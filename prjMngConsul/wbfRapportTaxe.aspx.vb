@@ -968,21 +968,20 @@ Partial Public Class wbfRapportTaxe
                 "Transmitida el {0} por {1} (simulación: enviada por correo a {2}; nada se transmitió a {3})."),
                 CDate(tr("TransmisLe")).ToString("yyyy-MM-dd HH:mm"), If(IsDBNull(tr("TransmisParNom")), "—", Convert.ToString(tr("TransmisParNom"))),
                 Convert.ToString(tr("Destinataire")), org))).Append("</p>")
-            For Each kv In {New KeyValuePair(Of String, String)(T("Numéro de confirmation", "Confirmation number", "Número de confirmación"), Convert.ToString(tr("NumeroConfirmation"))),
-                            New KeyValuePair(Of String, String)(T("Code de paiement", "Payment code", "Código de pago"), Convert.ToString(tr("CodePaiement")))}
+            For Each kv In {New KeyValuePair(Of String, String)(T("Numéro de confirmation", "Confirmation number", "Número de confirmación"), Convert.ToString(tr("NumeroConfirmation")))}
                 sb.Append("<div class=""ln""><span class=""k"">").Append(H(kv.Key)).Append("</span><span class=""v"">").Append(H(kv.Value)).Append("</span>").Append(Bouton(kv.Value)).Append("</div>")
             Next
         ElseIf fin >= Date.Today Then
             sb.Append("<p class=""dl-note"">").Append(H(String.Format(T("La déclaration pourra être transmise après la fin de la période, le {0}.",
                 "The return can be filed once the period ends, on {0}.", "La declaración podrá transmitirse al terminar el período, el {0}."), fin.ToString("yyyy-MM-dd")))).Append("</p>")
         Else
-            Dim conf As String = String.Format(T("Transmettre cette déclaration à {0} ? Simulation : elle sera envoyée par courriel à {1}, avec un numéro de confirmation et un code de paiement fictifs. Une déclaration ne se transmet qu’une fois.",
-                "File this return with {0}? Simulation: it will be emailed to {1}, with a mock confirmation number and payment code. A return is filed only once.",
-                "¿Transmitir esta declaración a {0}? Simulación: se enviará por correo a {1}, con un número de confirmación y un código de pago ficticios. Una declaración se transmite una sola vez."),
+            Dim conf As String = String.Format(T("Transmettre cette déclaration à {0} ? Simulation : elle sera envoyée par courriel à {1}, avec un numéro de confirmation fictif. Une déclaration ne se transmet qu’une fois.",
+                "File this return with {0}? Simulation: it will be emailed to {1}, with a mock confirmation number. A return is filed only once.",
+                "¿Transmitir esta declaración a {0}? Simulación: se enviará por correo a {1}, con un número de confirmación ficticio. Una declaración se transmite una sola vez."),
                 org, clsTransmissionGouv.Adresse(ConnectionString, clsTransmissionGouv.TypeTaxe))
-            sb.Append("<p class=""dl-note"">").Append(H(T("Envoie la déclaration (onglet « Votre déclaration, ligne par ligne ») et reçoit un numéro de confirmation et un code de paiement. En attendant l’autorisation du gouvernement, c’est une simulation : la déclaration part par courriel.",
-                "Sends the return (""Your return, line by line"" tab) and receives a confirmation number and a payment code. Until the government authorizes it, this is a simulation: the return is sent by email.",
-                "Envía la declaración (pestaña «Su declaración, línea por línea») y recibe un número de confirmación y un código de pago. Hasta la autorización del gobierno, es una simulación: la declaración se envía por correo."))).Append("</p>")
+            sb.Append("<p class=""dl-note"">").Append(H(T("Envoie la déclaration (onglet « Votre déclaration, ligne par ligne ») et reçoit un numéro de confirmation. En attendant l’autorisation du gouvernement, c’est une simulation : la déclaration part par courriel.",
+                "Sends the return (""Your return, line by line"" tab) and receives a confirmation number. Until the government authorizes it, this is a simulation: the return is sent by email.",
+                "Envía la declaración (pestaña «Su declaración, línea por línea») y recibe un número de confirmación. Hasta la autorización del gobierno, es una simulación: la declaración se envía por correo."))).Append("</p>")
             sb.Append("<button type=""button"" class=""dl-btn"" onclick=""").Append(H("dlTransmettre(" & HttpUtility.JavaScriptStringEncode(conf, True) & ")")).Append(""">").
                Append(H(String.Format(T("Transmettre à {0}", "File with {0}", "Transmitir a {0}"), org))).Append("</button>")
         End If
@@ -1018,7 +1017,6 @@ Partial Public Class wbfRapportTaxe
                 Ln(libNo, numero, numero, False)
             End If
             Ln(T("Montant", "Amount", "Monto"), FormatMontant(solde), Brut(solde), False)
-            If tr IsNot Nothing Then Ln(T("Code de paiement (simulation)", "Payment code (simulation)", "Código de pago (simulación)"), Convert.ToString(tr("CodePaiement")), Convert.ToString(tr("CodePaiement")), False)
             Dim url As String = UrlMonDossier()
             If url <> "" Then
                 sb.Append("<div class=""ln""><span class=""k"">").Append(H(T("Ou payez en ligne", "Or pay online", "O pague en línea"))).Append("</span><span class=""v""><a href=""").Append(H(url)).
@@ -1057,7 +1055,6 @@ Partial Public Class wbfRapportTaxe
         Ln(If(estQc, T("Numéro de dossier TVQ", "QST file number", "Número de expediente TVQ"), T("Numéro d’entreprise (TPS/TVH)", "Business number (GST/HST)", "Número de empresa (TPS/TVH)")),
            If(numero = "", T("— absent : inscrivez-le dans Paramètres", "— missing: enter it in Settings", "— falta: ingréselo en Parámetros"), numero), numero)
         If tr IsNot Nothing Then
-            Ln(T("Code de paiement", "Payment code", "Código de pago"), Convert.ToString(tr("CodePaiement")), Convert.ToString(tr("CodePaiement")))
             Ln(T("Numéro de confirmation", "Confirmation number", "Número de confirmación"), Convert.ToString(tr("NumeroConfirmation")), Convert.ToString(tr("NumeroConfirmation")))
         End If
         sb.Append("</div>")
