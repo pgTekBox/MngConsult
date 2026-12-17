@@ -135,6 +135,8 @@ Partial Public Class wbfRapportTaxe
 
     Protected WithEvents litPayer As Global.System.Web.UI.WebControls.Literal
 
+    Protected WithEvents hfReleveId As Global.System.Web.UI.WebControls.HiddenField
+
     Protected WithEvents litTransmission As Global.System.Web.UI.WebControls.Literal
 
     Protected WithEvents litSansDetail As Global.System.Web.UI.WebControls.Literal

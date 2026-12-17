@@ -261,7 +261,7 @@ Partial Public Class wbfRemisesDAS
             {"periode", L("bPeriode")}, {"total", L("bTotal")}, {"date", L("bDate")}, {"ref", L("bRef")},
             {"refPh", L("bRefPh")}, {"confirmer", L("bConfirmer")}, {"annuler", L("bAnnuler")},
             {"transTitre", L("bTransTitre")}, {"transmettre", L("bTransmettre")}, {"transAide", L("bTransAide")}, {"transConf", L("bTransConf")},
-            {"confNo", L("bConfNo")}, {"code", L("bCode")}, {"reinit", L("reinit")}, {"o1", L("o1")}, {"o2", L("o2")}, {"o3", L("o3")}, {"o4", L("o4")}, {"transmis", L("transmis")}, {"transmisTitre", L("transmisTitre")}, {"cpBesoin", L("cpBesoin")}, {"cpMontant", L("cpMontant")}, {"cpManque", L("cpManque")}, {"cpFini", L("cpFini")}, {"cpFiniTxt", L("cpFiniTxt")}, {"copier", L("copier")}, {"copie", L("copie")},
+            {"confNo", L("bConfNo")}, {"code", L("bCode")}, {"reinit", L("reinit")}, {"o1", L("o1")}, {"o2", L("o2")}, {"o3", L("o3")}, {"o4", L("o4")}, {"detTitre", L("detTitre")}, {"detTexte", L("detTexte")}, {"detBouton", L("detBouton")}, {"transmis", L("transmis")}, {"transmisTitre", L("transmisTitre")}, {"cpBesoin", L("cpBesoin")}, {"cpMontant", L("cpMontant")}, {"cpManque", L("cpManque")}, {"cpFini", L("cpFini")}, {"cpFiniTxt", L("cpFiniTxt")}, {"copier", L("copier")}, {"copie", L("copie")},
             {"pDate", L("pDate")}, {"pPeriode", L("pPeriode")}, {"pEmp", L("pEmp")}, {"pBrut", L("pBrut")}, {"pMontant", L("pMontant")}, {"pVide", L("pVide")}, {"lignesAide", L("lignesAide")}, {"reinitTitre", L("reinitTitre")}, {"reinitConf", L("reinitConfTrans")}, {"dest", clsTransmissionGouv.Adresse(ConnectionString, clsTransmissionGouv.TypeDas)}}
         litDonnees.Text = "<script>window.RG_D=" & JsonConvert.SerializeObject(donnees).Replace("</", "<\/") &
                           ";window.RG_L=" & JsonConvert.SerializeObject(libelles).Replace("</", "<\/") & ";</script>"
@@ -450,7 +450,7 @@ Partial Public Class wbfRemisesDAS
             .retard = ech < Date.Today,
             .nbPaies = String.Format(L("nbPaies"), nb),
             .total = Montant(total), .brutTotal = total.ToString("0.00", CultureInfo.InvariantCulture),
-            .lignes = lignes, .paies = PaiesDe(g, fin), .trans = TransmissionDe(g, fin)}
+            .lignes = lignes, .paies = PaiesDe(g, fin), .trans = TransmissionDe(g, fin), .detecte = RetraitDetecte(g, total, fin)}
     End Function
 
     ''' <summary>(T520) Les paies non remises d'un gouvernement (s1143), lues une fois par gouvernement.</summary>
@@ -482,6 +482,31 @@ Partial Public Class wbfRemisesDAS
                 .nb = Ent(r("NbEmployes")), .brut = Montant(Dcm(r("Brut"))), .montant = Montant(Dcm(r("Montant")))})
         Next
         Return res
+    End Function
+
+    ''' <summary>
+    ''' (T522) Un paiement de cette remise trouvé dans le relevé bancaire (Plaid) : une sortie vers l'ARC (F)
+    ''' ou Revenu Québec (Q), du total de la période, après sa fin, pas encore rapprochée (s1145) ; sinon Nothing.
+    ''' </summary>
+    Private Function RetraitDetecte(g As String, total As Decimal, fin As Date) As Object
+        If total <= 0D Then Return Nothing
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Organisme", If(g = "F", "ARC", "RQ")))
+            p.Add(New SqlParameter("@Montant", total))
+            p.Add(New SqlParameter("@Depuis", fin))
+            Dim ds As DataSet = ExecuteSQLds("s1145ListRetraitsGouvReleve", p)
+            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then Return Nothing
+            Dim r As DataRow = ds.Tables(0).Rows(0)
+            Dim refRel As String = Txt(r("Reference"))
+            Dim refProp As String = If(refRel <> "" AndAlso Not refRel.StartsWith("SIM-"), refRel, Txt(r("Description")))
+            If refProp.Length > 60 Then refProp = refProp.Substring(0, 60)
+            Return New With {.date = CDate(r("DateMouvement")).ToString("yyyy-MM-dd"), .desc = Txt(r("Description")),
+                             .montant = Montant(Dcm(r("Montant"))), .ref = refProp}
+        Catch
+            Return Nothing
+        End Try
     End Function
 
     ''' <summary>(T514) Les transmissions DAS de la compagnie, lues une fois par affichage (clé {F|Q}:{aaaa-mm-jj}).</summary>
@@ -678,6 +703,9 @@ Partial Public Class wbfRemisesDAS
             Case "o3" : Return Choose3(lang, "Détail des paies", "Pay details", "Detalle de las nóminas")
             Case "transmis" : Return Choose3(lang, "Transmis", "Filed", "Transmitido")
             Case "transmisTitre" : Return Choose3(lang, "Remise transmise au gouvernement, paiement pas encore confirmé (« Confirmer la remise »)", "Remittance filed with the government, payment not yet confirmed (""Confirm the remittance"")", "Remesa transmitida al gobierno, pago aún no confirmado («Confirmar la remesa»)")
+            Case "detTitre" : Return Choose3(lang, "Paiement détecté dans votre relevé bancaire", "Payment found in your bank statement", "Pago detectado en su estado de cuenta")
+            Case "detTexte" : Return Choose3(lang, "Ce retrait correspond au total de cette remise. Utilisez-le : la date et la référence du retrait sont reprises ci-dessous, puis « Confirmer la remise ».", "This withdrawal matches this remittance’s total. Use it: the withdrawal date and reference are filled in below, then ""Confirm the remittance"".", "Este retiro corresponde al total de esta remesa. Úselo: la fecha y la referencia del retiro se copian abajo, luego «Confirmar la remesa».")
+            Case "detBouton" : Return Choose3(lang, "Utiliser ce paiement", "Use this payment", "Usar este pago")
             Case "o4" : Return Choose3(lang, "Comment payer", "How to pay", "Cómo pagar")
             Case "cpBesoin" : Return Choose3(lang, "Ce qu’il vous faut", "What you need", "Lo que necesita")
             Case "cpMontant" : Return Choose3(lang, "Montant à payer", "Amount to pay", "Monto a pagar")

@@ -150,3 +150,11 @@ a.rm-b { text-decoration: none; display: inline-block; }
 .cp-facon p { margin: 2px 0 0; font-size: 13px; color: #44536E; line-height: 1.5; }
 .cp-facon a { font-weight: 800; color: #1B4F9C; text-decoration: none; }
 .cp-delai { margin-top: 8px; }
+/* (T522) Paiement détecté dans le relevé bancaire */
+.rg-detect { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: #E3F3EA; border: 1px solid #B7DFC6; }
+.rg-detect h4 { margin: 0 0 6px; font-size: 13.5px; font-weight: 800; color: #0F5A3A; }
+.rg-detect .ln { display: flex; gap: 10px; align-items: baseline; font-size: 13.5px; color: #0E1F3D; }
+.rg-detect .ln .k { color: #44536E; white-space: nowrap; }
+.rg-detect .ln .v { flex: 1; overflow-wrap: anywhere; }
+.rg-detect p { margin: 6px 0 8px; font-size: 12.5px; color: #44536E; line-height: 1.45; }
+.rg-detect-b { font: inherit; font-weight: 800; font-size: 13px; border: 0; border-radius: 999px; padding: 7px 16px; cursor: pointer; background: #0F5A3A; color: #fff; }

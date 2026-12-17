@@ -211,6 +211,14 @@
         .dl-cp:hover { background: #F4F7FB }
         .dl-cp.ok { background: #E3F3EA; color: #0F5A3A; border-color: #9BD3B3 }
         .dl-note { margin-top: 10px; font-size: 12.5px; color: #5B6B86; line-height: 1.5 }
+        .dl-detect { margin: 0 0 14px; padding: 14px 16px; border-radius: 18px; background: #E3F3EA; border: 1px solid #B7DFC6 }
+        .dl-detect h4 { margin: 0 0 8px; font-size: 14px; font-weight: 800; color: #0F5A3A }
+        .dl-detect .ln { display: flex; gap: 12px; align-items: baseline; font-size: 14px; color: #0E1F3D }
+        .dl-detect .ln .k { color: #44536E; white-space: nowrap }
+        .dl-detect .ln .v { flex: 1; overflow-wrap: anywhere }
+        .dl-detect .dl-note { margin: 8px 0 10px }
+        .dl-detect-b { font: inherit; font-weight: 800; font-size: 14px; border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer; background: #0F5A3A; color: #fff }
+        .dl-detect-b:hover { background: #0B4A2F }
         .dl-paie { margin-top: 16px; padding: 14px 16px; border-radius: 18px; background: #F2F5F9 }
         .dl-paie h4 { margin: 0 0 8px; font-size: 14px; font-weight: 800; color: #0E1F3D }
         .dl-paie .ln { display: flex; gap: 10px; align-items: center; padding: 4px 0; font-size: 14px }
@@ -578,6 +586,7 @@
     </div>
     <asp:HiddenField ID="hfRemiseDate" runat="server" ClientIDMode="Static" />
     <asp:HiddenField ID="hfRemiseRef" runat="server" ClientIDMode="Static" />
+    <asp:HiddenField ID="hfReleveId" runat="server" ClientIDMode="Static" />
     <%-- (T514) « Transmettre à … » (simulation) : confirmé par dlTransmettre ; envoi complet de la page,
          comme btnRemiseOk (un envoi Ajax échouait en silence). --%>
     <asp:Button ID="btnTransmettre" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
@@ -626,6 +635,7 @@
         function ouvrirRemise(d) {
             var L = window.REM_L || {};
             var hid = document.getElementById('hfRapportId'); if (hid) { hid.value = d.id || ''; }
+            var hrel = document.getElementById('hfReleveId'); if (hrel) { hrel.value = d.releveId || ''; }
             var lig = function (lib, val, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + rmEsc(lib) + '</td><td class="n">' + rmEsc(val) + '</td></tr>'; };
             var bloc = function (titre, perc, libA, paye, aj, libN, net) {
                 return '<tr class="rm-g"><td colspan="2">' + rmEsc(titre) + '</td></tr>' + lig(L.percue, perc) + lig(libA, '(' + paye + ')', 'moins') +
@@ -640,12 +650,20 @@
                 (L.lienUrl ? '<div class="rm-lien"><a href="' + rmEsc(L.lienUrl) + '" target="_blank" rel="noopener noreferrer">' + rmEsc(L.lienTxt) +
                     ' <span aria-hidden="true">↗</span></a><span>' + rmEsc(L.lienAide) + '</span></div>' : '') +
                 '<p class="rm-intro">' + rmEsc(L.intro) + '</p><ul class="rm-li"><li>' + rmEsc(L.li1) + '</li><li>' + rmEsc(L.li2) + '</li></ul>' +
-                '<div class="rm-champs"><label>' + rmEsc(L.date) + '<input type="date" id="rmDate" value="' + auj.toISOString().slice(0, 10) + '"></label>' +
+                '<div class="rm-champs"><label>' + rmEsc(L.date) + '<input type="date" id="rmDate" value="' + (d.date || auj.toISOString().slice(0, 10)) + '"></label>' +
                 '<label>' + rmEsc(L.ref) + '<input type="text" id="rmRef" maxlength="200" value="' + rmEsc(d.ref || '') + '" placeholder="' + rmEsc(L.refPh) + '"></label></div>';
             document.getElementById('rmAnnuler').textContent = L.annuler || '';
             document.getElementById('rmOk').textContent = L.confirmer || '';
             document.getElementById('rmVoile').hidden = false;
             document.getElementById('rmDate').focus();
+        }
+        // (T522) « Paiement détecté » dans le relevé : la boîte, avec la date et la référence du retrait.
+        function rtPaiementDetecte(releveId, date, ref) {
+            var h = document.getElementById('hfRemiseJson');
+            var d = null; try { d = JSON.parse(h && h.value || 'null'); } catch (e) { }
+            if (!d) { return; }
+            d.releveId = releveId; d.date = date; d.ref = ref;
+            ouvrirRemise(d);
         }
         function fermerRemise() { document.getElementById('rmVoile').hidden = true; }
         function confirmerRemise() {

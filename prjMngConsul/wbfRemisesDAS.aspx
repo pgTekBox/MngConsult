@@ -5,7 +5,7 @@
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server"><asp:Literal ID="litTitre" runat="server" /></asp:Content>
 
 <asp:Content ID="ContentMain" ContentPlaceHolderID="MainContent" runat="server">
-    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121706" />
+    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121707" />
 
     <div class="rg-page">
         <div class="rg-tete">
@@ -85,7 +85,7 @@
                     return '<button type="button" class="rg-onglet" data-o="' + n + '" role="tab" onclick="rgOnglet(' + n + ')">' + rgEsc(L['o' + n]) + '</button>';
                 }).join('') + '</div>' +
                 '<div class="rg-panneau" data-o="1"><p class="rg-echeance' + (p.retard && !p.trans ? ' retard' : '') + '">' +
-                    (p.trans ? '<span class="rg-pill tr" title="' + rgEsc(L.transmisTitre) + '">' + rgEsc(L.transmis) + '</span> ' : '') + rgEsc(p.echeance) + ' · ' + rgEsc(p.nbPaies) + '</p>' + total + rgTrans(p) + '</div>' +
+                    (p.trans ? '<span class="rg-pill tr" title="' + rgEsc(L.transmisTitre) + '">' + rgEsc(L.transmis) + '</span> ' : '') + rgEsc(p.echeance) + ' · ' + rgEsc(p.nbPaies) + '</p>' + rgDetecte(p) + total + rgTrans(p) + '</div>' +
                 '<div class="rg-panneau" data-o="2"><p class="rg-aide">' + rgEsc(L.lignesAide) + '</p><table class="rm-mt">' + lig +
                     '<tr class="tot"><td>' + rgEsc(L.total) + '</td><td class="n">' + rgEsc(p.total) + '</td><td class="c">' + cp(p.brutTotal) + '</td></tr></table></div>' +
                 '<div class="rg-panneau" data-o="3">' + (pai ? '<table class="rm-mt rg-paies"><thead><tr><th>' + rgEsc(L.pDate) + '</th><th>' + rgEsc(L.pPeriode) + '</th><th class="n">' + rgEsc(L.pEmp) +
@@ -104,6 +104,20 @@
                 (d.numero ? ln(d.numLib, d.numero, d.numero) : ln(d.numLib, L.cpManque, '', true));
             if (p.trans) { h += ln(L.confNo, p.trans.conf, p.trans.conf); }
             return h + '</div>' + (d.facons || '') + '<div class="cp-besoin"><h4>' + rgEsc(L.cpFini) + '</h4><p class="cp-p">' + rgEsc(L.cpFiniTxt) + '</p></div>';
+        }
+        // (T522) Paiement détecté dans le relevé bancaire (Plaid) : « Utiliser ce paiement » remplit la date et la référence.
+        function rgDetecte(p) {
+            var L = window.RG_L || {}, x = p.detecte;
+            if (!x) { return ''; }
+            return '<div class="rg-detect"><h4>' + rgEsc(L.detTitre) + '</h4><div class="ln"><span class="k">' + rgEsc(x.date) + '</span><span class="v">' + rgEsc(x.desc) +
+                '</span><b>' + rgEsc(x.montant) + '</b></div><p>' + rgEsc(L.detTexte) + '</p><button type="button" class="rg-detect-b" onclick="rgUtiliserDetecte()">' + rgEsc(L.detBouton) + '</button></div>';
+        }
+        function rgUtiliserDetecte() {
+            var d = window.RG_D[rgCourant], p = d.periodes[+document.getElementById('rgPer').value || 0], x = p.detecte;
+            if (!x) { return; }
+            document.getElementById('rgDate').value = x.date;
+            var r = document.getElementById('rgRef'); r.value = x.ref; r.dataset.touche = 1;
+            document.getElementById('rgOk').focus();
         }
         // Onglets de la boîte : l'onglet choisi reste ouvert quand on change de période.
         var rgOng = 1;

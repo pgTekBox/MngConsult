@@ -506,10 +506,24 @@ Partial Public Class wbfRapportTaxe
         Dim datePaie As Date
         If Not Date.TryParseExact(hfRemiseDate.Value, "yyyy-MM-dd", Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, datePaie) Then datePaie = Date.Today
         Dim ref As String = If(String.IsNullOrWhiteSpace(hfRemiseRef.Value), Nothing, hfRemiseRef.Value.Trim())
-        hfRemiseDate.Value = "" : hfRemiseRef.Value = ""
+        Dim releveId As Integer = 0
+        Integer.TryParse(hfReleveId.Value, releveId)
+        hfRemiseDate.Value = "" : hfRemiseRef.Value = "" : hfReleveId.Value = ""
 
         Try
             Dim res = MarquerCommeRemis(id, datePaie, ref)
+            ' (T522) Paiement détecté dans le relevé : la ligne est rapprochée de l'écriture de remise
+            If releveId > 0 AndAlso res.ContainsKey("EcritureId") AndAlso Not IsDBNull(res("EcritureId")) Then
+                Try
+                    Dim p As New Collection
+                    p.Add(New SqlParameter("@CompanyGUID", Company))
+                    p.Add(New SqlParameter("@ReleveId", releveId))
+                    p.Add(New SqlParameter("@EcrituresId", Convert.ToInt32(res("EcritureId"))))
+                    p.Add(New SqlParameter("@UserId", UserId))
+                    ExecuteSQLds("s1146LierReleveEcriture", p)
+                Catch
+                End Try
+            End If
             ShowStatus("success",
                 L("msgRemiseOk") & " " & L("lblTPS") & " : " & FormatMontant(Convert.ToDecimal(res("TPS_Remise"))) &
                 " — " & L("lblTVQ") & " : " & FormatMontant(Convert.ToDecimal(res("TVQ_Remise"))) &
@@ -534,6 +548,7 @@ Partial Public Class wbfRapportTaxe
             Return
         End If
         Try
+            DelierReleve(id)   ' (T522) avant l'extourne : la ligne du relevé n'est plus rapprochée
             Using cn As New SqlConnection(ConnectionString)
                 Using cmd As New SqlCommand("dbo.s1117AnnulerRemiseTaxe", cn)
                     cmd.CommandType = CommandType.StoredProcedure
@@ -561,6 +576,7 @@ Partial Public Class wbfRapportTaxe
             Return
         End If
         Try
+            DelierReleve(RapportId)   ' (T522)
             Using cn As New SqlConnection(ConnectionString)
                 Using cmd As New SqlCommand("dbo.s1141ReinitialiserRapportTaxe", cn)
                     cmd.CommandType = CommandType.StoredProcedure
@@ -1114,6 +1130,56 @@ Partial Public Class wbfRapportTaxe
         Return sb.Append("</div>").ToString()
     End Function
 
+    ''' <summary>(T522) Retire les liens du relevé bancaire vers l'écriture de remise du rapport (s1147).</summary>
+    Private Sub DelierReleve(id As Integer)
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@RapportId", id))
+            ExecuteSQLds("s1147DelierReleveRemiseTaxe", p)
+        Catch
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' (T522) « Paiement détecté » : une sortie du relevé bancaire (Plaid) vers Revenu Québec ou l'ARC,
+    ''' du montant du rapport, après la fin de la période et pas encore rapprochée (s1145). Un bouton
+    ''' ouvre la boîte « Confirmer la remise » avec la date et la référence du relevé.
+    ''' </summary>
+    Private Function BlocPaiementDetecte(statut As String) As String
+        If statut = "PAYE" OrElse statut = "FINALISE" OrElse _declSolde <= 0D OrElse _declOrg = "" Then Return ""
+        Dim t As DataTable = Nothing
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Organisme", _declOrg))
+            p.Add(New SqlParameter("@Montant", _declSolde))
+            p.Add(New SqlParameter("@Depuis", _declFin))
+            Dim ds As DataSet = ExecuteSQLds("s1145ListRetraitsGouvReleve", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then t = ds.Tables(0)
+        Catch
+        End Try
+        If t Is Nothing OrElse t.Rows.Count = 0 Then Return ""
+        Dim r As DataRow = t.Rows(0)
+        Dim H = Function(s As String) Server.HtmlEncode(s)
+        Dim T3 = Function(fr As String, en As String, es As String) Choose3(CurrentLang, fr, en, es)
+        Dim dt As String = CDate(r("DateMouvement")).ToString("yyyy-MM-dd")
+        Dim desc As String = Convert.ToString(r("Description"))
+        Dim refRel As String = Convert.ToString(r("Reference")).Trim()
+        Dim refProp As String = If(refRel <> "" AndAlso Not refRel.StartsWith("SIM-"), refRel, desc)
+        If refProp.Length > 60 Then refProp = refProp.Substring(0, 60)
+        Dim js As String = "rtPaiementDetecte(" & Convert.ToInt32(r("Id")) & ", " & HttpUtility.JavaScriptStringEncode(dt, True) & ", " & HttpUtility.JavaScriptStringEncode(refProp, True) & ")"
+        Dim sb As New StringBuilder("<div class=""dl-detect""><h4>")
+        sb.Append(H(T3("Paiement détecté dans votre relevé bancaire", "Payment found in your bank statement", "Pago detectado en su estado de cuenta"))).Append("</h4>")
+        sb.Append("<div class=""ln""><span class=""k"">").Append(H(dt)).Append("</span><span class=""v"">").Append(H(desc)).Append("</span><b>").Append(H(FormatMontant(Convert.ToDecimal(r("Montant"))))).Append("</b></div>")
+        sb.Append("<p class=""dl-note"">").Append(H(T3("Ce retrait correspond au montant de ce rapport. Confirmez la remise : l’ERP passe l’écriture de remise à la date du retrait et rapproche la ligne du relevé.",
+            "This withdrawal matches the amount of this report. Confirm the remittance: the ERP posts the remittance entry on the withdrawal date and reconciles the statement line.",
+            "Este retiro corresponde al monto de este informe. Confirme la remesa: el ERP registra el asiento de remesa en la fecha del retiro y concilia la línea del estado de cuenta."))).Append("</p>")
+        sb.Append("<button type=""button"" class=""dl-detect-b"" onclick=""").Append(H(js)).Append(""">").
+           Append(H(T3("Confirmer la remise avec ce paiement", "Confirm the remittance with this payment", "Confirmar la remesa con este pago"))).Append("</button></div>")
+        Return sb.ToString()
+    End Function
+
     ''' <summary>La déclaration de ce rapport est-elle transmise (et pas annulée) ?</summary>
     Private Function EstTransmis(id As Integer) As Boolean
         If id = 0 Then Return False
@@ -1377,7 +1443,7 @@ Partial Public Class wbfRapportTaxe
         Dim total As Decimal = Convert.ToDecimal(r("TotalARemettre"))
         ' (T513) La déclaration ligne par ligne, à recopier dans Mon dossier, et le paiement
         litDeclaration.Text = Declaration(r, debut, fin, statut)
-        litTransmission.Text = _declTrans
+        litTransmission.Text = BlocPaiementDetecte(statut) & _declTrans
         litPayer.Text = _declPayer
         Dim terminee As Boolean = fin < Date.Today
         btnProduite.Visible = (statut = "BROUILLON" AndAlso total <= 0D AndAlso terminee)
