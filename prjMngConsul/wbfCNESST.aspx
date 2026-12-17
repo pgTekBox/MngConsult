@@ -5,7 +5,7 @@
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server"><asp:Literal ID="litTitre" runat="server" /></asp:Content>
 
 <asp:Content ID="ContentMain" ContentPlaceHolderID="MainContent" runat="server">
-    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121710" />
+    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121711" />
 
     <div class="rg-page">
         <div class="rg-tete">
@@ -19,6 +19,10 @@
     <asp:HiddenField ID="hfAnnee" runat="server" ClientIDMode="Static" />
     <asp:Button ID="btnTransmettreDsa" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
     <asp:Button ID="btnReinitDsa" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
+    <%-- (T531) Déclaration produite dans Mon espace CNESST : numéro de confirmation --%>
+    <asp:HiddenField ID="hfNoConfirmation" runat="server" ClientIDMode="Static" />
+    <asp:Button ID="btnProduite" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
+    <asp:Button ID="btnAnnulerProduite" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
     <%-- (T526) Réception d'un remboursement de la CNESST : la boîte, les champs cachés et les boutons --%>
     <div id="cnRbVoile" class="rm-voile" hidden>
         <div class="rm-boite" role="dialog" aria-modal="true" aria-labelledby="cnRbTitre">
@@ -61,6 +65,17 @@
                 document.getElementById('hfAnnee').value = annee;
                 document.getElementById(bouton).click();
             });
+        }
+        // (T531) Étape 3 : le numéro de confirmation, avec « Marquer comme produite » (après confirmation) ou seul.
+        function prConfirmation(annee, produire, msg) {
+            var v = (document.getElementById('prNoConf') || {}).value || '';
+            var go = function () {
+                document.getElementById('hfAnnee').value = annee;
+                document.getElementById('hfNoConfirmation').value = v.trim();
+                document.getElementById('btnProduite').click();
+            };
+            if (!produire) { go(); return; }
+            appConfirm(msg).then(function (ok) { if (ok) { go(); } });
         }
         function dsaTransmettre(annee, msg) { dsaEnvoyer(annee, msg, 'btnTransmettreDsa'); }
         function dsaReinit(annee, msg) { dsaEnvoyer(annee, msg, 'btnReinitDsa'); }

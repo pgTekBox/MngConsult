@@ -96,6 +96,8 @@ Partial Public Class wbfCNESST
         ' --- Onglet 2 : la déclaration, par unité de classification (avec Copier) ---
         sb.Append("<div class=""rg-panneau cn"" data-o=""2"">")
         sb.Append(CarteDeclaration(annee, False))
+        ' (T531) Produire la déclaration : étapes numérotées et numéro de confirmation
+        sb.Append(BlocProduire(annee, cotisation - payes))
         ' Par unité de classification
         sb.Append("<div class=""rg-carte""><h2>").Append(Server.HtmlEncode(L("parUnite"))).Append("</h2>")
         sb.Append("<p class=""rg-aide"">").Append(Server.HtmlEncode(L("uniteAide"))).Append("</p>")
@@ -646,6 +648,8 @@ Partial Public Class wbfCNESST
 
     Private Function PillTransmis(annee As Integer) As String
         If clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeCnesst, "DSA:" & annee).Rows.Count = 0 Then
+            ' (T531) Produite dans Mon espace CNESST
+            If DeclarationProduite(annee) IsNot Nothing Then Return " <span class=""rg-pill ok"">" & Server.HtmlEncode(L("prPill")) & "</span>"
             If _sansPaie Then Return ""
             Dim cle As String, cls As String
             If Date.Today <= New Date(annee, 12, 31) Then
@@ -659,6 +663,115 @@ Partial Public Class wbfCNESST
         End If
         Return " <span class=""rg-pill tr"" title=""" & Server.HtmlEncode(L("transmisTitre")) & """>" & Server.HtmlEncode(L("transmis")) & "</span>"
     End Function
+
+    ' ---------- (T531) Déclaration produite dans Mon espace CNESST ----------
+
+    Private _declProduite As New Dictionary(Of Integer, DataRow)
+    ''' <summary>(T531) La déclaration produite de l'année (s1161), ou Nothing.</summary>
+    Private Function DeclarationProduite(annee As Integer) As DataRow
+        Dim r As DataRow = Nothing
+        If _declProduite.TryGetValue(annee, r) Then Return r
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Annee", annee))
+            Dim ds As DataSet = ExecuteSQLds("s1161GetDeclarationCnesst", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then r = ds.Tables(0).Rows(0)
+        Catch
+        End Try
+        _declProduite(annee) = r
+        Return r
+    End Function
+
+    ''' <summary>
+    ''' (T531) « Produire la déclaration » : le solde estimé en tête, cinq étapes numérotées (vertes une fois
+    ''' produite) et, à l'étape 3, le numéro de confirmation de Mon espace CNESST avec « Marquer comme produite »
+    ''' (s1160), puis « Enregistrer le numéro » et « Annuler » (s1162).
+    ''' </summary>
+    Private Function BlocProduire(annee As Integer, solde As Decimal) As String
+        Dim H = Function(s As String) Server.HtmlEncode(s)
+        Dim url As String = ParametreUrl("URL_CNESST_ESPACE")
+        Dim dp As DataRow = DeclarationProduite(annee)
+        Dim produite As Boolean = dp IsNot Nothing
+        Dim terminee As Boolean = annee < Date.Today.Year
+        Dim noConf As String = If(produite, Txt(dp("NumeroConfirmation")), "")
+        Dim ech As New Date(annee + 1, 3, 15)
+        Dim sb As New StringBuilder("<div class=""pr-boite"">")
+        sb.Append("<div class=""pr-tete""><div><h4>").Append(H(String.Format(L("prTitre"), annee))).Append("</h4><p>").Append(H(String.Format(L("dsaEch"), DateLongue(ech)))).
+           Append("</p></div><div class=""pr-mt").Append(If(solde < 0D, "", " du")).Append("""><span>").Append(H(L(If(solde < 0D, "prRembEst", "prSoldeEst")))).Append("</span><b>").
+           Append(H(Montant(Math.Abs(solde)))).Append("</b></div></div><ol class=""pr-etapes"">")
+        Dim Etape = Sub(fait As Boolean, titre As String, corps As String)
+                        sb.Append("<li").Append(If(fait, " class=""fait""", "")).Append("><span class=""pr-n""></span><div><b>").Append(H(titre)).Append("</b>").Append(corps).Append("</div></li>")
+                    End Sub
+        Etape(produite, L("prE1"), "<p>" & H(L("prE1t")) & "</p>" &
+              If(url = "", "", "<a class=""pr-lien"" href=""" & H(url) & """ target=""_blank"" rel=""noopener noreferrer"">" & H(L("lienEspace")) & " ↗</a>"))
+        Etape(produite, L("prE2"), "<p>" & H(L("prE2t")) & "</p>")
+        Dim c3 As New StringBuilder("<p>" & H(L("prE3t")) & "</p>")
+        If terminee Then
+            c3.Append("<div class=""pr-conf""><label for=""prNoConf"">").Append(H(L("prNo"))).Append("</label><input type=""text"" id=""prNoConf"" maxlength=""100"" autocomplete=""off"" value=""").
+               Append(H(noConf)).Append(""" placeholder=""").Append(H(L("prNoPh"))).Append(""">")
+            If produite Then
+                c3.Append("<button type=""button"" class=""pr-b sec"" onclick=""").Append(H("prConfirmation(" & annee & ", false)")).Append(""">").Append(H(L("prEnregistrer"))).Append("</button>")
+            Else
+                c3.Append("<button type=""button"" class=""pr-b"" onclick=""").Append(H("prConfirmation(" & annee & ", true, " & HttpUtility.JavaScriptStringEncode(String.Format(L("prConf"), annee), True) & ")")).Append(""">").
+                   Append(H(L("prMarquer"))).Append("</button>")
+            End If
+            c3.Append("</div>")
+            If produite Then
+                c3.Append("<p class=""pr-ok"">✓ ").Append(H(String.Format(L(If(noConf = "", "prFaiteSans", "prFaite")), CDate(dp("ProduiteLe")).ToString("yyyy-MM-dd"), noConf))).Append(" ")
+                If noConf <> "" Then c3.Append("<button type=""button"" class=""rg-cp"" data-v=""").Append(H(noConf)).Append(""" data-ok=""").Append(H(L("copie"))).Append(""" onclick=""cnCopier(this)"">").Append(H(L("copier"))).Append("</button> ")
+                c3.Append("<button type=""button"" class=""pr-annul"" onclick=""").Append(H("dsaEnvoyer(" & annee & ", " & HttpUtility.JavaScriptStringEncode(String.Format(L("prConfAnnuler"), annee), True) & ", 'btnAnnulerProduite')")).Append(""">").
+                   Append(H(L("prAnnuler"))).Append("</button></p>")
+            End If
+        Else
+            c3.Append("<p class=""pr-attente"">").Append(H(String.Format(L("prAttente"), annee + 1))).Append("</p>")
+        End If
+        Etape(produite, L("prE3"), c3.ToString())
+        Etape(False, L("prE4"), "<p>" & H(L("prE4t")) & "</p>")
+        Etape(False, L("prE5"), "<p>" & H(L("prE5t")) & "</p>")
+        Return sb.Append("</ol></div>").ToString()
+    End Function
+
+    ''' <summary>(T531) Étape 3 : marquer produite avec le numéro de confirmation, ou corriger le numéro (s1160).</summary>
+    Private Sub btnProduite_Click(sender As Object, e As EventArgs) Handles btnProduite.Click
+        Dim annee As Integer
+        If Not Integer.TryParse(hfAnnee.Value, annee) OrElse annee < 2000 OrElse annee >= Date.Today.Year Then
+            Retour(annee, "err", L("msgAnnee"))
+            Return
+        End If
+        Dim no As String = If(hfNoConfirmation.Value, "").Trim()
+        hfNoConfirmation.Value = ""
+        If no.Length > 100 Then no = no.Substring(0, 100)
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Annee", annee))
+            p.Add(New SqlParameter("@NumeroConfirmation", If(no = "", CObj(DBNull.Value), no)))
+            p.Add(New SqlParameter("@UserId", UserId))
+            ExecuteSQLds("s1160MarquerDeclarationCnesst", p)
+            Retour(annee, "ok", "")
+        Catch ex As Exception
+            Retour(annee, "err", L("msgErreur") & ex.Message)
+        End Try
+    End Sub
+
+    ''' <summary>(T531) Retirer la marque « produite » (s1162).</summary>
+    Private Sub btnAnnulerProduite_Click(sender As Object, e As EventArgs) Handles btnAnnulerProduite.Click
+        Dim annee As Integer
+        If Not Integer.TryParse(hfAnnee.Value, annee) OrElse annee < 2000 Then
+            Retour(annee, "err", L("msgAnnee"))
+            Return
+        End If
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Annee", annee))
+            ExecuteSQLds("s1162AnnulerDeclarationCnesst", p)
+            Retour(annee, "ok", "")
+        Catch ex As Exception
+            Retour(annee, "err", L("msgErreur") & ex.Message)
+        End Try
+    End Sub
 
     Private Function CarteDeclaration(annee As Integer, Optional avecTransmission As Boolean = True) As String
         Dim ech As New Date(annee + 1, 3, 15)
@@ -767,6 +880,31 @@ Partial Public Class wbfCNESST
             Case "o1" : Return Choose3(lang, "Détail de la cotisation", "Premium details", "Detalle de la cotización")
             Case "o2" : Return Choose3(lang, "Votre déclaration, ligne par ligne", "Your statement, line by line", "Su declaración, línea por línea")
             Case "o3" : Return Choose3(lang, "Détail des paies", "Pay details", "Detalle de las nóminas")
+            ' (T531) Produire la Déclaration des salaires
+            Case "prPill" : Return Choose3(lang, "Produite", "Filed", "Presentada")
+            Case "prTitre" : Return Choose3(lang, "Produire la Déclaration des salaires {0}", "File the {0} Statement of wages", "Presentar la Declaración de salarios {0}")
+            Case "prSoldeEst" : Return Choose3(lang, "Solde estimé à payer", "Estimated balance owing", "Saldo estimado a pagar")
+            Case "prRembEst" : Return Choose3(lang, "Remboursement estimé", "Estimated refund", "Reembolso estimado")
+            Case "prE1" : Return Choose3(lang, "Ouvrez Mon espace CNESST", "Open My CNESST space", "Abra Mon espace CNESST")
+            Case "prE1t" : Return Choose3(lang, "Choisissez « Déclaration des salaires » pour l’année visée.", "Choose ""Statement of wages"" for the year.", "Elija «Declaración de salarios» para el año.")
+            Case "prE2" : Return Choose3(lang, "Recopiez les salaires", "Enter the wages", "Copie los salarios")
+            Case "prE2t" : Return Choose3(lang, "Le salaire assurable de l’année, par unité de classification, depuis le tableau ci-dessous (boutons « Copier »).", "The insurable wages of the year, by classification unit, from the table below (""Copy"" buttons).", "El salario asegurable del año, por unidad de clasificación, desde la tabla de abajo (botones «Copiar»).")
+            Case "prE3" : Return Choose3(lang, "Transmettez et notez la confirmation", "Submit and note the confirmation", "Transmita y anote la confirmación")
+            Case "prE3t" : Return Choose3(lang, "Transmettez la déclaration, puis inscrivez ici le numéro de confirmation affiché par Mon espace CNESST.", "Submit the statement, then enter here the confirmation number shown by My CNESST space.", "Transmita la declaración y luego ingrese aquí el número de confirmación que muestra Mon espace CNESST.")
+            Case "prNo" : Return Choose3(lang, "Numéro de confirmation", "Confirmation number", "Número de confirmación")
+            Case "prNoPh" : Return Choose3(lang, "ex. : 1234567890", "e.g. 1234567890", "p. ej.: 1234567890")
+            Case "prMarquer" : Return Choose3(lang, "Marquer comme produite", "Mark as filed", "Marcar como presentada")
+            Case "prEnregistrer" : Return Choose3(lang, "Enregistrer le numéro", "Save the number", "Guardar el número")
+            Case "prConf" : Return Choose3(lang, "Marquer la Déclaration des salaires {0} comme produite dans Mon espace CNESST ?", "Mark the {0} Statement of wages as filed in My CNESST space?", "¿Marcar la Declaración de salarios {0} como presentada en Mon espace CNESST?")
+            Case "prFaite" : Return Choose3(lang, "Déclaration produite le {0} · confirmation {1}", "Statement filed on {0} · confirmation {1}", "Declaración presentada el {0} · confirmación {1}")
+            Case "prFaiteSans" : Return Choose3(lang, "Déclaration produite le {0}. Ajoutez le numéro de confirmation pour vos dossiers.", "Statement filed on {0}. Add the confirmation number for your records.", "Declaración presentada el {0}. Agregue el número de confirmación para sus registros.")
+            Case "prAnnuler" : Return Choose3(lang, "Annuler", "Undo", "Anular")
+            Case "prConfAnnuler" : Return Choose3(lang, "Retirer la marque « produite » de la Déclaration des salaires {0} ? Le numéro de confirmation sera effacé.", "Remove the ""filed"" mark from the {0} Statement of wages? The confirmation number will be erased.", "¿Quitar la marca «presentada» de la Declaración de salarios {0}? El número de confirmación se borrará.")
+            Case "prAttente" : Return Choose3(lang, "Disponible à partir du 1er janvier {0}, une fois l’année terminée.", "Available from January 1, {0}, once the year is over.", "Disponible a partir del 1 de enero de {0}, una vez terminado el año.")
+            Case "prE4" : Return Choose3(lang, "Recevez l’avis de cotisation", "Receive the assessment notice", "Reciba el aviso de cotización")
+            Case "prE4t" : Return Choose3(lang, "La CNESST calcule la cotisation réelle de l’année et la compare aux versements périodiques : l’avis indique le solde à payer ou le remboursement.", "The CNESST calculates the actual premium for the year and compares it with the periodic payments: the notice shows the balance owing or the refund.", "La CNESST calcula la cotización real del año y la compara con los pagos periódicos: el aviso indica el saldo a pagar o el reembolso.")
+            Case "prE5" : Return Choose3(lang, "Payez le solde ou confirmez le remboursement", "Pay the balance or confirm the refund", "Pague el saldo o confirme el reembolso")
+            Case "prE5t" : Return Choose3(lang, "Un solde se paie comme un versement (onglet « Comment payer »). Un remboursement se confirme avec « Marquer le remboursement reçu » ou, s’il est dans le relevé bancaire, dans la carte « Remboursements de la CNESST ».", "A balance is paid like a payment (""How to pay"" tab). A refund is confirmed with ""Mark the refund received"" or, if it is in the bank statement, in the ""CNESST refunds"" card.", "Un saldo se paga como un pago (pestaña «Cómo pagar»). Un reembolso se confirma con «Marcar el reembolso recibido» o, si está en el estado de cuenta, en la tarjeta «Reembolsos de la CNESST».")
             Case "enCours" : Return Choose3(lang, "En cours", "In progress", "En curso")
             Case "aProduire" : Return Choose3(lang, "À produire", "To file", "Por presentar")
             Case "enRetard" : Return Choose3(lang, "En retard", "Overdue", "Atrasado")

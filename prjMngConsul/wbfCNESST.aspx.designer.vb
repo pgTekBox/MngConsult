@@ -25,6 +25,10 @@ Partial Public Class wbfCNESST
     Protected WithEvents hfRbDate As Global.System.Web.UI.WebControls.HiddenField
     Protected WithEvents hfRbRef As Global.System.Web.UI.WebControls.HiddenField
     Protected WithEvents hfRbReleve As Global.System.Web.UI.WebControls.HiddenField
+    '''<summary>(T531) Déclaration produite.</summary>
+    Protected WithEvents hfNoConfirmation As Global.System.Web.UI.WebControls.HiddenField
+    Protected WithEvents btnProduite As Global.System.Web.UI.WebControls.Button
+    Protected WithEvents btnAnnulerProduite As Global.System.Web.UI.WebControls.Button
     Protected WithEvents btnRecevoirRemb As Global.System.Web.UI.WebControls.Button
     Protected WithEvents btnAnnulerRemb As Global.System.Web.UI.WebControls.Button
 End Class
