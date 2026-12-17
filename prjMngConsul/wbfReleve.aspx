@@ -388,7 +388,7 @@
           if (e && (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1)) { return true; }
           document.getElementById('rbRtTitre').textContent = titre || '';
           document.getElementById('rbRtFermer').textContent = RB.mFermer;
-          document.getElementById('rbRtCadre').src = url + (url.indexOf('?') < 0 ? '?' : '&') + 'popup=1';
+          document.getElementById('rbRtCadre').src = url;   // déjà en mode fenêtre (popup=1 ou fenetre=1)
           document.getElementById('rbRtFond').classList.add('ouvert');
           return false;
       }

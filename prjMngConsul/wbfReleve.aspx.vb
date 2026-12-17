@@ -504,19 +504,20 @@ Public Class wbfReleve
         ' Le rapport de taxe, les Remises DAS et la page CNESST s'ouvrent dans une fenêtre par-dessus le relevé ;
         ' le relevé se relit après une action dans la fenêtre et à sa fermeture (rbGouvOuvrir). Le lien reste
         ' un vrai lien (nouvel onglet, clic du milieu).
-        Dim Lien = Function(url As String, texte As String, titre As String) "<a href=""" & H(url) & """ onclick=""" &
-            H("return rbGouvOuvrir(event, " & HttpUtility.JavaScriptStringEncode(url, True) & ", " & HttpUtility.JavaScriptStringEncode(titre, True) & ");") & """>" & H(texte) & "</a>"
+        ' urlFenetre : l'adresse en mode fenêtre (popup=1 ; fenetre=1 pour la liste du Rapport de taxes).
+        Dim Lien = Function(url As String, texte As String, titre As String, urlFenetre As String) "<a href=""" & H(url) & """ onclick=""" &
+            H("return rbGouvOuvrir(event, " & HttpUtility.JavaScriptStringEncode(If(String.IsNullOrEmpty(urlFenetre), url & If(url.Contains("?"), "&", "?") & "popup=1", urlFenetre), True) & ", " & HttpUtility.JavaScriptStringEncode(titre, True) & ");") & """>" & H(texte) & "</a>"
         Dim sb As New StringBuilder("<em class=""rb-gouv"">")
         sb.Append(H(L("gouv" & org)))
         If org = "CNESST" Then
-            sb.Append(" · ").Append(Lien("wbfCNESST.aspx?a=" & (CDate(r("DateMouvement")).Year - 1), L("gouvLienCnesst"), "CNESST"))
+            sb.Append(" · ").Append(Lien("wbfCNESST.aspx?a=" & (CDate(r("DateMouvement")).Year - 1), L("gouvLienCnesst"), "CNESST", ""))
         ElseIf Not IsDBNull(r("RapportFin")) Then
-            sb.Append(" · ").Append(Lien("wbfRapportTaxe.aspx?date=" & CDate(r("RapportFin")).ToString("yyyy-MM-dd"), L("gouvLienRapport"), L("mRapportTitre")))
+            sb.Append(" · ").Append(Lien("wbfRapportTaxe.aspx?date=" & CDate(r("RapportFin")).ToString("yyyy-MM-dd"), L("gouvLienRapport"), L("mRapportTitre"), ""))
         Else
-            ' Sans rapport du même montant : la page entière du Rapport de taxes (sa liste ouvre elle-même ses
-            ' rapports dans une fenêtre), et les Remises DAS dans la fenêtre.
-            sb.Append(" · <a href=""wbfRapportTaxe.aspx"">").Append(H(L("gouvLienTaxes"))).Append("</a>").
-               Append(" · ").Append(Lien("wbfRemisesDAS.aspx", L("gouvLienDas"), L("gouvLienDas")))
+            ' Sans rapport du même montant : la liste du Rapport de taxes (ses rapports s'ouvrent dans sa propre
+            ' fenêtre) et les Remises DAS, chacun dans la fenêtre.
+            sb.Append(" · ").Append(Lien("wbfRapportTaxe.aspx", L("gouvLienTaxes"), L("gouvLienTaxes"), "wbfRapportTaxe.aspx?fenetre=1")).
+               Append(" · ").Append(Lien("wbfRemisesDAS.aspx", L("gouvLienDas"), L("gouvLienDas"), ""))
         End If
         Return sb.Append("</em>").ToString()
     End Function

@@ -18,7 +18,8 @@ Public Class clsTransmissionGouv
     ''' CNESST = solde de l'avis de cotisation), puis le délai à prévoir. HTML prêt à afficher.
     ''' </summary>
     ''' <summary>
-    ''' Pages Remises DAS et CNESST ouvertes dans une fenêtre (?popup=1, depuis le relevé bancaire) :
+    ''' Pages Remises DAS et CNESST (?popup=1) et liste du Rapport de taxes (?fenetre=1) ouvertes dans une
+    ''' fenêtre depuis le relevé bancaire :
     ''' le cadre de l'ERP est masqué, les liens internes restent dans la fenêtre (popup=1) ou ouvrent
     ''' la page entière (_top), et après une action réussie la page derrière se relit (rafraichirParent).
     ''' </summary>
@@ -28,7 +29,7 @@ Public Class clsTransmissionGouv
         sb.Append(".mc-sidebar, .mc-app > *:not(.mc-shell), .ia-flottant, .cp-flottant { display: none !important }")
         sb.Append(".mc-shell, .mc-maincol { padding: 0 !important; margin: 0 !important; display: block !important }")
         sb.Append(".mc-mainwrap { margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important }")
-        sb.Append(".rg-page { max-width: none; padding: 10px 16px 16px }")
+        sb.Append(".rg-page, .tax-page { max-width: none; padding: 10px 16px 16px }")
         sb.Append("</style><script>")
         sb.Append("document.addEventListener('DOMContentLoaded', function () {")
         sb.Append(" document.querySelectorAll('a[href]').forEach(function (a) {")

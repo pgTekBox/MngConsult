@@ -68,6 +68,8 @@ Partial Public Class wbfRapportTaxe
             ' Page principale : la liste des rapports de l'exercice en cours ; le rapport
             ' d'une période (et le détail de ses écritures) s'ouvre dans la fenêtre.
             litPopupCss.Text = "<style>.rt-rapport { display: none !important }</style>"
+            ' La liste ouverte dans une fenêtre par-dessus le relevé bancaire (?fenetre=1) : sans le cadre de l'ERP.
+            If EnListeFenetre Then Page.Header.Controls.Add(New LiteralControl(clsTransmissionGouv.HtmlFenetre(False)))
         End If
 
         If Not IsPostBack Then
@@ -476,6 +478,24 @@ Partial Public Class wbfRapportTaxe
     ''' <summary>Relit la liste des rapports seulement (fenêtre fermée, ou action faite dans la fenêtre).</summary>
     Protected Sub btnRafraichirListe_Click(sender As Object, e As EventArgs)
         AfficherListe()
+        ReleveParentAJour()
+    End Sub
+
+    ''' <summary>La liste ouverte dans une fenêtre par-dessus le relevé bancaire (?fenetre=1).</summary>
+    Private ReadOnly Property EnListeFenetre As Boolean
+        Get
+            Return Request.QueryString("fenetre") = "1"
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' Liste dans une fenêtre par-dessus le relevé : après une remise, une annulation ou une action dans le
+    ''' rapport, le relevé derrière se relit (rafraichirParent).
+    ''' </summary>
+    Private Sub ReleveParentAJour()
+        If Not EnListeFenetre Then Return
+        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "releveParent",
+            "try { var p = window.parent; if (p && p !== window && typeof p.rafraichirParent === 'function') { p.rafraichirParent(); } } catch (e) { }", True)
     End Sub
 
     Protected Sub btnChoisirRapport_Click(sender As Object, e As EventArgs)
@@ -545,7 +565,7 @@ Partial Public Class wbfRapportTaxe
                 " — " & L("lblTVQ") & " : " & FormatMontant(Convert.ToDecimal(res("TVQ_Remise"))) &
                 " — " & L("lblTotal") & " : " & FormatMontant(Convert.ToDecimal(res("TotalRemis"))))
 
-            If EnFenetre Then ChargerRapport() : ListeParentAJour() Else AfficherListe()
+            If EnFenetre Then ChargerRapport() : ListeParentAJour() Else AfficherListe() : ReleveParentAJour()
         Catch ex As Exception
             ShowStatus("danger", L("msgErreurRemise") & ex.Message)
         End Try
@@ -580,6 +600,7 @@ Partial Public Class wbfRapportTaxe
             ShowStatus("danger", L("msgErreurAnnule") & ex.Message)
         End Try
         AfficherListe()
+        ReleveParentAJour()
     End Sub
 
     ''' <summary>
