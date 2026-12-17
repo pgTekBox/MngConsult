@@ -32,12 +32,14 @@ Partial Public Class wbfCNESST
         p.Add(New SqlParameter("@Annee", annee))
         Dim ds As DataSet = ExecuteSQLds("s1122GetCNESSTPaie", p)
         If ds Is Nothing OrElse ds.Tables.Count < 5 OrElse ds.Tables(0).Rows.Count = 0 Then
+            _sansPaie = True
             litContenu.Text = BarreDoc() & "<div class=""rg-msg info"">" & Server.HtmlEncode(L("sansPaie")) & "</div>" & CarteDeclaration(annee)
             Return
         End If
         Dim cie As DataRow = ds.Tables(0).Rows(0)
         Dim mois As DataTable = ds.Tables(1), unites As DataTable = ds.Tables(2)
         Dim payes As Decimal = Dcm(ds.Tables(3).Rows(0)(0))
+        _sansPaie = (mois.Rows.Count = 0)
         Dim annees As DataTable = ds.Tables(4)
 
         Dim sb As New StringBuilder()
@@ -364,9 +366,26 @@ Partial Public Class wbfCNESST
         Return sb.Append("</tbody></table></div>").ToString()
     End Function
 
-    ''' <summary>La pastille « Transmis » quand la Déclaration des salaires de l'année est transmise (T519, non annulée).</summary>
+    ''' <summary>
+    ''' La pastille de statut de la Déclaration des salaires de l'année, comme les Remises DAS : « Transmis »
+    ''' (T519, non annulée) ; sinon « En cours » (année pas finie), « À produire » (jusqu'au 15 mars suivant)
+    ''' ou « En retard ».
+    ''' </summary>
+    Private _sansPaie As Boolean   ' aucune paie dans l'année : rien à déclarer, pas de pastille
+
     Private Function PillTransmis(annee As Integer) As String
-        If clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeCnesst, "DSA:" & annee).Rows.Count = 0 Then Return ""
+        If clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeCnesst, "DSA:" & annee).Rows.Count = 0 Then
+            If _sansPaie Then Return ""
+            Dim cle As String, cls As String
+            If Date.Today <= New Date(annee, 12, 31) Then
+                cle = "enCours" : cls = "an"
+            ElseIf Date.Today <= New Date(annee + 1, 3, 15) Then
+                cle = "aProduire" : cls = "af"
+            Else
+                cle = "enRetard" : cls = "rt"
+            End If
+            Return " <span class=""rg-pill " & cls & """>" & Server.HtmlEncode(L(cle)) & "</span>"
+        End If
         Return " <span class=""rg-pill tr"" title=""" & Server.HtmlEncode(L("transmisTitre")) & """>" & Server.HtmlEncode(L("transmis")) & "</span>"
     End Function
 
@@ -477,6 +496,9 @@ Partial Public Class wbfCNESST
             Case "o1" : Return Choose3(lang, "Détail de la cotisation", "Premium details", "Detalle de la cotización")
             Case "o2" : Return Choose3(lang, "Votre déclaration, ligne par ligne", "Your statement, line by line", "Su declaración, línea por línea")
             Case "o3" : Return Choose3(lang, "Détail des paies", "Pay details", "Detalle de las nóminas")
+            Case "enCours" : Return Choose3(lang, "En cours", "In progress", "En curso")
+            Case "aProduire" : Return Choose3(lang, "À produire", "To file", "Por presentar")
+            Case "enRetard" : Return Choose3(lang, "En retard", "Overdue", "Atrasado")
             Case "transmis" : Return Choose3(lang, "Transmis", "Filed", "Transmitido")
             Case "transmisTitre" : Return Choose3(lang, "Déclaration des salaires transmise à la CNESST ; le solde se paie selon l’avis de cotisation", "Statement of wages filed with the CNESST; the balance is paid according to the assessment notice", "Declaración de salarios transmitida a la CNESST; el saldo se paga según el aviso de cotización")
             Case "o4" : Return Choose3(lang, "Comment payer", "How to pay", "Cómo pagar")
