@@ -5,7 +5,7 @@
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server"><asp:Literal ID="litTitre" runat="server" /></asp:Content>
 
 <asp:Content ID="ContentMain" ContentPlaceHolderID="MainContent" runat="server">
-    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121711" />
+    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121712" />
 
     <div class="rg-page">
         <div class="rg-tete">
@@ -116,13 +116,25 @@
             if (ref && !ref.dataset.touche) { ref.value = p.trans ? p.trans.conf : ''; }
         }
         // 4e onglet « Comment payer » : ce qu'il faut (montant, numéro, code de paiement), les façons de payer (serveur), puis Confirmer.
+        // (T532) « Payer par votre banque en ligne » : le montant en tête et des étapes numérotées (comme le rapport
+        // de taxes), chaque valeur avec « Copier » ; les autres façons de payer (serveur) restent dessous, repliées.
         function rgPayer(d, p, cp) {
-            var L = window.RG_L || {};
-            var ln = function (k, v, c, manque) { return '<div class="ln"><span class="k">' + rgEsc(k) + '</span><span class="v' + (manque ? ' manque' : '') + '">' + rgEsc(v) + '</span>' + (c ? cp(c) : '') + '</div>'; };
-            var h = '<div class="cp-besoin"><h4>' + rgEsc(L.cpBesoin) + '</h4>' + ln(L.cpMontant, p.total, p.brutTotal) +
-                (d.numero ? ln(d.numLib, d.numero, d.numero) : ln(d.numLib, L.cpManque, '', true));
-            if (p.trans) { h += ln(L.confNo, p.trans.conf, p.trans.conf); }
-            return h + '</div>' + (d.facons || '') + '<div class="cp-besoin"><h4>' + rgEsc(L.cpFini) + '</h4><p class="cp-p">' + rgEsc(L.cpFiniTxt) + '</p></div>';
+            var L = window.RG_L || {}, F = rgCourant === 'F';
+            var val = function (v, c, manque) { return '<div class="pr-val' + (manque ? ' manque' : '') + '"><span>' + rgEsc(v) + '</span>' + (c ? cp(c) : '') + '</div>'; };
+            var n = 0;
+            var etape = function (fait, titre, corps) { n++; return '<li' + (fait ? ' class="fait"' : '') + '><span class="pr-n"></span><div><b>' + rgEsc(titre) + '</b>' + corps + '</div></li>'; };
+            var h = '<div class="pr-boite"><div class="pr-tete"><div><h4>' + rgEsc(L.pbTitre) + '</h4><p>' + rgEsc(p.libelle) + ' · ' + rgEsc(p.echeance) + '</p></div>' +
+                '<div class="pr-mt du"><span>' + rgEsc(L.cpMontant) + '</span><b>' + rgEsc(p.total) + '</b></div></div><ol class="pr-etapes">';
+            h += etape(false, L.pbE1, '<p>' + rgEsc(L.pbE1t) + '</p>' + val(F ? L.pbPayeeF : L.pbPayeeQ));
+            h += etape(false, F ? L.pbE2F : L.pbE2Q, '<p>' + rgEsc(L.pbE2t) + '</p>' +
+                (d.numero ? val(d.numero, d.numero) : val(L.cpManque, '', true)));
+            h += etape(false, L.pbE3, '<p>' + rgEsc(L.pbE3t) + '</p>' + val(p.total, p.brutTotal) +
+                (d.url ? '<p>' + rgEsc(L.pbAussi) + ' <a href="' + rgEsc(d.url) + '" target="_blank" rel="noopener noreferrer">' + rgEsc(d.lien) + '</a>.</p>' : ''));
+            h += etape(!!p.trans, L.pbE4, '<p>' + rgEsc(L.pbE4t) + '</p>' + (p.trans ? val(L.confNo + ' : ' + p.trans.conf, p.trans.conf) : ''));
+            h += etape(false, L.pbE5, '<p>' + rgEsc(L.cpFiniTxt) + '</p>');
+            h += '</ol></div>';
+            if (d.facons) { h += '<details class="pr-autres"><summary>' + rgEsc(L.pbAutres) + '</summary>' + d.facons + '</details>'; }
+            return h;
         }
         // (T522) Paiement détecté dans le relevé bancaire (Plaid) : « Utiliser ce paiement » remplit la date et la référence.
         function rgDetecte(p) {

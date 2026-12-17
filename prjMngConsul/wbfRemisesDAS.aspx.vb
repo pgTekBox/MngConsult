@@ -282,7 +282,10 @@ Partial Public Class wbfRemisesDAS
             {"periode", L("bPeriode")}, {"total", L("bTotal")}, {"date", L("bDate")}, {"ref", L("bRef")},
             {"refPh", L("bRefPh")}, {"confirmer", L("bConfirmer")}, {"annuler", L("bAnnuler")},
             {"transTitre", L("bTransTitre")}, {"transmettre", L("bTransmettre")}, {"transAide", L("bTransAide")}, {"transConf", L("bTransConf")},
-            {"confNo", L("bConfNo")}, {"code", L("bCode")}, {"reinit", L("reinit")}, {"o1", L("o1")}, {"o2", L("o2")}, {"o3", L("o3")}, {"o4", L("o4")}, {"detTitre", L("detTitre")}, {"detTexte", L("detTexte")}, {"detBouton", L("detBouton")}, {"transmis", L("transmis")}, {"transmisTitre", L("transmisTitre")}, {"cpBesoin", L("cpBesoin")}, {"cpMontant", L("cpMontant")}, {"cpManque", L("cpManque")}, {"cpFini", L("cpFini")}, {"cpFiniTxt", L("cpFiniTxt")}, {"copier", L("copier")}, {"copie", L("copie")},
+            {"confNo", L("bConfNo")}, {"code", L("bCode")}, {"reinit", L("reinit")}, {"o1", L("o1")}, {"o2", L("o2")}, {"o3", L("o3")}, {"o4", L("o4")}, {"detTitre", L("detTitre")}, {"detTexte", L("detTexte")}, {"detBouton", L("detBouton")}, {"transmis", L("transmis")}, {"transmisTitre", L("transmisTitre")}, {"cpBesoin", L("cpBesoin")}, {"cpMontant", L("cpMontant")}, {"cpManque", L("cpManque")}, {"cpFini", L("cpFini")}, {"cpFiniTxt", L("cpFiniTxt")},
+            {"pbTitre", L("pbTitre")}, {"pbE1", L("pbE1")}, {"pbE1t", L("pbE1t")}, {"pbPayeeF", L("pbPayeeF")}, {"pbPayeeQ", L("pbPayeeQ")},
+            {"pbE2F", L("pbE2F")}, {"pbE2Q", L("pbE2Q")}, {"pbE2t", L("pbE2t")}, {"pbE3", L("pbE3")}, {"pbE3t", L("pbE3t")}, {"pbAussi", L("pbAussi")},
+            {"pbE4", L("pbE4")}, {"pbE4t", L("pbE4t")}, {"pbE5", L("pbE5")}, {"pbAutres", L("pbAutres")}, {"copier", L("copier")}, {"copie", L("copie")},
             {"pDate", L("pDate")}, {"pPeriode", L("pPeriode")}, {"pEmp", L("pEmp")}, {"pBrut", L("pBrut")}, {"pMontant", L("pMontant")}, {"pVide", L("pVide")}, {"lignesAide", L("lignesAide")}, {"reinitTitre", L("reinitTitre")}, {"reinitConf", L("reinitConfTrans")}, {"dest", clsTransmissionGouv.Adresse(ConnectionString, clsTransmissionGouv.TypeDas)}}
         Dim libRemb As New Dictionary(Of String, String) From {
             {"titre", L("rdBoiteTitre")}, {"intro", L("rdIntro")}, {"li1", L("rdLi1")}, {"li2", L("rdLi2")}, {"gouv", L("rdGouv")},
@@ -914,6 +917,22 @@ Partial Public Class wbfRemisesDAS
             Case "detTexte" : Return Choose3(lang, "Ce retrait correspond au total de cette remise. Utilisez-le : la date et la référence du retrait sont reprises ci-dessous, puis « Confirmer la remise ».", "This withdrawal matches this remittance’s total. Use it: the withdrawal date and reference are filled in below, then ""Confirm the remittance"".", "Este retiro corresponde al total de esta remesa. Úselo: la fecha y la referencia del retiro se copian abajo, luego «Confirmar la remesa».")
             Case "detBouton" : Return Choose3(lang, "Utiliser ce paiement", "Use this payment", "Usar este pago")
             Case "o4" : Return Choose3(lang, "Comment payer", "How to pay", "Cómo pagar")
+            ' (T532) « Payer par votre banque en ligne » en étapes
+            Case "pbTitre" : Return Choose3(lang, "Payer par votre banque en ligne", "Pay through your online banking", "Pagar en su banca en línea")
+            Case "pbE1" : Return Choose3(lang, "Ajoutez le bénéficiaire dans votre banque", "Add the payee in your bank", "Agregue el beneficiario en su banco")
+            Case "pbE1t" : Return Choose3(lang, "Une seule fois : cherchez-le dans la liste des fournisseurs de votre banque (le nom exact varie).", "Only once: look for it in your bank’s payee list (the exact name varies).", "Solo una vez: búsquelo en la lista de beneficiarios de su banco (el nombre exacto varía).")
+            Case "pbPayeeF" : Return Choose3(lang, "ARC – Retenues sur la paie (versement courant)", "CRA – Payroll deductions (current remittance)", "ARC – Retenciones sobre la nómina (remesa corriente)")
+            Case "pbPayeeQ" : Return Choose3(lang, "Revenu Québec – Retenues à la source et cotisations de l’employeur", "Revenu Québec – Source deductions and employer contributions", "Revenu Québec – Retenciones en la fuente y cotizaciones del empleador")
+            Case "pbE2F" : Return Choose3(lang, "Inscrivez votre numéro d’entreprise (RP)", "Enter your business number (RP)", "Ingrese su número de empresa (RP)")
+            Case "pbE2Q" : Return Choose3(lang, "Inscrivez votre numéro d’identification (RS)", "Enter your identification number (RS)", "Ingrese su número de identificación (RS)")
+            Case "pbE2t" : Return Choose3(lang, "C’est le numéro de compte du bénéficiaire dans votre banque.", "It is the payee account number in your bank.", "Es el número de cuenta del beneficiario en su banco.")
+            Case "pbE3" : Return Choose3(lang, "Payez le montant", "Pay the amount", "Pague el monto")
+            Case "pbE3t" : Return Choose3(lang, "Le total de la remise pour cette période, avant l’échéance, pour éviter les intérêts et la pénalité.", "The total remittance for this period, before the due date, to avoid interest and penalty.", "El total de la remesa para este período, antes del vencimiento, para evitar intereses y penalidad.")
+            Case "pbAussi" : Return Choose3(lang, "Vous pouvez aussi payer en ligne dans", "You can also pay online in", "También puede pagar en línea en")
+            Case "pbE4" : Return Choose3(lang, "Notez la confirmation", "Note the confirmation", "Anote la confirmación")
+            Case "pbE4t" : Return Choose3(lang, "Gardez le numéro de confirmation de la banque : il sert de référence à la remise.", "Keep the bank confirmation number: it is the remittance reference.", "Guarde el número de confirmación del banco: sirve de referencia a la remesa.")
+            Case "pbE5" : Return Choose3(lang, "Confirmez la remise", "Confirm the remittance", "Confirme la remesa")
+            Case "pbAutres" : Return Choose3(lang, "Autres façons de payer", "Other ways to pay", "Otras formas de pagar")
             Case "cpBesoin" : Return Choose3(lang, "Ce qu’il vous faut", "What you need", "Lo que necesita")
             Case "cpMontant" : Return Choose3(lang, "Montant à payer", "Amount to pay", "Monto a pagar")
             Case "cpManque" : Return Choose3(lang, "absent : inscrivez-le dans la fiche de la compagnie (60secPaie)", "missing: enter it in the company file (60secPaie)", "falta: ingréselo en la ficha de la compañía (60secPaie)")

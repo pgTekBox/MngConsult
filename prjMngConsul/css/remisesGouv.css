@@ -199,3 +199,12 @@ a.rm-b { text-decoration: none; display: inline-block; }
 .pr-ok { color: #1E7B34 !important; font-weight: 700; }
 .pr-attente { color: #8A97AD !important; font-style: italic; }
 .pr-annul { font: inherit; font-size: 12px; font-weight: 700; color: #A3261C; background: none; border: 0; cursor: pointer; text-decoration: underline; padding: 0; }
+/* (T532) Valeurs à copier dans les étapes, autres façons de payer repliées */
+.pr-val { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; padding: 7px 12px; background: #F6F9FE; border: 1px solid #DCE6F4; border-radius: 10px; font-size: 14px; font-weight: 700; color: #0E1F3D; width: fit-content; max-width: 100%; }
+.pr-val.manque { color: #A3261C; background: #FDF2F1; border-color: #F3C7C2; }
+.pr-etapes p a { font-weight: 800; color: #1B4F9C; text-decoration: none; }
+.pr-etapes p a:hover { text-decoration: underline; }
+.pr-boite + .pr-autres { margin-top: 12px; }
+.pr-autres { border: 1px solid #E3E9F2; border-radius: 14px; background: #fff; padding: 10px 14px; }
+.pr-autres summary { cursor: pointer; font-weight: 800; font-size: 13.5px; color: #1B4F9C; }
+.pr-autres[open] summary { margin-bottom: 8px; }
