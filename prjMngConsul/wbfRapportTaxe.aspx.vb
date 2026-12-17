@@ -462,6 +462,22 @@ Partial Public Class wbfRapportTaxe
     ''' (T493) La fenêtre d'un rapport vient de se fermer : la page se relit (le rapport a pu
     ''' y être recalculé, remis ou produit). Avec une date, cette période devient celle affichée.
     ''' </summary>
+    ''' <summary>
+    ''' Dans la fenêtre (?popup=1) : après une transmission, une remise, une production ou une réinitialisation,
+    ''' la liste des rapports de la page derrière se relit tout de suite (rafraichirListeTaxes), sans attendre
+    ''' la fermeture de la fenêtre.
+    ''' </summary>
+    Private Sub ListeParentAJour()
+        If Not EnFenetre Then Return
+        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "listeParent",
+            "try { var p = window.parent; if (p && p !== window && typeof p.rafraichirListeTaxes === 'function') { p.rafraichirListeTaxes(); } } catch (e) { }", True)
+    End Sub
+
+    ''' <summary>Relit la liste des rapports seulement (fenêtre fermée, ou action faite dans la fenêtre).</summary>
+    Protected Sub btnRafraichirListe_Click(sender As Object, e As EventArgs)
+        AfficherListe()
+    End Sub
+
     Protected Sub btnChoisirRapport_Click(sender As Object, e As EventArgs)
         Dim d As Date
         If Date.TryParseExact(hfDateRapport.Value, "yyyy-MM-dd", Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, d) Then
@@ -529,7 +545,7 @@ Partial Public Class wbfRapportTaxe
                 " — " & L("lblTVQ") & " : " & FormatMontant(Convert.ToDecimal(res("TVQ_Remise"))) &
                 " — " & L("lblTotal") & " : " & FormatMontant(Convert.ToDecimal(res("TotalRemis"))))
 
-            If EnFenetre Then ChargerRapport() Else AfficherListe()
+            If EnFenetre Then ChargerRapport() : ListeParentAJour() Else AfficherListe()
         Catch ex As Exception
             ShowStatus("danger", L("msgErreurRemise") & ex.Message)
         End Try
@@ -589,6 +605,7 @@ Partial Public Class wbfRapportTaxe
             End Using
             ShowStatus("success", Choose3(CurrentLang, "Rapport réinitialisé : vous pouvez le remettre et le transmettre de nouveau.",
                 "Report reset: you can remit and file it again.", "Informe restablecido: puede remitirlo y transmitirlo de nuevo."))
+            ListeParentAJour()
         Catch ex As Exception
             ShowStatus("danger", ex.Message)
         End Try
@@ -860,6 +877,7 @@ Partial Public Class wbfRapportTaxe
                 If(Convert.ToBoolean(r("Existait")), "Ya transmitida: confirmación {0}, código de pago {1}.", "Transmitida (simulación): confirmación {0}, código de pago {1}.")),
                 r("NumeroConfirmation"), r("CodePaiement")))
             ChargerRapport()
+            ListeParentAJour()
         Catch ex As Exception
             ShowStatus("danger", ex.Message)
         End Try
@@ -1311,6 +1329,7 @@ Partial Public Class wbfRapportTaxe
             End Using
             ShowStatus("success", L("msgProduiteOk"))
             ChargerRapport()
+            ListeParentAJour()
         Catch ex As Exception
             ShowStatus("danger", ex.Message)
         End Try

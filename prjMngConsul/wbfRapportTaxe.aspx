@@ -271,6 +271,11 @@
                     <telerik:AjaxUpdatedControl ControlID="phStatus" />
                 </UpdatedControls>
             </telerik:AjaxSetting>
+            <telerik:AjaxSetting AjaxControlID="btnRafraichirListe">
+                <UpdatedControls>
+                    <telerik:AjaxUpdatedControl ControlID="pnlListe" />
+                </UpdatedControls>
+            </telerik:AjaxSetting>
             <telerik:AjaxSetting AjaxControlID="btnChoisirRapport">
                 <UpdatedControls>
                     <telerik:AjaxUpdatedControl ControlID="phReport" LoadingPanelID="ralp" />
@@ -351,10 +356,12 @@
             <asp:HiddenField ID="hfDateRapport" runat="server" ClientIDMode="Static" />
             <%-- (T496) Le rapport visé par les boutons Remettre / Annuler la remise de la liste --%>
             <asp:HiddenField ID="hfRapportId" runat="server" ClientIDMode="Static" />
-            <asp:Button ID="btnAnnulerRemiseRapport" runat="server" ClientIDMode="Static" Style="display:none"
+            <asp:Button ID="btnAnnulerRemiseRapport" runat="server" Style="display:none"
                 OnClick="btnAnnulerRemiseRapport_Click" CausesValidation="false" />
-            <asp:Button ID="btnChoisirRapport" runat="server" ClientIDMode="Static" Style="display:none"
+            <asp:Button ID="btnChoisirRapport" runat="server" Style="display:none"
                 OnClick="btnChoisirRapport_Click" CausesValidation="false" />
+            <asp:Button ID="btnRafraichirListe" runat="server" Style="display:none"
+                OnClick="btnRafraichirListe_Click" CausesValidation="false" />
         </div>
         </asp:PlaceHolder>
         <%-- Le rapport choisi dans la liste s'ouvre dans cette fenêtre (wbfRapportTaxe?date=…&popup=1) --%>
@@ -386,13 +393,16 @@
                     appConfirm(msg).then(function (ok) {
                         if (!ok) { return; }
                         document.getElementById('hfRapportId').value = id;
-                        document.getElementById('btnAnnulerRemiseRapport').click();
+                        document.getElementById('<%= btnAnnulerRemiseRapport.ClientID %>').click();
                     });
                 }
                 // Fenêtre fermée : le rapport a pu être recalculé, remis ou produit → la page se relit (AJAX).
-                function rapportTaxeFerme() {
-                    document.getElementById('hfDateRapport').value = '';
-                    document.getElementById('btnChoisirRapport').click();
+                function rapportTaxeFerme() { rafraichirListeTaxes(); }
+                // Appelée aussi par la fenêtre après une transmission, une remise, une production ou une réinitialisation.
+                function rafraichirListeTaxes() {
+                    // (identifiant réel, pas « Static » : sinon l'envoi AJAX ne retrouve pas le bouton et Telerik plante)
+                    var b = document.getElementById('<%= btnRafraichirListe.ClientID %>');
+                    if (b) { b.click(); }
                 }
             </script>
         </telerik:RadCodeBlock>
