@@ -507,7 +507,11 @@ Public Class wbfReleve
         If org = "CNESST" Then
             sb.Append(" · ").Append(Lien("wbfCNESST.aspx?a=" & (CDate(r("DateMouvement")).Year - 1), L("gouvLienCnesst")))
         ElseIf Not IsDBNull(r("RapportFin")) Then
-            sb.Append(" · ").Append(Lien("wbfRapportTaxe.aspx?date=" & CDate(r("RapportFin")).ToString("yyyy-MM-dd"), L("gouvLienRapport")))
+            ' Le rapport s'ouvre dans une fenêtre par-dessus le relevé ; le relevé se relit après une remise
+            ' et à la fermeture (rbRapportTaxe). Le lien reste un vrai lien (nouvel onglet, clic du milieu).
+            Dim d As String = CDate(r("RapportFin")).ToString("yyyy-MM-dd")
+            sb.Append(" · <a href=""").Append(H("wbfRapportTaxe.aspx?date=" & d)).Append(""" onclick=""").
+               Append(H("return rbRapportTaxe(event, '" & d & "');")).Append(""">").Append(H(L("gouvLienRapport"))).Append("</a>")
         Else
             sb.Append(" · ").Append(Lien("wbfRapportTaxe.aspx", L("gouvLienTaxes"))).Append(" · ").Append(Lien("wbfRemisesDAS.aspx", L("gouvLienDas")))
         End If
@@ -689,7 +693,7 @@ Public Class wbfReleve
                                 "mConfDelier", "mRegleOk", "mPartiel", "mChargement",
                                 "mLigneMontant", "mDejaRelie", "mResteARelier", "mRetirer", "mConfRetirer", "mTropGrand",
                                 "mInscrire", "mInscrireAide", "mCompte", "mChoisirCompte", "mLibelle", "mMontant", "mInscrireBtn",
-                                "mToutRelie", "mVerrou", "mSuggere", "mDepasse"}
+                                "mToutRelie", "mVerrou", "mSuggere", "mDepasse", "mRapportTitre"}
         Dim d As New Dictionary(Of String, String)
         For Each c As String In cles
             d(c) = L(c)
@@ -908,6 +912,7 @@ Public Class wbfReleve
             Case "mEncaisser" : Return Choose3(lang, "Encaisser et relier", "Receive and link", "Cobrar y vincular")
             Case "mPayer" : Return Choose3(lang, "Payer et relier", "Pay and link", "Pagar y vincular")
             Case "mFermer" : Return Choose3(lang, "Fermer", "Close", "Cerrar")
+            Case "mRapportTitre" : Return Choose3(lang, "Rapport de remise de taxes", "Tax remittance report", "Informe de remesa de impuestos")
             Case "mEchue" : Return Choose3(lang, "échéance", "due", "vencimiento")
             Case "mReste" : Return Choose3(lang, "reste", "balance", "saldo")
             Case "mErreur" : Return Choose3(lang, "Erreur", "Error", "Error")

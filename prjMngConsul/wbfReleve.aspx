@@ -150,6 +150,11 @@
     /* La fenêtre « Relier » */
     .rb-fond { position: fixed; inset: 0; background: rgba(14,31,61,.45); display: none; align-items: flex-start; justify-content: center; z-index: 10000; padding: 6vh 16px; box-sizing: border-box; overflow: auto }
     .rb-fond.ouvert { display: flex }
+    /* Le rapport de taxe (wbfRapportTaxe ?popup=1) dans une fenêtre par-dessus le relevé */
+    .rb-boite.rt { max-width: 1150px; height: 88vh; padding: 0; overflow: hidden; display: flex; flex-direction: column }
+    .rb-boite.rt .rb-rt-tete { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; border-bottom: 1px solid #E6EAF2 }
+    .rb-boite.rt .rb-rt-tete b { font-size: 16px; font-weight: 800 }
+    .rb-boite.rt iframe { flex: 1; width: 100%; border: 0 }
     .rb-boite { width: 100%; max-width: 760px; background: #fff; border-radius: 24px; padding: 22px 24px; box-shadow: 0 20px 60px rgba(14,31,61,.3); color: #0E1F3D }
     .rb-boite h2 { margin: 0 0 4px; font-size: 22px; font-weight: 800 }
     .rb-ligne { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; padding: 12px 14px; border-radius: 16px; background: #F2F5F9; margin: 10px 0 16px }
@@ -311,6 +316,14 @@
         </div>
     </div>
 
+    <%-- Le rapport de taxe d'un paiement gouvernemental détecté (lien de l'étiquette, T524). --%>
+    <div id="rbRtFond" class="rb-fond" onclick="if (event.target === this) rbRapportFermer();">
+        <div class="rb-boite rt" role="dialog" aria-modal="true" aria-labelledby="rbRtTitre">
+            <div class="rb-rt-tete"><b id="rbRtTitre"></b><button type="button" class="rb-act" id="rbRtFermer" onclick="rbRapportFermer()"></button></div>
+            <iframe id="rbRtCadre" title="" src="about:blank"></iframe>
+        </div>
+    </div>
+
       <%-- =====================================================
        JAVASCRIPT
   ===================================================== --%>
@@ -366,6 +379,27 @@
       }
       function rbMessage(t) { var m = document.getElementById('rbMsg'); m.textContent = t || ''; m.style.display = t ? 'block' : 'none'; }
       function rbRafraichir() { fcChip('refresh', '1'); }
+
+      // Le rapport de taxe dans une fenêtre par-dessus le relevé. La page du rapport appelle
+      // rafraichirListeTaxes() après une remise, une transmission ou une réinitialisation : le relevé
+      // se relit tout de suite (étiquette et statut de la ligne), et encore à la fermeture.
+      function rbRapportTaxe(e, d) {
+          if (e && (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1)) { return true; }
+          document.getElementById('rbRtTitre').textContent = RB.mRapportTitre;
+          document.getElementById('rbRtFermer').textContent = RB.mFermer;
+          document.getElementById('rbRtCadre').src = 'wbfRapportTaxe.aspx?popup=1&date=' + encodeURIComponent(d);
+          document.getElementById('rbRtFond').classList.add('ouvert');
+          return false;
+      }
+      function rbRapportFermer() {
+          var f = document.getElementById('rbRtFond');
+          if (!f.classList.contains('ouvert')) { return; }
+          f.classList.remove('ouvert');
+          document.getElementById('rbRtCadre').src = 'about:blank';
+          rbRafraichir();
+      }
+      window.rafraichirListeTaxes = rbRafraichir;
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { rbRapportFermer(); } });
       // La fenêtre reste ouverte tant qu'il reste un montant à relier ; la liste se
       // recharge à la fermeture si quelque chose a changé.
       var rbChange = false;
