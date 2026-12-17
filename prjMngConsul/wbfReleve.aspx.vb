@@ -511,14 +511,18 @@ Public Class wbfReleve
         ' (T525) Un dépôt (montant négatif) de Revenu Québec ou de l'ARC : un remboursement de taxes
         Dim depot As Boolean = r.Table.Columns.Contains("Montant") AndAlso Not IsDBNull(r("Montant")) AndAlso Convert.ToDecimal(r("Montant")) < 0D
         If depot Then
-            sb.Append(H(L("gouvRemb" & org)))
+            ' Revenu Québec / l'ARC sans rapport de taxe du même montant : peut-être un excédent de DAS (ou
+            ' autre crédit) ; libellé neutre « Dépôt de … détecté » et liens vers le Rapport de taxes ET les Remises DAS.
+            Dim neutre As Boolean = (org <> "CNESST" AndAlso IsDBNull(r("RapportFin")))
+            sb.Append(H(L(If(neutre, "gouvDepot", "gouvRemb") & org)))
             If org = "CNESST" Then
                 ' (T526) La page CNESST de l'année d'avant : la réception s'y confirme avec ce dépôt
                 sb.Append(" · ").Append(Lien("wbfCNESST.aspx?a=" & (CDate(r("DateMouvement")).Year - 1), L("gouvLienRembCnesst"), "CNESST", ""))
             ElseIf Not IsDBNull(r("RapportFin")) Then
                 sb.Append(" · ").Append(Lien("wbfRapportTaxe.aspx?date=" & CDate(r("RapportFin")).ToString("yyyy-MM-dd"), L("gouvLienRemb"), L("mRapportTitre"), ""))
             Else
-                sb.Append(" · ").Append(Lien("wbfRapportTaxe.aspx", L("gouvLienTaxes"), L("gouvLienTaxes"), "wbfRapportTaxe.aspx?fenetre=1"))
+                sb.Append(" · ").Append(Lien("wbfRapportTaxe.aspx", L("gouvLienTaxes"), L("gouvLienTaxes"), "wbfRapportTaxe.aspx?fenetre=1")).
+                   Append(" · ").Append(Lien("wbfRemisesDAS.aspx", L("gouvLienDas"), L("gouvLienDas"), ""))
             End If
             Return sb.Append("</em>").ToString()
         End If
@@ -812,6 +816,8 @@ Public Class wbfReleve
             Case "gouvLienRapport" : Return Choose3(lang, "confirmer la remise dans le rapport de taxe", "confirm the remittance in the tax report", "confirmar la remesa en el informe de impuestos")
             Case "gouvRembRQ" : Return Choose3(lang, "Remboursement de Revenu Québec détecté", "Refund from Revenu Québec detected", "Reembolso de Revenu Québec detectado")
             Case "gouvRembARC" : Return Choose3(lang, "Remboursement de l’ARC détecté", "Refund from the CRA detected", "Reembolso de la ARC detectado")
+            Case "gouvDepotRQ" : Return Choose3(lang, "Dépôt de Revenu Québec détecté", "Deposit from Revenu Québec detected", "Depósito de Revenu Québec detectado")
+            Case "gouvDepotARC" : Return Choose3(lang, "Dépôt de l’ARC détecté", "Deposit from the CRA detected", "Depósito de la ARC detectado")
             Case "gouvRembCNESST" : Return Choose3(lang, "Remboursement de la CNESST détecté", "Refund from the CNESST detected", "Reembolso de la CNESST detectado")
             Case "gouvLienRembCnesst" : Return Choose3(lang, "confirmer la réception dans la page CNESST", "confirm the receipt on the CNESST page", "confirmar la recepción en la página CNESST")
             Case "gouvLienRemb" : Return Choose3(lang, "confirmer la réception dans le rapport de taxe", "confirm the receipt in the tax report", "confirmar la recepción en el informe de impuestos")
