@@ -162,6 +162,10 @@ Partial Public Class wbfRapportTaxe
 
         ' Bloc TPS / TVQ (Literal de libellés statiques)
         SetLiteral(Me, "litDetailTitre", L("detailTitre"))
+        ' Onglets de la fenêtre du rapport
+        SetLiteral(Me, "litOnglet1", L("detailTitre"))
+        SetLiteral(Me, "litOnglet2", Choose3(CurrentLang, "Votre déclaration, ligne par ligne", "Your return, line by line", "Su declaración, línea por línea"))
+        SetLiteral(Me, "litOnglet3", Choose3(CurrentLang, "Détail des écritures", "Entry details", "Detalle de los asientos"))
         SetLiteral(Me, "litListeTitre", L("listeTitre"))
         SetLiteral(Me, "litTPSTitre", L("tpsTitre"))
         SetLiteral(Me, "litTPSPercueLbl", L("percueVentes"))
@@ -842,6 +846,9 @@ Partial Public Class wbfRapportTaxe
         End Try
     End Sub
 
+    ''' <summary>Le bloc « Transmission au gouvernement » construit par Declaration(), affiché dans le 1er onglet.</summary>
+    Private _declTrans As String = ""
+
     Private Function Declaration(r As DataRow, debut As Date, fin As Date, statut As String) As String
         _declDebut = debut : _declFin = fin
         Dim lg As String = CurrentLang
@@ -949,6 +956,8 @@ Partial Public Class wbfRapportTaxe
         Dim trs As DataTable = clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeTaxe, "RT:" & RapportId)
         If trs.Rows.Count > 0 Then tr = trs.Rows(0)
         Dim org As String = If(estQc, "Revenu Québec", T("l’ARC", "the CRA", "la ARC"))
+        ' Le bloc de la transmission va dans le 1er onglet (litTransmission) : on le découpe ci-dessous.
+        Dim posTrans As Integer = sb.Length
         sb.Append("<div class=""dl-trans").Append(If(tr IsNot Nothing, " fait", "")).Append("""><h4>").
            Append(H(T("Transmission au gouvernement", "Filing with the government", "Transmisión al gobierno"))).Append(" <span class=""dl-sim"">SIMULATION</span></h4>")
         If tr IsNot Nothing Then
@@ -969,9 +978,9 @@ Partial Public Class wbfRapportTaxe
                 "File this return with {0}? Simulation: it will be emailed to {1}, with a mock confirmation number and payment code. A return is filed only once.",
                 "¿Transmitir esta declaración a {0}? Simulación: se enviará por correo a {1}, con un número de confirmación y un código de pago ficticios. Una declaración se transmite una sola vez."),
                 org, clsTransmissionGouv.Adresse(ConnectionString, clsTransmissionGouv.TypeTaxe))
-            sb.Append("<p class=""dl-note"">").Append(H(T("Envoie la déclaration ci-dessus et reçoit un numéro de confirmation et un code de paiement. En attendant l’autorisation du gouvernement, c’est une simulation : la déclaration part par courriel.",
-                "Sends the return above and receives a confirmation number and a payment code. Until the government authorizes it, this is a simulation: the return is sent by email.",
-                "Envía la declaración anterior y recibe un número de confirmación y un código de pago. Hasta la autorización del gobierno, es una simulación: la declaración se envía por correo."))).Append("</p>")
+            sb.Append("<p class=""dl-note"">").Append(H(T("Envoie la déclaration (onglet « Votre déclaration, ligne par ligne ») et reçoit un numéro de confirmation et un code de paiement. En attendant l’autorisation du gouvernement, c’est une simulation : la déclaration part par courriel.",
+                "Sends the return (""Your return, line by line"" tab) and receives a confirmation number and a payment code. Until the government authorizes it, this is a simulation: the return is sent by email.",
+                "Envía la declaración (pestaña «Su declaración, línea por línea») y recibe un número de confirmación y un código de pago. Hasta la autorización del gobierno, es una simulación: la declaración se envía por correo."))).Append("</p>")
             sb.Append("<button type=""button"" class=""dl-btn"" onclick=""").Append(H("dlTransmettre(" & HttpUtility.JavaScriptStringEncode(conf, True) & ")")).Append(""">").
                Append(H(String.Format(T("Transmettre à {0}", "File with {0}", "Transmitir a {0}"), org))).Append("</button>")
         End If
@@ -985,6 +994,8 @@ Partial Public Class wbfRapportTaxe
                Append(H(T("Réinitialiser (test)", "Reset (test)", "Restablecer (prueba)"))).Append("</button></div>")
         End If
         sb.Append("</div>")
+        _declTrans = sb.ToString(posTrans, sb.Length - posTrans)
+        sb.Length = posTrans
 
         ' Le paiement par la banque en ligne (rapport pas encore remis, solde à payer)
         If statut <> "PAYE" AndAlso solde > 0D Then
@@ -1271,6 +1282,7 @@ Partial Public Class wbfRapportTaxe
         Dim total As Decimal = Convert.ToDecimal(r("TotalARemettre"))
         ' (T513) La déclaration ligne par ligne, à recopier dans Mon dossier, et le paiement
         litDeclaration.Text = Declaration(r, debut, fin, statut)
+        litTransmission.Text = _declTrans
         Dim terminee As Boolean = fin < Date.Today
         btnProduite.Visible = (statut = "BROUILLON" AndAlso total <= 0D AndAlso terminee)
         btnProduite.Text = L("btnProduite")
@@ -1290,9 +1302,13 @@ Partial Public Class wbfRapportTaxe
             rpDetail.DataSource = detail
             rpDetail.DataBind()
             phDetail.Visible = True
+            litSansDetail.Text = ""
             SetLiteral(Me, "litDetailNote", NoteDetail(statut, r, detail))
         Else
             phDetail.Visible = False
+            litSansDetail.Text = "<div class=""tax-card""><p class=""rt-vide"">" & Server.HtmlEncode(Choose3(CurrentLang,
+                "Aucune écriture n’entre dans le calcul de cette période.", "No entry is included in this period’s calculation.",
+                "Ningún asiento entra en el cálculo de este período.")) & "</p></div>"
         End If
 
         ' (T493) La liste, après le calcul : le rapport affiché y est à jour et surligné.

@@ -219,6 +219,15 @@
         .dl-paie a { font-weight: 800; color: #1B4F9C; text-decoration: none }
         .dl-paie a:hover { text-decoration: underline }
         /* (T514) Transmission au gouvernement (simulation) */
+        /* Onglets de la fenêtre du rapport */
+        .rt-onglets { display: flex; gap: 6px; margin: 0 0 14px; border-bottom: 2px solid #E3E9F2 }
+        .rt-onglet { font: inherit; font-weight: 700; font-size: 14px; color: #5B6B86; background: transparent; border: 0; border-bottom: 3px solid transparent;
+                     margin-bottom: -2px; padding: 10px 16px; cursor: pointer; border-radius: 10px 10px 0 0 }
+        .rt-onglet:hover { color: #1B4F9C; background: #F4F7FB }
+        .rt-onglet.on { color: #1B4F9C; border-bottom-color: #1B4F9C }
+        .rt-panneau { display: none }
+        .rt-panneau.on { display: block }
+        .rt-vide { color: #5B6B86; font-size: 14px }
         .dl-trans { margin-top: 16px; padding: 14px 16px; border-radius: 18px; background: #EEF3FB }
         .dl-trans.fait { background: #E3F3EA }
         .dl-trans h4 { margin: 0 0 6px; font-size: 14px; font-weight: 800; color: #0E1F3D }
@@ -391,6 +400,17 @@
 
         <asp:PlaceHolder ID="phReport" runat="server">
 
+            <%-- Onglets de la fenêtre : 1 = détail du rapport (+ transmission), 2 = déclaration
+                 ligne par ligne (+ paiement), 3 = détail des écritures. L'onglet choisi est gardé
+                 dans hfOnglet, qui survit aux envois partiels (RadAjax) de la fenêtre. --%>
+            <asp:HiddenField ID="hfOnglet" runat="server" ClientIDMode="Static" Value="1" />
+            <div class="rt-onglets" role="tablist">
+                <button type="button" class="rt-onglet" data-o="1" role="tab" onclick="rtOnglet(1)"><asp:Literal ID="litOnglet1" runat="server" /></button>
+                <button type="button" class="rt-onglet" data-o="2" role="tab" onclick="rtOnglet(2)"><asp:Literal ID="litOnglet2" runat="server" /></button>
+                <button type="button" class="rt-onglet" data-o="3" role="tab" onclick="rtOnglet(3)"><asp:Literal ID="litOnglet3" runat="server" /></button>
+            </div>
+
+            <div class="rt-panneau" data-o="1" role="tabpanel">
             <!-- Bloc TPS / TVQ -->
             <div class="tax-card">
                 <h3>
@@ -451,11 +471,19 @@
                     <strong><asp:Literal ID="litRemiseFaiteLbl" runat="server" /> <asp:Literal ID="litDatePaiement" runat="server" /></strong>
                     <asp:Literal ID="litRefSepLbl" runat="server" /> <asp:Literal ID="litReference" runat="server" />
                 </asp:Panel>
+
+                <%-- (T514) La transmission au gouvernement (simulation) --%>
+                <asp:Literal ID="litTransmission" runat="server" />
+            </div>
             </div>
 
+            <div class="rt-panneau" data-o="2" role="tabpanel">
             <%-- (T513) La déclaration ligne par ligne + les renseignements de paiement --%>
             <asp:Literal ID="litDeclaration" runat="server" />
+            </div>
 
+            <div class="rt-panneau" data-o="3" role="tabpanel">
+            <asp:Literal ID="litSansDetail" runat="server" />
             <!-- Détail des écritures -->
             <asp:PlaceHolder ID="phDetail" runat="server" Visible="false">
                 <div class="tax-card">
@@ -490,6 +518,7 @@
                     </table>
                 </div>
             </asp:PlaceHolder>
+            </div>
 
             <%-- (T497) Les montants du rapport affiché, pour la boîte « Confirmer la remise » --%>
             <asp:HiddenField ID="hfRemiseJson" runat="server" ClientIDMode="Static" />
@@ -619,6 +648,17 @@
             else { dlCopierVieux(v); fini(); }
         }
         // (T514) Transmettre la déclaration (simulation), après confirmation.
+        // Onglets de la fenêtre du rapport (l'onglet choisi est gardé dans hfOnglet)
+        function rtOnglet(n) {
+            var h = document.getElementById('hfOnglet');
+            n = String(n || (h && h.value) || '1');
+            if (!document.querySelector('.rt-panneau[data-o="' + n + '"]')) { n = '1'; }
+            if (h) { h.value = n; }
+            document.querySelectorAll('.rt-onglet').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-o') === n); b.setAttribute('aria-selected', b.getAttribute('data-o') === n); });
+            document.querySelectorAll('.rt-panneau').forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-o') === n); });
+        }
+        document.addEventListener('DOMContentLoaded', function () { rtOnglet(); });
+        if (window.Sys && Sys.Application) { Sys.Application.add_load(function () { rtOnglet(); }); }
         function dlTransmettre(msg) {
             appConfirm(msg).then(function (ok) { if (ok) { var b = document.getElementById('btnTransmettre'); if (b) { b.click(); } } });
         }

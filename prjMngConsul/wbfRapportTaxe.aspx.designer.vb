@@ -122,6 +122,18 @@ Partial Public Class wbfRapportTaxe
     Protected WithEvents litDocBouton As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents litDoc As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents litDeclaration As Global.System.Web.UI.WebControls.Literal
+
+    Protected WithEvents hfOnglet As Global.System.Web.UI.WebControls.HiddenField
+
+    Protected WithEvents litOnglet1 As Global.System.Web.UI.WebControls.Literal
+
+    Protected WithEvents litOnglet2 As Global.System.Web.UI.WebControls.Literal
+
+    Protected WithEvents litOnglet3 As Global.System.Web.UI.WebControls.Literal
+
+    Protected WithEvents litTransmission As Global.System.Web.UI.WebControls.Literal
+
+    Protected WithEvents litSansDetail As Global.System.Web.UI.WebControls.Literal
     Protected WithEvents btnTransmettre As Global.System.Web.UI.WebControls.Button
 
     Protected WithEvents btnReinitTest As Global.System.Web.UI.WebControls.Button
