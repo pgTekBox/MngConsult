@@ -379,6 +379,24 @@ Partial Public Class wbfRapportTaxe
             Case "btnRemettreListe" : Return Choose3(lang, "Remettre", "Remit", "Remitir")
             ' (T525) Réception d'un remboursement
             Case "btnRecuRemb" : Return Choose3(lang, "Marquer le remboursement reçu", "Mark the refund as received", "Marcar el reembolso como recibido")
+            ' (T528) Dépôts à relier et remboursements reçus, sous la liste
+            Case "rbDepotsTitre" : Return Choose3(lang, "Dépôts de Revenu Québec ou de l’ARC à relier", "Deposits from Revenu Québec or the CRA to match", "Depósitos de Revenu Québec o de la ARC por relacionar")
+            Case "rbDepotsAide" : Return Choose3(lang, "Ces dépôts du relevé bancaire n’ont pas le montant d’un rapport en remboursement (intérêts versés, rajustement du gouvernement). Choisissez le rapport qu’ils remboursent : l’écriture est passée au montant du dépôt, l’écart va en revenus d’intérêts (4200) ou en divers (6350), et la ligne du relevé est rapprochée.", "These bank statement deposits do not have the amount of a report in refund (interest paid, government adjustment). Choose the report they refund: the entry is posted at the deposit amount, the difference goes to interest income (4200) or miscellaneous (6350), and the statement line is reconciled.", "Estos depósitos del estado de cuenta no tienen el monto de un informe en reembolso (intereses pagados, ajuste del gobierno). Elija el informe que reembolsan: el asiento se registra al monto del depósito, la diferencia va a ingresos por intereses (4200) o a varios (6350), y la línea del estado de cuenta se concilia.")
+            Case "rbOrgRQ" : Return Choose3(lang, "Revenu Québec", "Revenu Québec", "Revenu Québec")
+            Case "rbOrgARC" : Return Choose3(lang, "ARC", "CRA", "ARC")
+            Case "rbRapport" : Return Choose3(lang, "Rapport :", "Report:", "Informe:")
+            Case "rbConfirmer" : Return Choose3(lang, "Confirmer la réception", "Confirm the receipt", "Confirmar la recepción")
+            Case "rbAucunRapport" : Return Choose3(lang, "Aucun rapport en remboursement à recevoir. S’il s’agit d’un excédent de DAS :", "No report in refund to receive. If it is a source deduction overpayment:", "Ningún informe en reembolso por recibir. Si es un excedente de retenciones:")
+            Case "rbLienDas" : Return Choose3(lang, "Remises DAS", "Source deductions", "Remesas de retenciones")
+            Case "rbRecuEcart" : Return Choose3(lang, "Montant reçu selon le dépôt : {0}. L’écart avec le rapport sera passé en revenus d’intérêts (4200) s’il est en plus, en divers (6350) s’il est en moins.", "Amount received per the deposit: {0}. The difference with the report will be posted to interest income (4200) if higher, to miscellaneous (6350) if lower.", "Monto recibido según el depósito: {0}. La diferencia con el informe se registrará en ingresos por intereses (4200) si es mayor, en varios (6350) si es menor.")
+            Case "rbRecusTitre" : Return Choose3(lang, "Remboursements de taxes reçus", "Tax refunds received", "Reembolsos de impuestos recibidos")
+            Case "rbRecusVide" : Return Choose3(lang, "Aucun remboursement de taxes reçu pour le moment.", "No tax refund received yet.", "Ningún reembolso de impuestos recibido por ahora.")
+            Case "rbRecuLe" : Return Choose3(lang, "Reçu le", "Received on", "Recibido el")
+            Case "rbMontantRecu" : Return Choose3(lang, "Montant reçu", "Amount received", "Monto recibido")
+            Case "rbReference" : Return Choose3(lang, "Référence", "Reference", "Referencia")
+            Case "rbAttendu" : Return Choose3(lang, "rapport : {0}", "report: {0}", "informe: {0}")
+            Case "rbStRecu" : Return Choose3(lang, "Reçu", "Received", "Recibido")
+            Case "rbStRapproche" : Return Choose3(lang, "Reçu et rapproché", "Received and reconciled", "Recibido y conciliado")
             Case "btnRecuListe" : Return Choose3(lang, "Remboursement reçu", "Refund received", "Reembolso recibido")
             Case "pillRembourse" : Return Choose3(lang, "Remboursé", "Refunded", "Reembolsado")
             Case "rembRecu" : Return Choose3(lang, "Remboursement reçu le", "Refund received on", "Reembolso recibido el")
@@ -563,7 +581,10 @@ Partial Public Class wbfRapportTaxe
         Dim ref As String = If(String.IsNullOrWhiteSpace(hfRemiseRef.Value), Nothing, hfRemiseRef.Value.Trim())
         Dim releveId As Integer = 0
         Integer.TryParse(hfReleveId.Value, releveId)
-        hfRemiseDate.Value = "" : hfRemiseRef.Value = "" : hfReleveId.Value = ""
+        ' (T528) Le montant du dépôt, quand la réception part d'un dépôt non relié
+        Dim montantRecu As Decimal = 0D
+        Decimal.TryParse(hfMontantRecu.Value, Globalization.NumberStyles.Number, Globalization.CultureInfo.InvariantCulture, montantRecu)
+        hfRemiseDate.Value = "" : hfRemiseRef.Value = "" : hfReleveId.Value = "" : hfMontantRecu.Value = ""
 
         Try
             ' (T525) Rapport en remboursement : la réception du remboursement (s1150), rapprochée du dépôt du relevé
@@ -574,6 +595,7 @@ Partial Public Class wbfRapportTaxe
                 p.Add(New SqlParameter("@RapportId", id))
                 p.Add(New SqlParameter("@DateReception", datePaie))
                 p.Add(New SqlParameter("@Reference", If(ref, CObj(DBNull.Value))))
+                p.Add(New SqlParameter("@MontantRecu", If(montantRecu > 0D, CObj(montantRecu), DBNull.Value)))
                 p.Add(New SqlParameter("@UserId", UserId))
                 Dim ds As DataSet = ExecuteSQLds("s1150RecevoirRemboursementTaxe", p)
                 If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then Throw New Exception(Choose3(CurrentLang, "réception non enregistrée.", "receipt not recorded.", "recepción no registrada."))
@@ -706,6 +728,119 @@ Partial Public Class wbfRapportTaxe
             {"total", FormatMontant(Math.Abs(dec("TotalARemettre")))}, {"ref", RefTransmission(id)},
             {"remb", dec("TotalARemettre") < 0D}}   ' (T525) remboursement : la boîte « Confirmer la réception »
         Return Newtonsoft.Json.JsonConvert.SerializeObject(d)
+    End Function
+
+    ''' <summary>
+    ''' (T528) Sous la liste des rapports : « Dépôts de Revenu Québec ou de l'ARC à relier » — les dépôts du relevé
+    ''' (s1149) qu'aucun rapport n'explique, chacun avec la liste des rapports en remboursement à recevoir et
+    ''' « Confirmer la réception » (la boîte de réception, au montant du dépôt) ; puis « Remboursements de taxes
+    ''' reçus » (s1157), avec « Annuler la réception ».
+    ''' </summary>
+    Private Function CartesRemboursements() As String
+        Dim H = Function(s As String) Server.HtmlEncode(s)
+        Dim ci = System.Globalization.CultureInfo.GetCultureInfo(PeriodeCulture())
+        Dim inv = System.Globalization.CultureInfo.InvariantCulture
+        Dim sb As New System.Text.StringBuilder()
+
+        ' Les rapports en remboursement à recevoir (toutes les périodes)
+        Dim cands As New List(Of DataRow)
+        Try
+            Using cn As New SqlConnection(ConnectionString)
+                Using cmd As New SqlCommand("dbo.s1116ListRapportsTaxe", cn)
+                    cmd.CommandType = CommandType.StoredProcedure
+                    cmd.Parameters.AddWithValue("@CompanyGUID", Company)
+                    Dim t As New DataTable()
+                    Using da As New SqlDataAdapter(cmd)
+                        da.Fill(t)
+                    End Using
+                    For Each r As DataRow In t.Rows
+                        Dim st As String = Convert.ToString(r("Statut"))
+                        If (st = "BROUILLON" OrElse st = "FINALISE") AndAlso Convert.ToDecimal(r("TotalARemettre")) < 0D AndAlso CDate(r("FinPeriode")) < Date.Today Then cands.Add(r)
+                    Next
+                End Using
+            End Using
+        Catch
+        End Try
+
+        ' Les dépôts de Revenu Québec / de l'ARC du relevé qu'aucun rapport n'explique
+        Dim depots As New List(Of DataRow)
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            Dim ds As DataSet = ExecuteSQLds("s1149ListPaiementsGouvReleve", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then
+                For Each r As DataRow In ds.Tables(0).Rows
+                    Dim org As String = Convert.ToString(r("Organisme"))
+                    If (org = "RQ" OrElse org = "ARC") AndAlso Convert.ToDecimal(r("Montant")) < 0D AndAlso IsDBNull(r("RapportFin")) Then depots.Add(r)
+                Next
+            End If
+        Catch
+        End Try
+
+        If depots.Count > 0 Then
+            sb.Append("<div class=""rt-remb""><h4>").Append(H(L("rbDepotsTitre"))).Append("</h4><p class=""aide"">").Append(H(L("rbDepotsAide"))).Append("</p>")
+            For Each dep As DataRow In depots
+                Dim m As Decimal = Math.Abs(Convert.ToDecimal(dep("Montant")))
+                Dim dt As Date = CDate(dep("DateMouvement"))
+                Dim org As String = If(Convert.ToString(dep("Organisme")) = "ARC", L("rbOrgARC"), L("rbOrgRQ"))
+                sb.Append("<div class=""dep""><span>").Append(H(dt.ToString("d MMM yyyy", ci))).Append("</span><span>").Append(H(org)).Append("</span><b>").Append(H(FormatMontant(m))).Append("</b>")
+                If cands.Count = 0 Then
+                    sb.Append("<span class=""sans"">").Append(H(L("rbAucunRapport"))).Append("</span> <a class=""rt-lien"" href=""wbfRemisesDAS.aspx"">").Append(H(L("rbLienDas"))).Append("</a>")
+                Else
+                    ' Le rapport du même montant d'abord choisi, sinon le plus proche
+                    Dim choisi As DataRow = cands.OrderBy(Function(c) Math.Abs(Math.Abs(Convert.ToDecimal(c("TotalARemettre"))) - m)).First()
+                    sb.Append("<label>").Append(H(L("rbRapport"))).Append(" <select>")
+                    For Each c As DataRow In cands
+                        Dim debut As Date = CDate(c("DebutPeriode")), fin As Date = CDate(c("FinPeriode"))
+                        Dim libelle As String = FormaterLibellePeriode(debut, fin, LirePeriode(debut))
+                        Dim attendu As Decimal = Math.Abs(Convert.ToDecimal(c("TotalARemettre")))
+                        Dim donnees As String = DonneesRemise(Convert.ToInt32(c("Id")), libelle, If(IsDBNull(c("DateLimitePaiement")), Nothing, CType(CDate(c("DateLimitePaiement")), Date?)), c)
+                        sb.Append("<option data-m=""").Append(attendu.ToString("0.00", inv)).Append(""" data-d=""").Append(H(donnees)).Append("""").
+                           Append(If(c Is choisi, " selected", "")).Append(">").Append(H(libelle & " — " & FormatMontant(attendu))).Append("</option>")
+                    Next
+                    Dim recuTxt As String = String.Format(L("rbRecuEcart"), FormatMontant(m))
+                    sb.Append("</select></label> <button type=""button"" class=""rt-btn"" onclick=""").
+                       Append(H("rtDepotRecu(this, " & Convert.ToInt32(dep("Id")) & ", '" & dt.ToString("yyyy-MM-dd") & "', '" & m.ToString("0.00", inv) & "', " & System.Web.HttpUtility.JavaScriptStringEncode(recuTxt, True) & ")")).
+                       Append(""">").Append(H(L("rbConfirmer"))).Append("</button>")
+                End If
+                sb.Append("</div>")
+            Next
+            sb.Append("</div>")
+        End If
+
+        ' Les remboursements de taxes reçus
+        Dim recus As DataTable = Nothing
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            Dim ds As DataSet = ExecuteSQLds("s1157ListRemboursementsTaxe", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then recus = ds.Tables(0)
+        Catch
+        End Try
+        sb.Append("<div class=""rt-remb""><h4>").Append(H(L("rbRecusTitre"))).Append("</h4>")
+        If recus Is Nothing OrElse recus.Rows.Count = 0 Then
+            sb.Append("<p class=""aide"">").Append(H(L("rbRecusVide"))).Append("</p>")
+        Else
+            sb.Append("<table class=""rt-liste""><thead><tr><th>").Append(H(L("listePeriode"))).Append("</th><th>").Append(H(L("rbRecuLe"))).
+               Append("</th><th class=""num"">").Append(H(L("rbMontantRecu"))).Append("</th><th>").Append(H(L("rbReference"))).Append("</th><th>").Append(H(L("listeStatut"))).
+               Append("</th><th></th></tr></thead><tbody>")
+            For Each r As DataRow In recus.Rows
+                Dim debut As Date = CDate(r("DebutPeriode")), fin As Date = CDate(r("FinPeriode"))
+                Dim libelle As String = FormaterLibellePeriode(debut, fin, LirePeriode(debut))
+                Dim recu As Decimal = Convert.ToDecimal(r("MontantRecu")), attendu As Decimal = Convert.ToDecimal(r("MontantAttendu"))
+                Dim montantTxt As String = FormatMontant(recu)
+                If recu <> attendu Then montantTxt &= " (" & String.Format(L("rbAttendu"), FormatMontant(attendu)) & ")"
+                Dim msg As String = String.Format(L("confAnnulerRemb"), libelle)
+                sb.Append("<tr><td>").Append(H(libelle)).Append("</td><td>").Append(H(If(IsDBNull(r("PayerLe")), "", CDate(r("PayerLe")).ToString("d MMM yyyy", ci)))).
+                   Append("</td><td class=""num"">").Append(H(montantTxt)).Append("</td><td>").Append(H(If(IsDBNull(r("Reference")) OrElse Convert.ToString(r("Reference")) = "", "—", Convert.ToString(r("Reference"))))).
+                   Append("</td><td><span class=""rt-pill-ok"">").Append(H(L(If(Convert.ToBoolean(r("Rapproche")), "rbStRapproche", "rbStRecu")))).Append("</span></td><td class=""act"">").
+                   Append("<button type=""button"" class=""rt-btn annul"" onclick=""").Append(H("annulerRemiseTaxe(" & Convert.ToInt32(r("Id")) & ", " & System.Web.HttpUtility.JavaScriptStringEncode(msg, True) & ")")).Append(""">").
+                   Append(H(L("btnAnnulerRemb"))).Append("</button></td></tr>")
+            Next
+            sb.Append("</tbody></table>")
+        End If
+        sb.Append("</div>")
+        Return sb.ToString()
     End Function
 
     ''' <summary>(T514) Le numéro de confirmation de la transmission du rapport : la référence proposée à la remise.</summary>
@@ -1669,6 +1804,12 @@ Partial Public Class wbfRapportTaxe
             Return
         End Try
         If EnFenetre Then Return
+        AfficherListeRapports(dt)
+        ' (T528) Sous la liste : les dépôts non reliés et les remboursements reçus
+        litListe.Text &= CartesRemboursements()
+    End Sub
+
+    Private Sub AfficherListeRapports(dt As DataTable)
         If ViewState("ExDebut") IsNot Nothing Then
             Dim exD As Date = CDate(ViewState("ExDebut")), exF As Date = CDate(ViewState("ExFin"))
             SetLiteral(Me, "litListeTitre", Server.HtmlEncode(L("listeTitre") & " — " & L("listeExercice") & " " & If(exD.Month = 1, exF.Year.ToString(), exD.Year & "-" & exF.Year)))

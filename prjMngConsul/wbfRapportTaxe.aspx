@@ -33,6 +33,18 @@
         .rt-liste tr.choisi td { background: #E8F0FC; font-weight: 600; }
         .rt-liste tr.choisi td:first-child { box-shadow: inset 3px 0 0 #1B4F9C; }
         .rt-liste tr.avenir td { color: #8A97AD; }
+        /* (T528) Remboursements : dépôts non reliés et remboursements reçus, sous la liste */
+        .rt-remb { margin-top: 18px; border-top: 1px solid #E3E9F2; padding-top: 14px; }
+        .rt-remb h4 { margin: 0 0 4px; font-size: 14.5px; color: #0E1F3D; }
+        .rt-remb .aide { margin: 0 0 10px; font-size: 12.5px; color: #5B6B85; }
+        .rt-remb .dep { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; margin-bottom: 6px;
+                        background: #F0F7FF; border: 1px solid #CFE0F5; border-radius: 8px; font-size: 13px; }
+        .rt-remb .dep b { font-variant-numeric: tabular-nums; }
+        .rt-remb .dep select { font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid #C9D3E1; border-radius: 6px; max-width: 360px; }
+        .rt-remb .dep .sans { color: #5B6B85; }
+        .rt-remb table.rt-liste tbody tr { cursor: default; }
+        .rt-pill-ok { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11.5px; font-weight: 700; background: #E6F4EA; color: #1E7B34; }
+        .rm-recu { margin: 8px 0 0; padding: 8px 10px; background: #FFF8E6; border: 1px solid #F2DDA4; border-radius: 8px; font-size: 13px; }
         .rt-liste .retard { color: #B42318; font-weight: 700; }
         .rt-liste .neg { color: #0F7A3A; }
         .rt-liste button.rt-lien { all: unset; color: #143A73; font-weight: 700; cursor: pointer; }
@@ -602,6 +614,8 @@
     <asp:HiddenField ID="hfRemiseDate" runat="server" ClientIDMode="Static" />
     <asp:HiddenField ID="hfRemiseRef" runat="server" ClientIDMode="Static" />
     <asp:HiddenField ID="hfReleveId" runat="server" ClientIDMode="Static" />
+    <%-- (T528) Montant réellement reçu (dépôt du relevé) quand il diffère du rapport --%>
+    <asp:HiddenField ID="hfMontantRecu" runat="server" ClientIDMode="Static" />
     <%-- (T514) « Transmettre à … » (simulation) : confirmé par dlTransmettre ; envoi complet de la page,
          comme btnRemiseOk (un envoi Ajax échouait en silence). --%>
     <asp:Button ID="btnTransmettre" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
@@ -653,6 +667,7 @@
             if (d.remb && window.REMB_L) { L = Object.assign({}, L, window.REMB_L); }
             var hid = document.getElementById('hfRapportId'); if (hid) { hid.value = d.id || ''; }
             var hrel = document.getElementById('hfReleveId'); if (hrel) { hrel.value = d.releveId || ''; }
+            var hmr = document.getElementById('hfMontantRecu'); if (hmr) { hmr.value = d.montantRecu || ''; }
             var lig = function (lib, val, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + rmEsc(lib) + '</td><td class="n">' + rmEsc(val) + '</td></tr>'; };
             var bloc = function (titre, perc, libA, paye, aj, libN, net) {
                 return '<tr class="rm-g"><td colspan="2">' + rmEsc(titre) + '</td></tr>' + lig(L.percue, perc) + lig(libA, '(' + paye + ')', 'moins') +
@@ -664,6 +679,7 @@
                 '<div class="rm-periode">' + rmEsc(d.periode) + (d.limite ? '<span>' + rmEsc(d.limite) + '</span>' : '') + '</div>' +
                 '<table class="rm-mt">' + bloc(L.tps, d.tpsP, L.cti, d.tpsA, d.ctiAj, L.tpsN, d.tpsN) + (L.t2 === '0' ? '' : bloc(L.tvq, d.tvqP, L.rti, d.tvqA, d.rtiAj, L.tvqN, d.tvqN)) + '</table>' +
                 '<div class="rm-total"><span>' + rmEsc(L.total) + '</span><b>' + rmEsc(d.total) + '</b></div>' +
+                (d.recuTxt ? '<p class="rm-recu">' + rmEsc(d.recuTxt) + '</p>' : '') +
                 (L.lienUrl ? '<div class="rm-lien"><a href="' + rmEsc(L.lienUrl) + '" target="_blank" rel="noopener noreferrer">' + rmEsc(L.lienTxt) +
                     ' <span aria-hidden="true">↗</span></a><span>' + rmEsc(L.lienAide) + '</span></div>' : '') +
                 '<p class="rm-intro">' + rmEsc(L.intro) + '</p><ul class="rm-li"><li>' + rmEsc(L.li1) + '</li><li>' + rmEsc(L.li2) + '</li></ul>' +
@@ -680,6 +696,17 @@
             var d = null; try { d = JSON.parse(h && h.value || 'null'); } catch (e) { }
             if (!d) { return; }
             d.releveId = releveId; d.date = date; d.ref = ref;
+            ouvrirRemise(d);
+        }
+        // (T528) Un dépôt de Revenu Québec / de l'ARC non relié : la boîte « Confirmer la réception » du rapport
+        // choisi dans la liste déroulante, avec la date et le montant du dépôt.
+        function rtDepotRecu(btn, releveId, date, montant, recuTxt) {
+            var sel = btn.parentNode.querySelector('select');
+            var o = sel && sel.options[sel.selectedIndex];
+            var d = null; try { d = JSON.parse(o && o.getAttribute('data-d') || 'null'); } catch (e) { }
+            if (!d) { return; }
+            d.releveId = releveId; d.date = date; d.montantRecu = montant;
+            if (recuTxt && Math.abs(parseFloat(o.getAttribute('data-m')) - parseFloat(montant)) >= 0.005) { d.recuTxt = recuTxt; }
             ouvrirRemise(d);
         }
         function fermerRemise() { document.getElementById('rmVoile').hidden = true; }
