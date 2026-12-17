@@ -240,8 +240,37 @@
         .dl-paie .ln .v.manque { font-weight: 600; color: #A3261C }
         .dl-paie a { font-weight: 800; color: #1B4F9C; text-decoration: none }
         .dl-paie a:hover { text-decoration: underline }
-        .dl-etapes { margin: 0; padding-left: 22px; font-size: 14px; color: #24324D; line-height: 1.5 }
-        .dl-etapes li { margin: 4px 0 }
+        /* (T530) « Produire la déclaration et obtenir le remboursement » : étapes numérotées */
+        .pr-boite { margin-top: 16px; border: 1px solid #D6E2F3; border-radius: 18px; background: #fff; overflow: hidden }
+        .pr-tete { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; background: linear-gradient(135deg, #EAF2FD, #F6F9FE); border-bottom: 1px solid #E3EBF6 }
+        .pr-tete h4 { margin: 0; font-size: 15.5px; font-weight: 800; color: #0E1F3D }
+        .pr-tete p { margin: 3px 0 0; font-size: 12.5px; color: #5B6B85 }
+        .pr-mt { text-align: right; white-space: nowrap }
+        .pr-mt span { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: #1E7B34 }
+        .pr-mt b { font-size: 22px; font-weight: 800; color: #1E7B34; font-variant-numeric: tabular-nums }
+        .pr-etapes { list-style: none; margin: 0; padding: 8px 20px 14px; counter-reset: pr }
+        .pr-etapes > li { position: relative; display: flex; gap: 14px; padding: 12px 0; counter-increment: pr }
+        .pr-etapes > li + li { border-top: 1px dashed #E3E9F2 }
+        .pr-etapes > li:not(:last-child)::after { content: ""; position: absolute; left: 14px; top: 44px; bottom: -12px; width: 2px; background: #E3E9F2 }
+        .pr-n { flex: 0 0 30px; height: 30px; border-radius: 50%; background: #1B4F9C; color: #fff; font-weight: 800; font-size: 13.5px; display: flex; align-items: center; justify-content: center; position: relative; z-index: 1 }
+        .pr-n::before { content: counter(pr) }
+        .pr-etapes > li.fait .pr-n { background: #1E7B34 }
+        .pr-etapes > li.fait .pr-n::before { content: "✓" }
+        .pr-etapes > li > div { flex: 1; min-width: 0 }
+        .pr-etapes b { display: block; font-size: 14px; color: #0E1F3D; margin: 4px 0 2px }
+        .pr-etapes p { margin: 2px 0; font-size: 13.5px; color: #44536E; line-height: 1.5 }
+        .pr-lien { display: inline-block; margin-top: 6px; font-weight: 800; font-size: 13px; color: #1B4F9C; text-decoration: none; border: 1px solid #C9D3E1; border-radius: 999px; padding: 5px 13px; background: #fff }
+        .pr-lien:hover { background: #F4F7FB }
+        .pr-conf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 4px; padding: 10px 12px; background: #F6F9FE; border: 1px solid #DCE6F4; border-radius: 12px }
+        .pr-conf label { font-size: 12.5px; font-weight: 700; color: #44536E }
+        .pr-conf input { flex: 1; min-width: 180px; font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid #C9D3E1; border-radius: 8px; color: #0E1F3D }
+        .pr-conf input:focus { outline: none; border-color: #1B4F9C; box-shadow: 0 0 0 3px rgba(27, 79, 156, .15) }
+        .pr-b { font: inherit; font-size: 13px; font-weight: 800; border: 1px solid #1B4F9C; background: #1B4F9C; color: #fff; border-radius: 999px; padding: 7px 15px; cursor: pointer }
+        .pr-b:hover { background: #163F7D }
+        .pr-b.sec { background: #fff; color: #1B4F9C; border-color: #C9D3E1 }
+        .pr-b.sec:hover { background: #F4F7FB }
+        .pr-ok { color: #1E7B34 !important; font-weight: 700 }
+        .pr-attente { color: #8A97AD !important; font-style: italic }
         .dl-dossier { margin: -6px 0 12px }
         .dl-dossier a { display: inline-block; font-weight: 800; font-size: 13.5px; color: #1B4F9C; text-decoration: none; border: 1px solid #C9D3E1; border-radius: 999px; padding: 6px 14px; background: #fff }
         .dl-dossier a:hover { background: #F4F7FB }
@@ -615,6 +644,9 @@
     <asp:HiddenField ID="hfRemiseDate" runat="server" ClientIDMode="Static" />
     <asp:HiddenField ID="hfRemiseRef" runat="server" ClientIDMode="Static" />
     <asp:HiddenField ID="hfReleveId" runat="server" ClientIDMode="Static" />
+    <%-- (T530) Numéro de confirmation de la déclaration (étape 3 du bloc « Produire la déclaration ») --%>
+    <asp:HiddenField ID="hfNoConfirmation" runat="server" ClientIDMode="Static" />
+    <asp:Button ID="btnConfirmation" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
     <%-- (T528) Montant réellement reçu (dépôt du relevé) quand il diffère du rapport --%>
     <asp:HiddenField ID="hfMontantRecu" runat="server" ClientIDMode="Static" />
     <%-- (T514) « Transmettre à … » (simulation) : confirmé par dlTransmettre ; envoi complet de la page,
@@ -709,6 +741,13 @@
             d.releveId = releveId; d.date = date; d.montantRecu = montant;
             if (recuTxt && Math.abs(parseFloat(o.getAttribute('data-m')) - parseFloat(montant)) >= 0.005) { d.recuTxt = recuTxt; }
             ouvrirRemise(d);
+        }
+        // (T530) Étape 3 : le numéro de confirmation, avec « Marquer comme produite » (après confirmation) ou seul.
+        function prConfirmation(produire, msg) {
+            var v = (document.getElementById('prNoConf') || {}).value || '';
+            var go = function () { document.getElementById('hfNoConfirmation').value = v.trim(); document.getElementById('btnConfirmation').click(); };
+            if (!produire) { go(); return; }
+            appConfirm(msg).then(function (ok) { if (ok) { go(); } });
         }
         function fermerRemise() { document.getElementById('rmVoile').hidden = true; }
         function confirmerRemise() {

@@ -725,7 +725,7 @@ Partial Public Class wbfRapportTaxe
             {"ctiAj", If(ctiAj = 0D, "", FormatMontant(ctiAj))}, {"tpsN", FormatMontant(tpsN)},
             {"tvqP", FormatMontant(dec("TVQ_Percue"))}, {"tvqA", FormatMontant(dec("TVQ_Payee"))},
             {"rtiAj", If(rtiAj = 0D, "", FormatMontant(rtiAj))}, {"tvqN", FormatMontant(tvqN)},
-            {"total", FormatMontant(Math.Abs(dec("TotalARemettre")))}, {"ref", RefTransmission(id)},
+            {"total", FormatMontant(Math.Abs(dec("TotalARemettre")))}, {"ref", RefRapport(id, r)},
             {"remb", dec("TotalARemettre") < 0D}}   ' (T525) remboursement : la boîte « Confirmer la réception »
         Return Newtonsoft.Json.JsonConvert.SerializeObject(d)
     End Function
@@ -850,6 +850,13 @@ Partial Public Class wbfRapportTaxe
         End If
         sb.Append("</div>")
         Return sb.ToString()
+    End Function
+
+    ''' <summary>(T530) La référence proposée : le numéro de confirmation inscrit au rapport, sinon celui de la transmission.</summary>
+    Private Function RefRapport(id As Integer, r As DataRow) As String
+        Dim lr As DataRow = If(r IsNot Nothing AndAlso r.Table.Columns.Contains("Reference") AndAlso r.Table.Columns.Contains("Statut"), r, LigneRapport(id))
+        If lr IsNot Nothing AndAlso Not IsDBNull(lr("Reference")) AndAlso Convert.ToString(lr("Reference")).Trim() <> "" Then Return Convert.ToString(lr("Reference")).Trim()
+        Return RefTransmission(id)
     End Function
 
     ''' <summary>(T514) Le numéro de confirmation de la transmission du rapport : la référence proposée à la remise.</summary>
@@ -1284,32 +1291,112 @@ Partial Public Class wbfRapportTaxe
                 "Once paid, click ""Mark as remitted"": the ERP records the remittance in your books.",
                 "Una vez pagado, haga clic en «Marcar como remitido»: el ERP registra la remesa en su contabilidad."))).Append("</p></div>")
         ElseIf statut <> "PAYE" AndAlso solde < 0D Then
-            ' Déclaration en remboursement : comment la produire dans Mon dossier, puis recevoir le remboursement
-            Dim ciP = System.Globalization.CultureInfo.GetCultureInfo(PeriodeCulture())
-            Dim per As String = debut.ToString("d MMMM yyyy", ciP) & " – " & fin.ToString("d MMMM yyyy", ciP)
-            Dim url As String = UrlMonDossier()
-            Dim lienD As String = If(url = "", H(If(estQc, T("Mon dossier pour les entreprises", "My Account for businesses", "Mon dossier para empresas"), T("Mon dossier d’entreprise de l’ARC", "CRA My Business Account", "Mi cuenta de empresa de la ARC"))),
-                "<a href=""" & H(url) & """ target=""_blank"" rel=""noopener noreferrer"">" & H(L("lienMonDossier")) & "</a>")
-            sb.Append("<div class=""dl-paie""><h4>").Append(H(T("Produire la déclaration et obtenir le remboursement", "File the return and get the refund", "Presentar la declaración y obtener el reembolso"))).Append("</h4><ol class=""dl-etapes"">")
-            sb.Append("<li>").Append(lienD).Append(H(If(estQc,
-                T(" : dans la section TPS/TVQ, choisissez « Produire une déclaration » pour la période du " & per & ".", ": in the GST/QST section, choose ""File a return"" for the period " & per & ".", ": en la sección TPS/TVQ, elija «Presentar una declaración» para el período " & per & "."),
-                T(" : dans TPS/TVH, choisissez « Produire une déclaration » pour la période du " & per & ".", ": under GST/HST, choose ""File a return"" for the period " & per & ".", ": en TPS/TVH, elija «Presentar una declaración» para el período " & per & ".")))).Append("</li>")
-            sb.Append("<li>").Append(H(String.Format(T("Recopiez les montants du tableau ci-dessus, ligne par ligne : le solde calculé en ligne doit être un remboursement de {0}.",
-                "Enter the amounts from the table above, line by line: the balance calculated online must be a refund of {0}.",
-                "Copie los montos de la tabla de arriba, línea por línea: el saldo calculado en línea debe ser un reembolso de {0}."), FormatMontant(-solde)))).Append("</li>")
-            sb.Append("<li>").Append(H(T("Transmettez la déclaration et notez le numéro de confirmation. Il n’y a rien à payer.",
-                "Submit the return and note the confirmation number. There is nothing to pay.",
-                "Transmita la declaración y anote el número de confirmación. No hay nada que pagar."))).Append("</li>")
-            sb.Append("<li>").Append(H(T("Revenez ici et cliquez « Marquer comme produite ».", "Come back here and click ""Mark as filed"".", "Vuelva aquí y haga clic en «Marcar como presentada»."))).Append("</li>")
-            sb.Append("<li>").Append(H(T("Le remboursement est versé par dépôt direct si votre compte bancaire est inscrit dans Mon dossier (sinon par chèque), habituellement quelques semaines plus tard. À son arrivée, cliquez « Marquer le remboursement reçu » (ou « Confirmer la réception avec ce dépôt » si le relevé bancaire l’a détecté).",
-                "The refund is paid by direct deposit if your bank account is registered in your online account (otherwise by cheque), usually a few weeks later. When it arrives, click ""Mark the refund as received"" (or ""Confirm the receipt with this deposit"" if the bank statement found it).",
-                "El reembolso se paga por depósito directo si su cuenta bancaria está inscrita en su cuenta en línea (si no, por cheque), normalmente unas semanas después. Cuando llegue, haga clic en «Marcar el reembolso como recibido» (o «Confirmar la recepción con este depósito» si el estado de cuenta lo detectó)."))).Append("</li>")
-            sb.Append("</ol></div>")
+            sb.Append(BlocProduireRemb(estQc, statut, solde, debut, fin, T, H, Bouton))
         End If
         sb.Append("</div>")
         _declPayer = CommentPayer(estQc, statut, solde, tr, T, H, Bouton, Brut)
         Return sb.ToString()
     End Function
+
+    ''' <summary>
+    ''' (T530) « Produire la déclaration et obtenir le remboursement » : cinq étapes numérotées (faites en vert
+    ''' une fois la déclaration produite), le numéro de confirmation de Mon dossier saisi à l'étape 3 (gardé
+    ''' dans la référence du rapport : s0994 à la production, s1159 ensuite ; repris à la réception).
+    ''' </summary>
+    Private Function BlocProduireRemb(estQc As Boolean, statut As String, solde As Decimal, debut As Date, fin As Date,
+                                      T As Func(Of String, String, String, String), H As Func(Of String, String),
+                                      Bouton As Func(Of String, String)) As String
+        Dim ciP = System.Globalization.CultureInfo.GetCultureInfo(PeriodeCulture())
+        Dim per As String = debut.ToString("d MMMM yyyy", ciP) & " – " & fin.ToString("d MMMM yyyy", ciP)
+        Dim url As String = UrlMonDossier()
+        Dim produite As Boolean = (statut = "FINALISE")
+        Dim terminee As Boolean = fin < Date.Today
+        Dim lr As DataRow = LigneRapport(RapportId)
+        Dim noConf As String = If(lr Is Nothing OrElse IsDBNull(lr("Reference")), "", Convert.ToString(lr("Reference")))
+        If noConf = "" AndAlso Not produite Then noConf = RefTransmission(RapportId)
+        Dim nomDossier As String = If(estQc, T("Mon dossier pour les entreprises", "My Account for businesses", "Mon dossier para empresas"),
+                                             T("Mon dossier d’entreprise de l’ARC", "CRA My Business Account", "Mi cuenta de empresa de la ARC"))
+
+        Dim sb As New System.Text.StringBuilder("<div class=""pr-boite"">")
+        sb.Append("<div class=""pr-tete""><div><h4>").Append(H(T("Produire la déclaration et obtenir le remboursement", "File the return and get the refund", "Presentar la declaración y obtener el reembolso"))).
+           Append("</h4><p>").Append(H(T("Période du ", "Period ", "Período del ") & per)).Append("</p></div><div class=""pr-mt""><span>").
+           Append(H(T("Remboursement attendu", "Expected refund", "Reembolso esperado"))).Append("</span><b>").Append(H(FormatMontant(-solde))).Append("</b></div></div><ol class=""pr-etapes"">")
+        Dim Etape = Sub(fait As Boolean, titre As String, corps As String)
+                        sb.Append("<li").Append(If(fait, " class=""fait""", "")).Append("><span class=""pr-n""></span><div><b>").Append(H(titre)).Append("</b>").Append(corps).Append("</div></li>")
+                    End Sub
+        ' 1. Ouvrir Mon dossier
+        Etape(produite, T("Ouvrez ", "Open ", "Abra ") & nomDossier,
+              "<p>" & H(If(estQc, T("Dans la section TPS/TVQ, choisissez « Produire une déclaration » pour cette période.", "In the GST/QST section, choose ""File a return"" for this period.", "En la sección TPS/TVQ, elija «Presentar una declaración» para este período."),
+                               T("Dans TPS/TVH, choisissez « Produire une déclaration » pour cette période.", "Under GST/HST, choose ""File a return"" for this period.", "En TPS/TVH, elija «Presentar una declaración» para este período."))) & "</p>" &
+              If(url = "", "", "<a class=""pr-lien"" href=""" & H(url) & """ target=""_blank"" rel=""noopener noreferrer"">" & H(L("lienMonDossier")) & " ↗</a>"))
+        ' 2. Recopier les montants
+        Etape(produite, T("Recopiez les montants", "Enter the amounts", "Copie los montos"),
+              "<p>" & H(String.Format(T("Ligne par ligne, depuis le tableau ci-dessus (boutons « Copier »). Le solde calculé en ligne doit être un remboursement de {0}.",
+                                        "Line by line, from the table above (""Copy"" buttons). The balance calculated online must be a refund of {0}.",
+                                        "Línea por línea, desde la tabla de arriba (botones «Copiar»). El saldo calculado en línea debe ser un reembolso de {0}."), FormatMontant(-solde))) & "</p>")
+        ' 3. Transmettre et inscrire le numéro de confirmation
+        Dim c3 As New System.Text.StringBuilder("<p>")
+        c3.Append(H(T("Transmettez la déclaration (il n’y a rien à payer), puis inscrivez ici le numéro de confirmation affiché par Mon dossier.",
+                      "Submit the return (there is nothing to pay), then enter here the confirmation number shown by your online account.",
+                      "Transmita la declaración (no hay nada que pagar) y luego ingrese aquí el número de confirmación que muestra su cuenta en línea."))).Append("</p>")
+        If produite OrElse terminee Then
+            c3.Append("<div class=""pr-conf""><label for=""prNoConf"">").Append(H(T("Numéro de confirmation", "Confirmation number", "Número de confirmación"))).Append("</label>").
+               Append("<input type=""text"" id=""prNoConf"" maxlength=""100"" autocomplete=""off"" value=""").Append(H(noConf)).Append(""" placeholder=""").Append(H(T("ex. : 1234567890", "e.g. 1234567890", "p. ej.: 1234567890"))).Append(""">")
+            If produite Then
+                c3.Append("<button type=""button"" class=""pr-b sec"" onclick=""prConfirmation(false)"">").Append(H(T("Enregistrer le numéro", "Save the number", "Guardar el número"))).Append("</button>")
+            Else
+                c3.Append("<button type=""button"" class=""pr-b"" onclick=""").Append(H("prConfirmation(true, " & System.Web.HttpUtility.JavaScriptStringEncode(String.Format(L("confProduiteRemb"), FormatMontant(-solde)), True) & ")")).Append(""">").
+                   Append(H(T("Marquer comme produite", "Mark as filed", "Marcar como presentada"))).Append("</button>")
+            End If
+            c3.Append("</div>")
+            If produite AndAlso noConf <> "" Then c3.Append("<p class=""pr-ok"">✓ ").Append(H(T("Déclaration produite · confirmation ", "Return filed · confirmation ", "Declaración presentada · confirmación ") & noConf)).Append(" ").Append(Bouton(noConf)).Append("</p>")
+            If produite AndAlso noConf = "" Then c3.Append("<p class=""pr-ok"">✓ ").Append(H(T("Déclaration produite. Ajoutez le numéro de confirmation pour vos dossiers.", "Return filed. Add the confirmation number for your records.", "Declaración presentada. Agregue el número de confirmación para sus registros."))).Append("</p>")
+        Else
+            c3.Append("<p class=""pr-attente"">").Append(H(T("Disponible après la fin de la période.", "Available after the period ends.", "Disponible después del fin del período."))).Append("</p>")
+        End If
+        Etape(produite, T("Transmettez et notez la confirmation", "Submit and note the confirmation", "Transmita y anote la confirmación"), c3.ToString())
+        ' 4. Recevoir le remboursement
+        Etape(False, T("Recevez le remboursement", "Receive the refund", "Reciba el reembolso"),
+              "<p>" & H(T("Par dépôt direct si votre compte bancaire est inscrit dans Mon dossier (sinon par chèque), habituellement quelques semaines plus tard.",
+                          "By direct deposit if your bank account is registered in your online account (otherwise by cheque), usually a few weeks later.",
+                          "Por depósito directo si su cuenta bancaria está inscrita en su cuenta en línea (si no, por cheque), normalmente unas semanas después.")) & "</p>")
+        ' 5. Confirmer la réception
+        Etape(False, T("Confirmez la réception", "Confirm the receipt", "Confirme la recepción"),
+              "<p>" & H(T("Cliquez « Marquer le remboursement reçu » (ou « Confirmer la réception avec ce dépôt » si le relevé bancaire l’a détecté). Le numéro de confirmation est repris comme référence.",
+                          "Click ""Mark the refund as received"" (or ""Confirm the receipt with this deposit"" if the bank statement found it). The confirmation number is used as the reference.",
+                          "Haga clic en «Marcar el reembolso como recibido» (o «Confirmar la recepción con este depósito» si el estado de cuenta lo detectó). El número de confirmación se usa como referencia.")) & "</p>")
+        Return sb.Append("</ol></div>").ToString()
+    End Function
+
+    ''' <summary>(T530) Étape 3 : « Marquer comme produite » avec le numéro de confirmation (s0994), ou le numéro corrigé (s1159).</summary>
+    Protected Sub btnConfirmation_Click(sender As Object, e As EventArgs) Handles btnConfirmation.Click
+        Dim noConf As String = If(hfNoConfirmation.Value, "").Trim()
+        hfNoConfirmation.Value = ""
+        If noConf.Length > 100 Then noConf = noConf.Substring(0, 100)
+        If RapportId = 0 Then
+            ShowStatus("warning", L("msgAucunRapport"))
+            Return
+        End If
+        Try
+            Dim produire As Boolean = (StatutRapport(RapportId) = "BROUILLON")
+            Using cn As New SqlConnection(ConnectionString)
+                Using cmd As New SqlCommand(If(produire, "dbo.s0994MarquerRapportTaxeProduit", "dbo.s1159SetReferenceRapportTaxe"), cn)
+                    cmd.CommandType = CommandType.StoredProcedure
+                    cmd.Parameters.AddWithValue("@CompanyGUID", Company)
+                    cmd.Parameters.AddWithValue("@RapportId", RapportId)
+                    cmd.Parameters.AddWithValue("@Reference", If(noConf = "", CObj(DBNull.Value), noConf))
+                    If produire Then cmd.Parameters.AddWithValue("@UserId", UserId)
+                    cn.Open()
+                    cmd.ExecuteNonQuery()
+                End Using
+            End Using
+            ShowStatus("success", If(produire, L("msgProduiteOk"), Choose3(CurrentLang, "Numéro de confirmation enregistré.", "Confirmation number saved.", "Número de confirmación guardado.")))
+            ChargerRapport()
+            ListeParentAJour()
+        Catch ex As Exception
+            ShowStatus("danger", ex.Message)
+        End Try
+    End Sub
 
     ''' <summary>Le 4e onglet « Comment payer » : les façons de payer Revenu Québec ou l'ARC, le montant,
     ''' le numéro de dossier et le code de paiement reçu à la transmission, puis « Marquer comme remis ».</summary>

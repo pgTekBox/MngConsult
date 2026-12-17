@@ -140,6 +140,10 @@ Partial Public Class wbfRapportTaxe
     '''<summary>(T528) Montant reçu du dépôt.</summary>
     Protected WithEvents hfMontantRecu As Global.System.Web.UI.WebControls.HiddenField
 
+    '''<summary>(T530) Numéro de confirmation de la déclaration.</summary>
+    Protected WithEvents hfNoConfirmation As Global.System.Web.UI.WebControls.HiddenField
+    Protected WithEvents btnConfirmation As Global.System.Web.UI.WebControls.Button
+
     Protected WithEvents btnRafraichirListe As Global.System.Web.UI.WebControls.Button
 
     Protected WithEvents litTransmission As Global.System.Web.UI.WebControls.Literal
