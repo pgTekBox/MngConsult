@@ -27,7 +27,21 @@ Partial Public Class wbfRemisesDAS
         If IsPostBack Then Return
         AfficherMessage()
         Afficher()
+        If EnFenetre Then
+            Dim maj As Boolean = Session(CleParentAJour) IsNot Nothing
+            Session.Remove(CleParentAJour)
+            Page.Header.Controls.Add(New LiteralControl(clsTransmissionGouv.HtmlFenetre(maj)))
+        End If
     End Sub
+
+    ''' <summary>Ouverte dans une fenêtre par-dessus le relevé bancaire (?popup=1).</summary>
+    Private ReadOnly Property EnFenetre As Boolean
+        Get
+            Return Request.QueryString("popup") = "1"
+        End Get
+    End Property
+    ' Après une action réussie dans la fenêtre : la page derrière (relevé) se relit au retour.
+    Private Const CleParentAJour As String = "RG_PARENT_DAS"
 
     ' ---------- Gestes ----------
 
@@ -130,7 +144,8 @@ Partial Public Class wbfRemisesDAS
     ''' <summary>Message gardé en session, puis retour à la page (une actualisation ne renvoie rien).</summary>
     Private Sub Retour(niveau As String, message As String)
         Session(CleMessage) = niveau & "|" & message
-        Response.Redirect(Request.Url.AbsolutePath, False)
+        If niveau = "ok" AndAlso EnFenetre Then Session(CleParentAJour) = True
+        Response.Redirect(clsTransmissionGouv.AvecFenetre(Request.Url.AbsolutePath, EnFenetre), False)
         Context.ApplicationInstance.CompleteRequest()
     End Sub
 

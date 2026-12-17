@@ -22,6 +22,11 @@ Partial Public Class wbfCNESST
         litSous.Text = Server.HtmlEncode(L("sous"))
         AfficherMessage()
         Afficher()
+        If EnFenetre Then
+            Dim maj As Boolean = Session(CleParentAJour) IsNot Nothing
+            Session.Remove(CleParentAJour)
+            Page.Header.Controls.Add(New LiteralControl(clsTransmissionGouv.HtmlFenetre(maj)))
+        End If
         If Session(CleOngletPayer) IsNot Nothing Then
             Session.Remove(CleOngletPayer)
             ' Lu par cnOnglet() au chargement (onglet gardé pour la session du navigateur).
@@ -253,9 +258,19 @@ Partial Public Class wbfCNESST
     End Sub
 
     ''' <summary>Message gardé en session, puis retour à l'année de la page (une actualisation ne renvoie rien).</summary>
+    ''' <summary>Ouverte dans une fenêtre par-dessus le relevé bancaire (?popup=1).</summary>
+    Private ReadOnly Property EnFenetre As Boolean
+        Get
+            Return Request.QueryString("popup") = "1"
+        End Get
+    End Property
+    ' Après une action réussie dans la fenêtre : la page derrière (relevé) se relit au retour.
+    Private Const CleParentAJour As String = "RG_PARENT_CNESST"
+
     Private Sub Retour(annee As Integer, niveau As String, message As String)
         Session(CleMessage) = niveau & "|" & message
-        Response.Redirect(Request.Url.AbsolutePath & If(annee >= 2000, "?a=" & annee, ""), False)
+        If niveau = "ok" AndAlso EnFenetre Then Session(CleParentAJour) = True
+        Response.Redirect(clsTransmissionGouv.AvecFenetre(Request.Url.AbsolutePath & If(annee >= 2000, "?a=" & annee, ""), EnFenetre), False)
         Context.ApplicationInstance.CompleteRequest()
     End Sub
 

@@ -501,19 +501,22 @@ Public Class wbfReleve
         If id Is Nothing OrElse IsDBNull(id) OrElse Not _gouv.TryGetValue(Convert.ToInt32(id), r) Then Return ""
         Dim org As String = Convert.ToString(r("Organisme"))
         Dim H = Function(s As String) Server.HtmlEncode(s)
-        Dim Lien = Function(url As String, texte As String) "<a href=""" & H(url) & """>" & H(texte) & "</a>"
+        ' Le rapport de taxe, les Remises DAS et la page CNESST s'ouvrent dans une fenêtre par-dessus le relevé ;
+        ' le relevé se relit après une action dans la fenêtre et à sa fermeture (rbGouvOuvrir). Le lien reste
+        ' un vrai lien (nouvel onglet, clic du milieu).
+        Dim Lien = Function(url As String, texte As String, titre As String) "<a href=""" & H(url) & """ onclick=""" &
+            H("return rbGouvOuvrir(event, " & HttpUtility.JavaScriptStringEncode(url, True) & ", " & HttpUtility.JavaScriptStringEncode(titre, True) & ");") & """>" & H(texte) & "</a>"
         Dim sb As New StringBuilder("<em class=""rb-gouv"">")
         sb.Append(H(L("gouv" & org)))
         If org = "CNESST" Then
-            sb.Append(" · ").Append(Lien("wbfCNESST.aspx?a=" & (CDate(r("DateMouvement")).Year - 1), L("gouvLienCnesst")))
+            sb.Append(" · ").Append(Lien("wbfCNESST.aspx?a=" & (CDate(r("DateMouvement")).Year - 1), L("gouvLienCnesst"), "CNESST"))
         ElseIf Not IsDBNull(r("RapportFin")) Then
-            ' Le rapport s'ouvre dans une fenêtre par-dessus le relevé ; le relevé se relit après une remise
-            ' et à la fermeture (rbRapportTaxe). Le lien reste un vrai lien (nouvel onglet, clic du milieu).
-            Dim d As String = CDate(r("RapportFin")).ToString("yyyy-MM-dd")
-            sb.Append(" · <a href=""").Append(H("wbfRapportTaxe.aspx?date=" & d)).Append(""" onclick=""").
-               Append(H("return rbRapportTaxe(event, '" & d & "');")).Append(""">").Append(H(L("gouvLienRapport"))).Append("</a>")
+            sb.Append(" · ").Append(Lien("wbfRapportTaxe.aspx?date=" & CDate(r("RapportFin")).ToString("yyyy-MM-dd"), L("gouvLienRapport"), L("mRapportTitre")))
         Else
-            sb.Append(" · ").Append(Lien("wbfRapportTaxe.aspx", L("gouvLienTaxes"))).Append(" · ").Append(Lien("wbfRemisesDAS.aspx", L("gouvLienDas")))
+            ' Sans rapport du même montant : la page entière du Rapport de taxes (sa liste ouvre elle-même ses
+            ' rapports dans une fenêtre), et les Remises DAS dans la fenêtre.
+            sb.Append(" · <a href=""wbfRapportTaxe.aspx"">").Append(H(L("gouvLienTaxes"))).Append("</a>").
+               Append(" · ").Append(Lien("wbfRemisesDAS.aspx", L("gouvLienDas"), L("gouvLienDas")))
         End If
         Return sb.Append("</em>").ToString()
     End Function

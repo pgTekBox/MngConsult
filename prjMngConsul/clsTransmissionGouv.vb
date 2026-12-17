@@ -17,6 +17,40 @@ Public Class clsTransmissionGouv
     ''' (ARC_DAS = retenues sur la paie fédérales, RQ_DAS = retenues et cotisations de Revenu Québec,
     ''' CNESST = solde de l'avis de cotisation), puis le délai à prévoir. HTML prêt à afficher.
     ''' </summary>
+    ''' <summary>
+    ''' Pages Remises DAS et CNESST ouvertes dans une fenêtre (?popup=1, depuis le relevé bancaire) :
+    ''' le cadre de l'ERP est masqué, les liens internes restent dans la fenêtre (popup=1) ou ouvrent
+    ''' la page entière (_top), et après une action réussie la page derrière se relit (rafraichirParent).
+    ''' </summary>
+    Public Shared Function HtmlFenetre(rafraichirParent As Boolean) As String
+        Dim sb As New System.Text.StringBuilder()
+        sb.Append("<style>")
+        sb.Append(".mc-sidebar, .mc-app > *:not(.mc-shell), .ia-flottant, .cp-flottant { display: none !important }")
+        sb.Append(".mc-shell, .mc-maincol { padding: 0 !important; margin: 0 !important; display: block !important }")
+        sb.Append(".mc-mainwrap { margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important }")
+        sb.Append(".rg-page { max-width: none; padding: 10px 16px 16px }")
+        sb.Append("</style><script>")
+        sb.Append("document.addEventListener('DOMContentLoaded', function () {")
+        sb.Append(" document.querySelectorAll('a[href]').forEach(function (a) {")
+        sb.Append("  var h = a.getAttribute('href') || '';")
+        sb.Append("  if (a.target || /^(#|javascript:|mailto:|https?:)/i.test(h)) { return; }")
+        sb.Append("  if (/^\/?(wbfRemisesDAS|wbfCNESST)(\.aspx)?([?#]|$)/i.test(h)) { a.href = h + (h.indexOf('?') < 0 ? '?' : '&') + 'popup=1'; }")
+        sb.Append("  else { a.target = '_top'; }")
+        sb.Append(" });")
+        sb.Append("});")
+        If rafraichirParent Then
+            sb.Append("try { var p = window.parent; if (p && p !== window && typeof p.rafraichirParent === 'function') { p.rafraichirParent(); } } catch (e) { }")
+        End If
+        sb.Append("</script>")
+        Return sb.ToString()
+    End Function
+
+    ''' <summary>Ajoute « popup=1 » à une adresse de retour quand la page est dans une fenêtre.</summary>
+    Public Shared Function AvecFenetre(url As String, enFenetre As Boolean) As String
+        If Not enFenetre Then Return url
+        Return url & If(url.Contains("?"), "&", "?") & "popup=1"
+    End Function
+
     Public Shared Function FaconsDePayer(organisme As String, lang As String, url As String, lienTexte As String) As String
         Dim T = Function(fr As String, en As String, es As String) If(lang = "en", en, If(lang = "es", es, fr))
         Dim H = Function(s As String) HttpUtility.HtmlEncode(s)
