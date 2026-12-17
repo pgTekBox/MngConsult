@@ -350,6 +350,8 @@ Partial Public Class wbfRapportTaxe
             Case "pillBrouillon" : Return Choose3(lang, "Brouillon", "Draft", "Borrador")
             Case "pillFinalise" : Return Choose3(lang, "Finalisé", "Finalized", "Finalizado")
             Case "pillRemis" : Return Choose3(lang, "Remis", "Remitted", "Remitido")
+            Case "pillTransmis" : Return Choose3(lang, "Transmis", "Filed", "Transmitido")
+            Case "pillTransmisTitre" : Return Choose3(lang, "Déclaration transmise, paiement pas encore confirmé (« Marquer comme remis »)", "Return filed, payment not yet confirmed (""Mark as remitted"")", "Declaración transmitida, pago aún no confirmado («Marcar como remitido»)")
             Case "msgRecalcule" : Return Choose3(lang, "Rapport recalculé.", "Report recalculated.", "Informe recalculado.")
             Case "msgAucunRapport" : Return Choose3(lang, "Aucun rapport sélectionné.", "No report selected.", "Ningún informe seleccionado.")
             Case "msgRemiseOk" : Return Choose3(lang, "Remise effectuée.", "Remittance completed.", "Remesa completada.")
@@ -1112,6 +1114,12 @@ Partial Public Class wbfRapportTaxe
         Return sb.Append("</div>").ToString()
     End Function
 
+    ''' <summary>La déclaration de ce rapport est-elle transmise (et pas annulée) ?</summary>
+    Private Function EstTransmis(id As Integer) As Boolean
+        If id = 0 Then Return False
+        Return clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeTaxe, "RT:" & id).Rows.Count > 0
+    End Function
+
     Private Function UrlMonDossier() As String
         Dim cle As String = If(RegimeTaxe().Regime = "QC", If(CurrentLang = "en", "URL_RQ_DOSSIER_EN", "URL_RQ_DOSSIER_FR"), If(CurrentLang = "en", "URL_ARC_DOSSIER_EN", "URL_ARC_DOSSIER_FR"))   ' (T503) hors Québec : ARC
         Try
@@ -1335,13 +1343,18 @@ Partial Public Class wbfRapportTaxe
         Dim statut = r("Statut").ToString()
         Dim pillClass = statut.ToLower()
         Dim pillText As String
+        ' Statut affiché « Transmis » : brouillon dont la déclaration est transmise (T514), pas encore remis
+        If statut = "BROUILLON" AndAlso EstTransmis(RapportId) Then
+            pillClass = "transmis" : statut = "TRANSMIS"
+        End If
         Select Case statut
+            Case "TRANSMIS" : pillText = L("pillTransmis")
             Case "BROUILLON" : pillText = L("pillBrouillon")
             Case "FINALISE" : pillText = L("pillFinalise")
             Case "PAYE" : pillText = L("pillRemis")
             Case Else : pillText = statut
         End Select
-        litStatutPill.Text = "<span class='status-pill " & pillClass & "'>" & pillText & "</span>"
+        litStatutPill.Text = "<span class='status-pill " & pillClass & "'" & If(pillClass = "transmis", " title=""" & Server.HtmlEncode(L("pillTransmisTitre")) & """", "") & ">" & pillText & "</span>"
 
         ' Bloc paiement (si remis)
         If statut = "PAYE" AndAlso Not Convert.IsDBNull(r("PayerLe")) Then
@@ -1443,9 +1456,15 @@ Partial Public Class wbfRapportTaxe
         sb.Append("</th><th class=""num"">").Append(Server.HtmlEncode(L("lblTVQ")))
         sb.Append("</th><th class=""num"">").Append(Server.HtmlEncode(L("listeTotal")))
         sb.Append("</th><th>").Append(Server.HtmlEncode(L("listeStatut"))).Append("</th><th></th></tr></thead><tbody>")
+        ' Les rapports dont la déclaration est transmise (T514) : statut affiché « Transmis » tant qu'ils ne sont pas remis
+        Dim transmis As New HashSet(Of String)
+        For Each t As DataRow In clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeTaxe).Rows
+            transmis.Add(Convert.ToString(t("Cle")))
+        Next
         For Each r As DataRow In dt.Rows
             Dim debut As Date = CDate(r("DebutPeriode")), fin As Date = CDate(r("FinPeriode"))
             Dim statut As String = Convert.ToString(r("Statut"))
+            Dim estTr As Boolean = (statut = "BROUILLON" AndAlso transmis.Contains("RT:" & Convert.ToString(r("Id"))))
             Dim total As Decimal = Convert.ToDecimal(r("TotalARemettre"))
             Dim aVenir As Boolean = debut > Date.Today
             Dim fait As Boolean = (statut = "PAYE" OrElse statut = "FINALISE")
@@ -1471,8 +1490,8 @@ Partial Public Class wbfRapportTaxe
             If aVenir AndAlso statut = "BROUILLON" Then
                 pill = "<span class='status-pill brouillon'>" & Server.HtmlEncode(L("listeAVenir")) & "</span>"
             Else
-                Dim txt As String = If(statut = "PAYE", L("pillRemis"), If(statut = "FINALISE", L("pillFinalise"), If(statut = "BROUILLON", L("pillBrouillon"), statut)))
-                pill = "<span class='status-pill " & statut.ToLower() & "'>" & Server.HtmlEncode(txt) & "</span>"
+                Dim txt As String = If(estTr, L("pillTransmis"), If(statut = "PAYE", L("pillRemis"), If(statut = "FINALISE", L("pillFinalise"), If(statut = "BROUILLON", L("pillBrouillon"), statut))))
+                pill = "<span class='status-pill " & If(estTr, "transmis", statut.ToLower()) & "'" & If(estTr, " title=""" & Server.HtmlEncode(L("pillTransmisTitre")) & """", "") & ">" & Server.HtmlEncode(txt) & "</span>"
             End If
             sb.Append("<td>").Append(pill).Append("</td>")
             ' (T496) Remettre (brouillon avec un montant à remettre, période commencée) ou annuler la remise / la production

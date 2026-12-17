@@ -188,6 +188,7 @@
         .status-pill.brouillon { background: #FBF1DC; color: #7A5200 }
         .status-pill.finalise { background: #E3EBF7; color: #143A73 }
         .status-pill.paye { background: #E3F3EA; color: #0F5A3A }
+        .status-pill.transmis { background: #E3EBF7; color: #1B4F9C }
         .detail-table th { background: transparent; color: #5B6B86; font-weight: 800; border-bottom: 1px solid #E3E9F1 }
         .detail-table td { border-bottom-color: #E3E9F1 }
         .action-bar { border-top-color: #E3E9F1 }
