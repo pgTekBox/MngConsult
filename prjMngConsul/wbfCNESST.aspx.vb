@@ -143,8 +143,102 @@ Partial Public Class wbfCNESST
         ' --- Onglet 4 : comment payer ---
         sb.Append("<div class=""rg-panneau cn"" data-o=""4"">").Append(CartePayer(annee, cotisation - payes)).Append("</div>")
         sb.Append("<p class=""rg-note"">").Append(Server.HtmlEncode(L("noteSource"))).Append("</p>")
+        ' (T529) Sous les onglets : les dépôts de la CNESST à relier et les remboursements reçus (toutes années)
+        sb.Append(CarteRemboursements(annee))
         litContenu.Text = BarreDoc() & sb.ToString()
     End Sub
+
+    ''' <summary>
+    ''' (T529) La carte « Remboursements de la CNESST » : les dépôts de la CNESST du relevé pas encore rapprochés
+    ''' (s1148, toutes dates), chacun avec le choix de l'année remboursée et « Confirmer la réception » (la boîte
+    ''' de réception, au montant du dépôt) ; puis les remboursements reçus de toutes les années (s1158), avec
+    ''' « Annuler la réception ».
+    ''' </summary>
+    Private Function CarteRemboursements(anneeAffichee As Integer) As String
+        Dim H = Function(s As String) Server.HtmlEncode(s)
+        Dim depots As DataTable = Nothing, recus As DataTable = Nothing
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Depuis", New Date(2000, 1, 1)))
+            p.Add(New SqlParameter("@Jusqu", Date.Today))
+            p.Add(New SqlParameter("@Depots", True))
+            Dim ds As DataSet = ExecuteSQLds("s1148ListRetraitsCNESSTReleve", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then depots = ds.Tables(0)
+        Catch
+        End Try
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            Dim ds As DataSet = ExecuteSQLds("s1158ListRemboursementsCnesst", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then recus = ds.Tables(0)
+        Catch
+        End Try
+        Dim anneesRecues As New HashSet(Of Integer)
+        If recus IsNot Nothing Then
+            For Each r As DataRow In recus.Rows
+                If Txt(r("Statut")) = "RECU" Then anneesRecues.Add(Convert.ToInt32(r("Annee")))
+            Next
+        End If
+
+        Dim sb As New StringBuilder("<div class=""rg-carte cn-remb""><h2>")
+        sb.Append(H(L("rlTitre"))).Append("</h2><p class=""rg-aide"">").Append(H(L("rlAide"))).Append("</p>")
+
+        If depots IsNot Nothing AndAlso depots.Rows.Count > 0 Then
+            Dim libellesBoite As New Dictionary(Of String, String) From {
+                {"titre", L("rbBoiteTitre")}, {"intro", L("rbIntro")}, {"li1", L("rbLi1")}, {"li2", L("rbLi2")},
+                {"montant", L("rbMontantAvis")}, {"date", L("rbDate")}, {"ref", L("rbRef")}, {"annuler", L("rbFermer")}, {"confirmer", L("rbConfirmer")}}
+            sb.Append("<div class=""rg-detect""><h4>").Append(H(L("rlDepots"))).Append("</h4>")
+            For Each r As DataRow In depots.Rows
+                Dim m As Decimal = Math.Abs(Dcm(r("Montant")))
+                Dim dDep As Date = CDate(r("DateMouvement"))
+                Dim refRel As String = Txt(r("Reference")).Trim()
+                Dim refProp As String = If(refRel <> "" AndAlso Not refRel.StartsWith("SIM-"), refRel, Txt(r("Description")))
+                If refProp.Length > 60 Then refProp = refProp.Substring(0, 60)
+                Dim d As New Dictionary(Of String, Object) From {
+                    {"montant", m.ToString("0.00", CultureInfo.InvariantCulture)}, {"date", dDep.ToString("yyyy-MM-dd")}, {"ref", refProp},
+                    {"releveId", Convert.ToInt32(r("Id"))}, {"txt", libellesBoite}}
+                sb.Append("<div class=""ln""><span class=""k"">").Append(dDep.ToString("yyyy-MM-dd")).Append("</span><span class=""v"">").
+                   Append(H(Txt(r("Description")))).Append("</span><b>").Append(H(Montant(m))).Append("</b></div>")
+                ' L'année remboursée : celle qui précède le dépôt par défaut (l'avis suit la Déclaration des salaires)
+                Dim defaut As Integer = dDep.Year - 1
+                sb.Append("<p class=""cn-dep""><label>").Append(H(L("rlAnnee"))).Append(" <select>")
+                For a As Integer = dDep.Year To Math.Max(2000, dDep.Year - 4) Step -1
+                    If a > Date.Today.Year Then Continue For
+                    Dim pris As Boolean = anneesRecues.Contains(a)
+                    sb.Append("<option value=""").Append(a).Append("""").Append(If(a = defaut AndAlso Not pris, " selected", "")).Append(If(pris, " disabled", "")).Append(">").
+                       Append(a).Append(If(pris, " — " & H(L("rlDejaRecu")), "")).Append("</option>")
+                Next
+                sb.Append("</select></label> <button type=""button"" class=""rg-btn"" onclick=""").Append(H("cnDepotRecu(this, " & Newtonsoft.Json.JsonConvert.SerializeObject(d) & ")")).Append(""">").
+                   Append(H(L("rbAvecDepot"))).Append("</button></p>")
+            Next
+            sb.Append("<p>").Append(H(L("rlDepotsNote"))).Append("</p></div>")
+        End If
+
+        sb.Append("<h3 class=""cn-remb-st"">").Append(H(L("rlRecus"))).Append("</h3>")
+        If recus Is Nothing OrElse recus.Rows.Count = 0 Then
+            sb.Append("<p class=""rg-vide"">").Append(H(L("rlVide"))).Append("</p>")
+        Else
+            sb.Append("<table class=""rg-table""><thead><tr><th>").Append(H(L("rlHAnnee"))).Append("</th><th>").Append(H(L("rlHRecuLe"))).
+               Append("</th><th class=""n"">").Append(H(L("rbMontant"))).Append("</th><th>").Append(H(L("rlHRef"))).Append("</th><th>").Append(H(L("rlHStatut"))).
+               Append("</th><th></th></tr></thead><tbody>")
+            For Each r As DataRow In recus.Rows
+                Dim annule As Boolean = Txt(r("Statut")) <> "RECU"
+                Dim a As Integer = Convert.ToInt32(r("Annee"))
+                sb.Append("<tr").Append(If(annule, " class=""annulee""", "")).Append("><td><a class=""rg-lien"" href=""wbfCNESST.aspx?a=").Append(a).Append(""">").Append(a).Append("</a></td><td>").
+                   Append(H(CDate(r("DateReception")).ToString("yyyy-MM-dd"))).Append("</td><td class=""n"">").Append(H(Montant(Dcm(r("Montant"))))).Append("</td><td>").
+                   Append(H(If(Txt(r("Reference")) = "", "—", Txt(r("Reference"))))).Append("</td><td class=""st""><span class=""rg-pill ").Append(If(annule, "an", "ok")).Append(""">").
+                   Append(H(L(If(annule, "rlStAnnule", If(Convert.ToBoolean(r("Rapproche")), "rlStRapproche", "rlStRecu"))))).Append("</span></td><td class=""act"">")
+                If Not annule Then
+                    sb.Append("<button type=""button"" class=""rg-btn annul"" onclick=""").Append(H("cnRembAnnuler(" & a & ", " & HttpUtility.JavaScriptStringEncode(String.Format(L("rbConfAnnuler"), a), True) & ")")).Append(""">").
+                       Append(H(L("rbAnnuler"))).Append("</button>")
+                End If
+                sb.Append("</td></tr>")
+            Next
+            sb.Append("</tbody></table>")
+        End If
+        Return sb.Append("</div>").ToString()
+    End Function
 
     ' ---------- (T519) Transmission de la Déclaration des salaires — SIMULATION ----------
 
@@ -683,6 +777,22 @@ Partial Public Class wbfCNESST
             Case "rbAttente" : Return Choose3(lang, "Produisez la Déclaration des salaires ; la CNESST envoie ensuite l’avis de cotisation et verse le remboursement. À son arrivée, marquez-le reçu.", "File the Statement of wages; the CNESST then sends the notice of assessment and pays the refund. When it arrives, mark it as received.", "Presente la Declaración de salarios; la CNESST envía luego el aviso de cotización y paga el reembolso. Cuando llegue, márquelo como recibido.")
             Case "rbDetNote" : Return Choose3(lang, "Confirmez la réception : l’ERP passe l’écriture (Banque au débit, CNESST à payer au crédit) à la date du dépôt et rapproche la ligne du relevé.", "Confirm the receipt: the ERP posts the entry (Bank debit, CNESST payable credit) on the deposit date and reconciles the statement line.", "Confirme la recepción: el ERP registra el asiento (Banco al débito, CNESST por pagar al crédito) en la fecha del depósito y concilia la línea del estado de cuenta.")
             Case "rbMarquer" : Return Choose3(lang, "Marquer le remboursement reçu", "Mark the refund as received", "Marcar el reembolso como recibido")
+            ' (T529) Carte « Remboursements de la CNESST » (toutes années)
+            Case "rlTitre" : Return Choose3(lang, "Remboursements de la CNESST", "CNESST refunds", "Reembolsos de la CNESST")
+            Case "rlAide" : Return Choose3(lang, "Toutes années confondues : les dépôts de la CNESST du relevé bancaire pas encore rapprochés, et les remboursements déjà reçus.", "All years: the CNESST deposits in the bank statement not yet reconciled, and the refunds already received.", "Todos los años: los depósitos de la CNESST del estado de cuenta aún no conciliados y los reembolsos ya recibidos.")
+            Case "rlDepots" : Return Choose3(lang, "Dépôts de la CNESST à relier", "CNESST deposits to match", "Depósitos de la CNESST por relacionar")
+            Case "rlAnnee" : Return Choose3(lang, "Année remboursée :", "Year refunded:", "Año reembolsado:")
+            Case "rlDejaRecu" : Return Choose3(lang, "déjà reçu", "already received", "ya recibido")
+            Case "rlDepotsNote" : Return Choose3(lang, "Choisissez l’année que le dépôt rembourse (celle de l’avis de cotisation), puis confirmez la réception : l’écriture est passée au montant du dépôt, à sa date, et la ligne du relevé est rapprochée.", "Choose the year the deposit refunds (the one on the assessment notice), then confirm the receipt: the entry is posted at the deposit amount and date, and the statement line is reconciled.", "Elija el año que reembolsa el depósito (el del aviso de cotización) y confirme la recepción: el asiento se registra al monto y fecha del depósito, y la línea del estado de cuenta se concilia.")
+            Case "rlRecus" : Return Choose3(lang, "Remboursements reçus", "Refunds received", "Reembolsos recibidos")
+            Case "rlVide" : Return Choose3(lang, "Aucun remboursement de la CNESST reçu pour le moment.", "No CNESST refund received yet.", "Ningún reembolso de la CNESST recibido por ahora.")
+            Case "rlHAnnee" : Return Choose3(lang, "Année", "Year", "Año")
+            Case "rlHRecuLe" : Return Choose3(lang, "Reçu le", "Received on", "Recibido el")
+            Case "rlHRef" : Return Choose3(lang, "Référence", "Reference", "Referencia")
+            Case "rlHStatut" : Return Choose3(lang, "Statut", "Status", "Estado")
+            Case "rlStRecu" : Return Choose3(lang, "Reçu", "Received", "Recibido")
+            Case "rlStRapproche" : Return Choose3(lang, "Reçu et rapproché", "Received and reconciled", "Recibido y conciliado")
+            Case "rlStAnnule" : Return Choose3(lang, "Annulé", "Cancelled", "Anulado")
             Case "rbAvecDepot" : Return Choose3(lang, "Confirmer la réception avec ce dépôt", "Confirm the receipt with this deposit", "Confirmar la recepción con este depósito")
             Case "rbBoiteTitre" : Return Choose3(lang, "Confirmer la réception du remboursement", "Confirm the refund received", "Confirmar la recepción del reembolso")
             Case "rbIntro" : Return Choose3(lang, "Vous allez marquer le remboursement de la CNESST comme reçu. Cette action :", "You are about to mark the CNESST refund as received. This action:", "Va a marcar el reembolso de la CNESST como recibido. Esta acción:")

@@ -158,3 +158,9 @@ a.rm-b { text-decoration: none; display: inline-block; }
 .rg-detect .ln .v { flex: 1; overflow-wrap: anywhere; }
 .rg-detect p { margin: 6px 0 8px; font-size: 12.5px; color: #44536E; line-height: 1.45; }
 .rg-detect-b { font: inherit; font-weight: 800; font-size: 13px; border: 0; border-radius: 999px; padding: 7px 16px; cursor: pointer; background: #0F5A3A; color: #fff; }
+
+/* (T529) Carte « Remboursements de la CNESST » */
+.cn-remb { margin-top: 16px; }
+.cn-remb .cn-dep { display: flex; align-items: center; gap: 10px; }
+.cn-remb .cn-dep select { font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid #C9D3E1; border-radius: 6px; }
+.cn-remb .cn-remb-st { font-size: 14.5px; margin: 14px 0 6px; color: #0E1F3D; }

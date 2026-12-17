@@ -5,7 +5,7 @@
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server"><asp:Literal ID="litTitre" runat="server" /></asp:Content>
 
 <asp:Content ID="ContentMain" ContentPlaceHolderID="MainContent" runat="server">
-    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121708" />
+    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121709" />
 
     <div class="rg-page">
         <div class="rg-tete">
@@ -94,6 +94,13 @@
             document.getElementById('hfRbRef').value = document.getElementById('cnRbRef').value;
             document.getElementById('cnRbOk').disabled = true;
             document.getElementById('btnRecevoirRemb').click();
+        }
+        // (T529) Un dépôt de la CNESST à relier : la boîte de réception, pour l'année choisie dans la liste.
+        function cnDepotRecu(btn, d) {
+            var sel = btn.parentNode.querySelector('select');
+            if (!sel || !sel.value || sel.options[sel.selectedIndex].disabled) { if (sel) { sel.focus(); } return; }
+            d.annee = parseInt(sel.value, 10);
+            cnRemb(d);
         }
         function cnRembAnnuler(annee, msg) { dsaEnvoyer(annee, msg, 'btnAnnulerRemb'); }
         document.addEventListener('keydown', function (e) { var v = document.getElementById('cnRbVoile'); if (e.key === 'Escape' && v && !v.hidden) { cnRembFermer(); } });
