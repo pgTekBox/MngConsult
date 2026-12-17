@@ -1024,6 +1024,12 @@ Partial Public Class wbfRapportTaxe
             T("Recopiez ces montants dans Mon dossier ; les lignes grisées se calculent seules en ligne : vérifiez qu’elles concordent.",
               "Enter these amounts in your online account; the greyed lines are calculated online: check that they match.",
               "Copie estos montos en su cuenta en línea; las líneas en gris se calculan solas: verifique que coincidan."))).Append("</p>")
+        ' Le lien vers Mon dossier, toujours offert (à payer, en remboursement ou à solde nul)
+        Dim urlDossier As String = UrlMonDossier()
+        If urlDossier <> "" Then
+            sb.Append("<p class=""dl-dossier""><a href=""").Append(H(urlDossier)).Append(""" target=""_blank"" rel=""noopener noreferrer"">").
+               Append(H(L("lienMonDossier"))).Append(" <span aria-hidden=""true"">↗</span></a></p>")
+        End If
         sb.Append("<table class=""dl-table""><tbody>")
         Ligne("101", T("Ventes et autres revenus (sans les taxes)", "Sales and other revenue (excluding taxes)", "Ventas y otros ingresos (sin impuestos)"), ventes, False)
 
@@ -1133,6 +1139,28 @@ Partial Public Class wbfRapportTaxe
             sb.Append("<p class=""dl-note"">").Append(H(T("Après avoir payé, cliquez « Marquer comme remis » : l’ERP enregistre la remise dans votre comptabilité.",
                 "Once paid, click ""Mark as remitted"": the ERP records the remittance in your books.",
                 "Una vez pagado, haga clic en «Marcar como remitido»: el ERP registra la remesa en su contabilidad."))).Append("</p></div>")
+        ElseIf statut <> "PAYE" AndAlso solde < 0D Then
+            ' Déclaration en remboursement : comment la produire dans Mon dossier, puis recevoir le remboursement
+            Dim ciP = System.Globalization.CultureInfo.GetCultureInfo(PeriodeCulture())
+            Dim per As String = debut.ToString("d MMMM yyyy", ciP) & " – " & fin.ToString("d MMMM yyyy", ciP)
+            Dim url As String = UrlMonDossier()
+            Dim lienD As String = If(url = "", H(If(estQc, T("Mon dossier pour les entreprises", "My Account for businesses", "Mon dossier para empresas"), T("Mon dossier d’entreprise de l’ARC", "CRA My Business Account", "Mi cuenta de empresa de la ARC"))),
+                "<a href=""" & H(url) & """ target=""_blank"" rel=""noopener noreferrer"">" & H(L("lienMonDossier")) & "</a>")
+            sb.Append("<div class=""dl-paie""><h4>").Append(H(T("Produire la déclaration et obtenir le remboursement", "File the return and get the refund", "Presentar la declaración y obtener el reembolso"))).Append("</h4><ol class=""dl-etapes"">")
+            sb.Append("<li>").Append(lienD).Append(H(If(estQc,
+                T(" : dans la section TPS/TVQ, choisissez « Produire une déclaration » pour la période du " & per & ".", ": in the GST/QST section, choose ""File a return"" for the period " & per & ".", ": en la sección TPS/TVQ, elija «Presentar una declaración» para el período " & per & "."),
+                T(" : dans TPS/TVH, choisissez « Produire une déclaration » pour la période du " & per & ".", ": under GST/HST, choose ""File a return"" for the period " & per & ".", ": en TPS/TVH, elija «Presentar una declaración» para el período " & per & ".")))).Append("</li>")
+            sb.Append("<li>").Append(H(String.Format(T("Recopiez les montants du tableau ci-dessus, ligne par ligne : le solde calculé en ligne doit être un remboursement de {0}.",
+                "Enter the amounts from the table above, line by line: the balance calculated online must be a refund of {0}.",
+                "Copie los montos de la tabla de arriba, línea por línea: el saldo calculado en línea debe ser un reembolso de {0}."), FormatMontant(-solde)))).Append("</li>")
+            sb.Append("<li>").Append(H(T("Transmettez la déclaration et notez le numéro de confirmation. Il n’y a rien à payer.",
+                "Submit the return and note the confirmation number. There is nothing to pay.",
+                "Transmita la declaración y anote el número de confirmación. No hay nada que pagar."))).Append("</li>")
+            sb.Append("<li>").Append(H(T("Revenez ici et cliquez « Marquer comme produite ».", "Come back here and click ""Mark as filed"".", "Vuelva aquí y haga clic en «Marcar como presentada»."))).Append("</li>")
+            sb.Append("<li>").Append(H(T("Le remboursement est versé par dépôt direct si votre compte bancaire est inscrit dans Mon dossier (sinon par chèque), habituellement quelques semaines plus tard. À son arrivée, cliquez « Marquer le remboursement reçu » (ou « Confirmer la réception avec ce dépôt » si le relevé bancaire l’a détecté).",
+                "The refund is paid by direct deposit if your bank account is registered in your online account (otherwise by cheque), usually a few weeks later. When it arrives, click ""Mark the refund as received"" (or ""Confirm the receipt with this deposit"" if the bank statement found it).",
+                "El reembolso se paga por depósito directo si su cuenta bancaria está inscrita en su cuenta en línea (si no, por cheque), normalmente unas semanas después. Cuando llegue, haga clic en «Marcar el reembolso como recibido» (o «Confirmar la recepción con este depósito» si el estado de cuenta lo detectó)."))).Append("</li>")
+            sb.Append("</ol></div>")
         End If
         sb.Append("</div>")
         _declPayer = CommentPayer(estQc, statut, solde, tr, T, H, Bouton, Brut)

@@ -227,6 +227,11 @@
         .dl-paie .ln .v.manque { font-weight: 600; color: #A3261C }
         .dl-paie a { font-weight: 800; color: #1B4F9C; text-decoration: none }
         .dl-paie a:hover { text-decoration: underline }
+        .dl-etapes { margin: 0; padding-left: 22px; font-size: 14px; color: #24324D; line-height: 1.5 }
+        .dl-etapes li { margin: 4px 0 }
+        .dl-dossier { margin: -6px 0 12px }
+        .dl-dossier a { display: inline-block; font-weight: 800; font-size: 13.5px; color: #1B4F9C; text-decoration: none; border: 1px solid #C9D3E1; border-radius: 999px; padding: 6px 14px; background: #fff }
+        .dl-dossier a:hover { background: #F4F7FB }
         /* (T514) Transmission au gouvernement (simulation) */
         /* Onglets de la fenêtre du rapport */
         .rt-onglets { display: flex; gap: 6px; margin: 0 0 14px; border-bottom: 2px solid #E3E9F2 }
