@@ -5,7 +5,7 @@
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server"><asp:Literal ID="litTitre" runat="server" /></asp:Content>
 
 <asp:Content ID="ContentMain" ContentPlaceHolderID="MainContent" runat="server">
-    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121701" />
+    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121702" />
 
     <div class="rg-page">
         <div class="rg-tete">
@@ -50,6 +50,7 @@
             var d = (window.RG_D || {})[g], L = window.RG_L || {};
             if (!d || !d.periodes || !d.periodes.length) { return; }
             rgCourant = g;
+            rgOng = 1;
             var auj = new Date(); auj.setMinutes(auj.getMinutes() - auj.getTimezoneOffset());
             var opts = d.periodes.map(function (p, i) { return '<option value="' + i + '">' + rgEsc(p.libelle) + '</option>'; }).join('');
             document.getElementById('rgTitre').textContent = d.titre;
@@ -72,14 +73,40 @@
         function rgPeindre() {
             var d = window.RG_D[rgCourant], L = window.RG_L || {};
             var p = d.periodes[+document.getElementById('rgPer').value || 0];
-            var lig = p.lignes.map(function (x) { return '<tr><td>' + rgEsc(x.libelle) + '</td><td class="n">' + rgEsc(x.montant) + '</td></tr>'; }).join('');
+            var cp = function (v) { return '<button type="button" class="rg-cp" data-v="' + rgEsc(v) + '" onclick="rgCopier(this)">' + rgEsc(L.copier) + '</button>'; };
+            var lig = p.lignes.map(function (x) { return '<tr><td>' + rgEsc(x.libelle) + '</td><td class="n">' + rgEsc(x.montant) + '</td><td class="c">' + cp(x.brut) + '</td></tr>'; }).join('');
+            var pai = (p.paies || []).map(function (x) {
+                return '<tr><td>' + rgEsc(x.date) + '</td><td>' + rgEsc(x.periode) + '</td><td class="n">' + rgEsc(x.nb) + '</td><td class="n">' + rgEsc(x.brut) + '</td><td class="n">' + rgEsc(x.montant) + '</td></tr>';
+            }).join('');
+            var total = '<div class="rm-total"><span>' + rgEsc(L.total) + '</span><b>' + rgEsc(p.total) + '</b></div>';
+            // Trois onglets, comme la fenêtre du rapport de taxe : détail (+ transmission), lignes, paies
             document.getElementById('rgDetail').innerHTML =
-                '<p class="rg-echeance' + (p.retard ? ' retard' : '') + '">' + rgEsc(p.echeance) + ' · ' + rgEsc(p.nbPaies) + '</p>' +
-                '<table class="rm-mt">' + lig + '</table>' +
-                '<div class="rm-total"><span>' + rgEsc(L.total) + '</span><b>' + rgEsc(p.total) + '</b></div>' + rgTrans(p);
+                '<div class="rg-onglets" role="tablist">' + [1, 2, 3].map(function (n) {
+                    return '<button type="button" class="rg-onglet" data-o="' + n + '" role="tab" onclick="rgOnglet(' + n + ')">' + rgEsc(L['o' + n]) + '</button>';
+                }).join('') + '</div>' +
+                '<div class="rg-panneau" data-o="1"><p class="rg-echeance' + (p.retard ? ' retard' : '') + '">' + rgEsc(p.echeance) + ' · ' + rgEsc(p.nbPaies) + '</p>' + total + rgTrans(p) + '</div>' +
+                '<div class="rg-panneau" data-o="2"><p class="rg-aide">' + rgEsc(L.lignesAide) + '</p><table class="rm-mt">' + lig +
+                    '<tr class="tot"><td>' + rgEsc(L.total) + '</td><td class="n">' + rgEsc(p.total) + '</td><td class="c">' + cp(p.brutTotal) + '</td></tr></table></div>' +
+                '<div class="rg-panneau" data-o="3">' + (pai ? '<table class="rm-mt rg-paies"><thead><tr><th>' + rgEsc(L.pDate) + '</th><th>' + rgEsc(L.pPeriode) + '</th><th class="n">' + rgEsc(L.pEmp) +
+                    '</th><th class="n">' + rgEsc(L.pBrut) + '</th><th class="n">' + rgEsc(L.pMontant) + '</th></tr></thead><tbody>' + pai + '</tbody></table>' : '<p class="rg-aide">' + rgEsc(L.pVide) + '</p>') + '</div>';
+            rgOnglet();
             // (T514) Transmise : le numéro de confirmation est la référence proposée
             var ref = document.getElementById('rgRef');
             if (ref && !ref.dataset.touche) { ref.value = p.trans ? p.trans.conf : ''; }
+        }
+        // Onglets de la boîte : l'onglet choisi reste ouvert quand on change de période.
+        var rgOng = 1;
+        function rgOnglet(n) {
+            if (n) { rgOng = n; }
+            document.querySelectorAll('#rgDetail .rg-onglet').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-o') === rgOng); });
+            document.querySelectorAll('#rgDetail .rg-panneau').forEach(function (p) { p.classList.toggle('on', +p.getAttribute('data-o') === rgOng); });
+        }
+        function rgCopier(b) {
+            var v = b.getAttribute('data-v'), L = window.RG_L || {}, t = b.textContent;
+            var fini = function () { b.textContent = L.copie || t; setTimeout(function () { b.textContent = t; }, 1200); };
+            if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(v).then(fini, fini); return; }
+            var a = document.createElement('textarea'); a.value = v; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select();
+            try { document.execCommand('copy'); } catch (e) { } document.body.removeChild(a); fini();
         }
         // (T514) La transmission de la période (simulation) : faite (numéro, code) ou bouton Transmettre.
         function rgTrans(p) {

@@ -256,7 +256,8 @@ Partial Public Class wbfRemisesDAS
             {"periode", L("bPeriode")}, {"total", L("bTotal")}, {"date", L("bDate")}, {"ref", L("bRef")},
             {"refPh", L("bRefPh")}, {"confirmer", L("bConfirmer")}, {"annuler", L("bAnnuler")},
             {"transTitre", L("bTransTitre")}, {"transmettre", L("bTransmettre")}, {"transAide", L("bTransAide")}, {"transConf", L("bTransConf")},
-            {"confNo", L("bConfNo")}, {"code", L("bCode")}, {"reinit", L("reinit")}, {"reinitTitre", L("reinitTitre")}, {"reinitConf", L("reinitConfTrans")}, {"dest", clsTransmissionGouv.Adresse(ConnectionString, clsTransmissionGouv.TypeDas)}}
+            {"confNo", L("bConfNo")}, {"code", L("bCode")}, {"reinit", L("reinit")}, {"o1", L("o1")}, {"o2", L("o2")}, {"o3", L("o3")}, {"copier", L("copier")}, {"copie", L("copie")},
+            {"pDate", L("pDate")}, {"pPeriode", L("pPeriode")}, {"pEmp", L("pEmp")}, {"pBrut", L("pBrut")}, {"pMontant", L("pMontant")}, {"pVide", L("pVide")}, {"lignesAide", L("lignesAide")}, {"reinitTitre", L("reinitTitre")}, {"reinitConf", L("reinitConfTrans")}, {"dest", clsTransmissionGouv.Adresse(ConnectionString, clsTransmissionGouv.TypeDas)}}
         litDonnees.Text = "<script>window.RG_D=" & JsonConvert.SerializeObject(donnees).Replace("</", "<\/") &
                           ";window.RG_L=" & JsonConvert.SerializeObject(libelles).Replace("</", "<\/") & ";</script>"
     End Sub
@@ -423,7 +424,8 @@ Partial Public Class wbfRemisesDAS
         Dim lignes As New List(Of Object)
         For Each r As DataRow In ds.Tables(0).Rows
             If Dcm(r("Montant")) = 0D Then Continue For
-            lignes.Add(New With {.libelle = Txt(r("Libelle")), .montant = Montant(Dcm(r("Montant")))})
+            lignes.Add(New With {.libelle = Txt(r("Libelle")), .montant = Montant(Dcm(r("Montant"))),
+                                 .brut = Dcm(r("Montant")).ToString("0.00", CultureInfo.InvariantCulture)})
         Next
         Dim total As Decimal = 0D, nb As Integer = 0
         If ds.Tables.Count > 1 AndAlso ds.Tables(1).Rows.Count > 0 Then
@@ -436,7 +438,39 @@ Partial Public Class wbfRemisesDAS
             .echeance = String.Format(L(If(ech < Date.Today, "echeanceRetard", "echeance")), DateLongue(ech)),
             .retard = ech < Date.Today,
             .nbPaies = String.Format(L("nbPaies"), nb),
-            .total = Montant(total), .lignes = lignes, .trans = TransmissionDe(g, fin)}
+            .total = Montant(total), .brutTotal = total.ToString("0.00", CultureInfo.InvariantCulture),
+            .lignes = lignes, .paies = PaiesDe(g, fin), .trans = TransmissionDe(g, fin)}
+    End Function
+
+    ''' <summary>(T520) Les paies non remises d'un gouvernement (s1143), lues une fois par gouvernement.</summary>
+    Private ReadOnly _paies As New Dictionary(Of String, DataTable)
+
+    ''' <summary>(T520) Onglet « Détail des paies » : les lots de paie inclus dans la remise jusqu'à <paramref name="fin"/>.</summary>
+    Private Function PaiesDe(g As String, fin As Date) As List(Of Object)
+        If Not _paies.ContainsKey(g) Then
+            Dim t As DataTable = Nothing
+            Try
+                Dim p As New Collection
+                p.Add(New SqlParameter("@CompanyGUID", Company))
+                p.Add(New SqlParameter("@Gouvernement", g))
+                Dim ds As DataSet = ExecuteSQLds("s1143ListPaiesRemiseDas", p)
+                If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then t = ds.Tables(0)
+            Catch
+            End Try
+            _paies(g) = t
+        End If
+        Dim res As New List(Of Object)
+        Dim tb As DataTable = _paies(g)
+        If tb Is Nothing Then Return res
+        For Each r As DataRow In tb.Rows
+            If CDate(r("DatePaie")) > fin Then Continue For
+            res.Add(New With {
+                .date = CDate(r("DatePaie")).ToString("yyyy-MM-dd"),
+                .periode = If(IsDBNull(r("DateDebutPeriode")) OrElse IsDBNull(r("DateFinPeriode")), "",
+                              CDate(r("DateDebutPeriode")).ToString("yyyy-MM-dd") & " → " & CDate(r("DateFinPeriode")).ToString("yyyy-MM-dd")),
+                .nb = Ent(r("NbEmployes")), .brut = Montant(Dcm(r("Brut"))), .montant = Montant(Dcm(r("Montant")))})
+        Next
+        Return res
     End Function
 
     ''' <summary>(T514) Les transmissions DAS de la compagnie, lues une fois par affichage (clé {F|Q}:{aaaa-mm-jj}).</summary>
@@ -628,6 +662,18 @@ Partial Public Class wbfRemisesDAS
             Case "btnAnnuler" : Return Choose3(lang, "Annuler", "Cancel", "Anular")
             Case "confAnnuler" : Return Choose3(lang, "Annuler la remise de {0} au {1} payée le {2} ? Ses paies redeviendront à remettre.", "Cancel the {0} remittance to {1} paid on {2}? Its pays will be to remit again.", "¿Anular la remesa de {0} a {1} pagada el {2}? Sus nóminas volverán a estar por remitir.")
             Case "note" : Return Choose3(lang, "Les montants viennent des paies de 60secPaie ; une remise enregistrée ici l’est aussi dans 60secPaie. La cotisation CNESST (versement périodique) se paie avec la remise à Revenu Québec.", "The amounts come from 60secPaie payrolls; a remittance recorded here is also recorded in 60secPaie. The CNESST premium (periodic payment) is paid with the Revenu Québec remittance.", "Los importes vienen de las nóminas de 60secPaie; una remesa registrada aquí también lo está en 60secPaie. La cotización CNESST (pago periódico) se paga con la remesa a Revenu Québec.")
+            Case "o1" : Return Choose3(lang, "Détail de la remise", "Remittance details", "Detalle de la remesa")
+            Case "o2" : Return Choose3(lang, "Votre remise, ligne par ligne", "Your remittance, line by line", "Su remesa, línea por línea")
+            Case "o3" : Return Choose3(lang, "Détail des paies", "Pay details", "Detalle de las nóminas")
+            Case "copier" : Return Choose3(lang, "Copier", "Copy", "Copiar")
+            Case "copie" : Return Choose3(lang, "Copié", "Copied", "Copiado")
+            Case "pDate" : Return Choose3(lang, "Date de paie", "Pay date", "Fecha de pago")
+            Case "pPeriode" : Return Choose3(lang, "Période de paie", "Pay period", "Período de pago")
+            Case "pEmp" : Return Choose3(lang, "Employés", "Employees", "Empleados")
+            Case "pBrut" : Return Choose3(lang, "Brut versé", "Gross paid", "Bruto pagado")
+            Case "pMontant" : Return Choose3(lang, "À remettre", "To remit", "A remitir")
+            Case "pVide" : Return Choose3(lang, "Aucune paie dans cette période.", "No pay in this period.", "Ninguna nómina en este período.")
+            Case "lignesAide" : Return Choose3(lang, "Recopiez ces montants dans le formulaire de paiement du gouvernement (ou dans votre banque en ligne).", "Copy these amounts into the government’s payment form (or your online banking).", "Copie estos montos en el formulario de pago del gobierno (o en su banca en línea).")
             Case "bPeriode" : Return Choose3(lang, "Remettre les paies", "Remit the pays", "Remitir las nóminas")
             Case "bTotal" : Return Choose3(lang, "TOTAL À REMETTRE", "TOTAL TO REMIT", "TOTAL A REMITIR")
             Case "bDate" : Return Choose3(lang, "Date du paiement", "Payment date", "Fecha del pago")

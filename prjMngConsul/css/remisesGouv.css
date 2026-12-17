@@ -113,3 +113,19 @@ a.rm-b { text-decoration: none; display: inline-block; }
 .rg-reinit-zone { text-align: right; margin-top: 6px; }
 .rg-reinit { font: inherit; font-size: 10.5px; padding: 1px 7px; border-radius: 6px; cursor: pointer; background: transparent; color: #94A3B8; border: 1px dashed #CBD5E1; }
 .rg-reinit:hover { color: #B91C1C; border-color: #B91C1C; }
+/* Onglets de la boîte Remettre (comme la fenêtre du rapport de taxe) */
+.rg-onglets { display: flex; gap: 4px; margin: 10px 0 12px; border-bottom: 2px solid #E3E9F2; }
+.rg-onglet { font: inherit; font-weight: 700; font-size: 13.5px; color: #5B6B86; background: transparent; border: 0; border-bottom: 3px solid transparent;
+             margin-bottom: -2px; padding: 8px 12px; cursor: pointer; border-radius: 8px 8px 0 0; }
+.rg-onglet:hover { color: #1B4F9C; background: #F4F7FB; }
+.rg-onglet.on { color: #1B4F9C; border-bottom-color: #1B4F9C; }
+.rg-panneau { display: none; }
+.rg-panneau.on { display: block; }
+.rg-aide { font-size: 12.5px; color: #5B6B86; margin: 0 0 8px; }
+.rm-mt td.c { width: 1%; padding-left: 10px; }
+.rm-mt tr.tot td { font-weight: 800; border-bottom: 0; padding-top: 8px; }
+.rg-cp { font: inherit; font-size: 11.5px; font-weight: 700; padding: 2px 10px; border-radius: 999px; cursor: pointer; background: #fff; color: #1B4F9C; border: 1px solid #C9D3E1; }
+.rg-cp:hover { background: #F4F7FB; }
+.rg-paies th { text-align: left; font-size: 12px; color: #5B6B86; font-weight: 700; padding: 4px 6px 4px 0; border-bottom: 1px solid #E3E9F2; }
+.rg-paies th.n { text-align: right; }
+.rg-paies td { padding-right: 6px; font-size: 13px; }
