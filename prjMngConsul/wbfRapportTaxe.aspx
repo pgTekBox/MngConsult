@@ -269,6 +269,11 @@
         .pr-b:hover { background: #163F7D }
         .pr-b.sec { background: #fff; color: #1B4F9C; border-color: #C9D3E1 }
         .pr-b.sec:hover { background: #F4F7FB }
+        .pr-mt.du span, .pr-mt.du b { color: #1B4F9C }
+        .pr-val { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; padding: 7px 12px; background: #F6F9FE; border: 1px solid #DCE6F4; border-radius: 10px; font-size: 14px; font-weight: 700; color: #0E1F3D; width: fit-content; max-width: 100% }
+        .pr-val.manque { color: #A3261C; background: #FDF2F1; border-color: #F3C7C2 }
+        .pr-etapes p a { font-weight: 800; color: #1B4F9C; text-decoration: none }
+        .pr-etapes p a:hover { text-decoration: underline }
         .pr-ok { color: #1E7B34 !important; font-weight: 700 }
         .pr-attente { color: #8A97AD !important; font-style: italic }
         .dl-dossier { margin: -6px 0 12px }

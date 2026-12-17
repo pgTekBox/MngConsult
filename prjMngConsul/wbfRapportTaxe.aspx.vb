@@ -1263,39 +1263,64 @@ Partial Public Class wbfRapportTaxe
         _declTrans = sb.ToString(posTrans, sb.Length - posTrans)
         sb.Length = posTrans
 
-        ' Le paiement par la banque en ligne (rapport pas encore remis, solde à payer)
+        ' Le paiement par la banque en ligne (rapport pas encore remis, solde à payer) : étapes numérotées (T531)
         If statut <> "PAYE" AndAlso solde > 0D Then
-            Dim numero As String = LireParametre(If(estQc, "QST_NO", "GST_NO"), "").Trim()
-            sb.Append("<div class=""dl-paie""><h4>").Append(H(T("Payer par votre banque en ligne", "Pay through your online banking", "Pagar en su banca en línea"))).Append("</h4>")
-            Dim Ln = Sub(k As String, v As String, copiable As String, manque As Boolean)
-                         sb.Append("<div class=""ln""><span class=""k"">").Append(H(k)).Append("</span><span class=""v").Append(If(manque, " manque", "")).Append(""">").
-                            Append(H(v)).Append("</span>").Append(If(copiable = "", "", Bouton(copiable))).Append("</div>")
-                     End Sub
-            Ln(T("Bénéficiaire à ajouter", "Payee to add", "Beneficiario a agregar"),
-               If(estQc, T("Revenu Québec – TPS/TVQ (le nom exact varie selon la banque)", "Revenu Québec – GST/QST (the exact name varies by bank)", "Revenu Québec – TPS/TVQ (el nombre exacto varía según el banco)"),
-                         T("ARC – TPS/TVH, paiement (le nom exact varie selon la banque)", "CRA – GST/HST payment (the exact name varies by bank)", "ARC – TPS/TVH, pago (el nombre exacto varía según el banco)")), "", False)
-            Dim libNo As String = If(estQc, T("Numéro de dossier TVQ", "QST file number", "Número de expediente TVQ"),
-                                            T("Numéro d’entreprise (TPS/TVH)", "Business number (GST/HST)", "Número de empresa (TPS/TVH)"))
-            If numero = "" Then
-                Ln(libNo, T("absent : inscrivez-le dans Paramètres", "missing: enter it in Settings", "falta: ingréselo en Parámetros"), "", True)
-            Else
-                Ln(libNo, numero, numero, False)
-            End If
-            Ln(T("Montant", "Amount", "Monto"), FormatMontant(solde), Brut(solde), False)
-            Dim url As String = UrlMonDossier()
-            If url <> "" Then
-                sb.Append("<div class=""ln""><span class=""k"">").Append(H(T("Ou payez en ligne", "Or pay online", "O pague en línea"))).Append("</span><span class=""v""><a href=""").Append(H(url)).
-                   Append(""" target=""_blank"" rel=""noopener"">").Append(H(L("lienMonDossier"))).Append("</a></span></div>")
-            End If
-            sb.Append("<p class=""dl-note"">").Append(H(T("Après avoir payé, cliquez « Marquer comme remis » : l’ERP enregistre la remise dans votre comptabilité.",
-                "Once paid, click ""Mark as remitted"": the ERP records the remittance in your books.",
-                "Una vez pagado, haga clic en «Marcar como remitido»: el ERP registra la remesa en su contabilidad."))).Append("</p></div>")
+            sb.Append(BlocPayerBanque(estQc, solde, debut, fin, tr IsNot Nothing, T, H, Bouton, Brut))
         ElseIf statut <> "PAYE" AndAlso solde < 0D Then
             sb.Append(BlocProduireRemb(estQc, statut, solde, debut, fin, T, H, Bouton))
         End If
         sb.Append("</div>")
         _declPayer = CommentPayer(estQc, statut, solde, tr, T, H, Bouton, Brut)
         Return sb.ToString()
+    End Function
+
+    ''' <summary>
+    ''' (T531) « Payer par votre banque en ligne » : le solde à payer en tête et cinq étapes numérotées
+    ''' (produire la déclaration, ajouter le bénéficiaire, numéro de dossier, montant, marquer comme remis),
+    ''' chaque valeur avec son bouton « Copier » ; l'étape 1 est verte une fois la déclaration transmise.
+    ''' </summary>
+    Private Function BlocPayerBanque(estQc As Boolean, solde As Decimal, debut As Date, fin As Date, transmise As Boolean,
+                                     T As Func(Of String, String, String, String), H As Func(Of String, String),
+                                     Bouton As Func(Of String, String), Brut As Func(Of Decimal, String)) As String
+        Dim ciP = System.Globalization.CultureInfo.GetCultureInfo(PeriodeCulture())
+        Dim per As String = debut.ToString("d MMMM yyyy", ciP) & " – " & fin.ToString("d MMMM yyyy", ciP)
+        Dim url As String = UrlMonDossier()
+        Dim numero As String = LireParametre(If(estQc, "QST_NO", "GST_NO"), "").Trim()
+        Dim nomDossier As String = If(estQc, T("Mon dossier pour les entreprises", "My Account for businesses", "Mon dossier para empresas"),
+                                             T("Mon dossier d’entreprise de l’ARC", "CRA My Business Account", "Mi cuenta de empresa de la ARC"))
+        Dim Val = Function(v As String, copiable As String, manque As Boolean) "<div class=""pr-val" & If(manque, " manque", "") & """><span>" & H(v) & "</span>" & If(copiable = "", "", Bouton(copiable)) & "</div>"
+        Dim sb As New System.Text.StringBuilder("<div class=""pr-boite"">")
+        sb.Append("<div class=""pr-tete""><div><h4>").Append(H(T("Payer par votre banque en ligne", "Pay through your online banking", "Pagar en su banca en línea"))).
+           Append("</h4><p>").Append(H(T("Période du ", "Period ", "Período del ") & per)).Append("</p></div><div class=""pr-mt du""><span>").
+           Append(H(T("Solde à payer", "Balance owing", "Saldo a pagar"))).Append("</span><b>").Append(H(FormatMontant(solde))).Append("</b></div></div><ol class=""pr-etapes"">")
+        Dim Etape = Sub(fait As Boolean, titre As String, corps As String)
+                        sb.Append("<li").Append(If(fait, " class=""fait""", "")).Append("><span class=""pr-n""></span><div><b>").Append(H(titre)).Append("</b>").Append(corps).Append("</div></li>")
+                    End Sub
+        ' 1. Produire la déclaration
+        Etape(transmise, T("Produisez la déclaration", "File the return", "Presente la declaración"),
+              "<p>" & H(If(transmise, T("La déclaration est transmise.", "The return is filed.", "La declaración está transmitida."),
+                           T("Dans ", "In ", "En ") & nomDossier & T(", recopiez les montants du tableau ci-dessus et transmettez la déclaration.", ", enter the amounts from the table above and submit the return.", ", copie los montos de la tabla de arriba y transmita la declaración."))) & "</p>" &
+              If(url = "" OrElse transmise, "", "<a class=""pr-lien"" href=""" & H(url) & """ target=""_blank"" rel=""noopener noreferrer"">" & H(L("lienMonDossier")) & " ↗</a>"))
+        ' 2. Bénéficiaire
+        Etape(False, T("Ajoutez le bénéficiaire dans votre banque", "Add the payee in your bank", "Agregue el beneficiario en su banco"),
+              "<p>" & H(T("Une seule fois : cherchez-le dans la liste des fournisseurs de votre banque (le nom exact varie).", "Only once: look for it in your bank’s payee list (the exact name varies).", "Solo una vez: búsquelo en la lista de beneficiarios de su banco (el nombre exacto varía).")) & "</p>" &
+              Val(If(estQc, T("Revenu Québec – TPS/TVQ", "Revenu Québec – GST/QST", "Revenu Québec – TPS/TVQ"), T("ARC – TPS/TVH, paiement", "CRA – GST/HST payment", "ARC – TPS/TVH, pago")), "", False))
+        ' 3. Numéro de compte du bénéficiaire
+        Etape(False, If(estQc, T("Inscrivez votre numéro de dossier TVQ", "Enter your QST file number", "Ingrese su número de expediente TVQ"),
+                               T("Inscrivez votre numéro d’entreprise (TPS/TVH)", "Enter your business number (GST/HST)", "Ingrese su número de empresa (TPS/TVH)")),
+              "<p>" & H(T("C’est le numéro de compte du bénéficiaire dans votre banque.", "It is the payee account number in your bank.", "Es el número de cuenta del beneficiario en su banco.")) & "</p>" &
+              If(numero = "", Val(T("Absent : inscrivez-le dans Paramètres", "Missing: enter it in Settings", "Falta: ingréselo en Parámetros"), "", True), Val(numero, numero, False)))
+        ' 4. Montant
+        Etape(False, T("Payez le montant", "Pay the amount", "Pague el monto"),
+              "<p>" & H(T("Avant la date limite, pour éviter les intérêts et la pénalité.", "Before the due date, to avoid interest and penalty.", "Antes de la fecha límite, para evitar intereses y penalidad.")) & "</p>" &
+              Val(FormatMontant(solde), Brut(solde), False) &
+              If(url = "", "", "<p>" & H(T("Vous pouvez aussi payer en ligne dans ", "You can also pay online in ", "También puede pagar en línea en ")) & "<a href=""" & H(url) & """ target=""_blank"" rel=""noopener noreferrer"">" & H(nomDossier) & "</a>.</p>"))
+        ' 5. Marquer comme remis
+        Etape(False, T("Marquez comme remis", "Mark as remitted", "Marque como remitido"),
+              "<p>" & H(T("Après le paiement, cliquez « Marquer comme remis » (ou « Confirmer la remise » si le relevé bancaire a détecté le retrait) : l’ERP enregistre la remise dans votre comptabilité.",
+                          "After paying, click ""Mark as remitted"" (or confirm the remittance if the bank statement found the withdrawal): the ERP records the remittance in your books.",
+                          "Después de pagar, haga clic en «Marcar como remitido» (o confirme la remesa si el estado de cuenta detectó el retiro): el ERP registra la remesa en su contabilidad.")) & "</p>")
+        Return sb.Append("</ol></div>").ToString()
     End Function
 
     ''' <summary>
