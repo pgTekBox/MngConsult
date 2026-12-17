@@ -784,7 +784,7 @@ Partial Public Class wbfRemisesDAS
             Case "le" : Return Choose3(lang, "le {0}", "on {0}", "el {0}")
             Case "enRetard" : Return Choose3(lang, "En retard", "Overdue", "Atrasado")
             Case "enCours" : Return Choose3(lang, "En cours", "In progress", "En curso")
-            Case "aRemettreCourt" : Return Choose3(lang, "À remettre", "To remit", "Por remitir")
+            Case "aRemettreCourt" : Return Choose3(lang, "À produire", "To file", "Por presentar")
             Case "partiel" : Return Choose3(lang, "déjà remis : {0}", "already remitted: {0}", "ya remitido: {0}")
             Case "exTotal" : Return Choose3(lang, "Total de l’exercice", "Fiscal year total", "Total del ejercicio")
             Case "exTotaux" : Return Choose3(lang, "Remis : {0} · À remettre : {1}", "Remitted: {0} · To remit: {1}", "Remitido: {0} · Por remitir: {1}")
