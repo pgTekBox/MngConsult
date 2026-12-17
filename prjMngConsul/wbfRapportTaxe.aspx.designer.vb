@@ -131,6 +131,10 @@ Partial Public Class wbfRapportTaxe
 
     Protected WithEvents litOnglet3 As Global.System.Web.UI.WebControls.Literal
 
+    Protected WithEvents litOnglet4 As Global.System.Web.UI.WebControls.Literal
+
+    Protected WithEvents litPayer As Global.System.Web.UI.WebControls.Literal
+
     Protected WithEvents litTransmission As Global.System.Web.UI.WebControls.Literal
 
     Protected WithEvents litSansDetail As Global.System.Web.UI.WebControls.Literal

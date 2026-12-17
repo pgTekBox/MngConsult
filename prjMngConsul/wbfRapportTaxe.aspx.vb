@@ -166,6 +166,7 @@ Partial Public Class wbfRapportTaxe
         SetLiteral(Me, "litOnglet1", L("detailTitre"))
         SetLiteral(Me, "litOnglet2", Choose3(CurrentLang, "Votre déclaration, ligne par ligne", "Your return, line by line", "Su declaración, línea por línea"))
         SetLiteral(Me, "litOnglet3", Choose3(CurrentLang, "Détail des écritures", "Entry details", "Detalle de los asientos"))
+        SetLiteral(Me, "litOnglet4", Choose3(CurrentLang, "Comment payer", "How to pay", "Cómo pagar"))
         SetLiteral(Me, "litListeTitre", L("listeTitre"))
         SetLiteral(Me, "litTPSTitre", L("tpsTitre"))
         SetLiteral(Me, "litTPSPercueLbl", L("percueVentes"))
@@ -848,6 +849,7 @@ Partial Public Class wbfRapportTaxe
 
     ''' <summary>Le bloc « Transmission au gouvernement » construit par Declaration(), affiché dans le 1er onglet.</summary>
     Private _declTrans As String = ""
+    Private _declPayer As String = ""   ' 4e onglet « Comment payer »
 
     Private Function Declaration(r As DataRow, debut As Date, fin As Date, statut As String) As String
         _declDebut = debut : _declFin = fin
@@ -1027,7 +1029,90 @@ Partial Public Class wbfRapportTaxe
                 "Una vez pagado, haga clic en «Marcar como remitido»: el ERP registra la remesa en su contabilidad."))).Append("</p></div>")
         End If
         sb.Append("</div>")
+        _declPayer = CommentPayer(estQc, statut, solde, tr, T, H, Bouton, Brut)
         Return sb.ToString()
+    End Function
+
+    ''' <summary>Le 4e onglet « Comment payer » : les façons de payer Revenu Québec ou l'ARC, le montant,
+    ''' le numéro de dossier et le code de paiement reçu à la transmission, puis « Marquer comme remis ».</summary>
+    Private Function CommentPayer(estQc As Boolean, statut As String, solde As Decimal, tr As DataRow,
+                                  T As Func(Of String, String, String, String), H As Func(Of String, String),
+                                  Bouton As Func(Of String, String), Brut As Func(Of Decimal, String)) As String
+        Dim sb As New StringBuilder("<div class=""tax-card cp"">")
+        sb.Append("<h3>").Append(H(T("Comment payer", "How to pay", "Cómo pagar"))).Append("</h3>")
+        If statut = "PAYE" Then
+            sb.Append("<p class=""cp-etat ok"">").Append(H(T("Ce rapport est déjà remis : il n’y a rien à payer.", "This report is already remitted: there is nothing to pay.", "Este informe ya está remitido: no hay nada que pagar."))).Append("</p>")
+        ElseIf solde <= 0D Then
+            sb.Append("<p class=""cp-etat ok"">").Append(H(T("Rien à payer pour cette période (solde nul ou remboursement).", "Nothing to pay for this period (zero balance or refund).", "Nada que pagar en este período (saldo nulo o reembolso)."))).Append("</p>")
+        End If
+
+        ' Les renseignements à avoir sous la main
+        Dim numero As String = LireParametre(If(estQc, "QST_NO", "GST_NO"), "").Trim()
+        sb.Append("<div class=""dl-paie""><h4>").Append(H(T("Ce qu’il vous faut", "What you need", "Lo que necesita"))).Append("</h4>")
+        Dim Ln = Sub(k As String, v As String, copiable As String)
+                     sb.Append("<div class=""ln""><span class=""k"">").Append(H(k)).Append("</span><span class=""v").Append(If(copiable = "" AndAlso v.StartsWith("—"), " manque", "")).Append(""">").
+                        Append(H(v)).Append("</span>").Append(If(copiable = "", "", Bouton(copiable))).Append("</div>")
+                 End Sub
+        If statut <> "PAYE" AndAlso solde > 0D Then Ln(T("Montant à payer", "Amount to pay", "Monto a pagar"), FormatMontant(solde), Brut(solde))
+        Ln(If(estQc, T("Numéro de dossier TVQ", "QST file number", "Número de expediente TVQ"), T("Numéro d’entreprise (TPS/TVH)", "Business number (GST/HST)", "Número de empresa (TPS/TVH)")),
+           If(numero = "", T("— absent : inscrivez-le dans Paramètres", "— missing: enter it in Settings", "— falta: ingréselo en Parámetros"), numero), numero)
+        If tr IsNot Nothing Then
+            Ln(T("Code de paiement", "Payment code", "Código de pago"), Convert.ToString(tr("CodePaiement")), Convert.ToString(tr("CodePaiement")))
+            Ln(T("Numéro de confirmation", "Confirmation number", "Número de confirmación"), Convert.ToString(tr("NumeroConfirmation")), Convert.ToString(tr("NumeroConfirmation")))
+        End If
+        sb.Append("</div>")
+
+        ' Les façons de payer
+        Dim url As String = UrlMonDossier()
+        Dim lien As String = If(url = "", "", " <a href=""" & H(url) & """ target=""_blank"" rel=""noopener"">" & H(L("lienMonDossier")) & "</a>")
+        Dim Facon = Sub(no As Integer, titre As String, texte As String, extra As String)
+                        sb.Append("<div class=""cp-facon""><span class=""cp-no"">").Append(no).Append("</span><div><b>").Append(H(titre)).Append("</b><p>").Append(H(texte)).Append(extra).Append("</p></div></div>")
+                    End Sub
+        sb.Append("<h4 class=""cp-titre"">").Append(H(T("Les façons de payer", "Ways to pay", "Formas de pagar"))).Append("</h4>")
+        If estQc Then
+            Facon(1, T("Par votre banque en ligne", "Through your online banking", "Por su banca en línea"),
+                  T("Ajoutez le fournisseur « Revenu Québec – TPS/TVQ » (le nom exact varie selon la banque). Comme numéro de compte, entrez votre numéro de dossier TVQ, puis payez le montant. Le plus simple et le plus courant.",
+                    "Add the payee ""Revenu Québec – TPS/TVQ"" (the exact name varies by bank). As the account number, enter your QST file number, then pay the amount. The simplest and most common way.",
+                    "Agregue el beneficiario «Revenu Québec – TPS/TVQ» (el nombre exacto varía según el banco). Como número de cuenta, ingrese su número de expediente TVQ y pague el monto. La forma más simple y común."), "")
+            Facon(2, T("Dans Mon dossier pour les entreprises", "In My Account for businesses", "En Mon dossier para empresas"),
+                  T("Payez en ligne ou autorisez un prélèvement sur votre compte bancaire à la date de votre choix.",
+                    "Pay online or authorize a pre-authorized debit from your bank account on the date you choose.",
+                    "Pague en línea o autorice un débito preautorizado de su cuenta bancaria en la fecha que elija."), lien)
+            Facon(3, T("Au comptoir de votre institution financière", "At your financial institution’s counter", "En la ventanilla de su institución financiera"),
+                  T("Avec le bordereau de paiement de Revenu Québec.", "With the Revenu Québec remittance slip.", "Con el comprobante de pago de Revenu Québec."), "")
+            Facon(4, T("Par chèque", "By cheque", "Con cheque"),
+                  T("À l’ordre du ministre du Revenu du Québec, envoyé avec le bordereau de paiement. Prévoyez le délai de la poste.",
+                    "Payable to the Ministre du Revenu du Québec, mailed with the remittance slip. Allow for mail delays.",
+                    "A la orden del Ministre du Revenu du Québec, enviado con el comprobante de pago. Prevea el plazo del correo."), "")
+        Else
+            Facon(1, T("Par votre banque en ligne", "Through your online banking", "Por su banca en línea"),
+                  T("Ajoutez le fournisseur « ARC – TPS/TVH, paiement » (le nom exact varie selon la banque). Comme numéro de compte, entrez votre numéro d’entreprise (RT), puis payez le montant. Le plus simple et le plus courant.",
+                    "Add the payee ""CRA – GST/HST payment"" (the exact name varies by bank). As the account number, enter your business number (RT), then pay the amount. The simplest and most common way.",
+                    "Agregue el beneficiario «ARC – TPS/TVH, pago» (el nombre exacto varía según el banco). Como número de cuenta, ingrese su número de empresa (RT) y pague el monto. La forma más simple y común."), "")
+            Facon(2, T("Dans Mon dossier d’entreprise de l’ARC", "In CRA My Business Account", "En Mon dossier d’entreprise de la ARC"),
+                  T("Payez avec Mon paiement (Interac en ligne ou carte de débit) ou autorisez un débit préautorisé.",
+                    "Pay with My Payment (Interac Online or debit card) or set up a pre-authorized debit.",
+                    "Pague con Mon paiement (Interac en línea o tarjeta de débito) o autorice un débito preautorizado."), lien)
+            Facon(3, T("Au comptoir de votre institution financière", "At your financial institution’s counter", "En la ventanilla de su institución financiera"),
+                  T("Avec le bordereau de versement de l’ARC.", "With the CRA remittance voucher.", "Con el comprobante de pago de la ARC."), "")
+            Facon(4, T("Par chèque", "By cheque", "Con cheque"),
+                  T("À l’ordre du Receveur général du Canada, envoyé avec le bordereau de versement. Prévoyez le délai de la poste.",
+                    "Payable to the Receiver General for Canada, mailed with the remittance voucher. Allow for mail delays.",
+                    "A la orden del Receveur général du Canada, enviado con el comprobante. Prevea el plazo del correo."), "")
+        End If
+        Facon(5, T("Par carte de crédit", "By credit card", "Con tarjeta de crédito"),
+              T("Possible seulement par un service tiers accepté par le gouvernement, avec des frais.",
+                "Only through a third-party service accepted by the government, with fees.",
+                "Solo mediante un servicio de terceros aceptado por el gobierno, con cargos."), "")
+
+        sb.Append("<p class=""dl-note"">").Append(H(T("Payez quelques jours avant l’échéance : un paiement par la banque peut prendre de 1 à 3 jours ouvrables. Un paiement en retard entraîne des intérêts et des pénalités.",
+            "Pay a few days before the due date: a bank payment can take 1 to 3 business days. A late payment brings interest and penalties.",
+            "Pague unos días antes del vencimiento: un pago bancario puede tardar de 1 a 3 días hábiles. Un pago atrasado genera intereses y multas."))).Append("</p>")
+        sb.Append("<div class=""dl-paie""><h4>").Append(H(T("Une fois payé", "Once paid", "Una vez pagado"))).Append("</h4><p class=""cp-p"">").
+           Append(H(T("Cliquez « Marquer comme remis », puis entrez la date et la référence du paiement (numéro de confirmation de la banque, par exemple). L’ERP enregistre la remise dans votre comptabilité et le rapport passe à « Remis ».",
+                      "Click ""Mark as remitted"", then enter the payment date and reference (the bank’s confirmation number, for example). The ERP records the remittance in your books and the report becomes ""Remitted"".",
+                      "Haga clic en «Marcar como remitido» e ingrese la fecha y la referencia del pago (el número de confirmación del banco, por ejemplo). El ERP registra la remesa en su contabilidad y el informe pasa a «Remitido»."))).Append("</p></div>")
+        Return sb.Append("</div>").ToString()
     End Function
 
     Private Function UrlMonDossier() As String
@@ -1283,6 +1368,7 @@ Partial Public Class wbfRapportTaxe
         ' (T513) La déclaration ligne par ligne, à recopier dans Mon dossier, et le paiement
         litDeclaration.Text = Declaration(r, debut, fin, statut)
         litTransmission.Text = _declTrans
+        litPayer.Text = _declPayer
         Dim terminee As Boolean = fin < Date.Today
         btnProduite.Visible = (statut = "BROUILLON" AndAlso total <= 0D AndAlso terminee)
         btnProduite.Text = L("btnProduite")

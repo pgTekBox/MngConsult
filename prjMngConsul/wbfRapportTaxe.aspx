@@ -227,6 +227,16 @@
         .rt-onglet.on { color: #1B4F9C; border-bottom-color: #1B4F9C }
         .rt-panneau { display: none }
         .rt-panneau.on { display: block }
+        .cp .cp-etat { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; font-weight: 700; font-size: 14px }
+        .cp .cp-etat.ok { background: #E3F3EA; color: #0F5A3A }
+        .cp .cp-titre { margin: 18px 0 8px; font-size: 14px; font-weight: 800; color: #0E1F3D }
+        .cp .cp-facon { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid #E3E9F1 }
+        .cp .cp-facon:last-of-type { border-bottom: 0 }
+        .cp .cp-no { flex: 0 0 26px; height: 26px; border-radius: 50%; background: #E3EBF7; color: #143A73; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center }
+        .cp .cp-facon b { font-size: 14.5px; color: #0E1F3D }
+        .cp .cp-facon p { margin: 2px 0 0; font-size: 13.5px; color: #44536E; line-height: 1.5 }
+        .cp .cp-facon a { font-weight: 800; color: #1B4F9C; text-decoration: none; white-space: nowrap }
+        .cp .cp-p { margin: 0; font-size: 13.5px; color: #44536E; line-height: 1.5 }
         .rt-vide { color: #5B6B86; font-size: 14px }
         .dl-trans { margin-top: 16px; padding: 14px 16px; border-radius: 18px; background: #EEF3FB }
         .dl-trans.fait { background: #E3F3EA }
@@ -408,6 +418,7 @@
                 <button type="button" class="rt-onglet" data-o="1" role="tab" onclick="rtOnglet(1)"><asp:Literal ID="litOnglet1" runat="server" /></button>
                 <button type="button" class="rt-onglet" data-o="2" role="tab" onclick="rtOnglet(2)"><asp:Literal ID="litOnglet2" runat="server" /></button>
                 <button type="button" class="rt-onglet" data-o="3" role="tab" onclick="rtOnglet(3)"><asp:Literal ID="litOnglet3" runat="server" /></button>
+                <button type="button" class="rt-onglet" data-o="4" role="tab" onclick="rtOnglet(4)"><asp:Literal ID="litOnglet4" runat="server" /></button>
             </div>
 
             <div class="rt-panneau" data-o="1" role="tabpanel">
@@ -480,6 +491,11 @@
             <div class="rt-panneau" data-o="2" role="tabpanel">
             <%-- (T513) La déclaration ligne par ligne + les renseignements de paiement --%>
             <asp:Literal ID="litDeclaration" runat="server" />
+            </div>
+
+            <div class="rt-panneau" data-o="4" role="tabpanel">
+            <%-- Les façons de payer Revenu Québec ou l'ARC --%>
+            <asp:Literal ID="litPayer" runat="server" />
             </div>
 
             <div class="rt-panneau" data-o="3" role="tabpanel">
