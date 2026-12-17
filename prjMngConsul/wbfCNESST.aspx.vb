@@ -252,6 +252,9 @@ Partial Public Class wbfCNESST
         If String.IsNullOrEmpty(m) Then Return
         Dim i As Integer = m.IndexOf("|"c)
         If i < 0 Then Return
+        ' Pas de boîte verte de confirmation en haut : le résultat se voit dans la page (statut de la
+        ' transmission, réinitialisation). Les erreurs restent affichées.
+        If m.Substring(0, i) = "ok" Then Return
         litStatut.Text = "<div class=""rg-msg " & If(m.Substring(0, i) = "ok", "ok", "err") & """>" & Server.HtmlEncode(m.Substring(i + 1)) & "</div>"
     End Sub
 
