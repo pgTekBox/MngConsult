@@ -124,6 +124,9 @@ Partial Public Class wbfRemisesDAS
         End Try
     End Sub
 
+    ' Après une transmission : « g|aaaa-mm-jj », la boîte « Remettre » se rouvre sur cette période, le tableau derrière à jour.
+    Private Const CleRouvrir As String = "RG_ROUVRIR_DAS"
+
     ''' <summary>Message gardé en session, puis retour à la page (une actualisation ne renvoie rien).</summary>
     Private Sub Retour(niveau As String, message As String)
         Session(CleMessage) = niveau & "|" & message
@@ -265,6 +268,13 @@ Partial Public Class wbfRemisesDAS
             {"pDate", L("pDate")}, {"pPeriode", L("pPeriode")}, {"pEmp", L("pEmp")}, {"pBrut", L("pBrut")}, {"pMontant", L("pMontant")}, {"pVide", L("pVide")}, {"lignesAide", L("lignesAide")}, {"reinitTitre", L("reinitTitre")}, {"reinitConf", L("reinitConfTrans")}, {"dest", clsTransmissionGouv.Adresse(ConnectionString, clsTransmissionGouv.TypeDas)}}
         litDonnees.Text = "<script>window.RG_D=" & JsonConvert.SerializeObject(donnees).Replace("</", "<\/") &
                           ";window.RG_L=" & JsonConvert.SerializeObject(libelles).Replace("</", "<\/") & ";</script>"
+        Dim rouvrir As String = Convert.ToString(Session(CleRouvrir))
+        Session.Remove(CleRouvrir)
+        Dim pr As String() = rouvrir.Split("|"c)
+        If pr.Length = 2 AndAlso (pr(0) = "F" OrElse pr(0) = "Q") Then
+            litDonnees.Text &= "<script>document.addEventListener('DOMContentLoaded', function () { if (window.rgRemettre) { rgRemettre(" &
+                HttpUtility.JavaScriptStringEncode(pr(0), True) & ", " & HttpUtility.JavaScriptStringEncode(pr(1), True) & "); } });</script>"
+        End If
     End Sub
 
     ''' <summary>
@@ -515,14 +525,19 @@ Partial Public Class wbfRemisesDAS
     ''' <summary>(T514) La transmission (simulation) d'une période : numéro de confirmation, code de paiement, date ; sinon Nothing.</summary>
     Private Function TransmissionDe(g As String, fin As Date) As Object
         If _trans Is Nothing Then _trans = clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeDas)
-        Dim cle As String = g & ":" & fin.ToString("yyyy-MM-dd")
+        ' Une transmission « jusqu'à » une fin de période couvre aussi les périodes antérieures non remises :
+        ' la plus proche transmission du même gouvernement dont la fin est égale ou postérieure.
+        Dim trouve As DataRow = Nothing, finTrouve As Date = Date.MaxValue
         For Each r As DataRow In _trans.Rows
-            If Convert.ToString(r("Cle")) = cle Then
-                Return New With {.conf = Txt(r("NumeroConfirmation")), .code = Txt(r("CodePaiement")),
-                                 .le = String.Format(L("transLe"), CDate(r("TransmisLe")).ToString("yyyy-MM-dd HH:mm"), Txt(r("Destinataire")))}
-            End If
+            Dim cle As String = Convert.ToString(r("Cle"))
+            Dim d As Date
+            If cle.Length < 3 OrElse Not cle.StartsWith(g & ":") OrElse
+               Not Date.TryParseExact(cle.Substring(2), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, d) Then Continue For
+            If d >= fin AndAlso d < finTrouve Then trouve = r : finTrouve = d
         Next
-        Return Nothing
+        If trouve Is Nothing Then Return Nothing
+        Return New With {.conf = Txt(trouve("NumeroConfirmation")), .code = Txt(trouve("CodePaiement")), .fin = finTrouve.ToString("yyyy-MM-dd"),
+                         .le = String.Format(L("transLe"), CDate(trouve("TransmisLe")).ToString("yyyy-MM-dd HH:mm"), Txt(trouve("Destinataire")))}
     End Function
 
     ''' <summary>
@@ -593,6 +608,7 @@ Partial Public Class wbfRemisesDAS
                 Retour("err", L("msgErreur"))
                 Return
             End If
+            Session(CleRouvrir) = g & "|" & fin.ToString("yyyy-MM-dd")   ' la boîte se rouvre sur cette période
             Retour("ok", String.Format(L(If(Convert.ToBoolean(r0("Existait")), "msgDejaTransmise", "msgTransmise")), NomGouv(g), Txt(r0("NumeroConfirmation")), Txt(r0("CodePaiement"))))
         Catch ex As LectureSeuleException
             Retour("err", ex.Message)

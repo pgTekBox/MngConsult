@@ -170,7 +170,7 @@
         function rgReinitPeriode() {
             var d = window.RG_D[rgCourant], L = window.RG_L || {};
             var p = d.periodes[+document.getElementById('rgPer').value || 0];
-            rgReinit(0, rgCourant, p.fin, L.reinitConf);
+            rgReinit(0, rgCourant, (p.trans && p.trans.fin) || p.fin, L.reinitConf);
         }
         function rgFermer() { document.getElementById('rgVoile').hidden = true; }
         function rgConfirmer() {
