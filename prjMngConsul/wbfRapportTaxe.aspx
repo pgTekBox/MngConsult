@@ -183,7 +183,7 @@
         .tax-line.minus .val { color: #A3261C }
         .total-remise { border: 0; border-radius: 18px; background: #FBF1DC }
         .total-remise .lbl, .total-remise .val { color: #7A5200 }
-        .period-label { border-radius: 999px; background: #E8EDF5; font-weight: 800 }
+        .period-label { border-radius: 14px; background: #E8EDF5; font-weight: 800; padding: 8px 16px; line-height: 1.35; text-align: left; display: inline-block }
         .status-pill { font-weight: 800; font-size: 13px }
         .status-pill.brouillon { background: #FBF1DC; color: #7A5200 }
         .status-pill.finalise { background: #E3EBF7; color: #143A73 }

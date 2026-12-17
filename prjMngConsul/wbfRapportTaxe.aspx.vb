@@ -1534,6 +1534,12 @@ Partial Public Class wbfRapportTaxe
     End Function
 
     Private Sub ShowStatus(level As String, message As String)
+        ' Dans la fenêtre du rapport, pas de boîte verte de confirmation en haut : le résultat se voit
+        ' dans le rapport lui-même (montants recalculés, transmission, statut). Avertissements et erreurs restent.
+        If EnFenetre AndAlso level = "success" Then
+            phStatus.Visible = False
+            Return
+        End If
         Dim bg As String, color As String, border As String
         Select Case level
             Case "success"
