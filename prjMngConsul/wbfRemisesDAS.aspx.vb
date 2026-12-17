@@ -261,7 +261,7 @@ Partial Public Class wbfRemisesDAS
             {"periode", L("bPeriode")}, {"total", L("bTotal")}, {"date", L("bDate")}, {"ref", L("bRef")},
             {"refPh", L("bRefPh")}, {"confirmer", L("bConfirmer")}, {"annuler", L("bAnnuler")},
             {"transTitre", L("bTransTitre")}, {"transmettre", L("bTransmettre")}, {"transAide", L("bTransAide")}, {"transConf", L("bTransConf")},
-            {"confNo", L("bConfNo")}, {"code", L("bCode")}, {"reinit", L("reinit")}, {"o1", L("o1")}, {"o2", L("o2")}, {"o3", L("o3")}, {"o4", L("o4")}, {"cpBesoin", L("cpBesoin")}, {"cpMontant", L("cpMontant")}, {"cpManque", L("cpManque")}, {"cpFini", L("cpFini")}, {"cpFiniTxt", L("cpFiniTxt")}, {"copier", L("copier")}, {"copie", L("copie")},
+            {"confNo", L("bConfNo")}, {"code", L("bCode")}, {"reinit", L("reinit")}, {"o1", L("o1")}, {"o2", L("o2")}, {"o3", L("o3")}, {"o4", L("o4")}, {"transmis", L("transmis")}, {"transmisTitre", L("transmisTitre")}, {"cpBesoin", L("cpBesoin")}, {"cpMontant", L("cpMontant")}, {"cpManque", L("cpManque")}, {"cpFini", L("cpFini")}, {"cpFiniTxt", L("cpFiniTxt")}, {"copier", L("copier")}, {"copie", L("copie")},
             {"pDate", L("pDate")}, {"pPeriode", L("pPeriode")}, {"pEmp", L("pEmp")}, {"pBrut", L("pBrut")}, {"pMontant", L("pMontant")}, {"pVide", L("pVide")}, {"lignesAide", L("lignesAide")}, {"reinitTitre", L("reinitTitre")}, {"reinitConf", L("reinitConfTrans")}, {"dest", clsTransmissionGouv.Adresse(ConnectionString, clsTransmissionGouv.TypeDas)}}
         litDonnees.Text = "<script>window.RG_D=" & JsonConvert.SerializeObject(donnees).Replace("</", "<\/") &
                           ";window.RG_L=" & JsonConvert.SerializeObject(libelles).Replace("</", "<\/") & ";</script>"
@@ -372,8 +372,14 @@ Partial Public Class wbfRemisesDAS
         Dim reste As Decimal = du - remis
         Dim enCours As Boolean = f >= Date.Today
         Dim retard As Boolean = Not enCours AndAlso ech < Date.Today
+        ' Transmise au gouvernement (T514) mais pas encore remise : « Transmis »
+        If TransmissionDe(g, f) IsNot Nothing Then
+            sb.Append("<span class=""rg-pill tr"" title=""").Append(Server.HtmlEncode(L("transmisTitre"))).Append(""">").Append(Server.HtmlEncode(L("transmis"))).Append("</span> <b>")
+        Else
         sb.Append("<span class=""rg-pill ").Append(If(retard, "rt", If(enCours, "an", "af"))).Append(""">")
-        sb.Append(Server.HtmlEncode(L(If(retard, "enRetard", If(enCours, "enCours", "aRemettreCourt"))))).Append("</span> <b>").Append(Server.HtmlEncode(Montant(reste))).Append("</b>")
+        sb.Append(Server.HtmlEncode(L(If(retard, "enRetard", If(enCours, "enCours", "aRemettreCourt"))))).Append("</span> <b>")
+        End If
+        sb.Append(Server.HtmlEncode(Montant(reste))).Append("</b>")
         If nbR > 0 Then sb.Append("<div class=""rg-sous"">").Append(Server.HtmlEncode(String.Format(L("partiel"), Montant(remis)))).Append("</div>")
         If donnees.ContainsKey(g) Then
             sb.Append("<div><button type=""button"" class=""rg-btn petit"" onclick=""rgRemettre('").Append(g).Append("', '").Append(f.ToString("yyyy-MM-dd")).Append("')"">")
@@ -670,6 +676,8 @@ Partial Public Class wbfRemisesDAS
             Case "o1" : Return Choose3(lang, "Détail de la remise", "Remittance details", "Detalle de la remesa")
             Case "o2" : Return Choose3(lang, "Votre remise, ligne par ligne", "Your remittance, line by line", "Su remesa, línea por línea")
             Case "o3" : Return Choose3(lang, "Détail des paies", "Pay details", "Detalle de las nóminas")
+            Case "transmis" : Return Choose3(lang, "Transmis", "Filed", "Transmitido")
+            Case "transmisTitre" : Return Choose3(lang, "Remise transmise au gouvernement, paiement pas encore confirmé (« Confirmer la remise »)", "Remittance filed with the government, payment not yet confirmed (""Confirm the remittance"")", "Remesa transmitida al gobierno, pago aún no confirmado («Confirmar la remesa»)")
             Case "o4" : Return Choose3(lang, "Comment payer", "How to pay", "Cómo pagar")
             Case "cpBesoin" : Return Choose3(lang, "Ce qu’il vous faut", "What you need", "Lo que necesita")
             Case "cpMontant" : Return Choose3(lang, "Montant à payer", "Amount to pay", "Monto a pagar")

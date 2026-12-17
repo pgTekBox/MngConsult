@@ -5,7 +5,7 @@
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server"><asp:Literal ID="litTitre" runat="server" /></asp:Content>
 
 <asp:Content ID="ContentMain" ContentPlaceHolderID="MainContent" runat="server">
-    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121705" />
+    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121706" />
 
     <div class="rg-page">
         <div class="rg-tete">
@@ -84,7 +84,8 @@
                 '<div class="rg-onglets" role="tablist">' + [1, 2, 3, 4].map(function (n) {
                     return '<button type="button" class="rg-onglet" data-o="' + n + '" role="tab" onclick="rgOnglet(' + n + ')">' + rgEsc(L['o' + n]) + '</button>';
                 }).join('') + '</div>' +
-                '<div class="rg-panneau" data-o="1"><p class="rg-echeance' + (p.retard ? ' retard' : '') + '">' + rgEsc(p.echeance) + ' · ' + rgEsc(p.nbPaies) + '</p>' + total + rgTrans(p) + '</div>' +
+                '<div class="rg-panneau" data-o="1"><p class="rg-echeance' + (p.retard && !p.trans ? ' retard' : '') + '">' +
+                    (p.trans ? '<span class="rg-pill tr" title="' + rgEsc(L.transmisTitre) + '">' + rgEsc(L.transmis) + '</span> ' : '') + rgEsc(p.echeance) + ' · ' + rgEsc(p.nbPaies) + '</p>' + total + rgTrans(p) + '</div>' +
                 '<div class="rg-panneau" data-o="2"><p class="rg-aide">' + rgEsc(L.lignesAide) + '</p><table class="rm-mt">' + lig +
                     '<tr class="tot"><td>' + rgEsc(L.total) + '</td><td class="n">' + rgEsc(p.total) + '</td><td class="c">' + cp(p.brutTotal) + '</td></tr></table></div>' +
                 '<div class="rg-panneau" data-o="3">' + (pai ? '<table class="rm-mt rg-paies"><thead><tr><th>' + rgEsc(L.pDate) + '</th><th>' + rgEsc(L.pPeriode) + '</th><th class="n">' + rgEsc(L.pEmp) +
