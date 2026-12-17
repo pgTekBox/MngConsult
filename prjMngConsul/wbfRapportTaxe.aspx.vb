@@ -1288,6 +1288,11 @@ Partial Public Class wbfRapportTaxe
         Dim numero As String = LireParametre(If(estQc, "QST_NO", "GST_NO"), "").Trim()
         Dim nomDossier As String = If(estQc, T("Mon dossier pour les entreprises", "My Account for businesses", "Mon dossier para empresas"),
                                              T("Mon dossier d’entreprise de l’ARC", "CRA My Business Account", "Mi cuenta de empresa de la ARC"))
+        ' (T534) Le numéro de confirmation de la déclaration, inscrit à l'étape 1 (référence du rapport) ou celui de la transmission
+        Dim lr As DataRow = LigneRapport(RapportId)
+        Dim noConf As String = If(lr Is Nothing OrElse IsDBNull(lr("Reference")), "", Convert.ToString(lr("Reference")).Trim())
+        If noConf = "" Then noConf = RefTransmission(RapportId)
+        Dim terminee As Boolean = fin < Date.Today
         Dim Val = Function(v As String, copiable As String, manque As Boolean) "<div class=""pr-val" & If(manque, " manque", "") & """><span>" & H(v) & "</span>" & If(copiable = "", "", Bouton(copiable)) & "</div>"
         Dim sb As New System.Text.StringBuilder("<div class=""pr-boite"">")
         sb.Append("<div class=""pr-tete""><div><h4>").Append(H(T("Payer par votre banque en ligne", "Pay through your online banking", "Pagar en su banca en línea"))).
@@ -1297,10 +1302,19 @@ Partial Public Class wbfRapportTaxe
                         sb.Append("<li").Append(If(fait, " class=""fait""", "")).Append("><span class=""pr-n""></span><div><b>").Append(H(titre)).Append("</b>").Append(corps).Append("</div></li>")
                     End Sub
         ' 1. Produire la déclaration
-        Etape(transmise, T("Produisez la déclaration", "File the return", "Presente la declaración"),
-              "<p>" & H(If(transmise, T("La déclaration est transmise.", "The return is filed.", "La declaración está transmitida."),
-                           T("Dans ", "In ", "En ") & nomDossier & T(", recopiez les montants du tableau ci-dessus et transmettez la déclaration.", ", enter the amounts from the table above and submit the return.", ", copie los montos de la tabla de arriba y transmita la declaración."))) & "</p>" &
-              If(url = "" OrElse transmise, "", "<a class=""pr-lien"" href=""" & H(url) & """ target=""_blank"" rel=""noopener noreferrer"">" & H(L("lienMonDossier")) & " ↗</a>"))
+        Dim c1 As New System.Text.StringBuilder("<p>")
+        c1.Append(H(If(transmise, T("La déclaration est transmise.", "The return is filed.", "La declaración está transmitida."),
+                       T("Dans ", "In ", "En ") & nomDossier & T(", recopiez les montants du tableau ci-dessus, transmettez la déclaration, puis inscrivez ici le numéro de confirmation.",
+                                                                ", enter the amounts from the table above, submit the return, then enter the confirmation number here.",
+                                                                ", copie los montos de la tabla de arriba, transmita la declaración y luego ingrese aquí el número de confirmación.")))).Append("</p>")
+        If url <> "" AndAlso Not transmise Then c1.Append("<a class=""pr-lien"" href=""").Append(H(url)).Append(""" target=""_blank"" rel=""noopener noreferrer"">").Append(H(L("lienMonDossier"))).Append(" ↗</a>")
+        If terminee AndAlso Not transmise Then
+            c1.Append("<div class=""pr-conf""><label for=""prNoConf"">").Append(H(T("Numéro de confirmation", "Confirmation number", "Número de confirmación"))).Append("</label>").
+               Append("<input type=""text"" id=""prNoConf"" maxlength=""100"" autocomplete=""off"" value=""").Append(H(noConf)).Append(""" placeholder=""").Append(H(T("ex. : 1234567890", "e.g. 1234567890", "p. ej.: 1234567890"))).Append(""">").
+               Append("<button type=""button"" class=""pr-b sec"" onclick=""prConfirmation(false)"">").Append(H(T("Enregistrer le numéro", "Save the number", "Guardar el número"))).Append("</button></div>")
+        End If
+        If noConf <> "" Then c1.Append("<p class=""pr-ok"">✓ ").Append(H(T("Déclaration transmise · confirmation ", "Return filed · confirmation ", "Declaración transmitida · confirmación ") & noConf)).Append(" ").Append(Bouton(noConf)).Append("</p>")
+        Etape(transmise OrElse noConf <> "", T("Produisez la déclaration", "File the return", "Presente la declaración"), c1.ToString())
         ' 2. Bénéficiaire
         Etape(False, T("Ajoutez le bénéficiaire dans votre banque", "Add the payee in your bank", "Agregue el beneficiario en su banco"),
               "<p>" & H(T("Une seule fois : cherchez-le dans la liste des fournisseurs de votre banque (le nom exact varie).", "Only once: look for it in your bank’s payee list (the exact name varies).", "Solo una vez: búsquelo en la lista de beneficiarios de su banco (el nombre exacto varía).")) & "</p>" &
@@ -1317,9 +1331,9 @@ Partial Public Class wbfRapportTaxe
               If(url = "", "", "<p>" & H(T("Vous pouvez aussi payer en ligne dans ", "You can also pay online in ", "También puede pagar en línea en ")) & "<a href=""" & H(url) & """ target=""_blank"" rel=""noopener noreferrer"">" & H(nomDossier) & "</a>.</p>"))
         ' 5. Marquer comme remis
         Etape(False, T("Marquez comme remis", "Mark as remitted", "Marque como remitido"),
-              "<p>" & H(T("Après le paiement, cliquez « Marquer comme remis » (ou « Confirmer la remise » si le relevé bancaire a détecté le retrait) : l’ERP enregistre la remise dans votre comptabilité.",
-                          "After paying, click ""Mark as remitted"" (or confirm the remittance if the bank statement found the withdrawal): the ERP records the remittance in your books.",
-                          "Después de pagar, haga clic en «Marcar como remitido» (o confirme la remesa si el estado de cuenta detectó el retiro): el ERP registra la remesa en su contabilidad.")) & "</p>")
+              "<p>" & H(T("Après le paiement, cliquez « Marquer comme remis » (ou « Confirmer la remise » si le relevé bancaire a détecté le retrait) : l’ERP enregistre la remise dans votre comptabilité. Le numéro de confirmation de la déclaration y est proposé comme référence ; remplacez-le au besoin par celui du paiement de la banque.",
+                          "After paying, click ""Mark as remitted"" (or confirm the remittance if the bank statement found the withdrawal): the ERP records the remittance in your books. The return confirmation number is offered as the reference; replace it with the bank payment one if needed.",
+                          "Después de pagar, haga clic en «Marcar como remitido» (o confirme la remesa si el estado de cuenta detectó el retiro): el ERP registra la remesa en su contabilidad. El número de confirmación de la declaración se propone como referencia; reemplácelo por el del pago del banco si es necesario.")) & "</p>")
         Return sb.Append("</ol></div>").ToString()
     End Function
 
@@ -1403,7 +1417,9 @@ Partial Public Class wbfRapportTaxe
             Return
         End If
         Try
-            Dim produire As Boolean = (StatutRapport(RapportId) = "BROUILLON")
+            ' Rien à remettre (remboursement ou solde nul) : la production ; à payer (T534) ou déjà produite : le numéro seul
+            Dim tot As Decimal? = TotalRapport(RapportId)
+            Dim produire As Boolean = (StatutRapport(RapportId) = "BROUILLON" AndAlso tot.HasValue AndAlso tot.Value <= 0D)
             Using cn As New SqlConnection(ConnectionString)
                 Using cmd As New SqlCommand(If(produire, "dbo.s0994MarquerRapportTaxeProduit", "dbo.s1159SetReferenceRapportTaxe"), cn)
                     cmd.CommandType = CommandType.StoredProcedure
