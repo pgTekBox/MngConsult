@@ -959,7 +959,7 @@ Partial Public Class wbfRapportTaxe
         ' Le bloc de la transmission va dans le 1er onglet (litTransmission) : on le découpe ci-dessous.
         Dim posTrans As Integer = sb.Length
         sb.Append("<div class=""dl-trans").Append(If(tr IsNot Nothing, " fait", "")).Append("""><h4>").
-           Append(H(T("Transmission au gouvernement", "Filing with the government", "Transmisión al gobierno"))).Append(" <span class=""dl-sim"">SIMULATION</span></h4>")
+           Append(H(T("Transmission au gouvernement", "Filing with the government", "Transmisión al gobierno"))).Append("</h4>")
         If tr IsNot Nothing Then
             sb.Append("<p class=""dl-note"">").Append(H(String.Format(T("Transmise le {0} par {1} (simulation : envoyée par courriel à {2}, rien n’a été transmis à {3}).",
                 "Filed on {0} by {1} (simulation: sent by email to {2}; nothing was sent to {3}).",

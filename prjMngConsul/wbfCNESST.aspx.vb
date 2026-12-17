@@ -139,7 +139,7 @@ Partial Public Class wbfCNESST
         Dim trs As DataTable = clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeCnesst, "DSA:" & annee)
         Dim tr As DataRow = If(trs.Rows.Count > 0, trs.Rows(0), Nothing)
         Dim sb As New StringBuilder("<div class=""rg-trans")
-        sb.Append(If(tr IsNot Nothing, " fait", "")).Append("""><h4>").Append(Server.HtmlEncode(L("transTitre"))).Append(" <span class=""rg-sim"">SIMULATION</span></h4>")
+        sb.Append(If(tr IsNot Nothing, " fait", "")).Append("""><h4>").Append(Server.HtmlEncode(L("transTitre"))).Append("</h4>")
         If tr IsNot Nothing Then
             sb.Append("<p>").Append(Server.HtmlEncode(String.Format(L("transLe"), CDate(tr("TransmisLe")).ToString("yyyy-MM-dd HH:mm"), Txt(tr("Destinataire"))))).Append("</p>")
             sb.Append("<div class=""ln""><span class=""k"">").Append(Server.HtmlEncode(L("confNo"))).Append("</span><b>").Append(Server.HtmlEncode(Txt(tr("NumeroConfirmation")))).Append("</b></div>")

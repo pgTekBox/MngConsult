@@ -111,7 +111,7 @@
         // (T514) La transmission de la période (simulation) : faite (numéro, code) ou bouton Transmettre.
         function rgTrans(p) {
             var L = window.RG_L || {};
-            var h = '<div class="rg-trans' + (p.trans ? ' fait' : '') + '"><h4>' + rgEsc(L.transTitre) + ' <span class="rg-sim">SIMULATION</span></h4>';
+            var h = '<div class="rg-trans' + (p.trans ? ' fait' : '') + '"><h4>' + rgEsc(L.transTitre) + '</h4>';
             if (p.trans) {
                 h += '<p>' + rgEsc(p.trans.le) + '</p>' +
                     '<div class="ln"><span class="k">' + rgEsc(L.confNo) + '</span><b>' + rgEsc(p.trans.conf) + '</b></div>' +
