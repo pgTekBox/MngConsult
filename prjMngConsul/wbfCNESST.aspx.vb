@@ -76,6 +76,7 @@ Partial Public Class wbfCNESST
         sb.Append("<div class=""ecart""><span>").Append(Server.HtmlEncode(L("kEcart"))).Append("</span><b>").Append(Server.HtmlEncode(Montant(cotisation - payes))).Append("</b></div>")
         sb.Append("</div><p class=""rg-note"">").Append(Server.HtmlEncode(L("noteVersements"))).Append(" <a class=""rg-lien"" href=""wbfRemisesDAS.aspx"">").Append(Server.HtmlEncode(L("lienRemises"))).Append("</a></p></div>")
 
+        sb.Append(BlocPaiementDetecte(annee, cotisation - payes))
         sb.Append("<div class=""rg-carte"">").Append(BlocTransmission(annee)).Append("</div>")
         sb.Append("</div>")
 
@@ -277,6 +278,7 @@ Partial Public Class wbfCNESST
         Dim H = Function(s As String) Server.HtmlEncode(s)
         Dim sb As New StringBuilder("<div class=""rg-carte""><h2>")
         sb.Append(H(L("o4"))).Append("</h2>")
+        sb.Append(BlocPaiementDetecte(annee, solde))
         Dim trs As DataTable = clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeCnesst, "DSA:" & annee)
         Dim tr As DataRow = If(trs.Rows.Count > 0, trs.Rows(0), Nothing)
         Dim Ln = Sub(k As String, v As String, c As String)
@@ -294,6 +296,38 @@ Partial Public Class wbfCNESST
         sb.Append("<p class=""cp-p"">").Append(H(L("cpSoldeNote"))).Append("</p></div>")
         sb.Append(clsTransmissionGouv.FaconsDePayer("CNESST", CurrentLang, ParametreUrl("URL_CNESST_ESPACE"), L("cpLienEspace")))
         Return sb.Append("</div>").ToString()
+    End Function
+
+    ''' <summary>
+    ''' (T523) « Paiement détecté » : les sorties du relevé bancaire (Plaid) vers la CNESST pendant l'année
+    ''' qui suit (s1148), pas encore rapprochées. Tout montant : le solde réel est celui de l'avis de
+    ''' cotisation ; on indique s'il correspond au solde estimé. La remise des versements périodiques se
+    ''' fait avec les DAS (Revenu Québec) : sa détection est dans les Remises DAS.
+    ''' </summary>
+    Private Function BlocPaiementDetecte(annee As Integer, solde As Decimal) As String
+        Dim t As DataTable = Nothing
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Depuis", New Date(annee + 1, 1, 1)))
+            p.Add(New SqlParameter("@Jusqu", New Date(annee + 1, 12, 31)))
+            Dim ds As DataSet = ExecuteSQLds("s1148ListRetraitsCNESSTReleve", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then t = ds.Tables(0)
+        Catch
+        End Try
+        If t Is Nothing OrElse t.Rows.Count = 0 Then Return ""
+        Dim H = Function(s As String) Server.HtmlEncode(s)
+        Dim sb As New StringBuilder("<div class=""rg-detect""><h4>")
+        sb.Append(H(L("detTitre"))).Append("</h4>")
+        Dim egal As Boolean = False
+        For Each r As DataRow In t.Rows
+            Dim m As Decimal = Dcm(r("Montant"))
+            If solde > 0D AndAlso Math.Abs(m - solde) <= 0.01D Then egal = True
+            sb.Append("<div class=""ln""><span class=""k"">").Append(CDate(r("DateMouvement")).ToString("yyyy-MM-dd")).Append("</span><span class=""v"">").
+               Append(H(Txt(r("Description")))).Append("</span><b>").Append(H(Montant(m))).Append("</b></div>")
+        Next
+        sb.Append("<p>").Append(H(If(egal, L("detEgal"), L("detDiff")))).Append(" <a class=""rg-lien"" href=""wbfReleve.aspx"">").Append(H(L("detLien"))).Append("</a></p></div>")
+        Return sb.ToString()
     End Function
 
     Private Function Copier2(v As String) As String
@@ -447,6 +481,10 @@ Partial Public Class wbfCNESST
             Case "transmisTitre" : Return Choose3(lang, "Déclaration des salaires transmise à la CNESST ; le solde se paie selon l’avis de cotisation", "Statement of wages filed with the CNESST; the balance is paid according to the assessment notice", "Declaración de salarios transmitida a la CNESST; el saldo se paga según el aviso de cotización")
             Case "o4" : Return Choose3(lang, "Comment payer", "How to pay", "Cómo pagar")
             Case "cpBesoin" : Return Choose3(lang, "Ce qu’il vous faut", "What you need", "Lo que necesita")
+            Case "detTitre" : Return Choose3(lang, "Paiement à la CNESST détecté dans votre relevé bancaire", "CNESST payment found in your bank statement", "Pago a la CNESST detectado en su estado de cuenta")
+            Case "detEgal" : Return Choose3(lang, "Ce retrait correspond au solde estimé de l’année : le solde semble payé. Rapprochez la ligne dans le relevé bancaire.", "This withdrawal matches the year’s estimated balance: the balance appears to be paid. Reconcile the line in the bank statement.", "Este retiro corresponde al saldo estimado del año: el saldo parece pagado. Concilie la línea en el estado de cuenta.")
+            Case "detDiff" : Return Choose3(lang, "Ce retrait ne correspond pas au solde estimé : c’est normal si l’avis de cotisation de la CNESST indique un autre montant. Rapprochez la ligne dans le relevé bancaire.", "This withdrawal does not match the estimated balance: that is normal if the CNESST assessment notice shows another amount. Reconcile the line in the bank statement.", "Este retiro no corresponde al saldo estimado: es normal si el aviso de cotización de la CNESST indica otro monto. Concilie la línea en el estado de cuenta.")
+            Case "detLien" : Return Choose3(lang, "Ouvrir le relevé bancaire", "Open the bank statement", "Abrir el estado de cuenta")
             Case "cpSolde" : Return Choose3(lang, "Solde estimé à payer", "Estimated balance to pay", "Saldo estimado a pagar")
             Case "cpRien" : Return Choose3(lang, "rien à payer selon les paies (versements suffisants)", "nothing to pay according to the pays (payments sufficient)", "nada que pagar según las nóminas (pagos suficientes)")
             Case "cpSoldeNote" : Return Choose3(lang, "Le solde réel est celui de l’avis de cotisation que la CNESST envoie après la Déclaration des salaires : payez ce montant-là, avec votre numéro de dossier CNESST.", "The actual balance is the one on the assessment notice the CNESST sends after the Statement of wages: pay that amount, with your CNESST file number.", "El saldo real es el del aviso de cotización que la CNESST envía después de la Declaración de salarios: pague ese monto, con su número de expediente CNESST.")
