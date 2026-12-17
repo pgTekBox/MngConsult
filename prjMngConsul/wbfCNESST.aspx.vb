@@ -57,6 +57,16 @@ Partial Public Class wbfCNESST
         For Each r As DataRow In mois.Rows : assurable += Dcm(r("Assurable")) : cotisation += Dcm(r("Cotisation")) : Next
         Dim taux As Decimal = Dcm(cie("TauxCNESST"))
 
+        ' Trois onglets, comme le rapport de taxe et les Remises DAS
+        sb.Append("<div class=""rg-onglets cn"" role=""tablist"">")
+        For n As Integer = 1 To 3
+            sb.Append("<button type=""button"" class=""rg-onglet"" data-o=""").Append(n).Append(""" role=""tab"" onclick=""cnOnglet(").Append(n).Append(")"">").
+               Append(Server.HtmlEncode(L("o" & n))).Append("</button>")
+        Next
+        sb.Append("</div>")
+
+        ' --- Onglet 1 : la cotisation de l'année et la transmission ---
+        sb.Append("<div class=""rg-panneau cn"" data-o=""1"">")
         ' Sommaire
         sb.Append("<div class=""rg-carte""><h2>").Append(Server.HtmlEncode(String.Format(L("sommaire"), annee))).Append("</h2><div class=""rg-kpi"">")
         sb.Append(Kpi(L("kTaux"), taux.ToString("0.00##", Culture()) & " $ / 100 $"))
@@ -66,29 +76,38 @@ Partial Public Class wbfCNESST
         sb.Append("<div class=""ecart""><span>").Append(Server.HtmlEncode(L("kEcart"))).Append("</span><b>").Append(Server.HtmlEncode(Montant(cotisation - payes))).Append("</b></div>")
         sb.Append("</div><p class=""rg-note"">").Append(Server.HtmlEncode(L("noteVersements"))).Append(" <a class=""rg-lien"" href=""wbfRemisesDAS.aspx"">").Append(Server.HtmlEncode(L("lienRemises"))).Append("</a></p></div>")
 
-        sb.Append(CarteDeclaration(annee))
+        sb.Append("<div class=""rg-carte"">").Append(BlocTransmission(annee)).Append("</div>")
+        sb.Append("</div>")
 
+        ' --- Onglet 2 : la déclaration, par unité de classification (avec Copier) ---
+        sb.Append("<div class=""rg-panneau cn"" data-o=""2"">")
+        sb.Append(CarteDeclaration(annee, False))
         ' Par unité de classification
-        sb.Append("<div class=""rg-grille""><div class=""rg-carte""><h2>").Append(Server.HtmlEncode(L("parUnite"))).Append("</h2>")
+        sb.Append("<div class=""rg-carte""><h2>").Append(Server.HtmlEncode(L("parUnite"))).Append("</h2>")
+        sb.Append("<p class=""rg-aide"">").Append(Server.HtmlEncode(L("uniteAide"))).Append("</p>")
         If unites.Rows.Count = 0 Then
             sb.Append("<p class=""rg-vide"">").Append(Server.HtmlEncode(L("aucunePaie"))).Append("</p>")
         Else
             sb.Append("<table class=""rg-table""><thead><tr><th>").Append(Server.HtmlEncode(L("uUnite"))).Append("</th><th class=""n"">").Append(Server.HtmlEncode(L("uTaux")))
             sb.Append("</th><th class=""n"">").Append(Server.HtmlEncode(L("uEmployes"))).Append("</th><th class=""n"">").Append(Server.HtmlEncode(L("kAssurable")))
-            sb.Append("</th><th class=""n"">").Append(Server.HtmlEncode(L("uCotisation"))).Append("</th></tr></thead><tbody>")
+            sb.Append("</th><th class=""n"">").Append(Server.HtmlEncode(L("uCotisation"))).Append("</th><th></th></tr></thead><tbody>")
             For Each u As DataRow In unites.Rows
                 Dim code As String = Txt(u("Code"))
                 Dim nom As String = If(code = "", L("tauxCompagnie"), code & If(Txt(u("Description")) = "", "", " — " & Txt(u("Description"))))
                 sb.Append("<tr><td>").Append(Server.HtmlEncode(nom)).Append("</td><td class=""n"">").Append(If(IsDBNull(u("Taux")), "", Dcm(u("Taux")).ToString("0.00##", Culture())))
                 sb.Append("</td><td class=""n"">").Append(Convert.ToInt32(u("NbEmployes"))).Append("</td><td class=""n"">").Append(Server.HtmlEncode(Montant(Dcm(u("Assurable")))))
-                sb.Append("</td><td class=""n"">").Append(Server.HtmlEncode(Montant(Dcm(u("Cotisation"))))).Append("</td></tr>")
+                sb.Append("</td><td class=""n"">").Append(Server.HtmlEncode(Montant(Dcm(u("Cotisation"))))).Append("</td><td class=""c"">").Append(Copier(Dcm(u("Assurable")))).Append("</td></tr>")
             Next
-            sb.Append("</tbody></table>")
+            sb.Append("</tbody><tfoot><tr><td>").Append(Server.HtmlEncode(L("total"))).Append("</td><td></td><td></td><td class=""n"">").Append(Server.HtmlEncode(Montant(assurable)))
+            sb.Append("</td><td class=""n"">").Append(Server.HtmlEncode(Montant(cotisation))).Append("</td><td class=""c"">").Append(Copier(assurable)).Append("</td></tr></tfoot></table>")
         End If
         sb.Append("</div>")
+        sb.Append("</div>")
 
+        ' --- Onglet 3 : les paies (par mois, puis une ligne par paie) ---
+        sb.Append("<div class=""rg-panneau cn"" data-o=""3"">")
         ' Par mois
-        sb.Append("<div class=""rg-carte""><h2>").Append(Server.HtmlEncode(L("parMois"))).Append("</h2>")
+        sb.Append("<div class=""rg-grille""><div class=""rg-carte""><h2>").Append(Server.HtmlEncode(L("parMois"))).Append("</h2>")
         If mois.Rows.Count = 0 Then
             sb.Append("<p class=""rg-vide"">").Append(Server.HtmlEncode(L("aucunePaie"))).Append("</p>")
         Else
@@ -102,7 +121,10 @@ Partial Public Class wbfCNESST
             sb.Append("</tbody><tfoot><tr><td>").Append(Server.HtmlEncode(L("total"))).Append("</td><td class=""n"">").Append(Server.HtmlEncode(Montant(assurable)))
             sb.Append("</td><td class=""n"">").Append(Server.HtmlEncode(Montant(cotisation))).Append("</td></tr></tfoot></table>")
         End If
-        sb.Append("</div></div>")
+        sb.Append("</div>")
+        sb.Append(CartePaies(annee))
+        sb.Append("</div>")
+        sb.Append("</div>")
         sb.Append("<p class=""rg-note"">").Append(Server.HtmlEncode(L("noteSource"))).Append("</p>")
         litContenu.Text = BarreDoc() & sb.ToString()
     End Sub
@@ -239,7 +261,42 @@ Partial Public Class wbfCNESST
         Return "<div class=""rg-barre-doc""><button type=""button"" class=""rg-btn sec"" onclick=""dsaDocOuvrir()"">" & Server.HtmlEncode(L("docBouton")) & "</button></div>"
     End Function
 
-    Private Function CarteDeclaration(annee As Integer) As String
+    ''' <summary>Un bouton « Copier » (montant brut, point décimal) pour l'onglet de la déclaration.</summary>
+    Private Function Copier(m As Decimal) As String
+        Return "<button type=""button"" class=""rg-cp"" data-v=""" & m.ToString("0.00", CultureInfo.InvariantCulture) & """ data-ok=""" & Server.HtmlEncode(L("copie")) &
+               """ onclick=""cnCopier(this)"">" & Server.HtmlEncode(L("copier")) & "</button>"
+    End Function
+
+    ''' <summary>(T521) Onglet « Détail des paies » : une ligne par paie de l'année (s1144).</summary>
+    Private Function CartePaies(annee As Integer) As String
+        Dim sb As New StringBuilder("<div class=""rg-carte""><h2>")
+        sb.Append(Server.HtmlEncode(L("parPaie"))).Append("</h2>")
+        Dim t As DataTable = Nothing
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Annee", annee))
+            Dim ds As DataSet = ExecuteSQLds("s1144ListPaiesCNESST", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then t = ds.Tables(0)
+        Catch
+        End Try
+        If t Is Nothing OrElse t.Rows.Count = 0 Then
+            Return sb.Append("<p class=""rg-vide"">").Append(Server.HtmlEncode(L("aucunePaie"))).Append("</p></div>").ToString()
+        End If
+        sb.Append("<table class=""rg-table""><thead><tr><th>").Append(Server.HtmlEncode(L("pDate"))).Append("</th><th>").Append(Server.HtmlEncode(L("pPeriode")))
+        sb.Append("</th><th class=""n"">").Append(Server.HtmlEncode(L("uEmployes"))).Append("</th><th class=""n"">").Append(Server.HtmlEncode(L("kAssurable")))
+        sb.Append("</th><th class=""n"">").Append(Server.HtmlEncode(L("uCotisation"))).Append("</th></tr></thead><tbody>")
+        For Each r As DataRow In t.Rows
+            Dim per As String = If(IsDBNull(r("DateDebutPeriode")) OrElse IsDBNull(r("DateFinPeriode")), "",
+                                   CDate(r("DateDebutPeriode")).ToString("yyyy-MM-dd") & " → " & CDate(r("DateFinPeriode")).ToString("yyyy-MM-dd"))
+            sb.Append("<tr><td>").Append(CDate(r("DatePaie")).ToString("yyyy-MM-dd")).Append("</td><td>").Append(Server.HtmlEncode(per))
+            sb.Append("</td><td class=""n"">").Append(Convert.ToInt32(r("NbEmployes"))).Append("</td><td class=""n"">").Append(Server.HtmlEncode(Montant(Dcm(r("Assurable")))))
+            sb.Append("</td><td class=""n"">").Append(Server.HtmlEncode(Montant(Dcm(r("Cotisation"))))).Append("</td></tr>")
+        Next
+        Return sb.Append("</tbody></table></div>").ToString()
+    End Function
+
+    Private Function CarteDeclaration(annee As Integer, Optional avecTransmission As Boolean = True) As String
         Dim ech As New Date(annee + 1, 3, 15)
         Dim url As String = ParametreUrl("URL_CNESST_ESPACE")
         Dim sb As New StringBuilder("<div class=""rg-carte""><h2>")
@@ -253,7 +310,7 @@ Partial Public Class wbfCNESST
         End If
         ' Documentation de la déclaration, dans une fenêtre
         sb.Append("<button type=""button"" class=""rg-btn sec"" onclick=""dsaDocOuvrir()"">").Append(Server.HtmlEncode(L("docBouton"))).Append("</button>")
-        sb.Append("</div>").Append(BlocTransmission(annee)).Append("</div>")
+        sb.Append("</div>").Append(If(avecTransmission, BlocTransmission(annee), "")).Append("</div>")
         sb.Append(DocDeclaration(annee, ech, url))
         Return sb.ToString()
     End Function
@@ -343,6 +400,15 @@ Partial Public Class wbfCNESST
             Case "lienRemises" : Return Choose3(lang, "Remises DAS", "Source deduction remittances", "Remesas de retenciones")
             Case "dsa" : Return Choose3(lang, "Déclaration des salaires {0}", "{0} Statement of wages", "Declaración de salarios {0}")
             Case "dsaEch" : Return Choose3(lang, "À produire avant le {0}", "To file by {0}", "A presentar antes del {0}")
+            Case "o1" : Return Choose3(lang, "Détail de la cotisation", "Premium details", "Detalle de la cotización")
+            Case "o2" : Return Choose3(lang, "Votre déclaration, ligne par ligne", "Your statement, line by line", "Su declaración, línea por línea")
+            Case "o3" : Return Choose3(lang, "Détail des paies", "Pay details", "Detalle de las nóminas")
+            Case "uniteAide" : Return Choose3(lang, "Recopiez le salaire assurable de chaque unité dans Mon espace CNESST (bouton Copier).", "Copy each unit’s insurable earnings into Mon espace CNESST (Copy button).", "Copie el salario asegurable de cada unidad en Mon espace CNESST (botón Copiar).")
+            Case "parPaie" : Return Choose3(lang, "Par paie", "By pay", "Por nómina")
+            Case "pDate" : Return Choose3(lang, "Date de paie", "Pay date", "Fecha de pago")
+            Case "pPeriode" : Return Choose3(lang, "Période de paie", "Pay period", "Período de pago")
+            Case "copier" : Return Choose3(lang, "Copier", "Copy", "Copiar")
+            Case "copie" : Return Choose3(lang, "Copié", "Copied", "Copiado")
             Case "transTitre" : Return Choose3(lang, "Transmission à la CNESST", "Filing with the CNESST", "Transmisión a la CNESST")
             Case "transLe" : Return Choose3(lang, "Transmise le {0} (simulation : envoyée par courriel à {1}, rien n’a été transmis à la CNESST).", "Filed on {0} (simulation: emailed to {1}; nothing was sent to the CNESST).", "Transmitida el {0} (simulación: enviada por correo a {1}; nada se transmitió a la CNESST).")
             Case "confNo" : Return Choose3(lang, "Numéro de confirmation", "Confirmation number", "Número de confirmación")

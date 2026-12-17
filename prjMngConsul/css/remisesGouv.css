@@ -129,3 +129,7 @@ a.rm-b { text-decoration: none; display: inline-block; }
 .rg-paies th { text-align: left; font-size: 12px; color: #5B6B86; font-weight: 700; padding: 4px 6px 4px 0; border-bottom: 1px solid #E3E9F2; }
 .rg-paies th.n { text-align: right; }
 .rg-paies td { padding-right: 6px; font-size: 13px; }
+/* Onglets de la page CNESST (pleine largeur) */
+.rg-onglets.cn { margin: 4px 0 16px; }
+.rg-onglets.cn .rg-onglet { font-size: 14.5px; padding: 10px 16px; }
+.rg-table td.c { width: 1%; white-space: nowrap; }
