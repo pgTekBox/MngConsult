@@ -59,7 +59,7 @@ Partial Public Class wbfCNESST
 
         ' Trois onglets, comme le rapport de taxe et les Remises DAS
         sb.Append("<div class=""rg-onglets cn"" role=""tablist"">")
-        For n As Integer = 1 To 3
+        For n As Integer = 1 To 4
             sb.Append("<button type=""button"" class=""rg-onglet"" data-o=""").Append(n).Append(""" role=""tab"" onclick=""cnOnglet(").Append(n).Append(")"">").
                Append(Server.HtmlEncode(L("o" & n))).Append("</button>")
         Next
@@ -125,6 +125,9 @@ Partial Public Class wbfCNESST
         sb.Append(CartePaies(annee))
         sb.Append("</div>")
         sb.Append("</div>")
+
+        ' --- Onglet 4 : comment payer ---
+        sb.Append("<div class=""rg-panneau cn"" data-o=""4"">").Append(CartePayer(annee, cotisation - payes)).Append("</div>")
         sb.Append("<p class=""rg-note"">").Append(Server.HtmlEncode(L("noteSource"))).Append("</p>")
         litContenu.Text = BarreDoc() & sb.ToString()
     End Sub
@@ -270,6 +273,36 @@ Partial Public Class wbfCNESST
                """ onclick=""cnCopier(this)"">" & Server.HtmlEncode(L("copier")) & "</button>"
     End Function
 
+    ''' <summary>Onglet « Comment payer » : le solde estimé, le code de paiement de la transmission, les façons de payer.</summary>
+    Private Function CartePayer(annee As Integer, solde As Decimal) As String
+        Dim H = Function(s As String) Server.HtmlEncode(s)
+        Dim sb As New StringBuilder("<div class=""rg-carte""><h2>")
+        sb.Append(H(L("o4"))).Append("</h2>")
+        Dim trs As DataTable = clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeCnesst, "DSA:" & annee)
+        Dim tr As DataRow = If(trs.Rows.Count > 0, trs.Rows(0), Nothing)
+        Dim Ln = Sub(k As String, v As String, c As String)
+                     sb.Append("<div class=""ln""><span class=""k"">").Append(H(k)).Append("</span><span class=""v"">").Append(H(v)).Append("</span>").Append(If(c = "", "", Copier2(c))).Append("</div>")
+                 End Sub
+        sb.Append("<div class=""cp-besoin""><h4>").Append(H(L("cpBesoin"))).Append("</h4>")
+        If solde > 0D Then
+            Ln(L("cpSolde"), Montant(solde), solde.ToString("0.00", CultureInfo.InvariantCulture))
+        Else
+            Ln(L("cpSolde"), L("cpRien"), "")
+        End If
+        If tr IsNot Nothing Then
+            Ln(L("codePai"), Txt(tr("CodePaiement")), Txt(tr("CodePaiement")))
+            Ln(L("confNo"), Txt(tr("NumeroConfirmation")), Txt(tr("NumeroConfirmation")))
+        End If
+        sb.Append("<p class=""cp-p"">").Append(H(L("cpSoldeNote"))).Append("</p></div>")
+        sb.Append(clsTransmissionGouv.FaconsDePayer("CNESST", CurrentLang, ParametreUrl("URL_CNESST_ESPACE"), L("cpLienEspace")))
+        Return sb.Append("</div>").ToString()
+    End Function
+
+    Private Function Copier2(v As String) As String
+        Return "<button type=""button"" class=""rg-cp"" data-v=""" & Server.HtmlEncode(v) & """ data-ok=""" & Server.HtmlEncode(L("copie")) &
+               """ onclick=""cnCopier(this)"">" & Server.HtmlEncode(L("copier")) & "</button>"
+    End Function
+
     ''' <summary>(T521) Onglet « Détail des paies » : une ligne par paie de l'année (s1144).</summary>
     Private Function CartePaies(annee As Integer) As String
         Dim sb As New StringBuilder("<div class=""rg-carte""><h2>")
@@ -406,6 +439,12 @@ Partial Public Class wbfCNESST
             Case "o1" : Return Choose3(lang, "Détail de la cotisation", "Premium details", "Detalle de la cotización")
             Case "o2" : Return Choose3(lang, "Votre déclaration, ligne par ligne", "Your statement, line by line", "Su declaración, línea por línea")
             Case "o3" : Return Choose3(lang, "Détail des paies", "Pay details", "Detalle de las nóminas")
+            Case "o4" : Return Choose3(lang, "Comment payer", "How to pay", "Cómo pagar")
+            Case "cpBesoin" : Return Choose3(lang, "Ce qu’il vous faut", "What you need", "Lo que necesita")
+            Case "cpSolde" : Return Choose3(lang, "Solde estimé à payer", "Estimated balance to pay", "Saldo estimado a pagar")
+            Case "cpRien" : Return Choose3(lang, "rien à payer selon les paies (versements suffisants)", "nothing to pay according to the pays (payments sufficient)", "nada que pagar según las nóminas (pagos suficientes)")
+            Case "cpSoldeNote" : Return Choose3(lang, "Le solde réel est celui de l’avis de cotisation que la CNESST envoie après la Déclaration des salaires : payez ce montant-là, avec votre numéro de dossier CNESST.", "The actual balance is the one on the assessment notice the CNESST sends after the Statement of wages: pay that amount, with your CNESST file number.", "El saldo real es el del aviso de cotización que la CNESST envía después de la Declaración de salarios: pague ese monto, con su número de expediente CNESST.")
+            Case "cpLienEspace" : Return Choose3(lang, "Ouvrir Mon espace CNESST", "Open Mon espace CNESST", "Abrir Mon espace CNESST")
             Case "uniteAide" : Return Choose3(lang, "Recopiez le salaire assurable de chaque unité dans Mon espace CNESST (bouton Copier).", "Copy each unit’s insurable earnings into Mon espace CNESST (Copy button).", "Copie el salario asegurable de cada unidad en Mon espace CNESST (botón Copiar).")
             Case "parPaie" : Return Choose3(lang, "Par paie", "By pay", "Por nómina")
             Case "pDate" : Return Choose3(lang, "Date de paie", "Pay date", "Fecha de pago")

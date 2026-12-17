@@ -5,7 +5,7 @@
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server"><asp:Literal ID="litTitre" runat="server" /></asp:Content>
 
 <asp:Content ID="ContentMain" ContentPlaceHolderID="MainContent" runat="server">
-    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121704" />
+    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121705" />
 
     <div class="rg-page">
         <div class="rg-tete">
@@ -81,18 +81,28 @@
             var total = '<div class="rm-total"><span>' + rgEsc(L.total) + '</span><b>' + rgEsc(p.total) + '</b></div>';
             // Trois onglets, comme la fenêtre du rapport de taxe : détail (+ transmission), lignes, paies
             document.getElementById('rgDetail').innerHTML =
-                '<div class="rg-onglets" role="tablist">' + [1, 2, 3].map(function (n) {
+                '<div class="rg-onglets" role="tablist">' + [1, 2, 3, 4].map(function (n) {
                     return '<button type="button" class="rg-onglet" data-o="' + n + '" role="tab" onclick="rgOnglet(' + n + ')">' + rgEsc(L['o' + n]) + '</button>';
                 }).join('') + '</div>' +
                 '<div class="rg-panneau" data-o="1"><p class="rg-echeance' + (p.retard ? ' retard' : '') + '">' + rgEsc(p.echeance) + ' · ' + rgEsc(p.nbPaies) + '</p>' + total + rgTrans(p) + '</div>' +
                 '<div class="rg-panneau" data-o="2"><p class="rg-aide">' + rgEsc(L.lignesAide) + '</p><table class="rm-mt">' + lig +
                     '<tr class="tot"><td>' + rgEsc(L.total) + '</td><td class="n">' + rgEsc(p.total) + '</td><td class="c">' + cp(p.brutTotal) + '</td></tr></table></div>' +
                 '<div class="rg-panneau" data-o="3">' + (pai ? '<table class="rm-mt rg-paies"><thead><tr><th>' + rgEsc(L.pDate) + '</th><th>' + rgEsc(L.pPeriode) + '</th><th class="n">' + rgEsc(L.pEmp) +
-                    '</th><th class="n">' + rgEsc(L.pBrut) + '</th><th class="n">' + rgEsc(L.pMontant) + '</th></tr></thead><tbody>' + pai + '</tbody></table>' : '<p class="rg-aide">' + rgEsc(L.pVide) + '</p>') + '</div>';
+                    '</th><th class="n">' + rgEsc(L.pBrut) + '</th><th class="n">' + rgEsc(L.pMontant) + '</th></tr></thead><tbody>' + pai + '</tbody></table>' : '<p class="rg-aide">' + rgEsc(L.pVide) + '</p>') + '</div>' +
+                '<div class="rg-panneau" data-o="4">' + rgPayer(d, p, cp) + '</div>';
             rgOnglet();
             // (T514) Transmise : le numéro de confirmation est la référence proposée
             var ref = document.getElementById('rgRef');
             if (ref && !ref.dataset.touche) { ref.value = p.trans ? p.trans.conf : ''; }
+        }
+        // 4e onglet « Comment payer » : ce qu'il faut (montant, numéro, code de paiement), les façons de payer (serveur), puis Confirmer.
+        function rgPayer(d, p, cp) {
+            var L = window.RG_L || {};
+            var ln = function (k, v, c, manque) { return '<div class="ln"><span class="k">' + rgEsc(k) + '</span><span class="v' + (manque ? ' manque' : '') + '">' + rgEsc(v) + '</span>' + (c ? cp(c) : '') + '</div>'; };
+            var h = '<div class="cp-besoin"><h4>' + rgEsc(L.cpBesoin) + '</h4>' + ln(L.cpMontant, p.total, p.brutTotal) +
+                (d.numero ? ln(d.numLib, d.numero, d.numero) : ln(d.numLib, L.cpManque, '', true));
+            if (p.trans) { h += ln(L.code, p.trans.code, p.trans.code) + ln(L.confNo, p.trans.conf, p.trans.conf); }
+            return h + '</div>' + (d.facons || '') + '<div class="cp-besoin"><h4>' + rgEsc(L.cpFini) + '</h4><p class="cp-p">' + rgEsc(L.cpFiniTxt) + '</p></div>';
         }
         // Onglets de la boîte : l'onglet choisi reste ouvert quand on change de période.
         var rgOng = 1;

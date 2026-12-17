@@ -12,6 +12,59 @@ Imports System.Data.SqlClient
 ''' </summary>
 Public Class clsTransmissionGouv
 
+    ''' <summary>
+    ''' Onglet « Comment payer » des Remises DAS et de la page CNESST : les façons de payer l'organisme
+    ''' (ARC_DAS = retenues sur la paie fédérales, RQ_DAS = retenues et cotisations de Revenu Québec,
+    ''' CNESST = solde de l'avis de cotisation), puis le délai à prévoir. HTML prêt à afficher.
+    ''' </summary>
+    Public Shared Function FaconsDePayer(organisme As String, lang As String, url As String, lienTexte As String) As String
+        Dim T = Function(fr As String, en As String, es As String) If(lang = "en", en, If(lang = "es", es, fr))
+        Dim H = Function(s As String) HttpUtility.HtmlEncode(s)
+        Dim lien As String = If(String.IsNullOrEmpty(url), "", " <a href=""" & H(url) & """ target=""_blank"" rel=""noopener"">" & H(lienTexte) & " ↗</a>")
+        Dim sb As New StringBuilder("<h4 class=""cp-titre"">" & H(T("Les façons de payer", "Ways to pay", "Formas de pagar")) & "</h4>")
+        Dim n As Integer = 0
+        Dim Facon = Sub(titre As String, texte As String, extra As String)
+                        n += 1
+                        sb.Append("<div class=""cp-facon""><span class=""cp-no"">").Append(n).Append("</span><div><b>").Append(H(titre)).Append("</b><p>").Append(H(texte)).Append(extra).Append("</p></div></div>")
+                    End Sub
+        Dim banque As String = T("Par votre banque en ligne", "Through your online banking", "Por su banca en línea")
+        Dim comptoir As String = T("Au comptoir de votre institution financière", "At your financial institution’s counter", "En la ventanilla de su institución financiera")
+        Dim cheque As String = T("Par chèque", "By cheque", "Con cheque")
+        Select Case organisme
+            Case "ARC_DAS"
+                Facon(banque, T("Ajoutez le fournisseur « ARC – retenues sur la paie » (le nom exact varie selon la banque). Comme numéro de compte, entrez votre numéro d’entreprise (compte de retenues RP), puis payez le total. Le plus simple et le plus courant.",
+                                "Add the payee ""CRA – payroll deductions"" (the exact name varies by bank). As the account number, enter your business number (RP payroll account), then pay the total. The simplest and most common way.",
+                                "Agregue el beneficiario «ARC – retenciones de nómina» (el nombre exacto varía según el banco). Como número de cuenta, ingrese su número de empresa (cuenta de retenciones RP) y pague el total. La forma más simple y común."), "")
+                Facon(T("Dans Mon dossier d’entreprise de l’ARC", "In CRA My Business Account", "En Mon dossier d’entreprise de la ARC"),
+                      T("Payez avec Mon paiement (Interac en ligne ou carte de débit) ou autorisez un débit préautorisé.", "Pay with My Payment (Interac Online or debit card) or set up a pre-authorized debit.", "Pague con Mon paiement (Interac en línea o tarjeta de débito) o autorice un débito preautorizado."), lien)
+                Facon(comptoir, T("Avec le bordereau de versement des retenues (PD7A).", "With the payroll remittance voucher (PD7A).", "Con el comprobante de pago de las retenciones (PD7A)."), "")
+                Facon(cheque, T("À l’ordre du Receveur général du Canada, envoyé avec le bordereau de versement. Prévoyez le délai de la poste.", "Payable to the Receiver General for Canada, mailed with the remittance voucher. Allow for mail delays.", "A la orden del Receveur général du Canada, enviado con el comprobante. Prevea el plazo del correo."), "")
+            Case "RQ_DAS"
+                Facon(banque, T("Ajoutez le fournisseur « Revenu Québec – retenues à la source et cotisations de l’employeur » (le nom exact varie selon la banque). Comme numéro de compte, entrez votre numéro d’identification (dossier RS), puis payez le total. Le plus simple et le plus courant.",
+                                "Add the payee ""Revenu Québec – source deductions and employer contributions"" (the exact name varies by bank). As the account number, enter your identification number (RS file), then pay the total. The simplest and most common way.",
+                                "Agregue el beneficiario «Revenu Québec – retenciones en la fuente y cotizaciones del empleador» (el nombre exacto varía según el banco). Como número de cuenta, ingrese su número de identificación (expediente RS) y pague el total. La forma más simple y común."), "")
+                Facon(T("Dans Mon dossier pour les entreprises", "In My Account for businesses", "En Mon dossier para empresas"),
+                      T("Payez en ligne ou autorisez un prélèvement sur votre compte bancaire à la date de votre choix.", "Pay online or authorize a pre-authorized debit from your bank account on the date you choose.", "Pague en línea o autorice un débito preautorizado de su cuenta bancaria en la fecha que elija."), lien)
+                Facon(comptoir, T("Avec le bordereau de paiement des retenues à la source et des cotisations de l’employeur.", "With the source deductions and employer contributions remittance slip.", "Con el comprobante de pago de las retenciones en la fuente y cotizaciones del empleador."), "")
+                Facon(cheque, T("À l’ordre du ministre du Revenu du Québec, envoyé avec le bordereau de paiement. Prévoyez le délai de la poste.", "Payable to the Ministre du Revenu du Québec, mailed with the remittance slip. Allow for mail delays.", "A la orden del Ministre du Revenu du Québec, enviado con el comprobante. Prevea el plazo del correo."), "")
+            Case Else ' CNESST
+                Facon(T("Versements périodiques : avec vos retenues à la source", "Periodic payments: with your source deductions", "Pagos periódicos: con sus retenciones en la fuente"),
+                      T("Pendant l’année, la cotisation se paie à Revenu Québec, en même temps que les retenues à la source (page Remises DAS).", "During the year, the premium is paid to Revenu Québec, together with source deductions (Payroll remittances page).", "Durante el año, la cotización se paga a Revenu Québec, junto con las retenciones en la fuente (página Remesas DAS)."),
+                      " <a href=""wbfRemisesDAS.aspx"">" & H(T("Remises DAS", "Payroll remittances", "Remesas DAS")) & "</a>")
+                Facon(banque, T("Pour le solde de l’avis de cotisation : ajoutez le fournisseur « CNESST » et, comme numéro de compte, votre numéro de dossier CNESST (sur l’avis de cotisation).", "For the balance of the assessment notice: add the payee ""CNESST"" and, as the account number, your CNESST file number (on the assessment notice).", "Para el saldo del aviso de cotización: agregue el beneficiario «CNESST» y, como número de cuenta, su número de expediente CNESST (en el aviso de cotización)."), "")
+                Facon(T("Dans Mon espace CNESST", "In Mon espace CNESST", "En Mon espace CNESST"),
+                      T("Consultez votre avis de cotisation et payez le solde en ligne.", "View your assessment notice and pay the balance online.", "Consulte su aviso de cotización y pague el saldo en línea."), lien)
+                Facon(cheque, T("À l’ordre de la CNESST, avec le coupon de l’avis de cotisation. Prévoyez le délai de la poste.", "Payable to the CNESST, with the assessment notice stub. Allow for mail delays.", "A la orden de la CNESST, con el talón del aviso de cotización. Prevea el plazo del correo."), "")
+        End Select
+        If organisme <> "CNESST" Then
+            Facon(T("Par carte de crédit", "By credit card", "Con tarjeta de crédito"), T("Possible seulement par un service tiers accepté par le gouvernement, avec des frais.", "Only through a third-party service accepted by the government, with fees.", "Solo mediante un servicio de terceros aceptado por el gobierno, con cargos."), "")
+        End If
+        sb.Append("<p class=""rg-aide cp-delai"">").Append(H(T("Payez quelques jours avant l’échéance : un paiement par la banque peut prendre de 1 à 3 jours ouvrables. Un paiement en retard entraîne des intérêts et des pénalités.",
+            "Pay a few days before the due date: a bank payment can take 1 to 3 business days. A late payment brings interest and penalties.",
+            "Pague unos días antes del vencimiento: un pago bancario puede tardar de 1 a 3 días hábiles. Un pago atrasado genera intereses y multas."))).Append("</p>")
+        Return sb.ToString()
+    End Function
+
     Public Const TypeTaxe As String = "TAXE"
     Public Const TypeDas As String = "DAS"
     ''' <summary>(T519) La Déclaration des salaires CNESST (clé DSA:{année}).</summary>

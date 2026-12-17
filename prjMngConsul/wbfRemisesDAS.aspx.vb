@@ -208,7 +208,9 @@ Partial Public Class wbfRemisesDAS
                 Next
                 donnees(g) = New Dictionary(Of String, Object) From {
                     {"titre", L("btnRemettre") & " — " & NomGouv(g)}, {"periodes", periodes},
-                    {"url", url}, {"lien", lien}, {"aide", L(If(g = "F", "aideARC", "aideRQ"))}}
+                    {"url", url}, {"lien", lien}, {"aide", L(If(g = "F", "aideARC", "aideRQ"))},
+                    {"numero", numero}, {"numLib", L(If(g = "F", "numLibF", "numLibQ"))},
+                    {"facons", clsTransmissionGouv.FaconsDePayer(If(g = "F", "ARC_DAS", "RQ_DAS"), CurrentLang, url, lien)}}
             End If
         Next
         sb.Append("</div>")
@@ -259,7 +261,7 @@ Partial Public Class wbfRemisesDAS
             {"periode", L("bPeriode")}, {"total", L("bTotal")}, {"date", L("bDate")}, {"ref", L("bRef")},
             {"refPh", L("bRefPh")}, {"confirmer", L("bConfirmer")}, {"annuler", L("bAnnuler")},
             {"transTitre", L("bTransTitre")}, {"transmettre", L("bTransmettre")}, {"transAide", L("bTransAide")}, {"transConf", L("bTransConf")},
-            {"confNo", L("bConfNo")}, {"code", L("bCode")}, {"reinit", L("reinit")}, {"o1", L("o1")}, {"o2", L("o2")}, {"o3", L("o3")}, {"copier", L("copier")}, {"copie", L("copie")},
+            {"confNo", L("bConfNo")}, {"code", L("bCode")}, {"reinit", L("reinit")}, {"o1", L("o1")}, {"o2", L("o2")}, {"o3", L("o3")}, {"o4", L("o4")}, {"cpBesoin", L("cpBesoin")}, {"cpMontant", L("cpMontant")}, {"cpManque", L("cpManque")}, {"cpFini", L("cpFini")}, {"cpFiniTxt", L("cpFiniTxt")}, {"copier", L("copier")}, {"copie", L("copie")},
             {"pDate", L("pDate")}, {"pPeriode", L("pPeriode")}, {"pEmp", L("pEmp")}, {"pBrut", L("pBrut")}, {"pMontant", L("pMontant")}, {"pVide", L("pVide")}, {"lignesAide", L("lignesAide")}, {"reinitTitre", L("reinitTitre")}, {"reinitConf", L("reinitConfTrans")}, {"dest", clsTransmissionGouv.Adresse(ConnectionString, clsTransmissionGouv.TypeDas)}}
         litDonnees.Text = "<script>window.RG_D=" & JsonConvert.SerializeObject(donnees).Replace("</", "<\/") &
                           ";window.RG_L=" & JsonConvert.SerializeObject(libelles).Replace("</", "<\/") & ";</script>"
@@ -668,6 +670,14 @@ Partial Public Class wbfRemisesDAS
             Case "o1" : Return Choose3(lang, "Détail de la remise", "Remittance details", "Detalle de la remesa")
             Case "o2" : Return Choose3(lang, "Votre remise, ligne par ligne", "Your remittance, line by line", "Su remesa, línea por línea")
             Case "o3" : Return Choose3(lang, "Détail des paies", "Pay details", "Detalle de las nóminas")
+            Case "o4" : Return Choose3(lang, "Comment payer", "How to pay", "Cómo pagar")
+            Case "cpBesoin" : Return Choose3(lang, "Ce qu’il vous faut", "What you need", "Lo que necesita")
+            Case "cpMontant" : Return Choose3(lang, "Montant à payer", "Amount to pay", "Monto a pagar")
+            Case "cpManque" : Return Choose3(lang, "absent : inscrivez-le dans la fiche de la compagnie (60secPaie)", "missing: enter it in the company file (60secPaie)", "falta: ingréselo en la ficha de la compañía (60secPaie)")
+            Case "numLibF" : Return Choose3(lang, "Numéro d’entreprise (RP)", "Business number (RP)", "Número de empresa (RP)")
+            Case "numLibQ" : Return Choose3(lang, "Numéro d’identification (RS)", "Identification number (RS)", "Número de identificación (RS)")
+            Case "cpFini" : Return Choose3(lang, "Une fois payé", "Once paid", "Una vez pagado")
+            Case "cpFiniTxt" : Return Choose3(lang, "Entrez la date du paiement et la référence (numéro de confirmation de la banque, par exemple) sous les onglets, puis cliquez « Confirmer la remise » : l’ERP enregistre la remise et ses paies ne sont plus à remettre.", "Enter the payment date and reference (the bank’s confirmation number, for example) below the tabs, then click ""Confirm the remittance"": the ERP records the remittance and its pays are no longer due.", "Ingrese la fecha del pago y la referencia (el número de confirmación del banco, por ejemplo) debajo de las pestañas y haga clic en «Confirmar la remesa»: el ERP registra la remesa y sus nóminas ya no están pendientes.")
             Case "copier" : Return Choose3(lang, "Copier", "Copy", "Copiar")
             Case "copie" : Return Choose3(lang, "Copié", "Copied", "Copiado")
             Case "pDate" : Return Choose3(lang, "Date de paie", "Pay date", "Fecha de pago")
