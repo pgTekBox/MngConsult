@@ -414,6 +414,27 @@ Partial Public Class wbfCNESST
         sb.Append(BlocRemboursement(annee, solde))
         Dim trs As DataTable = clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeCnesst, "DSA:" & annee)
         Dim tr As DataRow = If(trs.Rows.Count > 0, trs.Rows(0), Nothing)
+        Dim url As String = ParametreUrl("URL_CNESST_ESPACE")
+        ' (T533) Solde à payer (ou nul) : « Payer par votre banque en ligne » en étapes numérotées (comme les taxes et
+        ' les DAS) ; un remboursement estimé garde le bloc « Ce qu'il vous faut » (la réception est dans BlocRemboursement).
+        If solde >= 0D Then
+            Dim Val = Function(v As String, c As String) "<div class=""pr-val""><span>" & H(v) & "</span>" & If(c = "", "", Copier2(c)) & "</div>"
+            sb.Append("<div class=""pr-boite""><div class=""pr-tete""><div><h4>").Append(H(L("pbTitre"))).Append("</h4><p>").Append(H(String.Format(L("pbSous"), annee))).
+               Append("</p></div><div class=""pr-mt du""><span>").Append(H(L("cpSolde"))).Append("</span><b>").Append(H(Montant(solde))).Append("</b></div></div><ol class=""pr-etapes"">")
+            Dim Etape = Sub(fait As Boolean, titre As String, corps As String)
+                            sb.Append("<li").Append(If(fait, " class=""fait""", "")).Append("><span class=""pr-n""></span><div><b>").Append(H(titre)).Append("</b>").Append(corps).Append("</div></li>")
+                        End Sub
+            Etape(DeclarationProduite(annee) IsNot Nothing OrElse tr IsNot Nothing, L("pbE1"), "<p>" & H(L("pbE1t")) & "</p>")
+            Etape(False, L("pbE2"), "<p>" & H(L("pbE2t")) & "</p>" & Val(L("pbPayee"), ""))
+            Etape(False, L("pbE3"), "<p>" & H(L("pbE3t")) & "</p>")
+            Etape(False, L("pbE4"), "<p>" & H(L("pbE4t")) & "</p>" & If(solde > 0D, Val(Montant(solde), solde.ToString("0.00", CultureInfo.InvariantCulture)), Val(L("cpRien"), "")) &
+                  If(url = "", "", "<p>" & H(L("pbAussi")) & " <a href=""" & H(url) & """ target=""_blank"" rel=""noopener noreferrer"">Mon espace CNESST</a>.</p>"))
+            Etape(False, L("pbE5"), "<p>" & H(L("pbE5t")) & "</p>")
+            sb.Append("</ol></div>")
+            sb.Append("<details class=""pr-autres""><summary>").Append(H(L("pbAutres"))).Append("</summary>").
+               Append(clsTransmissionGouv.FaconsDePayer("CNESST", CurrentLang, url, L("cpLienEspace"))).Append("</details>")
+            Return sb.Append("</div>").ToString()
+        End If
         Dim Ln = Sub(k As String, v As String, c As String)
                      sb.Append("<div class=""ln""><span class=""k"">").Append(H(k)).Append("</span><span class=""v"">").Append(H(v)).Append("</span>").Append(If(c = "", "", Copier2(c))).Append("</div>")
                  End Sub
@@ -911,6 +932,22 @@ Partial Public Class wbfCNESST
             Case "transmis" : Return Choose3(lang, "Transmis", "Filed", "Transmitido")
             Case "transmisTitre" : Return Choose3(lang, "Déclaration des salaires transmise à la CNESST ; le solde se paie selon l’avis de cotisation", "Statement of wages filed with the CNESST; the balance is paid according to the assessment notice", "Declaración de salarios transmitida a la CNESST; el saldo se paga según el aviso de cotización")
             Case "o4" : Return Choose3(lang, "Comment payer", "How to pay", "Cómo pagar")
+            ' (T533) « Payer par votre banque en ligne » en étapes
+            Case "pbTitre" : Return Choose3(lang, "Payer par votre banque en ligne", "Pay through your online banking", "Pagar en su banca en línea")
+            Case "pbSous" : Return Choose3(lang, "Cotisation {0} · selon les paies", "{0} premium · based on the pays", "Cotización {0} · según las nóminas")
+            Case "pbE1" : Return Choose3(lang, "Produisez la Déclaration des salaires", "File the Statement of wages", "Presente la Declaración de salarios")
+            Case "pbE1t" : Return Choose3(lang, "Recopiez dans Mon espace CNESST les salaires de l’onglet « Votre déclaration, ligne par ligne ». La CNESST envoie ensuite l’avis de cotisation avec le solde réel.", "Enter in My CNESST space the wages from the ""Your return, line by line"" tab. The CNESST then sends the assessment notice with the actual balance.", "Copie en Mon espace CNESST los salarios de la pestaña «Su declaración, línea por línea». La CNESST envía luego el aviso de cotización con el saldo real.")
+            Case "pbE2" : Return Choose3(lang, "Ajoutez le bénéficiaire dans votre banque", "Add the payee in your bank", "Agregue el beneficiario en su banco")
+            Case "pbE2t" : Return Choose3(lang, "Une seule fois : cherchez-le dans la liste des fournisseurs de votre banque (le nom exact varie).", "Only once: look for it in your bank’s payee list (the exact name varies).", "Solo una vez: búsquelo en la lista de beneficiarios de su banco (el nombre exacto varía).")
+            Case "pbPayee" : Return Choose3(lang, "CNESST", "CNESST", "CNESST")
+            Case "pbE3" : Return Choose3(lang, "Inscrivez votre numéro de dossier CNESST", "Enter your CNESST file number", "Ingrese su número de expediente CNESST")
+            Case "pbE3t" : Return Choose3(lang, "Il figure sur l’avis de cotisation et dans Mon espace CNESST : c’est le numéro de compte du bénéficiaire dans votre banque.", "It is on the assessment notice and in My CNESST space: it is the payee account number in your bank.", "Figura en el aviso de cotización y en Mon espace CNESST: es el número de cuenta del beneficiario en su banco.")
+            Case "pbE4" : Return Choose3(lang, "Payez le solde de l’avis", "Pay the notice balance", "Pague el saldo del aviso")
+            Case "pbE4t" : Return Choose3(lang, "Le montant à payer est celui de l’avis de cotisation ; voici le solde estimé selon vos paies.", "The amount to pay is the one on the assessment notice; here is the estimated balance from your pays.", "El monto a pagar es el del aviso de cotización; este es el saldo estimado según sus nóminas.")
+            Case "pbAussi" : Return Choose3(lang, "Vous pouvez aussi payer en ligne dans", "You can also pay online in", "También puede pagar en línea en")
+            Case "pbE5" : Return Choose3(lang, "Rapprochez le paiement", "Reconcile the payment", "Concilie el pago")
+            Case "pbE5t" : Return Choose3(lang, "Quand le retrait paraît dans le relevé bancaire, il est détecté ici (« Paiement détecté ») et se rapproche en un clic.", "When the withdrawal shows in the bank statement, it is detected here (""Payment detected"") and reconciled in one click.", "Cuando el retiro aparece en el estado de cuenta, se detecta aquí («Pago detectado») y se concilia en un clic.")
+            Case "pbAutres" : Return Choose3(lang, "Autres façons de payer", "Other ways to pay", "Otras formas de pagar")
             Case "cpBesoin" : Return Choose3(lang, "Ce qu’il vous faut", "What you need", "Lo que necesita")
             Case "detTitre" : Return Choose3(lang, "Paiement à la CNESST détecté dans votre relevé bancaire", "CNESST payment found in your bank statement", "Pago a la CNESST detectado en su estado de cuenta")
             Case "detEgal" : Return Choose3(lang, "Ce retrait correspond au solde estimé de l’année : le solde semble payé. Rapprochez la ligne dans le relevé bancaire.", "This withdrawal matches the year’s estimated balance: the balance appears to be paid. Reconcile the line in the bank statement.", "Este retiro corresponde al saldo estimado del año: el saldo parece pagado. Concilie la línea en el estado de cuenta.")
