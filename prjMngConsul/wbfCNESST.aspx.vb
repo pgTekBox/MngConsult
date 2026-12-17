@@ -68,7 +68,7 @@ Partial Public Class wbfCNESST
         ' --- Onglet 1 : la cotisation de l'année et la transmission ---
         sb.Append("<div class=""rg-panneau cn"" data-o=""1"">")
         ' Sommaire
-        sb.Append("<div class=""rg-carte""><h2>").Append(Server.HtmlEncode(String.Format(L("sommaire"), annee))).Append("</h2><div class=""rg-kpi"">")
+        sb.Append("<div class=""rg-carte""><h2>").Append(Server.HtmlEncode(String.Format(L("sommaire"), annee))).Append(PillTransmis(annee)).Append("</h2><div class=""rg-kpi"">")
         sb.Append(Kpi(L("kTaux"), taux.ToString("0.00##", Culture()) & " $ / 100 $"))
         sb.Append(Kpi(L("kAssurable"), Montant(assurable)))
         sb.Append(Kpi(L("kCotisation"), Montant(cotisation)))
@@ -330,11 +330,17 @@ Partial Public Class wbfCNESST
         Return sb.Append("</tbody></table></div>").ToString()
     End Function
 
+    ''' <summary>La pastille « Transmis » quand la Déclaration des salaires de l'année est transmise (T519, non annulée).</summary>
+    Private Function PillTransmis(annee As Integer) As String
+        If clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeCnesst, "DSA:" & annee).Rows.Count = 0 Then Return ""
+        Return " <span class=""rg-pill tr"" title=""" & Server.HtmlEncode(L("transmisTitre")) & """>" & Server.HtmlEncode(L("transmis")) & "</span>"
+    End Function
+
     Private Function CarteDeclaration(annee As Integer, Optional avecTransmission As Boolean = True) As String
         Dim ech As New Date(annee + 1, 3, 15)
         Dim url As String = ParametreUrl("URL_CNESST_ESPACE")
         Dim sb As New StringBuilder("<div class=""rg-carte""><h2>")
-        sb.Append(Server.HtmlEncode(String.Format(L("dsa"), annee))).Append("</h2>")
+        sb.Append(Server.HtmlEncode(String.Format(L("dsa"), annee))).Append(PillTransmis(annee)).Append("</h2>")
         sb.Append("<p class=""rg-info").Append(If(ech < Date.Today, "", "")).Append(""">").Append(Server.HtmlEncode(String.Format(L("dsaEch"), DateLongue(ech)))).Append("</p>")
         sb.Append("<p class=""rg-info"">").Append(Server.HtmlEncode(L("dsaTexte"))).Append("</p>")
         sb.Append("<div class=""rg-actions"">")
@@ -437,6 +443,8 @@ Partial Public Class wbfCNESST
             Case "o1" : Return Choose3(lang, "Détail de la cotisation", "Premium details", "Detalle de la cotización")
             Case "o2" : Return Choose3(lang, "Votre déclaration, ligne par ligne", "Your statement, line by line", "Su declaración, línea por línea")
             Case "o3" : Return Choose3(lang, "Détail des paies", "Pay details", "Detalle de las nóminas")
+            Case "transmis" : Return Choose3(lang, "Transmis", "Filed", "Transmitido")
+            Case "transmisTitre" : Return Choose3(lang, "Déclaration des salaires transmise à la CNESST ; le solde se paie selon l’avis de cotisation", "Statement of wages filed with the CNESST; the balance is paid according to the assessment notice", "Declaración de salarios transmitida a la CNESST; el saldo se paga según el aviso de cotización")
             Case "o4" : Return Choose3(lang, "Comment payer", "How to pay", "Cómo pagar")
             Case "cpBesoin" : Return Choose3(lang, "Ce qu’il vous faut", "What you need", "Lo que necesita")
             Case "cpSolde" : Return Choose3(lang, "Solde estimé à payer", "Estimated balance to pay", "Saldo estimado a pagar")
