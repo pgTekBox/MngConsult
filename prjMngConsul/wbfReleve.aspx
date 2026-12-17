@@ -180,6 +180,8 @@
     .fc-liste .c-date { white-space: nowrap; font-weight: 700 }
     .fc-liste .c-desc { display: flex; flex-direction: column; min-width: 0 }
     .fc-liste .c-desc b { font-weight: 800; color: #0E1F3D; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+    .fc-liste .c-desc .rb-gouv { font-style: normal; font-size: 12.5px; font-weight: 700; color: #0F5A3A; white-space: normal; line-height: 1.35; margin-top: 2px }
+    .fc-liste .c-desc .rb-gouv a { color: #1B4F9C; font-weight: 700 }
     .fc-liste .c-desc span { font-size: 13px; color: #44536E; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
     .fc-liste .c-compte { font-size: 14px; color: #44536E; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
     .fc-liste .c-montant { text-align: right; font-weight: 800; white-space: nowrap }
@@ -274,7 +276,7 @@
                         <div class="listview-row">
                             <%-- La date, la description et sa référence, le compte, l'état en pastille, le montant. --%>
                             <div class="c-date"><%# FormatDateOnly(Eval("DateMouvement")) %></div>
-                            <div class="c-desc"><%# DescCell(Eval("Description"), Eval("Reference")) %></div>
+                            <div class="c-desc"><%# DescCell(Eval("Description"), Eval("Reference")) %><%# GouvCell(Eval("Id")) %></div>
                             <div class="c-compte"><%# Server.HtmlEncode(Convert.ToString(Eval("FullName"))) %></div>
                             <div style="min-width:0"><%# StatutCell(Eval("Statut"), Eval("ReglementInfo"), Eval("Montant"), Eval("Relie")) %></div>
                             <div class="c-montant sortie"><%# MontantSortie(Eval("Montant")) %></div>

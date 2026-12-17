@@ -394,6 +394,7 @@ Public Class wbfReleve
     Private Sub rlvReleve_NeedDataSource(sender As Object, e As RadListViewNeedDataSourceEventArgs) Handles rlvReleve.NeedDataSource
         ChargerIndicateurs()
         ChargerConciliation()
+        ChargerPaiementsGouv()
         Dim dt As DataTable = Filtrer(GetData())
         rlvReleve.DataSource = dt
         SetLiteral(Me, "litPied", Server.HtmlEncode(String.Format(L("pied"), If(dt Is Nothing, 0, dt.Rows.Count), TotalMouvements)))
@@ -472,6 +473,46 @@ Public Class wbfReleve
     End Property
 
     Private TotalMouvements As Integer
+
+    ' (T524) Les sorties vers le gouvernement (Revenu Québec, ARC, CNESST) pas encore rapprochées :
+    ' Id de la ligne → organisme, date, fin de période du rapport de taxe du même montant (s1149).
+    Private _gouv As New Dictionary(Of Integer, DataRow)
+
+    Private Sub ChargerPaiementsGouv()
+        _gouv.Clear()
+        Try
+            Dim p As New Collection
+            p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
+            Dim ds As DataSet = ExecuteSQLds("s1149ListPaiementsGouvReleve", p)
+            If ds Is Nothing OrElse ds.Tables.Count = 0 Then Return
+            For Each r As DataRow In ds.Tables(0).Rows
+                _gouv(Convert.ToInt32(r("Id"))) = r
+            Next
+        Catch
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' (T524) Sous la description : « Paiement à Revenu Québec / à l'ARC / à la CNESST » et le lien
+    ''' vers la page où confirmer la remise (le rapport de taxe du même montant s'il y en a un).
+    ''' </summary>
+    Public Function GouvCell(id As Object) As String
+        Dim r As DataRow = Nothing
+        If id Is Nothing OrElse IsDBNull(id) OrElse Not _gouv.TryGetValue(Convert.ToInt32(id), r) Then Return ""
+        Dim org As String = Convert.ToString(r("Organisme"))
+        Dim H = Function(s As String) Server.HtmlEncode(s)
+        Dim Lien = Function(url As String, texte As String) "<a href=""" & H(url) & """>" & H(texte) & "</a>"
+        Dim sb As New StringBuilder("<em class=""rb-gouv"">")
+        sb.Append(H(L("gouv" & org)))
+        If org = "CNESST" Then
+            sb.Append(" · ").Append(Lien("wbfCNESST.aspx?a=" & (CDate(r("DateMouvement")).Year - 1), L("gouvLienCnesst")))
+        ElseIf Not IsDBNull(r("RapportFin")) Then
+            sb.Append(" · ").Append(Lien("wbfRapportTaxe.aspx?date=" & CDate(r("RapportFin")).ToString("yyyy-MM-dd"), L("gouvLienRapport")))
+        Else
+            sb.Append(" · ").Append(Lien("wbfRapportTaxe.aspx", L("gouvLienTaxes"))).Append(" · ").Append(Lien("wbfRemisesDAS.aspx", L("gouvLienDas")))
+        End If
+        Return sb.Append("</em>").ToString()
+    End Function
 
     Protected Sub btnChip_Click(sender As Object, e As EventArgs) Handles btnChip.Click
         Dim v As String = If(hfChip.Value, "")
@@ -743,6 +784,13 @@ Public Class wbfReleve
             Case "searchPh" : Return Choose3(lang, "Chercher une description, une référence ou un compte", "Search a description, a reference or an account", "Buscar una descripción, una referencia o una cuenta")
             Case "clear" : Return Choose3(lang, "Effacer", "Clear", "Borrar")
             Case "colDate" : Return Choose3(lang, "Date", "Date", "Fecha")
+            Case "gouvRQ" : Return Choose3(lang, "Paiement à Revenu Québec détecté", "Payment to Revenu Québec detected", "Pago a Revenu Québec detectado")
+            Case "gouvARC" : Return Choose3(lang, "Paiement à l’ARC détecté", "Payment to the CRA detected", "Pago a la ARC detectado")
+            Case "gouvCNESST" : Return Choose3(lang, "Paiement à la CNESST détecté", "Payment to the CNESST detected", "Pago a la CNESST detectado")
+            Case "gouvLienRapport" : Return Choose3(lang, "confirmer la remise dans le rapport de taxe", "confirm the remittance in the tax report", "confirmar la remesa en el informe de impuestos")
+            Case "gouvLienTaxes" : Return Choose3(lang, "Rapport de taxes", "Tax report", "Informe de impuestos")
+            Case "gouvLienDas" : Return Choose3(lang, "Remises DAS", "Source deduction remittances", "Remesas de retenciones")
+            Case "gouvLienCnesst" : Return Choose3(lang, "voir la page CNESST", "see the CNESST page", "ver la página CNESST")
             Case "colDesc" : Return Choose3(lang, "Description", "Description", "Descripción")
             Case "colRef" : Return Choose3(lang, "Compte", "Account", "Cuenta")
             Case "colStatus" : Return Choose3(lang, "Statut", "Status", "Estado")
