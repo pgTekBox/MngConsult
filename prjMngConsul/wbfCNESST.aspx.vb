@@ -154,6 +154,14 @@ Partial Public Class wbfCNESST
     ''' de réception, au montant du dépôt) ; puis les remboursements reçus de toutes les années (s1158), avec
     ''' « Annuler la réception ».
     ''' </summary>
+    ''' <summary>(T530) Ouvert depuis le relevé (?depot=Id) : le dépôt visé, en évidence, est amené à l'écran.</summary>
+    Private Function ScriptCible() As String
+        Dim d As Integer
+        If Not Integer.TryParse(Request.QueryString("depot"), d) OrElse d <= 0 Then Return ""
+        Return "<script>(function () { var go = function () { var e = document.getElementById('dep-" & d & "'); if (e) { e.scrollIntoView({ block: 'center' }); } };" &
+               " if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', go); } else { go(); } })();</script>"
+    End Function
+
     Private Function CarteRemboursements(anneeAffichee As Integer) As String
         Dim H = Function(s As String) Server.HtmlEncode(s)
         Dim depots As DataTable = Nothing, recus As DataTable = Nothing
@@ -198,7 +206,8 @@ Partial Public Class wbfCNESST
                 Dim d As New Dictionary(Of String, Object) From {
                     {"montant", m.ToString("0.00", CultureInfo.InvariantCulture)}, {"date", dDep.ToString("yyyy-MM-dd")}, {"ref", refProp},
                     {"releveId", Convert.ToInt32(r("Id"))}, {"txt", libellesBoite}}
-                sb.Append("<div class=""ln""><span class=""k"">").Append(dDep.ToString("yyyy-MM-dd")).Append("</span><span class=""v"">").
+                Dim cible As Boolean = (Request.QueryString("depot") = Convert.ToInt32(r("Id")).ToString())
+                sb.Append("<div class=""ln").Append(If(cible, " dep-cible", "")).Append(""" id=""dep-").Append(Convert.ToInt32(r("Id"))).Append("""><span class=""k"">").Append(dDep.ToString("yyyy-MM-dd")).Append("</span><span class=""v"">").
                    Append(H(Txt(r("Description")))).Append("</span><b>").Append(H(Montant(m))).Append("</b></div>")
                 ' L'année remboursée : celle qui précède le dépôt par défaut (l'avis suit la Déclaration des salaires)
                 Dim defaut As Integer = dDep.Year - 1
@@ -213,6 +222,7 @@ Partial Public Class wbfCNESST
                    Append(H(L("rbAvecDepot"))).Append("</button></p>")
             Next
             sb.Append("<p>").Append(H(L("rlDepotsNote"))).Append("</p></div>")
+            sb.Append(ScriptCible())
         End If
 
         sb.Append("<h3 class=""cn-remb-st"">").Append(H(L("rlRecus"))).Append("</h3>")

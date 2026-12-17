@@ -164,3 +164,5 @@ a.rm-b { text-decoration: none; display: inline-block; }
 .cn-remb .cn-dep { display: flex; align-items: center; gap: 10px; }
 .cn-remb .cn-dep select { font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid #C9D3E1; border-radius: 6px; }
 .cn-remb .cn-remb-st { font-size: 14.5px; margin: 14px 0 6px; color: #0E1F3D; }
+/* (T530) Dépôt visé depuis le relevé bancaire */
+.dep-cible { outline: 2px solid #F59E0B; outline-offset: 2px; background: #FFF8E6 !important; border-radius: 6px; }

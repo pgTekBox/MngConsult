@@ -514,15 +514,18 @@ Public Class wbfReleve
             ' Revenu Québec / l'ARC sans rapport de taxe du même montant : peut-être un excédent de DAS (ou
             ' autre crédit) ; libellé neutre « Dépôt de … détecté » et liens vers le Rapport de taxes ET les Remises DAS.
             Dim neutre As Boolean = (org <> "CNESST" AndAlso IsDBNull(r("RapportFin")))
+            ' (T530) depot=Id : la page ouverte met ce dépôt en évidence dans sa carte de remboursements
+            Dim dep As String = "depot=" & Convert.ToInt32(id)
             sb.Append(H(L(If(neutre, "gouvDepot", "gouvRemb") & org)))
             If org = "CNESST" Then
-                ' (T526) La page CNESST de l'année d'avant : la réception s'y confirme avec ce dépôt
-                sb.Append(" · ").Append(Lien("wbfCNESST.aspx?a=" & (CDate(r("DateMouvement")).Year - 1), L("gouvLienRembCnesst"), "CNESST", ""))
+                ' (T526) La page CNESST de l'année d'avant : la réception s'y confirme avec ce dépôt (carte « Remboursements de la CNESST »)
+                sb.Append(" · ").Append(Lien("wbfCNESST.aspx?a=" & (CDate(r("DateMouvement")).Year - 1) & "&" & dep, L("gouvLienRembCnesst"), "CNESST", ""))
             ElseIf Not IsDBNull(r("RapportFin")) Then
                 sb.Append(" · ").Append(Lien("wbfRapportTaxe.aspx?date=" & CDate(r("RapportFin")).ToString("yyyy-MM-dd"), L("gouvLienRemb"), L("mRapportTitre"), ""))
             Else
-                sb.Append(" · ").Append(Lien("wbfRapportTaxe.aspx", L("gouvLienTaxes"), L("gouvLienTaxes"), "wbfRapportTaxe.aspx?fenetre=1")).
-                   Append(" · ").Append(Lien("wbfRemisesDAS.aspx", L("gouvLienDas"), L("gouvLienDas"), ""))
+                ' (T530) Les cartes « Dépôts … à relier » (Rapport de taxes) et « Remboursements d'excédent de DAS »
+                sb.Append(" · ").Append(Lien("wbfRapportTaxe.aspx?" & dep, L("gouvLienRelierTaxe"), L("gouvLienTaxes"), "wbfRapportTaxe.aspx?fenetre=1&" & dep)).
+                   Append(" · ").Append(Lien("wbfRemisesDAS.aspx?" & dep, L("gouvLienExcedentDas"), L("gouvLienDas"), ""))
             End If
             Return sb.Append("</em>").ToString()
         End If
@@ -821,6 +824,8 @@ Public Class wbfReleve
             Case "gouvRembCNESST" : Return Choose3(lang, "Remboursement de la CNESST détecté", "Refund from the CNESST detected", "Reembolso de la CNESST detectado")
             Case "gouvLienRembCnesst" : Return Choose3(lang, "confirmer la réception dans la page CNESST", "confirm the receipt on the CNESST page", "confirmar la recepción en la página CNESST")
             Case "gouvLienRemb" : Return Choose3(lang, "confirmer la réception dans le rapport de taxe", "confirm the receipt in the tax report", "confirmar la recepción en el informe de impuestos")
+            Case "gouvLienRelierTaxe" : Return Choose3(lang, "relier à un rapport de taxes", "match to a tax report", "relacionar con un informe de impuestos")
+            Case "gouvLienExcedentDas" : Return Choose3(lang, "excédent de DAS", "source deduction overpayment", "excedente de retenciones")
             Case "gouvLienTaxes" : Return Choose3(lang, "Rapport de taxes", "Tax report", "Informe de impuestos")
             Case "gouvLienDas" : Return Choose3(lang, "Remises DAS", "Source deduction remittances", "Remesas de retenciones")
             Case "gouvLienCnesst" : Return Choose3(lang, "voir la page CNESST", "see the CNESST page", "ver la página CNESST")

@@ -44,6 +44,7 @@
         .rt-remb .dep .sans { color: #5B6B85; }
         .rt-remb table.rt-liste tbody tr { cursor: default; }
         .rt-pill-ok { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11.5px; font-weight: 700; background: #E6F4EA; color: #1E7B34; }
+        .rt-remb .dep.dep-cible { outline: 2px solid #F59E0B; outline-offset: 2px; background: #FFF8E6; }
         .rm-recu { margin: 8px 0 0; padding: 8px 10px; background: #FFF8E6; border: 1px solid #F2DDA4; border-radius: 8px; font-size: 13px; }
         .rt-liste .retard { color: #B42318; font-weight: 700; }
         .rt-liste .neg { color: #0F7A3A; }

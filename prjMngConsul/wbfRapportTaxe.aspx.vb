@@ -736,6 +736,14 @@ Partial Public Class wbfRapportTaxe
     ''' « Confirmer la réception » (la boîte de réception, au montant du dépôt) ; puis « Remboursements de taxes
     ''' reçus » (s1157), avec « Annuler la réception ».
     ''' </summary>
+    ''' <summary>(T530) Ouvert depuis le relevé (?depot=Id) : le dépôt visé, en évidence, est amené à l'écran.</summary>
+    Private Function ScriptCible() As String
+        Dim d As Integer
+        If Not Integer.TryParse(Request.QueryString("depot"), d) OrElse d <= 0 Then Return ""
+        Return "<script>(function () { var go = function () { var e = document.getElementById('dep-" & d & "'); if (e) { e.scrollIntoView({ block: 'center' }); } };" &
+               " if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', go); } else { go(); } })();</script>"
+    End Function
+
     Private Function CartesRemboursements() As String
         Dim H = Function(s As String) Server.HtmlEncode(s)
         Dim ci = System.Globalization.CultureInfo.GetCultureInfo(PeriodeCulture())
@@ -783,7 +791,8 @@ Partial Public Class wbfRapportTaxe
                 Dim m As Decimal = Math.Abs(Convert.ToDecimal(dep("Montant")))
                 Dim dt As Date = CDate(dep("DateMouvement"))
                 Dim org As String = If(Convert.ToString(dep("Organisme")) = "ARC", L("rbOrgARC"), L("rbOrgRQ"))
-                sb.Append("<div class=""dep""><span>").Append(H(dt.ToString("d MMM yyyy", ci))).Append("</span><span>").Append(H(org)).Append("</span><b>").Append(H(FormatMontant(m))).Append("</b>")
+                Dim cible As Boolean = (Request.QueryString("depot") = Convert.ToInt32(dep("Id")).ToString())
+                sb.Append("<div class=""dep").Append(If(cible, " dep-cible", "")).Append(""" id=""dep-").Append(Convert.ToInt32(dep("Id"))).Append("""><span>").Append(H(dt.ToString("d MMM yyyy", ci))).Append("</span><span>").Append(H(org)).Append("</span><b>").Append(H(FormatMontant(m))).Append("</b>")
                 If cands.Count = 0 Then
                     sb.Append("<span class=""sans"">").Append(H(L("rbAucunRapport"))).Append("</span> <a class=""rt-lien"" href=""wbfRemisesDAS.aspx"">").Append(H(L("rbLienDas"))).Append("</a>")
                 Else
@@ -805,7 +814,7 @@ Partial Public Class wbfRapportTaxe
                 End If
                 sb.Append("</div>")
             Next
-            sb.Append("</div>")
+            sb.Append("</div>").Append(ScriptCible())
         End If
 
         ' Les remboursements de taxes reçus
