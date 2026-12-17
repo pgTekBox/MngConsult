@@ -233,6 +233,9 @@ Partial Public Class wbfRemisesDAS
         Next
         sb.Append("</div>")
 
+        ' (T527) Remboursements d'excédent de DAS : dépôts détectés et remboursements reçus
+        sb.Append(CarteRemboursements())
+
         ' (T502) Les remises de l'exercice : une ligne par période de remise
         sb.Append(ListeExercice(cie, donnees))
 
@@ -281,8 +284,13 @@ Partial Public Class wbfRemisesDAS
             {"transTitre", L("bTransTitre")}, {"transmettre", L("bTransmettre")}, {"transAide", L("bTransAide")}, {"transConf", L("bTransConf")},
             {"confNo", L("bConfNo")}, {"code", L("bCode")}, {"reinit", L("reinit")}, {"o1", L("o1")}, {"o2", L("o2")}, {"o3", L("o3")}, {"o4", L("o4")}, {"detTitre", L("detTitre")}, {"detTexte", L("detTexte")}, {"detBouton", L("detBouton")}, {"transmis", L("transmis")}, {"transmisTitre", L("transmisTitre")}, {"cpBesoin", L("cpBesoin")}, {"cpMontant", L("cpMontant")}, {"cpManque", L("cpManque")}, {"cpFini", L("cpFini")}, {"cpFiniTxt", L("cpFiniTxt")}, {"copier", L("copier")}, {"copie", L("copie")},
             {"pDate", L("pDate")}, {"pPeriode", L("pPeriode")}, {"pEmp", L("pEmp")}, {"pBrut", L("pBrut")}, {"pMontant", L("pMontant")}, {"pVide", L("pVide")}, {"lignesAide", L("lignesAide")}, {"reinitTitre", L("reinitTitre")}, {"reinitConf", L("reinitConfTrans")}, {"dest", clsTransmissionGouv.Adresse(ConnectionString, clsTransmissionGouv.TypeDas)}}
+        Dim libRemb As New Dictionary(Of String, String) From {
+            {"titre", L("rdBoiteTitre")}, {"intro", L("rdIntro")}, {"li1", L("rdLi1")}, {"li2", L("rdLi2")}, {"gouv", L("rdGouv")},
+            {"gF", L("rdGF")}, {"gQ", L("rdGQ")}, {"montant", L("rdMontantAvis")}, {"date", L("rdDate")}, {"ref", L("rdRef")},
+            {"annuler", L("bAnnuler")}, {"confirmer", L("rdConfirmer")}}
         litDonnees.Text = "<script>window.RG_D=" & JsonConvert.SerializeObject(donnees).Replace("</", "<\/") &
-                          ";window.RG_L=" & JsonConvert.SerializeObject(libelles).Replace("</", "<\/") & ";</script>"
+                          ";window.RG_L=" & JsonConvert.SerializeObject(libelles).Replace("</", "<\/") &
+                          ";window.RD_L=" & JsonConvert.SerializeObject(libRemb).Replace("</", "<\/") & ";</script>"
         Dim rouvrir As String = Convert.ToString(Session(CleRouvrir))
         Session.Remove(CleRouvrir)
         Dim pr As String() = rouvrir.Split("|"c)
@@ -290,6 +298,139 @@ Partial Public Class wbfRemisesDAS
             litDonnees.Text &= "<script>document.addEventListener('DOMContentLoaded', function () { if (window.rgRemettre) { rgRemettre(" &
                 HttpUtility.JavaScriptStringEncode(pr(0), True) & ", " & HttpUtility.JavaScriptStringEncode(pr(1), True) & "); } });</script>"
         End If
+    End Sub
+
+    ' ---------- (T527) Remboursements d'excédent de DAS ----------
+
+    ''' <summary>
+    ''' (T527) La carte « Remboursements d'excédent de DAS » : les dépôts de Revenu Québec ou de l'ARC du relevé
+    ''' (s1149) qui ne correspondent à aucun rapport de taxe en remboursement, chacun avec « Confirmer la réception
+    ''' avec ce dépôt » ; « Enregistrer un remboursement reçu » (saisie libre) ; les remboursements reçus (s1155),
+    ''' avec « Annuler la réception ».
+    ''' </summary>
+    Private Function CarteRemboursements() As String
+        Dim H = Function(s As String) Server.HtmlEncode(s)
+        Dim depots As New List(Of DataRow)
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            Dim ds As DataSet = ExecuteSQLds("s1149ListPaiementsGouvReleve", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then
+                For Each r As DataRow In ds.Tables(0).Rows
+                    Dim org As String = Txt(r("Organisme"))
+                    If (org = "RQ" OrElse org = "ARC") AndAlso Dcm(r("Montant")) < 0D AndAlso IsDBNull(r("RapportFin")) Then depots.Add(r)
+                Next
+            End If
+        Catch
+        End Try
+        Dim recus As DataTable = Nothing
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            Dim ds As DataSet = ExecuteSQLds("s1155ListRemboursementsDas", p)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then recus = ds.Tables(0)
+        Catch
+        End Try
+
+        Dim sb As New StringBuilder("<div class=""rg-carte""><h2>")
+        sb.Append(H(L("rdCarteTitre"))).Append("</h2><p class=""rg-aide"">").Append(H(L("rdCarteAide"))).Append("</p>")
+        If depots.Count > 0 Then
+            sb.Append("<div class=""rg-detect""><h4>").Append(H(L("rdDetTitre"))).Append("</h4>")
+            For Each r As DataRow In depots
+                Dim g As String = If(Txt(r("Organisme")) = "ARC", "F", "Q")
+                Dim m As Decimal = Math.Abs(Dcm(r("Montant")))
+                Dim dt As String = CDate(r("DateMouvement")).ToString("yyyy-MM-dd")
+                Dim d As New Dictionary(Of String, Object) From {
+                    {"g", g}, {"montant", m.ToString("0.00", CultureInfo.InvariantCulture)}, {"date", dt}, {"ref", ""}, {"releveId", Convert.ToInt32(r("Id"))}}
+                sb.Append("<div class=""ln""><span class=""k"">").Append(dt).Append("</span><span class=""v"">").Append(H(NomGouv(g))).
+                   Append("</span><b>").Append(H(Montant(m))).Append("</b> <button type=""button"" class=""rg-btn"" onclick=""").
+                   Append(H("rdRemb(" & JsonConvert.SerializeObject(d) & ")")).Append(""">").Append(H(L("rdAvecDepot"))).Append("</button></div>")
+            Next
+            sb.Append("<p>").Append(H(L("rdDetNote"))).Append("</p></div>")
+        End If
+        sb.Append("<div class=""rg-actions""><button type=""button"" class=""rg-btn sec"" onclick=""rdRemb()"">").Append(H(L("rdMarquer"))).Append("</button></div>")
+        If recus IsNot Nothing AndAlso recus.Rows.Count > 0 Then
+            sb.Append("<table class=""rg-table""><thead><tr><th>").Append(H(L("hDate"))).Append("</th><th>").Append(H(L("hGouv"))).
+               Append("</th><th class=""n"">").Append(H(L("rdMontant"))).Append("</th><th>").Append(H(L("hRef"))).Append("</th><th>").Append(H(L("hStatut"))).
+               Append("</th><th></th></tr></thead><tbody>")
+            For Each r As DataRow In recus.Rows
+                Dim annule As Boolean = Txt(r("Statut")) <> "RECU"
+                Dim g As String = Txt(r("Gouvernement"))
+                sb.Append("<tr").Append(If(annule, " class=""annulee""", "")).Append("><td>").Append(H(DateCourte(r("DateReception")))).Append("</td><td>").Append(H(NomGouv(g))).
+                   Append("</td><td class=""n"">").Append(H(Montant(Dcm(r("Montant"))))).Append("</td><td>").Append(H(If(Txt(r("Reference")) = "", "—", Txt(r("Reference"))))).
+                   Append("</td><td class=""st""><span class=""rg-pill ").Append(If(annule, "an", "ok")).Append(""">").
+                   Append(H(L(If(annule, "stAnnulee", If(Convert.ToBoolean(r("Rapproche")), "rdStRapproche", "rdStRecu"))))).Append("</span></td><td class=""act"">")
+                If Not annule Then
+                    Dim msg As String = String.Format(L("rdConfAnnuler"), Montant(Dcm(r("Montant"))), NomGouv(g), DateCourte(r("DateReception")))
+                    sb.Append("<button type=""button"" class=""rg-btn annul"" onclick=""").Append(H("rdAnnulerRemb(" & Ent(r("Id")) & ", " & HttpUtility.JavaScriptStringEncode(msg, True) & ")")).Append(""">").
+                       Append(H(L("rdAnnuler"))).Append("</button>")
+                End If
+                sb.Append("</td></tr>")
+            Next
+            sb.Append("</tbody></table>")
+        End If
+        Return sb.Append("</div>").ToString()
+    End Function
+
+    ''' <summary>(T527) « Confirmer la réception » : écriture de réception (s1154), rapprochée du dépôt du relevé s'il y en a un.</summary>
+    Private Sub btnRecevoirRemb_Click(sender As Object, e As EventArgs) Handles btnRecevoirRemb.Click
+        Dim g As String = hfRbGouv.Value
+        Dim montant As Decimal, dt As Date, releveId As Integer
+        If (g <> "F" AndAlso g <> "Q") OrElse
+           Not Decimal.TryParse(hfRbMontant.Value, NumberStyles.Number, CultureInfo.InvariantCulture, montant) OrElse montant <= 0D OrElse
+           Not Date.TryParseExact(hfRbDate.Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, dt) Then
+            Retour("err", L("rdInvalide"))
+            Return
+        End If
+        Integer.TryParse(hfRbReleve.Value, releveId)
+        Dim ref As String = If(hfRbRef.Value, "").Trim()
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Gouvernement", g))
+            p.Add(New SqlParameter("@Montant", montant))
+            p.Add(New SqlParameter("@DateReception", dt))
+            p.Add(New SqlParameter("@Reference", If(ref = "", CObj(DBNull.Value), ref)))
+            p.Add(New SqlParameter("@UserId", UserId))
+            Dim ds As DataSet = ExecuteSQLds("s1154RecevoirRemboursementDas", p)
+            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
+                Retour("err", L("rdErreur"))
+                Return
+            End If
+            If releveId > 0 Then
+                Try
+                    Dim pl As New Collection
+                    pl.Add(New SqlParameter("@CompanyGUID", Company))
+                    pl.Add(New SqlParameter("@ReleveId", releveId))
+                    pl.Add(New SqlParameter("@EcrituresId", Convert.ToInt32(ds.Tables(0).Rows(0)("EcritureId"))))
+                    pl.Add(New SqlParameter("@UserId", UserId))
+                    ExecuteSQLds("s1146LierReleveEcriture", pl)
+                Catch
+                End Try
+            End If
+            Retour("ok", "")
+        Catch ex As Exception
+            Retour("err", L("rdErreur") & " " & ex.Message)
+        End Try
+    End Sub
+
+    ''' <summary>(T527) « Annuler la réception » : s1156 délie le relevé, extourne l'écriture et annule la ligne.</summary>
+    Private Sub btnAnnulerRemb_Click(sender As Object, e As EventArgs) Handles btnAnnulerRemb.Click
+        Dim id As Integer
+        If Not Integer.TryParse(hfRbId.Value, id) OrElse id <= 0 Then
+            Retour("err", L("rdErreur"))
+            Return
+        End If
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlParameter("@Id", id))
+            p.Add(New SqlParameter("@UserId", UserId))
+            ExecuteSQLds("s1156AnnulerRemboursementDas", p)
+            Retour("ok", "")
+        Catch ex As Exception
+            Retour("err", L("rdErreur") & " " & ex.Message)
+        End Try
     End Sub
 
     ''' <summary>
@@ -692,6 +833,31 @@ Partial Public Class wbfRemisesDAS
     Protected Function L(key As String) As String
         Dim lang As String = CurrentLang
         Select Case key
+            ' (T527) Remboursements d'excédent de DAS
+            Case "rdCarteTitre" : Return Choose3(lang, "Remboursements d’excédent de DAS", "Source deduction overpayment refunds", "Reembolsos de excedente de retenciones")
+            Case "rdCarteAide" : Return Choose3(lang, "Un versement en trop (paiement en double, erreur, rapprochement de fin d’année) est appliqué aux remises suivantes ou remboursé par l’ARC ou Revenu Québec. Enregistrez ici le remboursement reçu : l’ERP passe l’écriture (Banque au débit, impôt retenu au crédit).", "An overpayment (double payment, error, year-end reconciliation) is applied to the next remittances or refunded by the CRA or Revenu Québec. Record the refund received here: the ERP posts the entry (Bank debit, tax withheld credit).", "Un pago en exceso (pago doble, error, conciliación de fin de año) se aplica a las remesas siguientes o lo reembolsa la ARC o Revenu Québec. Registre aquí el reembolso recibido: el ERP registra el asiento (Banco al débito, impuesto retenido al crédito).")
+            Case "rdDetTitre" : Return Choose3(lang, "Dépôt de Revenu Québec ou de l’ARC détecté dans votre relevé bancaire", "Deposit from Revenu Québec or the CRA found in your bank statement", "Depósito de Revenu Québec o de la ARC detectado en su estado de cuenta")
+            Case "rdDetNote" : Return Choose3(lang, "Aucun rapport de taxe en remboursement n’a ce montant. Si c’est un remboursement d’excédent de DAS, confirmez la réception : l’écriture est passée à la date du dépôt et la ligne du relevé est rapprochée.", "No tax report in refund has this amount. If it is a source deduction overpayment refund, confirm the receipt: the entry is posted on the deposit date and the statement line is reconciled.", "Ningún informe de impuestos en reembolso tiene este monto. Si es un reembolso de excedente de retenciones, confirme la recepción: el asiento se registra en la fecha del depósito y la línea del estado de cuenta se concilia.")
+            Case "rdAvecDepot" : Return Choose3(lang, "Confirmer la réception avec ce dépôt", "Confirm the receipt with this deposit", "Confirmar la recepción con este depósito")
+            Case "rdMarquer" : Return Choose3(lang, "Enregistrer un remboursement reçu", "Record a refund received", "Registrar un reembolso recibido")
+            Case "rdBoiteTitre" : Return Choose3(lang, "Confirmer la réception du remboursement", "Confirm the refund received", "Confirmar la recepción del reembolso")
+            Case "rdIntro" : Return Choose3(lang, "Vous allez enregistrer un remboursement d’excédent de DAS. Cette action :", "You are about to record a source deduction overpayment refund. This action:", "Va a registrar un reembolso de excedente de retenciones. Esta acción:")
+            Case "rdLi1" : Return Choose3(lang, "créera l’écriture de réception (1010 Banque au débit ; 2300 Impôt fédéral retenu ou 2305 Impôt provincial retenu au crédit — à reclasser au besoin)", "will create the receipt entry (1010 Bank debit; 2300 Federal tax withheld or 2305 Provincial tax withheld credit — reclassify if needed)", "creará el asiento de recepción (1010 Banco al débito; 2300 Impuesto federal retenido o 2305 Impuesto provincial retenido al crédito — reclasificar si es necesario)")
+            Case "rdLi2" : Return Choose3(lang, "rapprochera la ligne du relevé bancaire, si vous partez d’un dépôt détecté", "will reconcile the bank statement line, if you start from a detected deposit", "conciliará la línea del estado de cuenta, si parte de un depósito detectado")
+            Case "rdGouv" : Return Choose3(lang, "Remboursé par", "Refunded by", "Reembolsado por")
+            Case "rdGF" : Return Choose3(lang, "ARC (fédéral)", "CRA (federal)", "ARC (federal)")
+            Case "rdGQ" : Return Choose3(lang, "Revenu Québec", "Revenu Québec", "Revenu Québec")
+            Case "rdMontantAvis" : Return Choose3(lang, "Montant reçu (selon l’avis)", "Amount received (per the notice)", "Monto recibido (según el aviso)")
+            Case "rdMontant" : Return Choose3(lang, "Montant reçu", "Amount received", "Monto recibido")
+            Case "rdDate" : Return Choose3(lang, "Date de réception", "Date received", "Fecha de recepción")
+            Case "rdRef" : Return Choose3(lang, "Référence (facultatif)", "Reference (optional)", "Referencia (opcional)")
+            Case "rdConfirmer" : Return Choose3(lang, "Confirmer la réception", "Confirm the receipt", "Confirmar la recepción")
+            Case "rdStRecu" : Return Choose3(lang, "Reçu", "Received", "Recibido")
+            Case "rdStRapproche" : Return Choose3(lang, "Reçu et rapproché", "Received and reconciled", "Recibido y conciliado")
+            Case "rdAnnuler" : Return Choose3(lang, "Annuler la réception", "Cancel the receipt", "Anular la recepción")
+            Case "rdConfAnnuler" : Return Choose3(lang, "Annuler la réception du remboursement de {0} ({1}, {2}) ? L’écriture sera extournée (retirée des livres) et le dépôt redeviendra à rapprocher.", "Cancel the receipt of the {0} refund ({1}, {2})? The entry will be reversed (removed from the books) and the deposit will be back to reconcile.", "¿Anular la recepción del reembolso de {0} ({1}, {2})? El asiento se anulará (saldrá de los libros) y el depósito volverá a estar por conciliar.")
+            Case "rdInvalide" : Return Choose3(lang, "Gouvernement, montant ou date invalide.", "Invalid government, amount or date.", "Gobierno, monto o fecha no válidos.")
+            Case "rdErreur" : Return Choose3(lang, "Le remboursement n’a pas pu être enregistré.", "The refund could not be recorded.", "No se pudo registrar el reembolso.")
             Case "titre" : Return Choose3(lang, "Remises DAS", "Source deduction remittances", "Remesas de retenciones")
             Case "sous" : Return Choose3(lang, "Les retenues à la source et les cotisations de l’employeur calculées sur vos paies, à remettre au fédéral et au Québec.", "Source deductions and employer contributions calculated on your payrolls, to remit to the federal and Québec governments.", "Las retenciones en la fuente y las cotizaciones del empleador calculadas en sus nóminas, a remitir al gobierno federal y a Quebec.")
             Case "sansPaie" : Return Choose3(lang, "Aucune paie n’est tenue pour cette compagnie dans 60secPaie : il n’y a pas de retenues à remettre ici.", "No payroll is kept for this company in 60secPaie: there are no deductions to remit here.", "No se lleva nómina para esta empresa en 60secPaie: no hay retenciones que remitir aquí.")

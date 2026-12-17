@@ -5,7 +5,7 @@
 <asp:Content ID="cTitle" ContentPlaceHolderID="TitleContent" runat="server"><asp:Literal ID="litTitre" runat="server" /></asp:Content>
 
 <asp:Content ID="ContentMain" ContentPlaceHolderID="MainContent" runat="server">
-    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121707" />
+    <link rel="stylesheet" href="css/remisesGouv.css?v=2026121708" />
 
     <div class="rg-page">
         <div class="rg-tete">
@@ -39,6 +39,25 @@
     <%-- (T514) « Transmettre » une période (simulation par courriel) : hfGouv + hfFin, puis ce bouton --%>
     <asp:Button ID="btnTransmettreDas" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
     <asp:Button ID="btnReinitDas" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
+    <%-- (T527) Réception d'un remboursement d'excédent de DAS : la boîte, les champs cachés et les boutons --%>
+    <div id="rdVoile" class="rm-voile" hidden>
+        <div class="rm-boite" role="dialog" aria-modal="true" aria-labelledby="rdTitre">
+            <div class="rm-tete"><span id="rdTitre"></span><button type="button" class="rm-x" onclick="rdFermer()" aria-label="Fermer">✕</button></div>
+            <div class="rm-corps" id="rdCorps"></div>
+            <div class="rm-pied">
+                <button type="button" class="rm-b sec" id="rdAnnuler" onclick="rdFermer()"></button>
+                <button type="button" class="rm-b" id="rdOk" onclick="rdConfirmer()"></button>
+            </div>
+        </div>
+    </div>
+    <asp:HiddenField ID="hfRbGouv" runat="server" ClientIDMode="Static" />
+    <asp:HiddenField ID="hfRbMontant" runat="server" ClientIDMode="Static" />
+    <asp:HiddenField ID="hfRbDate" runat="server" ClientIDMode="Static" />
+    <asp:HiddenField ID="hfRbRef" runat="server" ClientIDMode="Static" />
+    <asp:HiddenField ID="hfRbReleve" runat="server" ClientIDMode="Static" />
+    <asp:HiddenField ID="hfRbId" runat="server" ClientIDMode="Static" />
+    <asp:Button ID="btnRecevoirRemb" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
+    <asp:Button ID="btnAnnulerRemb" runat="server" ClientIDMode="Static" Style="display:none" CausesValidation="false" />
     <asp:Literal ID="litDonnees" runat="server" />
 
     <script>
@@ -198,6 +217,47 @@
             if (e.key === 'Escape' && v && !v.hidden) { rgFermer(); }
             if (e.key === 'Escape') { rgDocFermer(); }
         });
+        // (T527) La boîte « Confirmer la réception du remboursement » (excédent de DAS) : gouvernement,
+        // montant (celui de l'avis), date et référence ; d = { g, montant, date, ref, releveId } ; libellés : window.RD_L.
+        function rdRemb(d) {
+            var L = window.RD_L || {};
+            d = d || {};
+            var auj = new Date(); auj.setMinutes(auj.getMinutes() - auj.getTimezoneOffset());
+            document.getElementById('hfRbReleve').value = d.releveId || '';
+            document.getElementById('rdTitre').textContent = L.titre || '';
+            var opt = function (v, t) { return '<option value="' + v + '"' + (d.g === v ? ' selected' : '') + '>' + rgEsc(t) + '</option>'; };
+            document.getElementById('rdCorps').innerHTML =
+                '<p class="rm-intro">' + rgEsc(L.intro) + '</p><ul class="rm-li"><li>' + rgEsc(L.li1) + '</li><li>' + rgEsc(L.li2) + '</li></ul>' +
+                '<div class="rm-champs"><label style="grid-column:1/-1">' + rgEsc(L.gouv) + '<select id="rdGouv">' + opt('Q', L.gQ) + opt('F', L.gF) + '</select></label>' +
+                '<label>' + rgEsc(L.montant) + '<input type="number" id="rdMontant" min="0.01" step="0.01" value="' + rgEsc(d.montant || '') + '"></label>' +
+                '<label>' + rgEsc(L.date) + '<input type="date" id="rdDate" value="' + rgEsc(d.date || auj.toISOString().slice(0, 10)) + '"></label>' +
+                '<label style="grid-column:1/-1">' + rgEsc(L.ref) + '<input type="text" id="rdRef" maxlength="200" value="' + rgEsc(d.ref || '') + '"></label></div>';
+            document.getElementById('rdAnnuler').textContent = L.annuler || '';
+            document.getElementById('rdOk').textContent = L.confirmer || '';
+            document.getElementById('rdOk').disabled = false;
+            document.getElementById('rdVoile').hidden = false;
+            document.getElementById('rdMontant').focus();
+        }
+        function rdFermer() { document.getElementById('rdVoile').hidden = true; }
+        function rdConfirmer() {
+            var m = document.getElementById('rdMontant'), dt = document.getElementById('rdDate');
+            if (!(parseFloat(m.value) > 0)) { m.focus(); return; }
+            if (!dt.value) { dt.focus(); return; }
+            document.getElementById('hfRbGouv').value = document.getElementById('rdGouv').value;
+            document.getElementById('hfRbMontant').value = m.value;
+            document.getElementById('hfRbDate').value = dt.value;
+            document.getElementById('hfRbRef').value = document.getElementById('rdRef').value;
+            document.getElementById('rdOk').disabled = true;
+            document.getElementById('btnRecevoirRemb').click();
+        }
+        function rdAnnulerRemb(id, msg) {
+            appConfirm(msg).then(function (ok) {
+                if (!ok) { return; }
+                document.getElementById('hfRbId').value = id;
+                document.getElementById('btnAnnulerRemb').click();
+            });
+        }
+        document.addEventListener('keydown', function (e) { var v = document.getElementById('rdVoile'); if (e.key === 'Escape' && v && !v.hidden) { rdFermer(); } });
         // Fenêtre de documentation des remises
         function rgDocOuvrir() { var v = document.getElementById('rgDoc'); if (v) { v.hidden = false; } }
         function rgDocFermer() { var v = document.getElementById('rgDoc'); if (v) { v.hidden = true; } }

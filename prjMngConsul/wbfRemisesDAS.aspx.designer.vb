@@ -22,5 +22,15 @@ Partial Public Class wbfRemisesDAS
     Protected WithEvents btnTransmettreDas As Global.System.Web.UI.WebControls.Button
 
     Protected WithEvents btnReinitDas As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>(T527) Réception d'un remboursement d'excédent de DAS.</summary>
+    Protected WithEvents hfRbGouv As Global.System.Web.UI.WebControls.HiddenField
+    Protected WithEvents hfRbMontant As Global.System.Web.UI.WebControls.HiddenField
+    Protected WithEvents hfRbDate As Global.System.Web.UI.WebControls.HiddenField
+    Protected WithEvents hfRbRef As Global.System.Web.UI.WebControls.HiddenField
+    Protected WithEvents hfRbReleve As Global.System.Web.UI.WebControls.HiddenField
+    Protected WithEvents hfRbId As Global.System.Web.UI.WebControls.HiddenField
+    Protected WithEvents btnRecevoirRemb As Global.System.Web.UI.WebControls.Button
+    Protected WithEvents btnAnnulerRemb As Global.System.Web.UI.WebControls.Button
     Protected WithEvents litDonnees As Global.System.Web.UI.WebControls.Literal
 End Class
