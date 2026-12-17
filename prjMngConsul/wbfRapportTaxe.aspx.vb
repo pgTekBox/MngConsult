@@ -151,7 +151,10 @@ Partial Public Class wbfRapportTaxe
             {"total", L("totalARemettre")}, {"intro", L("winIntro")}, {"li1", L("winLi1")}, {"li2", L("winLi2")},
             {"date", L("winDateLbl").TrimEnd(":"c, " "c)}, {"ref", L("winRefLbl").TrimEnd(":"c, " "c)}, {"refPh", L("refPlaceholder")},
             {"confirmer", L("btnConfirmerRemise")}, {"annuler", L("btnAnnuler")},
-            {"lienTxt", L("lienMonDossier")}, {"lienAide", L("lienMonDossierAide")}, {"lienUrl", UrlMonDossier()}, {"t2", If(RegimeTaxe().AvecTaxe2, "1", "0")}}).Replace("</", "<\/") & ";</script>"
+            {"lienTxt", L("lienMonDossier")}, {"lienAide", L("lienMonDossierAide")}, {"lienUrl", UrlMonDossier()}, {"t2", If(RegimeTaxe().AvecTaxe2, "1", "0")}}).Replace("</", "<\/") & ";" &
+            "window.REMB_L=" & Newtonsoft.Json.JsonConvert.SerializeObject(New Dictionary(Of String, String) From {
+            {"titre", L("winTitleRemb")}, {"total", L("totalRemb")}, {"intro", L("winIntroRemb")}, {"li1", L("winLi1Remb")}, {"li2", L("winLi2Remb")},
+            {"date", L("winDateRemb")}, {"confirmer", L("btnConfirmerRemb")}, {"lienUrl", ""}}).Replace("</", "<\/") & ";</script>"
 
         ' Documentation « Pourquoi et comment remettre ? » (bouton + fenêtre)
         litDocBouton.Text = "<button type=""button"" class=""tax-doc-btn"" onclick=""taxDocOuvrir()"">" & Server.HtmlEncode(L("docBouton")) & "</button>"
@@ -246,7 +249,7 @@ Partial Public Class wbfRapportTaxe
             Case "totalARemettre"
                 If pst Then Return Choose3(lang, "TOTAL À REMETTRE (ARC ET PROVINCE)", "TOTAL TO REMIT (CRA AND PROVINCE)", "TOTAL A REMITIR (ARC Y PROVINCIA)")
                 Return Choose3(lang, "TOTAL À REMETTRE À L’ARC", "TOTAL TO REMIT TO THE CRA", "TOTAL A REMITIR A LA ARC")
-            Case "noteRemb" : Return Choose3(lang, "Rien à remettre : un remboursement de {0} est à réclamer. Produisez quand même la déclaration TPS/TVH auprès de l’ARC, puis marquez-la produite.", "Nothing to remit: a refund of {0} is to be claimed. File the GST/HST return with the CRA anyway, then mark it as filed.", "Nada que remitir: hay que reclamar un reembolso de {0}. Presente igualmente la declaración GST/HST ante la ARC y luego márquela como presentada.")
+            Case "noteRemb" : Return Choose3(lang, "Rien à remettre : un remboursement de {0} est à réclamer. Produisez quand même la déclaration TPS/TVH auprès de l’ARC, puis marquez-la produite. À l’arrivée du dépôt, cliquez « Marquer le remboursement reçu ».", "Nothing to remit: a refund of {0} is to be claimed. File the GST/HST return with the CRA anyway, then mark it as filed. When the deposit arrives, click ""Mark the refund as received"".", "Nada que remitir: hay que reclamar un reembolso de {0}. Presente igualmente la declaración GST/HST ante la ARC y luego márquela como presentada. Cuando llegue el depósito, haga clic en «Marcar el reembolso como recibido».")
             Case "detailEcart" : Return Choose3(lang, "Rapport finalisé : ses montants sont figés, mais les écritures de la période ont changé depuis (écart " & n1 & " {0}, " & If(rt.AvecTaxe2, n2, "—") & " {1}). Le détail montre les écritures actuelles.", "Finalized report: its amounts are frozen, but the period’s entries have changed since (difference " & n1 & " {0}, " & If(rt.AvecTaxe2, n2, "—") & " {1}). The detail shows the current entries.", "Informe finalizado: sus importes están fijados, pero los asientos del período cambiaron desde entonces (diferencia " & n1 & " {0}, " & If(rt.AvecTaxe2, n2, "—") & " {1}). El detalle muestra los asientos actuales.")
             Case "lienMonDossier" : Return Choose3(lang, "Ouvrir Mon dossier d’entreprise (ARC)", "Open My Business Account (CRA)", "Abrir Mi cuenta de empresa (ARC)")
             Case "lienMonDossierAide"
@@ -327,7 +330,7 @@ Partial Public Class wbfRapportTaxe
             Case "btnProduite" : Return Choose3(lang, "Marquer comme produite", "Mark as filed", "Marcar como presentada")
             Case "confProduiteRemb" : Return Choose3(lang, "Marquer la déclaration comme produite ? Remboursement à recevoir : {0}. Le rapport sera finalisé et ne changera plus.", "Mark the return as filed? Refund to receive: {0}. The report will be finalized and will no longer change.", "¿Marcar la declaración como presentada? Reembolso por recibir: {0}. El informe quedará finalizado y no cambiará.")
             Case "confProduiteNul" : Return Choose3(lang, "Marquer la déclaration comme produite (solde nul) ? Le rapport sera finalisé et ne changera plus.", "Mark the return as filed (nil balance)? The report will be finalized and will no longer change.", "¿Marcar la declaración como presentada (saldo cero)? El informe quedará finalizado y no cambiará.")
-            Case "noteRemb" : Return Choose3(lang, "Rien à remettre : un remboursement de {0} est à réclamer. Produisez quand même la déclaration auprès de Revenu Québec, puis marquez-la produite.", "Nothing to remit: a refund of {0} is to be claimed. File the return with Revenu Québec anyway, then mark it as filed.", "Nada que remitir: hay un reembolso de {0} por reclamar. Presente igualmente la declaración ante Revenu Québec y márquela como presentada.")
+            Case "noteRemb" : Return Choose3(lang, "Rien à remettre : un remboursement de {0} est à réclamer. Produisez quand même la déclaration auprès de Revenu Québec, puis marquez-la produite. À l’arrivée du dépôt, cliquez « Marquer le remboursement reçu ».", "Nothing to remit: a refund of {0} is to be claimed. File the return with Revenu Québec anyway, then mark it as filed. When the deposit arrives, click ""Mark the refund as received"".", "Nada que remitir: hay un reembolso de {0} por reclamar. Presente igualmente la declaración ante Revenu Québec y márquela como presentada. Cuando llegue el depósito, haga clic en «Marcar el reembolso como recibido».")
             Case "noteNul" : Return Choose3(lang, "Rien à remettre (solde nul). La déclaration doit quand même être produite, puis marquée produite.", "Nothing to remit (nil balance). The return must still be filed, then marked as filed.", "Nada que remitir (saldo cero). La declaración debe presentarse igualmente y marcarse como presentada.")
             Case "notePasFinie" : Return Choose3(lang, "La période n’est pas terminée : le montant peut encore changer.", "The period is not over: the amount may still change.", "El período no ha terminado: el importe aún puede cambiar.")
             Case "msgProduiteOk" : Return Choose3(lang, "Déclaration marquée produite : le rapport est finalisé.", "Return marked as filed: the report is finalized.", "Declaración marcada como presentada: el informe está finalizado.")
@@ -374,6 +377,22 @@ Partial Public Class wbfRapportTaxe
             Case "listeNote" : Return Choose3(lang, "Cliquez sur une période : son rapport s’ouvre dans une fenêtre, avec le détail de ses écritures et les boutons de remise.", "Click a period: its report opens in a window, with the detail of its entries and the remittance buttons.", "Haga clic en un período: su informe se abre en una ventana, con el detalle de sus asientos y los botones de remesa.")
             Case "listeExercice" : Return Choose3(lang, "exercice", "fiscal year", "ejercicio")
             Case "btnRemettreListe" : Return Choose3(lang, "Remettre", "Remit", "Remitir")
+            ' (T525) Réception d'un remboursement
+            Case "btnRecuRemb" : Return Choose3(lang, "Marquer le remboursement reçu", "Mark the refund as received", "Marcar el reembolso como recibido")
+            Case "btnRecuListe" : Return Choose3(lang, "Remboursement reçu", "Refund received", "Reembolso recibido")
+            Case "pillRembourse" : Return Choose3(lang, "Remboursé", "Refunded", "Reembolsado")
+            Case "rembRecu" : Return Choose3(lang, "Remboursement reçu le", "Refund received on", "Reembolso recibido el")
+            Case "winTitleRemb" : Return Choose3(lang, "Confirmer la réception du remboursement", "Confirm the refund received", "Confirmar la recepción del reembolso")
+            Case "totalRemb" : Return Choose3(lang, "REMBOURSEMENT À RECEVOIR", "REFUND TO RECEIVE", "REEMBOLSO POR RECIBIR")
+            Case "winIntroRemb" : Return Choose3(lang, "Vous allez marquer le remboursement de cette déclaration comme reçu. Cette action :", "You are about to mark the refund of this return as received. This action:", "Va a marcar el reembolso de esta declaración como recibido. Esta acción:")
+            Case "winLi1Remb" : Return Choose3(lang, "créera l’écriture comptable de réception (le remboursement entre en banque et les comptes de taxes sont soldés)", "will create the accounting entry for the receipt (the refund goes into the bank and the tax accounts are cleared)", "creará el asiento contable de recepción (el reembolso entra en el banco y las cuentas de impuestos quedan saldadas)")
+            Case "winLi2Remb" : Return Choose3(lang, "verrouillera la déclaration (statut « Remboursé »)", "will lock the return (""Refunded"" status)", "bloqueará la declaración (estado «Reembolsado»)")
+            Case "winDateRemb" : Return Choose3(lang, "Date de réception", "Date received", "Fecha de recepción")
+            Case "btnConfirmerRemb" : Return Choose3(lang, "Confirmer la réception", "Confirm the receipt", "Confirmar la recepción")
+            Case "msgRembOk" : Return Choose3(lang, "Remboursement reçu enregistré : {0}.", "Refund received recorded: {0}.", "Reembolso recibido registrado: {0}.")
+            Case "btnAnnulerRemb" : Return Choose3(lang, "Annuler la réception", "Cancel the receipt", "Anular la recepción")
+            Case "confAnnulerRemb" : Return Choose3(lang, "Annuler la réception du remboursement de {0} ? L’écriture de réception sera extournée (retirée des livres) et le rapport redeviendra « Finalisé ».", "Cancel the refund receipt of {0}? The receipt entry will be reversed (removed from the books) and the report will be back to ""Finalized"".", "¿Anular la recepción del reembolso de {0}? El asiento de recepción se anulará (saldrá de los libros) y el informe volverá a «Finalizado».")
+            Case "msgAnnuleRembOk" : Return Choose3(lang, "Réception annulée : le rapport est redevenu « Finalisé ».", "Receipt cancelled: the report is back to ""Finalized"".", "Recepción anulada: el informe volvió a «Finalizado».")
             Case "ajustement" : Return Choose3(lang, "Ajustement", "Adjustment", "Ajuste")
             Case "lienMonDossier" : Return Choose3(lang, "Ouvrir Mon dossier pour les entreprises", "Open My Account for businesses", "Abrir Mon dossier para empresas")
             Case "lienMonDossierAide" : Return Choose3(lang, "Produisez la déclaration et payez chez Revenu Québec, puis confirmez la remise ici.", "File the return and pay with Revenu Québec, then confirm the remittance here.", "Presente la declaración y pague en Revenu Québec; luego confirme la remesa aquí.")
@@ -547,6 +566,34 @@ Partial Public Class wbfRapportTaxe
         hfRemiseDate.Value = "" : hfRemiseRef.Value = "" : hfReleveId.Value = ""
 
         Try
+            ' (T525) Rapport en remboursement : la réception du remboursement (s1150), rapprochée du dépôt du relevé
+            Dim total As Decimal? = TotalRapport(id)
+            If total.HasValue AndAlso total.Value < 0D Then
+                Dim p As New Collection
+                p.Add(New SqlParameter("@CompanyGUID", Company))
+                p.Add(New SqlParameter("@RapportId", id))
+                p.Add(New SqlParameter("@DateReception", datePaie))
+                p.Add(New SqlParameter("@Reference", If(ref, CObj(DBNull.Value))))
+                p.Add(New SqlParameter("@UserId", UserId))
+                Dim ds As DataSet = ExecuteSQLds("s1150RecevoirRemboursementTaxe", p)
+                If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then Throw New Exception(Choose3(CurrentLang, "réception non enregistrée.", "receipt not recorded.", "recepción no registrada."))
+                Dim rr As DataRow = ds.Tables(0).Rows(0)
+                If releveId > 0 Then
+                    Try
+                        Dim pl As New Collection
+                        pl.Add(New SqlParameter("@CompanyGUID", Company))
+                        pl.Add(New SqlParameter("@ReleveId", releveId))
+                        pl.Add(New SqlParameter("@EcrituresId", Convert.ToInt32(rr("EcritureId"))))
+                        pl.Add(New SqlParameter("@UserId", UserId))
+                        ExecuteSQLds("s1146LierReleveEcriture", pl)
+                    Catch
+                    End Try
+                End If
+                ShowStatus("success", String.Format(L("msgRembOk"), FormatMontant(Convert.ToDecimal(rr("TotalRecu")))))
+                If EnFenetre Then ChargerRapport() : ListeParentAJour() Else AfficherListe() : ReleveParentAJour()
+                Return
+            End If
+
             Dim res = MarquerCommeRemis(id, datePaie, ref)
             ' (T522) Paiement détecté dans le relevé : la ligne est rapprochée de l'écriture de remise
             If releveId > 0 AndAlso res.ContainsKey("EcritureId") AndAlso Not IsDBNull(res("EcritureId")) Then
@@ -583,7 +630,10 @@ Partial Public Class wbfRapportTaxe
             ShowStatus("warning", L("msgAucunRapport"))
             Return
         End If
+        Dim rembRecu As Boolean = False
         Try
+            Dim tot As Decimal? = TotalRapport(id)
+            rembRecu = tot.HasValue AndAlso tot.Value < 0D AndAlso StatutRapport(id) = "PAYE"
             DelierReleve(id)   ' (T522) avant l'extourne : la ligne du relevé n'est plus rapprochée
             Using cn As New SqlConnection(ConnectionString)
                 Using cmd As New SqlCommand("dbo.s1117AnnulerRemiseTaxe", cn)
@@ -595,7 +645,7 @@ Partial Public Class wbfRapportTaxe
                     cmd.ExecuteNonQuery()
                 End Using
             End Using
-            ShowStatus("success", L("msgAnnuleOk"))
+            ShowStatus("success", L(If(rembRecu, "msgAnnuleRembOk", "msgAnnuleOk")))
         Catch ex As Exception
             ShowStatus("danger", L("msgErreurAnnule") & ex.Message)
         End Try
@@ -653,7 +703,8 @@ Partial Public Class wbfRapportTaxe
             {"ctiAj", If(ctiAj = 0D, "", FormatMontant(ctiAj))}, {"tpsN", FormatMontant(tpsN)},
             {"tvqP", FormatMontant(dec("TVQ_Percue"))}, {"tvqA", FormatMontant(dec("TVQ_Payee"))},
             {"rtiAj", If(rtiAj = 0D, "", FormatMontant(rtiAj))}, {"tvqN", FormatMontant(tvqN)},
-            {"total", FormatMontant(dec("TotalARemettre"))}, {"ref", RefTransmission(id)}}
+            {"total", FormatMontant(Math.Abs(dec("TotalARemettre")))}, {"ref", RefTransmission(id)},
+            {"remb", dec("TotalARemettre") < 0D}}   ' (T525) remboursement : la boîte « Confirmer la réception »
         Return Newtonsoft.Json.JsonConvert.SerializeObject(d)
     End Function
 
@@ -1095,8 +1146,15 @@ Partial Public Class wbfRapportTaxe
                                   Bouton As Func(Of String, String), Brut As Func(Of Decimal, String)) As String
         Dim sb As New StringBuilder("<div class=""tax-card cp"">")
         sb.Append("<h3>").Append(H(T("Comment payer", "How to pay", "Cómo pagar"))).Append("</h3>")
-        If statut = "PAYE" Then
+        If statut = "PAYE" AndAlso solde < 0D Then
+            sb.Append("<p class=""cp-etat ok"">").Append(H(T("Le remboursement de ce rapport est reçu : il n’y a rien à payer.", "The refund of this report has been received: there is nothing to pay.", "El reembolso de este informe ya se recibió: no hay nada que pagar."))).Append("</p>")
+        ElseIf statut = "PAYE" Then
             sb.Append("<p class=""cp-etat ok"">").Append(H(T("Ce rapport est déjà remis : il n’y a rien à payer.", "This report is already remitted: there is nothing to pay.", "Este informe ya está remitido: no hay nada que pagar."))).Append("</p>")
+        ElseIf solde < 0D Then
+            ' (T525) Remboursement : rien à payer ; sa réception se confirme ici
+            sb.Append("<p class=""cp-etat ok"">").Append(H(T("Rien à payer pour cette période : un remboursement de " & FormatMontant(-solde) & " est à recevoir. Quand le dépôt arrive dans votre compte bancaire, cliquez « Marquer le remboursement reçu » (ou « Confirmer la réception avec ce dépôt » si le relevé bancaire l’a détecté).",
+                "Nothing to pay for this period: a refund of " & FormatMontant(-solde) & " is to be received. When the deposit reaches your bank account, click ""Mark the refund as received"" (or ""Confirm the receipt with this deposit"" if the bank statement found it).",
+                "Nada que pagar en este período: hay un reembolso de " & FormatMontant(-solde) & " por recibir. Cuando el depósito llegue a su cuenta bancaria, haga clic en «Marcar el reembolso como recibido» (o «Confirmar la recepción con este depósito» si el estado de cuenta lo detectó)."))).Append("</p>")
         ElseIf solde <= 0D Then
             sb.Append("<p class=""cp-etat ok"">").Append(H(T("Rien à payer pour cette période (solde nul ou remboursement).", "Nothing to pay for this period (zero balance or refund).", "Nada que pagar en este período (saldo nulo o reembolso)."))).Append("</p>")
         End If
@@ -1186,7 +1244,9 @@ Partial Public Class wbfRapportTaxe
     ''' ouvre la boîte « Confirmer la remise » avec la date et la référence du relevé.
     ''' </summary>
     Private Function BlocPaiementDetecte(statut As String) As String
-        If statut = "PAYE" OrElse statut = "FINALISE" OrElse _declSolde <= 0D OrElse _declOrg = "" Then Return ""
+        ' (T525) En remboursement (solde négatif) : le DÉPÔT du remboursement, même si la déclaration est produite.
+        Dim remb As Boolean = (_declSolde < 0D)
+        If statut = "PAYE" OrElse (statut = "FINALISE" AndAlso Not remb) OrElse _declSolde = 0D OrElse _declOrg = "" Then Return ""
         Dim t As DataTable = Nothing
         Try
             Dim p As New Collection
@@ -1209,6 +1269,16 @@ Partial Public Class wbfRapportTaxe
         If refProp.Length > 60 Then refProp = refProp.Substring(0, 60)
         Dim js As String = "rtPaiementDetecte(" & Convert.ToInt32(r("Id")) & ", " & HttpUtility.JavaScriptStringEncode(dt, True) & ", " & HttpUtility.JavaScriptStringEncode(refProp, True) & ")"
         Dim sb As New StringBuilder("<div class=""dl-detect""><h4>")
+        If remb Then
+            sb.Append(H(T3("Remboursement détecté dans votre relevé bancaire", "Refund found in your bank statement", "Reembolso detectado en su estado de cuenta"))).Append("</h4>")
+            sb.Append("<div class=""ln""><span class=""k"">").Append(H(dt)).Append("</span><span class=""v"">").Append(H(desc)).Append("</span><b>").Append(H(FormatMontant(Math.Abs(Convert.ToDecimal(r("Montant")))))).Append("</b></div>")
+            sb.Append("<p class=""dl-note"">").Append(H(T3("Ce dépôt correspond au remboursement de ce rapport. Confirmez la réception : l’ERP passe l’écriture de réception à la date du dépôt et rapproche la ligne du relevé.",
+                "This deposit matches the refund of this report. Confirm the receipt: the ERP posts the receipt entry on the deposit date and reconciles the statement line.",
+                "Este depósito corresponde al reembolso de este informe. Confirme la recepción: el ERP registra el asiento de recepción en la fecha del depósito y concilia la línea del estado de cuenta."))).Append("</p>")
+            sb.Append("<button type=""button"" class=""dl-detect-b"" onclick=""").Append(H(js)).Append(""">").
+               Append(H(T3("Confirmer la réception avec ce dépôt", "Confirm the receipt with this deposit", "Confirmar la recepción con este depósito"))).Append("</button></div>")
+            Return sb.ToString()
+        End If
         sb.Append(H(T3("Paiement détecté dans votre relevé bancaire", "Payment found in your bank statement", "Pago detectado en su estado de cuenta"))).Append("</h4>")
         sb.Append("<div class=""ln""><span class=""k"">").Append(H(dt)).Append("</span><span class=""v"">").Append(H(desc)).Append("</span><b>").Append(H(FormatMontant(Convert.ToDecimal(r("Montant"))))).Append("</b></div>")
         sb.Append("<p class=""dl-note"">").Append(H(T3("Ce retrait correspond au montant de ce rapport. Confirmez la remise : l’ERP passe l’écriture de remise à la date du retrait et rapproche la ligne du relevé.",
@@ -1242,6 +1312,24 @@ Partial Public Class wbfRapportTaxe
 
     ''' <summary>(T496) Le rapport appartient-il à la compagnie de session ? (s1116, sans bornes)</summary>
     Private Function RapportDeLaCompagnie(id As Integer) As Boolean
+        Return TotalRapport(id).HasValue
+    End Function
+
+    ''' <summary>(T525) Le total à remettre d'un rapport de la compagnie (négatif = remboursement) ; Nothing s'il n'est pas à elle.</summary>
+    Private Function TotalRapport(id As Integer) As Decimal?
+        Dim r As DataRow = LigneRapport(id)
+        If r Is Nothing Then Return Nothing
+        Return If(IsDBNull(r("TotalARemettre")), 0D, Convert.ToDecimal(r("TotalARemettre")))
+    End Function
+
+    ''' <summary>(T525) Le statut d'un rapport de la compagnie (« » s'il n'est pas à elle).</summary>
+    Private Function StatutRapport(id As Integer) As String
+        Dim r As DataRow = LigneRapport(id)
+        Return If(r Is Nothing, "", Convert.ToString(r("Statut")))
+    End Function
+
+    ''' <summary>La ligne d'un rapport de la compagnie de session (s1116, sans bornes) ; Nothing s'il n'est pas à elle.</summary>
+    Private Function LigneRapport(id As Integer) As DataRow
         Try
             Using cn As New SqlConnection(ConnectionString)
                 Using cmd As New SqlCommand("dbo.s1116ListRapportsTaxe", cn)
@@ -1252,13 +1340,13 @@ Partial Public Class wbfRapportTaxe
                         da.Fill(dt)
                     End Using
                     For Each r As DataRow In dt.Rows
-                        If Convert.ToInt32(r("Id")) = id Then Return True
+                        If Convert.ToInt32(r("Id")) = id Then Return r
                     Next
                 End Using
             End Using
         Catch
         End Try
-        Return False
+        Return Nothing
     End Function
 
     ' =========================================================
@@ -1457,7 +1545,7 @@ Partial Public Class wbfRapportTaxe
             Case "TRANSMIS" : pillText = L("pillTransmis")
             Case "BROUILLON" : pillText = L("pillBrouillon")
             Case "FINALISE" : pillText = L("pillFinalise")
-            Case "PAYE" : pillText = L("pillRemis")
+            Case "PAYE" : pillText = L(If(Convert.ToDecimal(r("TotalARemettre")) < 0D, "pillRembourse", "pillRemis"))   ' (T525)
             Case Else : pillText = statut
         End Select
         litStatutPill.Text = "<span class='status-pill " & pillClass & "'" & If(pillClass = "transmis", " title=""" & Server.HtmlEncode(L("pillTransmisTitre")) & """", "") & ">" & pillText & "</span>"
@@ -1465,6 +1553,7 @@ Partial Public Class wbfRapportTaxe
         ' Bloc paiement (si remis)
         If statut = "PAYE" AndAlso Not Convert.IsDBNull(r("PayerLe")) Then
             pnlPaye.Visible = True
+            SetLiteral(Me, "litRemiseFaiteLbl", L(If(Convert.ToDecimal(r("TotalARemettre")) < 0D, "rembRecu", "remiseFaite")))   ' (T525)
             litDatePaiement.Text = Convert.ToDateTime(r("PayerLe")).ToString("yyyy-MM-dd")
             litReference.Text = If(Convert.IsDBNull(r("Reference")), "—", r("Reference").ToString())
             btnRemettre.Enabled = False
@@ -1489,6 +1578,13 @@ Partial Public Class wbfRapportTaxe
         btnProduite.Visible = (statut = "BROUILLON" AndAlso total <= 0D AndAlso terminee)
         btnProduite.Text = L("btnProduite")
         btnProduite.CommandArgument = If(total < 0D, String.Format(L("confProduiteRemb"), FormatMontant(-total)), L("confProduiteNul"))
+        ' (T525) En remboursement, période terminée, pas encore reçu : « Marquer le remboursement reçu »
+        ' (même boîte que la remise, libellés de réception ; s1150 côté serveur).
+        If total < 0D Then
+            btnRemettre.Text = L("btnRecuRemb")
+            btnRemettre.Visible = (statut <> "PAYE" AndAlso terminee)
+            btnRemettre.Enabled = btnRemettre.Visible
+        End If
         Dim note As String = ""
         If statut = "BROUILLON" AndAlso total <= 0D Then
             note = If(total < 0D, String.Format(L("noteRemb"), FormatMontant(-total)), L("noteNul"))
@@ -1596,7 +1692,7 @@ Partial Public Class wbfRapportTaxe
             If aVenir AndAlso statut = "BROUILLON" Then
                 pill = "<span class='status-pill brouillon'>" & Server.HtmlEncode(L("listeAVenir")) & "</span>"
             Else
-                Dim txt As String = If(estTr, L("pillTransmis"), If(statut = "PAYE", L("pillRemis"), If(statut = "FINALISE", L("pillFinalise"), If(statut = "BROUILLON", L("pillBrouillon"), statut))))
+                Dim txt As String = If(estTr, L("pillTransmis"), If(statut = "PAYE", L(If(total < 0D, "pillRembourse", "pillRemis")), If(statut = "FINALISE", L("pillFinalise"), If(statut = "BROUILLON", L("pillBrouillon"), statut))))
                 pill = "<span class='status-pill " & If(estTr, "transmis", statut.ToLower()) & "'" & If(estTr, " title=""" & Server.HtmlEncode(L("pillTransmisTitre")) & """", "") & ">" & Server.HtmlEncode(txt) & "</span>"
             End If
             sb.Append("<td>").Append(pill).Append("</td>")
@@ -1607,10 +1703,17 @@ Partial Public Class wbfRapportTaxe
                 Dim donnees As String = DonneesRemise(idR, libelle, If(IsDBNull(r("DateLimitePaiement")), Nothing, CType(CDate(r("DateLimitePaiement")), Date?)), r)
                 sb.Append("<button type=""button"" class=""rt-btn"" onclick=""").Append(Server.HtmlEncode("event.stopPropagation();remettreRapportTaxe(" & donnees & ")")).Append(""">")
                 sb.Append(Server.HtmlEncode(L("btnRemettreListe"))).Append("</button>")
-            ElseIf statut = "PAYE" OrElse statut = "FINALISE" Then
-                Dim msg As String = String.Format(L(If(statut = "PAYE", "confAnnulerRemise", "confAnnulerProduite")), libelle)
+            ElseIf (statut = "BROUILLON" OrElse statut = "FINALISE") AndAlso total < 0D AndAlso fin < Date.Today Then
+                ' (T525) Remboursement à recevoir : la boîte « Confirmer la réception »
+                Dim donnees As String = DonneesRemise(idR, libelle, If(IsDBNull(r("DateLimitePaiement")), Nothing, CType(CDate(r("DateLimitePaiement")), Date?)), r)
+                sb.Append("<button type=""button"" class=""rt-btn"" onclick=""").Append(Server.HtmlEncode("event.stopPropagation();remettreRapportTaxe(" & donnees & ")")).Append(""">")
+                sb.Append(Server.HtmlEncode(L("btnRecuListe"))).Append("</button>")
+            End If
+            If statut = "PAYE" OrElse statut = "FINALISE" Then
+                Dim rembRecu As Boolean = (statut = "PAYE" AndAlso total < 0D)
+                Dim msg As String = String.Format(L(If(rembRecu, "confAnnulerRemb", If(statut = "PAYE", "confAnnulerRemise", "confAnnulerProduite"))), libelle)
                 sb.Append("<button type=""button"" class=""rt-btn annul"" onclick=""").Append(Server.HtmlEncode("event.stopPropagation();annulerRemiseTaxe(" & idR & ", " & System.Web.HttpUtility.JavaScriptStringEncode(msg, True) & ")")).Append(""">")
-                sb.Append(Server.HtmlEncode(L(If(statut = "PAYE", "btnAnnulerRemise", "btnAnnulerProduite")))).Append("</button>")
+                sb.Append(Server.HtmlEncode(L(If(rembRecu, "btnAnnulerRemb", If(statut = "PAYE", "btnAnnulerRemise", "btnAnnulerProduite"))))).Append("</button>")
             End If
             sb.Append("</td></tr>")
         Next

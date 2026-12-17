@@ -644,6 +644,8 @@
         // (T497) La boîte « Confirmer la remise » : période, montants TPS / TVQ, total, date et référence.
         function ouvrirRemise(d) {
             var L = window.REM_L || {};
+            // (T525) Rapport en remboursement : « Confirmer la réception » (libellés REMB_L par-dessus REM_L)
+            if (d.remb && window.REMB_L) { L = Object.assign({}, L, window.REMB_L); }
             var hid = document.getElementById('hfRapportId'); if (hid) { hid.value = d.id || ''; }
             var hrel = document.getElementById('hfReleveId'); if (hrel) { hrel.value = d.releveId || ''; }
             var lig = function (lib, val, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + rmEsc(lib) + '</td><td class="n">' + rmEsc(val) + '</td></tr>'; };
