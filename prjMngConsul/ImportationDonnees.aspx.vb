@@ -977,6 +977,8 @@ Public Class ImportationDonnees
 
         ' ---- 6 : factures ------------------------------------------------------
         Dim nbDoc As Integer = 0, prets As Integer = 0, sansTiers As Integer = 0, aCorriger As Integer = 0, docCrees As Integer = 0, ouvertes As Integer = 0, deja As Integer = 0
+        Dim desequil As Integer = 0
+        Dim raisons As New Dictionary(Of String, Integer)
         ' Les pièces que la source donne sans aucun client ni fournisseur (dépenses
         ' payées directement, frais bancaires…) : aucun tiers à créer ne les
         ' débloquera. Elles ne retiennent pas la carte.
@@ -989,8 +991,19 @@ Public Class ImportationDonnees
                     Dim statut As String = Txt(r, "Statut")
                     Dim cree As Boolean = Not IsDBNull(r("DocumentId"))
                     If Dec(r, "Solde") > 0D Then ouvertes += 1
+                    ' Ce qui retient une pièce, pour l'aide de la carte (T536).
+                    Dim raison As String = Txt(r, "Anomalie").Trim()
+                    If raison.StartsWith("Comptabilisation : ", StringComparison.Ordinal) Then raison = raison.Substring(19)
+                    If raison <> "" AndAlso (cree OrElse (statut <> "OK" AndAlso statut <> "EXISTE" AndAlso statut <> "DOUBLON_FICHIER")) Then
+                        Dim nbRaison As Integer = 0
+                        raisons.TryGetValue(raison, nbRaison)
+                        raisons(raison) = nbRaison + 1
+                    End If
                     If cree Then
                         docCrees += 1
+                    ElseIf statut = "OK" AndAlso Not IsDBNull(r("PartyGUID")) AndAlso Not PieceBalance(r) Then
+                        aCorriger += 1      ' s0785 ne la créera pas : sous-total + taxes ne donnent pas le total
+                        desequil += 1
                     ElseIf statut = "OK" AndAlso Not IsDBNull(r("PartyGUID")) Then
                         prets += 1
                     ElseIf statut = "OK" AndAlso Txt(r, "TiersExterneId").Trim() = "" AndAlso Txt(r, "TiersNom").Trim() = "" Then
@@ -1010,9 +1023,10 @@ Public Class ImportationDonnees
         Dim p7 As New List(Of Object)
         If prets > 0 Then p7.Add(Puce(prets & " " & T("prêtes", "ready", "listas"), "ok"))
         If docCrees - nonCompta > 0 Then p7.Add(Puce((docCrees - nonCompta) & " " & T("comptabilisées", "posted", "contabilizadas"), "ok"))
-        If nonCompta > 0 Then p7.Add(Puce(nonCompta & " " & T("non comptabilisées : voir la raison dans l'écran", "not posted: see the reason on the screen", "no contabilizadas: vea el motivo en la pantalla"), "act"))
+        If nonCompta > 0 Then p7.Add(Puce(nonCompta & " " & T("non comptabilisées : raison dans « Comprendre cette étape »", "not posted: reason in ""Understand this step""", "no contabilizadas: motivo en «Entender este paso»"), "act"))
         If ouvertes > 0 Then p7.Add(Puce(ouvertes & " " & T("ouvertes", "open", "abiertas"), ""))
         If _apresFin > 0 Then p7.Add(Puce(_apresFin & " " & String.Format(T("après la fin d'exercice ({0}) : laissées en brouillon", "after the fiscal year end ({0}): left as drafts", "posteriores al cierre del ejercicio ({0}): dejadas en borrador"), FinExerciceLisible()), ""))
+        If _avantDebut > 0 Then p7.Add(Puce(_avantDebut & " " & String.Format(T("avant le début de l'exercice ({0}) : déjà dans les soldes d'ouverture", "before the fiscal year start ({0}): already in the opening balances", "anteriores al inicio del ejercicio ({0}): ya en los saldos de apertura"), JourLisible(_debutExercice)), ""))
         If aCorriger > 0 Then p7.Add(Puce(aCorriger & " " & T("à corriger", "to fix", "por corregir"), "act"))
         If sansTiers > 0 Then p7.Add(Puce(sansTiers & " " & T("sans tiers : créez les tiers d'abord", "no party: create parties first", "sin tercero: cree los terceros primero"), "act"))
         If sansPayeur > 0 Then p7.Add(Puce(sansPayeur & " " & T("dépenses sans fournisseur dans la source : non reprises en factures", "expenses with no supplier in the source: not brought over as invoices", "gastos sin proveedor en el origen: no se retoman como facturas"), ""))
@@ -1024,6 +1038,7 @@ Public Class ImportationDonnees
                 Point(T("Trier ouvertes et fermées", "Sort open and closed", "Ordenar abiertas y cerradas"), EtatDe(nbDoc > 0, False)),
                 Point(T("Rapprocher le tiers que la source n'a pas retrouvé", "Match the party the source didn't find", "Conciliar el tercero que el origen no encontró"), EtatDe(nbDoc > 0 AndAlso sansTiers = 0, sansTiers > 0)),
                 Point(T("Répartir TPS et TVQ, puis créer et comptabiliser", "Split GST and QST, then create and post", "Repartir TPS y TVQ, luego crear y contabilizar"), EtatDe(nbDoc > 0 AndAlso prets = 0 AndAlso sansTiers = 0 AndAlso aCorriger = 0 AndAlso nonCompta = 0, docCrees > 0))},
+            .aide = AideFactures(prets, nonCompta, aCorriger, desequil, sansTiers, planFait AndAlso produitsAFaire = 0, raisons),
             .puces = p7, .n = nbDoc, .unite = T("factures lues", "invoices read", "facturas leídas"), .extra = "",
             .bouton = If(prets = 0 AndAlso nonCompta > 0,
                          New With {.t = String.Format(T("Comptabiliser {0}", "Post {0}", "Contabilizar {0}"), nonCompta), .op = "comptabiliser", .actif = True},
@@ -1033,7 +1048,7 @@ Public Class ImportationDonnees
             .dit = If(prets > 0 AndAlso Not (planFait AndAlso produitsAFaire = 0),
                       T("Les factures attendent la fin du plan comptable et la création des produits : chaque ligne doit trouver son compte et son produit. Elles se créeront ensuite d'elles-mêmes et seront comptabilisées.", "Invoices wait for the chart of accounts to be finished and the products to be created: each line must find its account and product. They will then be created automatically and posted.", "Las facturas esperan a que termine el plan contable y se creen los productos: cada línea debe encontrar su cuenta y su producto. Luego se crearán solas y se contabilizarán."),
                   If(prets > 0, String.Format(T("{0} factures sont prêtes à créer et comptabiliser.", "{0} invoices are ready to create and post.", "{0} facturas están listas para crear y contabilizar."), prets),
-                  If(nonCompta > 0, String.Format(T("{0} factures créées ne sont pas encore comptabilisées : la raison est dans l'écran des factures. Corrigez-la, puis cliquez sur « Comptabiliser ».", "{0} created invoices are not posted yet: the reason is on the invoices screen. Fix it, then click ""Post"".", "{0} facturas creadas aún no están contabilizadas: el motivo está en la pantalla de facturas. Corríjalo y luego haga clic en «Contabilizar»."), nonCompta),
+                  If(nonCompta > 0, String.Format(T("{0} factures créées ne sont pas encore comptabilisées : la raison est dans la carte, sous « Comprendre cette étape ». Corrigez-la, puis cliquez sur « Comptabiliser ».", "{0} created invoices are not posted yet: the reason is in the card, under ""Understand this step"". Fix it, then click ""Post"".", "{0} facturas creadas aún no están contabilizadas: el motivo está en la tarjeta, en «Entender este paso». Corríjalo y luego haga clic en «Contabilizar»."), nonCompta),
                   If(sansTiers = 0, T("Les factures sont créées. Les dépenses que la source donne sans fournisseur ne deviennent pas des factures.", "Invoices are created. Expenses the source gives with no supplier do not become invoices.", "Las facturas están creadas. Los gastos que el origen da sin proveedor no se convierten en facturas.") &
                                         If(_apresFin > 0, " " & String.Format(T("{0} factures datées après la fin d'exercice ({1}) restent en brouillon : elles seront comptabilisées dans l'exercice suivant.", "{0} invoices dated after the fiscal year end ({1}) stay as drafts: they will be posted in the next fiscal year.", "{0} facturas con fecha posterior al cierre del ejercicio ({1}) quedan en borrador: se contabilizarán en el ejercicio siguiente."), _apresFin, FinExerciceLisible()), ""),
                       T("Créez d'abord les clients et les fournisseurs : certaines factures n'ont pas encore de tiers.", "Create customers and suppliers first: some invoices have no party yet.", "Cree primero los clientes y proveedores: algunas facturas aún no tienen tercero.")))))})
@@ -1583,6 +1598,58 @@ Public Class ImportationDonnees
     ''' </summary>
     Private _apresFin As Integer
     Private _finExercice As Date?
+    ''' <summary>Les documents d'avant le début de l'exercice (T536), déjà dans les soldes d'ouverture, et ce début.</summary>
+    Private _avantDebut As Integer
+    Private _debutExercice As Date?
+
+    ''' <summary>Sous-total + TPS + TVQ = total, au cent : la condition de s0785 pour créer la pièce.</summary>
+    Private Shared Function PieceBalance(r As DataRow) As Boolean
+        If IsDBNull(r("Total")) Then Return True
+        Dim total As Decimal = Dec(r, "Total")
+        Dim sousTotal As Decimal = If(IsDBNull(r("SousTotal")), total, Dec(r, "SousTotal"))
+        Return Math.Abs(sousTotal + Dec(r, "TPS") + Dec(r, "TVQ") - total) <= 0.01D
+    End Function
+
+    Private Function JourLisible(d As Date?) As String
+        If Not d.HasValue Then Return ""
+        Return d.Value.ToString("d MMMM yyyy", CultureInfo.GetCultureInfo(If(CurrentLang = "en", "en-CA", If(CurrentLang = "es", "es-ES", "fr-CA"))))
+    End Function
+
+    ''' <summary>
+    ''' L'aide de la carte 4 (T536) : ce qui reste à faire en ce moment, puis ce que
+    ''' fait chaque opération et ce que veulent dire les pastilles.
+    ''' </summary>
+    Private Function AideFactures(prets As Integer, nonCompta As Integer, aCorriger As Integer, desequil As Integer, sansTiers As Integer,
+                                  pretACreer As Boolean, raisons As Dictionary(Of String, Integer)) As Object
+        Dim reste As New List(Of String)
+        If prets > 0 AndAlso Not pretACreer Then
+            reste.Add(String.Format(T("{0} factures attendent la fin du plan comptable (carte 1) et la création des produits.", "{0} invoices wait for the chart of accounts (card 1) and the products to be finished.", "{0} facturas esperan el fin del plan contable (tarjeta 1) y la creación de los productos."), prets))
+        ElseIf prets > 0 Then
+            reste.Add(String.Format(T("{0} factures sont prêtes : cliquez sur « Créer et comptabiliser ».", "{0} invoices are ready: click ""Create and post"".", "{0} facturas están listas: haga clic en «Crear y contabilizar»."), prets))
+        End If
+        If nonCompta > 0 Then reste.Add(String.Format(T("{0} factures sont créées mais pas encore au grand livre. Réglez la raison ci-dessous, puis cliquez sur « Comptabiliser ».", "{0} invoices are created but not in the general ledger yet. Fix the reason below, then click ""Post"".", "{0} facturas están creadas pero aún no en el libro mayor. Resuelva el motivo indicado abajo y haga clic en «Contabilizar»."), nonCompta))
+        If sansTiers > 0 Then reste.Add(String.Format(T("{0} factures n'ont pas encore de client ou de fournisseur : créez-les d'abord.", "{0} invoices have no customer or supplier yet: create them first.", "{0} facturas aún no tienen cliente o proveedor: créelos primero."), sansTiers))
+        If desequil > 0 Then reste.Add(String.Format(T("{0} factures ne balancent pas : sous-total + TPS + TVQ ne donnent pas le total. Corrigez-les dans QuickBooks, puis relancez l'extraction.", "{0} invoices do not balance: subtotal + GST + QST do not give the total. Fix them in QuickBooks, then run the extraction again.", "{0} facturas no cuadran: subtotal + TPS + TVQ no dan el total. Corríjalas en QuickBooks y vuelva a lanzar la extracción."), desequil))
+        If aCorriger - desequil > 0 Then reste.Add(String.Format(T("{0} factures sont à corriger dans la source.", "{0} invoices must be fixed in the source.", "{0} facturas deben corregirse en el origen."), aCorriger - desequil))
+        If nonCompta > 0 OrElse aCorriger > desequil Then
+            For Each k In raisons.OrderByDescending(Function(x) x.Value).Take(4)
+                reste.Add("• " & k.Value & " × " & k.Key)
+            Next
+        End If
+        Return New With {
+            .titre = T("Comprendre cette étape", "Understand this step", "Entender este paso"),
+            .resteTitre = T("Ce qui reste à faire", "What is left to do", "Lo que queda por hacer"),
+            .reste = reste,
+            .points = New Object() {
+                New With {.t = T("Répartir TPS et TVQ", "Split GST and QST", "Repartir TPS y TVQ"),
+                          .d = T("QuickBooks donne souvent un seul montant de taxes. 60secondes le sépare en TPS (5 %) et TVQ (9,975 %) d'après le code de taxe de chaque ligne. Une dépense saisie taxes incluses est ramenée à son montant hors taxes.", "QuickBooks often gives a single tax amount. 60secondes splits it into GST (5%) and QST (9.975%) from each line's tax code. An expense entered tax included is brought back to its amount before tax.", "QuickBooks suele dar un solo importe de impuestos. 60secondes lo separa en TPS (5 %) y TVQ (9,975 %) según el código de cada línea. Un gasto con impuestos incluidos vuelve a su importe sin impuestos.")},
+                New With {.t = T("Créer", "Create", "Crear"),
+                          .d = T("Chaque facture, crédit ou dépense de QuickBooks devient un document dans 60secondes, avec son client ou son fournisseur et ses lignes.", "Each QuickBooks invoice, credit or expense becomes a document in 60secondes, with its customer or supplier and its lines.", "Cada factura, crédito o gasto de QuickBooks se convierte en un documento en 60secondes, con su cliente o proveedor y sus líneas.")},
+                New With {.t = T("Comptabiliser", "Post", "Contabilizar"),
+                          .d = T("L'écriture du document entre au grand livre, aux comptes que vous avez liés ou créés. Ses paiements suivent. Un compte marqué « Ignorer » ne reçoit rien : la facture qui l'utilise attend que vous le liiez ou le créiez.", "The document's entry goes to the general ledger, in the accounts you linked or created. Its payments follow. An account marked ""Ignore"" receives nothing: an invoice that uses it waits until you link or create it.", "El asiento del documento entra en el libro mayor, en las cuentas que vinculó o creó. Sus pagos siguen. Una cuenta marcada «Ignorar» no recibe nada: la factura que la usa espera a que la vincule o la cree.")},
+                New With {.t = T("Factures hors de l'exercice", "Invoices outside the fiscal year", "Facturas fuera del ejercicio"),
+                          .d = T("Avant le début : elles sont déjà comptées dans les soldes d'ouverture. Après la fin : elles attendent l'exercice suivant. Dans les deux cas, elles restent en brouillon et n'empêchent pas de terminer l'étape.", "Before the start: they are already counted in the opening balances. After the end: they wait for the next fiscal year. Either way, they stay as drafts and do not keep the step from finishing.", "Antes del inicio: ya están en los saldos de apertura. Después del fin: esperan el ejercicio siguiente. En ambos casos quedan en borrador y no impiden terminar el paso.")}}}
+    End Function
 
     Private Function NbNonComptabilisees() As Integer
         Try
@@ -1591,6 +1658,10 @@ Public Class ImportationDonnees
             If r IsNot Nothing AndAlso r.Table.Columns.Contains("NbApresFin") Then
                 _apresFin = Ent(r, "NbApresFin")
                 _finExercice = If(IsDBNull(r("FinExercice")), CType(Nothing, Date?), Convert.ToDateTime(r("FinExercice")))
+                If r.Table.Columns.Contains("NbAvantDebut") Then
+                    _avantDebut = Ent(r, "NbAvantDebut")
+                    _debutExercice = If(IsDBNull(r("DebutExercice")), CType(Nothing, Date?), Convert.ToDateTime(r("DebutExercice")))
+                End If
             End If
             Return Ent(r, "NbRestants")
         Catch
@@ -1955,24 +2026,27 @@ Public Class ImportationDonnees
         If det IsNot Nothing Then
             For Each r As DataRow In det.Rows
                 Dim motif As String = Txt(r, "Motif")
-                Dim apres As Boolean = False
+                Dim apres As Boolean = False, avant As Boolean = False
                 If motif = "NON_COMPTA" AndAlso _finExercice.HasValue AndAlso Not IsDBNull(r("DateDocument")) Then
                     apres = Convert.ToDateTime(r("DateDocument")).Date > _finExercice.Value.Date
                 End If
-                If apres Then nonComptaNormales += 1
+                If motif = "NON_COMPTA" AndAlso _debutExercice.HasValue AndAlso Not IsDBNull(r("DateDocument")) Then
+                    avant = Convert.ToDateTime(r("DateDocument")).Date < _debutExercice.Value.Date   ' T536
+                End If
+                If apres OrElse avant Then nonComptaNormales += 1
                 Dim libMotif As String
                 Select Case motif
                     Case "NON_REPRIS" : libMotif = T("Non reprise", "Not brought over", "No retomada") & If(Txt(r, "Anomalie") <> "", " : " & Txt(r, "Anomalie"), "")
                     Case "ECART" : libMotif = T("Montant différent", "Different amount", "Importe diferente")
-                    Case Else : libMotif = If(apres, String.Format(T("Après la fin d'exercice ({0}) : en brouillon, normal", "After the fiscal year end ({0}): draft, as expected", "Posterior al cierre del ejercicio ({0}): en borrador, normal"), FinExerciceLisible()),
-                                              T("Non comptabilisée", "Not posted", "No contabilizada"))
+                    Case Else : libMotif = If(avant, String.Format(T("Avant le début de l'exercice ({0}) : déjà dans les soldes d'ouverture, normal", "Before the fiscal year start ({0}): already in the opening balances, as expected", "Anterior al inicio del ejercicio ({0}): ya en los saldos de apertura, normal"), JourLisible(_debutExercice)), If(apres, String.Format(T("Après la fin d'exercice ({0}) : en brouillon, normal", "After the fiscal year end ({0}): draft, as expected", "Posterior al cierre del ejercicio ({0}): en borrador, normal"), FinExerciceLisible()),
+                                              T("Non comptabilisée", "Not posted", "No contabilizada")))
                 End Select
                 pieces.Add(New With {.genre = NomTypePiece(Ent(r, "DocumentTypeId")), .numero = Txt(r, "Numero"),
                                      .dt = If(IsDBNull(r("DateDocument")), "", Convert.ToDateTime(r("DateDocument")).ToString("yyyy-MM-dd")),
                                      .tiers = Txt(r, "TiersNom"), .source = Montant(Dec(r, "TotalSource")),
                                      .soixante = If(IsDBNull(r("Total60")), "", Montant(Dec(r, "Total60"))), .motif = libMotif,
                                      .vs = Dec(r, "TotalSource"), .v60 = Dec(r, "Total60"),
-                                     .grave = motif <> "NON_COMPTA" OrElse Not apres})
+                                     .grave = motif <> "NON_COMPTA" OrElse Not (apres OrElse avant)})
             Next
         End If
         Dim nonComptaVrais As Integer = Math.Max(0, nbNonCompta - nonComptaNormales)
@@ -1984,7 +2058,7 @@ Public Class ImportationDonnees
             If nbNonRepris > 0 Then texteDoc &= " " & String.Format(T("{0} pièces ne sont pas reprises.", "{0} documents are not brought over.", "{0} documentos no están retomados."), nbNonRepris)
             If nbEcartM > 0 Then texteDoc &= " " & String.Format(T("{0} pièces ont un montant différent de la source.", "{0} documents have an amount different from the source.", "{0} documentos tienen un importe diferente del origen."), nbEcartM)
             If nonComptaVrais > 0 Then texteDoc &= " " & String.Format(T("{0} pièces ne sont pas comptabilisées.", "{0} documents are not posted.", "{0} documentos no están contabilizados."), nonComptaVrais)
-            If nonComptaNormales > 0 Then texteDoc &= " " & String.Format(T("{0} pièces datées après la fin d'exercice restent en brouillon, comme prévu.", "{0} documents dated after the fiscal year end stay as drafts, as expected.", "{0} documentos con fecha posterior al cierre quedan en borrador, como se esperaba."), nonComptaNormales)
+            If nonComptaNormales > 0 Then texteDoc &= " " & String.Format(T("{0} pièces datées hors de l'exercice (avant le début ou après la fin) restent en brouillon, comme prévu.", "{0} documents dated outside the fiscal year (before the start or after the end) stay as drafts, as expected.", "{0} documentos con fecha posterior al cierre quedan en borrador, como se esperaba."), nonComptaNormales)
             If nbSansTiers > 0 Then texteDoc &= " " & String.Format(T("{0} dépenses sans fournisseur dans la source ne deviennent pas des factures (normal).", "{0} expenses with no supplier in the source do not become invoices (as expected).", "{0} gastos sin proveedor en el origen no se convierten en facturas (normal)."), nbSansTiers)
         End If
         verifs.Add(New With {.k = "factures", .titre = T("Factures et autres pièces", "Invoices and other documents", "Facturas y otros documentos"),

@@ -194,6 +194,13 @@
 #imp2 .carte li.mid::before{background:#E9A800;border-color:#E9A800}
 #imp2 .carte li.todo{color:var(--muted)}
 #imp2 .carte .sp{flex:1;min-height:10px}
+#imp2 .carte .aideC{margin-top:10px;border:1px solid #c9bff3;border-radius:10px;background:#F4F1FD;font-size:.76rem;line-height:1.45}
+#imp2 .carte .aideC summary{cursor:pointer;padding:7px 10px;font-weight:800;color:#5340b8}
+#imp2 .carte .aideC summary:focus-visible{outline:2px solid #6d5bd0;outline-offset:1px;border-radius:9px}
+#imp2 .carte .aideC .aideCorps{padding:0 10px 8px;color:#2d2a45;overflow-wrap:anywhere}
+#imp2 .carte .aideC p{margin:0 0 7px}
+#imp2 .carte .aideC .reste{background:#fff;border:1px solid #e3ddfa;border-radius:8px;padding:7px 9px;margin-bottom:9px}
+#imp2 .carte .aideC .reste p{margin:4px 0 0}
 #imp2 .carte .puces{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
 #imp2 .carte .puces span{font-size:.68rem;font-weight:800;padding:2px 7px;border-radius:7px;background:var(--soft);color:var(--muted)}
 #imp2 .carte .puces .ok{background:var(--ok-soft);color:var(--ok)}
@@ -1392,6 +1399,14 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     v.querySelector('.commencons').focus();
   }
 
+  /* L'aide repliable d'une carte (c.aide) : ce qui reste à faire, puis l'explication. */
+  function aideCarte(a, ouverte) {
+    if (!a) return '';
+    return '<details class="aideC"' + (ouverte ? ' open' : '') + '><summary>' + esc(a.titre) + '</summary><div class="aideCorps">' +
+      (a.reste && a.reste.length ? '<div class="reste"><b>' + esc(a.resteTitre) + '</b>' + a.reste.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' : '') +
+      (a.points || []).map(function (p) { return '<p><b>' + esc(p.t) + '.</b> ' + esc(p.d) + '</p>'; }).join('') + '</div></details>';
+  }
+
   function carteHtml(c, suivante) {
     var rond = c.etat === 'fait' ? '<span class="rond fait">✓</span>' : (c.etat === 'decider' ? '<span class="rond decider">?</span>' : '<span class="rond"></span>');
     var b = c.bouton || {}, pct = Math.max(0, Math.min(100, c.pct || 0));
@@ -1402,6 +1417,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<span class="no">' + c.no + '.</span>' + rond + '</div>' +
       '<h3>' + esc(c.titre) + '</h3><div class="src">' + esc(c.src) + '</div>' +
       '<ul>' + (c.liste || []).map(function (p) { return '<li class="' + esc(p.e) + '">' + esc(p.t) + '</li>'; }).join('') + '</ul>' +
+      (c.etat === 'vide' ? '' : aideCarte(c.aide, suivante && c.etat !== 'fait')) +
       '<div class="sp"></div>' +
       '<div class="puces">' + (c.etat === 'vide' ? '<span>' + esc(L.t3Vide) + '</span>' : (c.puces || []).map(function (p) { return '<span class="' + esc(p.c) + '">' + esc(p.t) + '</span>'; }).join('')) + '</div>' +
       (c.chiffres && c.etat !== 'vide'
