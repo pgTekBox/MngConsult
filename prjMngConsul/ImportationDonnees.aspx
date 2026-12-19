@@ -260,6 +260,13 @@
 #imp2 .fenCtl.aide h3{margin:0 0 6px;font-size:14.5px;font-weight:800;color:var(--text)}
 #imp2 .fenCtl.aide .reste{background:#F4F1FD;border:1px solid #c9bff3;border-radius:12px;padding:12px 14px;margin-bottom:18px}
 #imp2 .fenCtl.aide .reste p{margin:6px 0 0}
+#imp2 .fenCtl.aide .ex{background:#FFFBEA;border:1px solid #F2C94C;border-radius:12px;padding:12px 14px;margin-bottom:18px}
+#imp2 .fenCtl.aide .ex p{margin:5px 0 0}
+#imp2 .fenCtl.aide .ex .cas+.cas{margin-top:12px;padding-top:10px;border-top:1px solid #F2DFA0}
+#imp2 .fenCtl.aide .ex .doc{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between}
+#imp2 .fenCtl.aide .ex .doc span{font-size:12px;font-weight:800;color:#7a5c00;background:var(--act-soft);border-radius:7px;padding:2px 8px}
+#imp2 .fenCtl.aide .ex .det{margin-top:1px;font-size:12.5px;color:var(--muted)}
+#imp2 .fenCtl.aide .ex a{color:var(--primary);font-weight:800}
 #imp2 .fenCtl.aide .pt{margin:0 0 14px}
 #imp2 .fenCtl.aide .pt p{margin:0}
 #imp2 .fenCtl.aide .pied{justify-content:flex-end}
@@ -1414,6 +1421,10 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<div class="tete"><div class="ico" aria-hidden="true">?</div><div><h2 id="acTitre">' + esc(a.titre) + '</h2><p>' + esc(c.no + '. ' + c.titre) + '</p></div>' +
       '<button type="button" class="x" aria-label="' + esc(L.cfFermer) + '">✕</button></div><div class="corps">' +
       (a.reste && a.reste.length ? '<div class="reste"><h3>' + esc(a.resteTitre) + '</h3>' + a.reste.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' : '') +
+      (a.exemples && a.exemples.length ? '<div class="ex"><h3>' + esc(a.exTitre) + '</h3>' + a.exemples.map(function (x) {
+        return '<div class="cas"><p class="doc"><b>' + esc(x.t) + '</b>' + (x.nb ? '<span>' + esc(x.nb) + '</span>' : '') + '</p><p class="det">' + esc(x.d) + '</p>' +
+          '<p><b>' + esc(a.exPourquoi) + '</b> ' + esc(x.pourquoi) + '</p><p><b>' + esc(a.exFaire) + '</b> ' + esc(x.faire) + '</p>' +
+          (x.url ? '<p><a href="' + esc(x.url) + '">' + esc(x.lien) + ' →</a></p>' : '') + '</div>'; }).join('') + '</div>' : '') +
       (a.points || []).map(function (p) { return '<div class="pt"><h3>' + esc(p.t) + '</h3><p>' + esc(p.d) + '</p></div>'; }).join('') +
       '</div><div class="pied"><button type="button" class="btn fermerAide">' + esc(L.cfFermer) + '</button></div></div>';
     var fermer = function () { document.removeEventListener('keydown', clavier, true); v.remove(); if (retour) retour.focus(); };
