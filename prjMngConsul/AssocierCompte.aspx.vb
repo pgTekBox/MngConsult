@@ -67,6 +67,11 @@ Public Class AssocierCompte
             Response.Redirect("~/Default.aspx")
             Return
         End If
+        Dim liste As String = If(Request.QueryString("imprimer"), "")
+        If liste = "zero" OrElse liste = "tous" Then
+            Imprimer(liste = "zero")
+            Return
+        End If
         If EnFenetre Then
             ucEtapes.Visible = False
             btnFermer.Visible = True
@@ -960,6 +965,106 @@ Public Class AssocierCompte
             End Using
         End Using
     End Sub
+
+#End Region
+
+#Region "Impression"
+
+    ''' <summary>
+    ''' La liste imprimable des comptes de l'ancien logiciel (?imprimer=tous ou zero),
+    ''' chargée à la demande dans un cadre caché qui s'imprime (ascImprimer).
+    ''' Le solde vient de la balance de vérification : dans son plan, QuickBooks met
+    ''' 0 à tous les comptes de revenus et de dépenses, même utilisés.
+    ''' </summary>
+    Private Sub Imprimer(zeroSeulement As Boolean)
+        Dim corps As String
+        Try
+            corps = ListeImprimable(zeroSeulement)
+        Catch ex As Exception
+            corps = "<body data-erreur=""" & HttpUtility.HtmlAttributeEncode("Lecture des comptes : " & ex.Message) & """></body>"
+        End Try
+        Response.Clear()
+        Response.ContentType = "text/html; charset=utf-8"
+        Response.Cache.SetCacheability(HttpCacheability.NoCache)
+        Response.Write("<!DOCTYPE html><html lang=""fr""><head><meta charset=""utf-8""><title>" &
+                       If(zeroSeulement, "Comptes à 0 $", "Comptes de " & HttpUtility.HtmlEncode(NomLogiciel())) & "</title><style>" &
+                       "@page{margin:14mm 12mm}body{font:12px/1.4 Arial,Helvetica,sans-serif;color:#0E1F3D;margin:0}" &
+                       "h1{font-size:18px;margin:0 0 2px}p{margin:0 0 4px;color:#44536E}table{width:100%;border-collapse:collapse;margin-top:12px}" &
+                       "thead{display:table-header-group}tr{page-break-inside:avoid}" &
+                       "th{text-align:left;border-bottom:2px solid #0E1F3D;padding:5px 6px;font-size:11px}" &
+                       "td{border-bottom:1px solid #cbd5e1;padding:4px 6px;vertical-align:top}.mt{text-align:right;white-space:nowrap}.no{white-space:nowrap}" &
+                       "</style></head>" & corps & "</html>")
+        Response.Flush()
+        Response.SuppressContent = True
+        Context.ApplicationInstance.CompleteRequest()
+    End Sub
+
+    Private Function ListeImprimable(zeroSeulement As Boolean) As String
+        Dim p As New Collection
+        p.Add(New SqlParameter("@CompanyGUID", Company))
+        p.Add(New SqlParameter("@Filtre", DBNull.Value))
+        p.Add(New SqlParameter("@Top", 5000))
+        p.Add(New SqlParameter("@Origine", DBNull.Value))
+        Dim ds As DataSet = ExecuteSQLds("s0756GetCorrespondances", p)
+
+        ' Les soldes de la balance, par numéro et par nom.
+        Dim parNo As New Dictionary(Of String, Decimal)(StringComparer.OrdinalIgnoreCase)
+        Dim parNom As New Dictionary(Of String, Decimal)(StringComparer.OrdinalIgnoreCase)
+        Dim auJour As String = ""
+        Dim dsB As DataSet = ExecuteSQLds("s0770GetBalanceVerification", New Collection From {New SqlParameter("@CompanyGUID", Company)})
+        If dsB IsNot Nothing AndAlso dsB.Tables.Count > 0 Then
+            For Each b As DataRow In dsB.Tables(0).Rows
+                Dim net As Decimal = If(IsDBNull(b("Debit")), 0D, Convert.ToDecimal(b("Debit"))) - If(IsDBNull(b("Credit")), 0D, Convert.ToDecimal(b("Credit")))
+                Dim cle As String = Texte(b("Compte"))
+                Dim dico = If(cle <> "", parNo, parNom)
+                If cle = "" Then cle = Texte(b("Description"))
+                Dim deja As Decimal = 0D
+                dico.TryGetValue(cle, deja)
+                dico(cle) = deja + net
+                If auJour = "" Then auJour = Regex.Match(Texte(b("NomFichier")), "au (\d{4}-\d{2}-\d{2})\s*$").Groups(1).Value
+            Next
+        End If
+
+        Dim sb As New StringBuilder()
+        Dim n As Integer = 0
+        If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then
+            For Each r As DataRow In ds.Tables(0).Rows.Cast(Of DataRow)().
+                    OrderBy(Function(x) If(Texte(x("CompteSource")) = "", 1, 0)).
+                    ThenBy(Function(x) Texte(x("CompteSource")), StringComparer.Ordinal).
+                    ThenBy(Function(x) Texte(x("NomSource")), StringComparer.CurrentCultureIgnoreCase)
+                Dim solde As Decimal = 0D
+                Dim no As String = Texte(r("CompteSource"))
+                If Not ((no <> "" AndAlso parNo.TryGetValue(no, solde)) OrElse parNom.TryGetValue(Texte(r("NomSource")), solde)) Then
+                    solde = If(IsDBNull(r("Solde")), 0D, Convert.ToDecimal(r("Solde")))
+                End If
+                If zeroSeulement AndAlso solde <> 0D Then Continue For
+                n += 1
+                sb.Append("<tr><td class=""no"">").Append(HttpUtility.HtmlEncode(no)).
+                   Append("</td><td>").Append(HttpUtility.HtmlEncode(Texte(r("NomSource")))).
+                   Append("</td><td>").Append(HttpUtility.HtmlEncode(NatureLibelle(Texte(r("TypeNormalise")), True))).
+                   Append("</td><td class=""mt"">").Append(HttpUtility.HtmlEncode(Argent(solde))).
+                   Append("</td><td>").Append(If(Convert.ToInt32(r("NbUsages")) > 0, "Oui", "Non")).
+                   Append("</td><td>").Append(HttpUtility.HtmlEncode(DecisionDite(r))).Append("</td></tr>")
+            Next
+        End If
+
+        Dim logiciel As String = HttpUtility.HtmlEncode(NomLogiciel())
+        Return "<body data-nb=""" & n.ToString() & """><h1>" & If(zeroSeulement, "Comptes à 0 $ de ", "Comptes de ") & logiciel & "</h1><p>" &
+               HttpUtility.HtmlEncode(CompanyName) & " — " & n.ToString() & If(n > 1, " comptes", " compte") & " — imprimé le " & DateTime.Now.ToString("yyyy-MM-dd") & "</p>" &
+               If(auJour <> "", "<p>Soldes de la balance de vérification de " & logiciel & " au " & auJour & ". Les montants entre parenthèses sont au crédit.</p>", "") &
+               "<table><thead><tr><th>Numéro</th><th>Compte</th><th>Nature</th><th class=""mt"">Solde</th><th>Utilisé</th><th>Décision</th></tr></thead><tbody>" &
+               sb.ToString() & "</tbody></table></body>"
+    End Function
+
+    ''' <summary>La décision déjà prise pour un compte, en mots.</summary>
+    Private Shared Function DecisionDite(r As DataRow) As String
+        Select Case Texte(r("Action")).ToUpperInvariant()
+            Case "" : Return "À décider"
+            Case "IGNORER" : Return "Ignoré"
+            Case "CREER" : Return "À créer"
+            Case Else : Return ("Lié au " & Texte(r("CompteCible")) & " " & Texte(r("NomCible"))).Trim()
+        End Select
+    End Function
 
 #End Region
 

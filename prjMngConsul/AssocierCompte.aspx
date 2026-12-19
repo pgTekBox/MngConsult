@@ -67,6 +67,8 @@
     /* Pendant l'envoi : le curseur d'attente partout. */
     body.asc-attente, body.asc-attente * { cursor: progress !important }
 
+    .asc-imprimer { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px }
+    .asc-imprimer .asc-btn:disabled { opacity: .55; cursor: progress }
     .asc-progres { display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 0; padding: 6px 12px; border-radius: 999px; background: #E8EDF5; font-size: 12.5px; color: #143A73 }
     .asc-progres b { font-size: 14px; font-weight: 900 }
     /* Le petit « ? » qui ouvre l'explication d'une boîte */
@@ -161,6 +163,11 @@
         </div>
     </div>
     <asp:Literal ID="litProgres" runat="server" />
+    <%-- Les deux listes se chargent à la demande (?imprimer=…) et s'impriment. --%>
+    <div class="asc-imprimer">
+        <button type="button" class="asc-btn" onclick="ascImprimer('tous', this)"><i class="ic ic-printer" aria-hidden="true"></i> Imprimer les comptes de QuickBooks</button>
+        <button type="button" class="asc-btn" onclick="ascImprimer('zero', this)"><i class="ic ic-printer" aria-hidden="true"></i> Imprimer les comptes à 0 $</button>
+    </div>
     </section>
 
     <asp:HiddenField ID="hfCle" runat="server" />
@@ -330,6 +337,28 @@
         document.body.appendChild(v);
         compter();
         go.focus();
+    }
+    // Imprimer une liste de comptes : elle se charge dans un cadre caché, puis la boîte d'impression s'ouvre.
+    function ascImprimer(liste, bouton) {
+        var ancien = document.getElementById('ascCadreImpression');
+        if (ancien) ancien.parentNode.removeChild(ancien);
+        var c = document.createElement('iframe');
+        c.id = 'ascCadreImpression';
+        c.title = 'Liste à imprimer';
+        c.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+        bouton.disabled = true;
+        c.onload = function () {
+            bouton.disabled = false;
+            var b = null;
+            try { b = c.contentDocument.body; } catch (e) { }
+            var nb = b ? b.getAttribute('data-nb') : null;
+            if (nb === null) { showAppMessage((b && b.getAttribute('data-erreur')) || 'La liste n\'a pas pu être préparée. Rechargez la page, puis réessayez.', 'Impression'); return; }
+            if (nb === '0') { showAppMessage(liste === 'zero' ? 'Aucun compte n\'est à 0 $.' : 'Aucun compte n\'a encore été chargé.', 'Impression'); return; }
+            c.contentWindow.focus();
+            c.contentWindow.print();
+        };
+        c.src = 'AssocierCompte.aspx?imprimer=' + liste + '&t=' + Date.now();
+        document.body.appendChild(c);
     }
     function ascFermer() {
         // Dans la fenêtre par-dessus la grille ou le centre d'importation : c'est le parent qui ferme et se rafraîchit.
