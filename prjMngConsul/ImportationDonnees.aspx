@@ -861,11 +861,12 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       var ex = $('i2Exercice'), fr = $('i2Freq'), donnees = {};
       if (ex && ex.value) { donnees.exercice = ex.value; donnees.freq = fr ? fr.value : S.freq; }
       b.disabled = true;
+      comptaOuvrir(L.prepTravail, L.prepTravailSous);   // fermé par vueSuivante, une fois le tableau prêt
       poster('continuerPrep', donnees).then(function (j) {
         b.disabled = false;
-        if (!j || !j.ok) return erreur(j && j.erreur);
+        if (!j || !j.ok) { comptaFermer(); return erreur(j && j.erreur); }
         prendreEtat(j.etat); vueSuivante();
-      }).catch(function () { b.disabled = false; erreur(); });
+      }).catch(function () { b.disabled = false; comptaFermer(); erreur(); });
     });
   }
   function erreur(msg, etape) { dire('probleme', etape || L.erreur, msg || L.erreurTexte, L.erreur, 'bad'); }
@@ -1336,13 +1337,13 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
      après le plan comptable terminé (le serveur crée produits et factures et les
      comptabilise), fermé dès la réponse — au moins 0,8 s pour ne pas clignoter. */
   var COMPTA = null;
-  function comptaOuvrir() {
+  function comptaOuvrir(titre, sous) {   // sans texte : « 60 comptabilise vos données »
     comptaFermer();
     var v = document.createElement('div');
     v.className = 'fenCompta';
     v.innerHTML = '<div class="fen" role="dialog" aria-modal="true" aria-labelledby="comptaTitre" aria-busy="true">' +
-      '<div class="tete"><div class="roue" aria-hidden="true"></div><h2 id="comptaTitre">' + esc(L.comptaTitre) + '</h2></div>' +
-      '<div class="corps">' + esc(L.comptaSous) + '<b>' + esc(L.comptaNePas) + '</b><div class="temps">0 s</div></div></div>';
+      '<div class="tete"><div class="roue" aria-hidden="true"></div><h2 id="comptaTitre">' + esc(titre || L.comptaTitre) + '</h2></div>' +
+      '<div class="corps">' + esc(sous || L.comptaSous) + '<b>' + esc(L.comptaNePas) + '</b><div class="temps">0 s</div></div></div>';
     $('imp2').appendChild(v);
     var t0 = Date.now();
     COMPTA = { el: v, t0: t0, horloge: setInterval(function () { var s = Math.round((Date.now() - t0) / 1000); v.querySelector('.temps').textContent = (s >= 60 ? Math.floor(s / 60) + ' min ' : '') + (s % 60) + ' s'; }, 1000) };
@@ -1366,7 +1367,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   }
 
   function vueSuivante(compta) {
-    var s = sysObj(); if (!s) return vueChoix();
+    var s = sysObj(); if (!s) { comptaFermer(); return vueChoix(); }
     S.relie = true; origine(); flux(false); bilan();
     $('i2Main').className = 'panel board';
     if (!TAB) { etapes(3); dire('travail', etapeN(3), L.t3Charge, '', 'run'); }

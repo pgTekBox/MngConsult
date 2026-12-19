@@ -2524,6 +2524,8 @@ Public Class ImportationDonnees
                            "{nb} records ({r} types) extracted from {n} on {d} are waiting to be validated. You can continue with them, without connecting {n} again.",
                            "{nb} registros ({r} tipos) extraídos de {n} el {d} esperan validación. Puede continuar con ellos, sin volver a conectar {n}."),
             .prepContinuer = T("Continuer avec ces données", "Continue with this data", "Continuar con estos datos"),
+            .prepTravail = T("60 prépare vos données", "60 is preparing your data", "60 prepara sus datos"),
+            .prepTravailSous = T("60 relit les données déjà extraites, relie les comptes et met les cartes à jour. Cette fenêtre se ferme d'elle-même une fois le travail fini.", "60 is reading the extracted data again, linking the accounts and updating the cards. This window closes by itself when the work is done.", "60 vuelve a leer los datos ya extraídos, vincula las cuentas y actualiza las tarjetas. Esta ventana se cierra sola al terminar el trabajo."),
             .prepLecture = T("Lecture", "Reading", "Lectura"),
             .prepAvancement = T("Avancement", "Progress", "Avance"),
             .prepLectureOk = T("complète : les {d} ressources ont été lues.", "complete: all {d} resources were read.", "completa: se leyeron los {d} recursos."),
