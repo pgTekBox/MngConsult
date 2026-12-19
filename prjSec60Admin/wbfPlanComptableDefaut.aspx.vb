@@ -5,8 +5,8 @@ Imports System.Text
 ''' <summary>
 ''' Console d'administration : le plan comptable PAR DÉFAUT, c'est-à-dire celui
 ''' de la compagnie modèle (00000000-0000-0000-0000-000000000001). C'est lui que
-''' s0500InitializeCompanyData copie dans chaque nouvelle compagnie au premier
-''' enregistrement de ses Paramètres.
+''' s0500InitializeCompanyData copie dans chaque nouvelle compagnie dès l'inscription
+''' (T533 ; ou au début d'un import si le plan manque).
 '''
 ''' La page réutilise telles quelles les procédures du plan comptable de l'ERP
 ''' (s0048 liste, s0049 fiche, s0051/s0052/s0053 classes, s0054 ajout, s0055

@@ -88,7 +88,7 @@
         <div class="pc-sub">
             Le plan que reçoit <b>chaque nouvelle compagnie</b> : c'est celui de la compagnie modèle
             (<code>00000000-0000-0000-0000-000000000001</code>), copié avec ses classes, ses journaux et ses paramètres
-            au premier enregistrement des Paramètres de la compagnie (procédure s0500InitializeCompanyData).
+            dès l'inscription, ou au début d'un import si le plan manque (procédure s0500InitializeCompanyData). L'exercice fiscal est créé au premier enregistrement des Paramètres.
             Ce que vous changez ici vaut pour les compagnies <b>créées ensuite</b> ; les compagnies existantes gardent leur plan.
         </div>
 
