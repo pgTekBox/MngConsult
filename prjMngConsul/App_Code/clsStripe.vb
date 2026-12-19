@@ -14,7 +14,8 @@ Imports Stripe.Checkout
 ''' Cles API lues depuis Web.config :
 '''   Stripe.SecretKey       (sk_test_xxx ou sk_live_xxx)
 '''   Stripe.PublishableKey  (utilise cote client si besoin de Stripe.js)
-'''   Stripe.WebhookSecret   (whsec_xxx, utilise par StripeWebhook.ashx)
+'''   Stripe.WebhookSecret   (whsec_xxx, utilise par StripeWebhook.ashx : comptes connectés)
+'''   Stripe.WebhookSecretCompte (whsec_xxx, même adresse : notre propre compte, abonnements)
 ''' </summary>
 Public Class clsStripe
 
@@ -706,7 +707,15 @@ Public Class clsStripe
 
         ' === Verification cryptographique ===
         ' Tolerance 5 minutes pour le timestamp (default Stripe)
-        Return EventUtility.ConstructEvent(payload, signatureHeader, trimmedSecret, tolerance:=300, throwOnApiVersionMismatch:=False)
+        ' Deux points de livraison Stripe mènent ici, chacun avec son secret (T538) :
+        '   Stripe.WebhookSecret       : comptes connectés (paiements aux fournisseurs)
+        '   Stripe.WebhookSecretCompte : notre propre compte (abonnements à 60secondes)
+        Dim secretCompte As String = If(ConfigurationManager.AppSettings("Stripe.WebhookSecretCompte"), "").Trim()
+        Try
+            Return EventUtility.ConstructEvent(payload, signatureHeader, trimmedSecret, tolerance:=300, throwOnApiVersionMismatch:=False)
+        Catch ex As StripeException When secretCompte.StartsWith("whsec_")
+            Return EventUtility.ConstructEvent(payload, signatureHeader, secretCompte, tolerance:=300, throwOnApiVersionMismatch:=False)
+        End Try
     End Function
 
 

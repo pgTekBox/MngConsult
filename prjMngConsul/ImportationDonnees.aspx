@@ -194,10 +194,10 @@
 #imp2 .carte li.mid::before{background:#E9A800;border-color:#E9A800}
 #imp2 .carte li.todo{color:var(--muted)}
 #imp2 .carte .sp{flex:1;min-height:10px}
-#imp2 .carte .aideC{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 11px;border:1px solid #c9bff3;border-radius:9px;background:#F4F1FD;color:#5340b8;font:inherit;font-size:.76rem;font-weight:800;cursor:pointer}
+#imp2 .carte .aideC{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:4px 9px;text-align:left;line-height:1.2;border:1px solid #c9bff3;border-radius:9px;background:#F4F1FD;color:#5340b8;font:inherit;font-size:.76rem;font-weight:800;cursor:pointer}
 #imp2 .carte .aideC:hover{background:#ECE8FB}
 #imp2 .carte .aideC:focus-visible{outline:2px solid #6d5bd0;outline-offset:1px}
-#imp2 .carte .aideC i{width:16px;height:16px;border-radius:50%;background:#6d5bd0;color:#fff;display:grid;place-items:center;font-style:normal;font-size:.68rem}
+#imp2 .carte .aideC i{flex:none;width:16px;height:16px;border-radius:50%;background:#6d5bd0;color:#fff;display:grid;place-items:center;font-style:normal;font-size:.68rem}
 #imp2 .carte .puces{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
 #imp2 .carte .puces span{font-size:.68rem;font-weight:800;padding:2px 7px;border-radius:7px;background:var(--soft);color:var(--muted)}
 #imp2 .carte .puces .ok{background:var(--ok-soft);color:var(--ok)}
@@ -1432,10 +1432,9 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<button class="btn' + (b.op === 'fenetre' ? ' dec' : '') + '" type="button" data-k="' + esc(c.k) + '"' + (b.actif ? '' : ' disabled') + (b.info ? ' title="' + esc(b.info) + '"' : '') + ' data-lecture="1">' + esc(b.t) + '</button>';
     return '<article class="carte ' + esc(c.etat) + (suivante ? ' suivante' : '') + '">' +
       '<div class="hd"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICO[c.ico] || '') + '</svg></span>' +
-      '<span class="no">' + c.no + '.</span>' + rond + '</div>' +
+      '<span class="no">' + c.no + '.</span>' + (c.etat === 'vide' || !c.aide ? '' : '<button class="aideC" type="button" data-aide="' + esc(c.k) + '" data-lecture="1"><i aria-hidden="true">?</i>' + esc(c.aide.titre) + '</button>') + rond + '</div>' +
       '<h3>' + esc(c.titre) + '</h3><div class="src">' + esc(c.src) + '</div>' +
       '<ul>' + (c.liste || []).map(function (p) { return '<li class="' + esc(p.e) + '">' + esc(p.t) + '</li>'; }).join('') + '</ul>' +
-      (c.etat === 'vide' || !c.aide ? '' : '<button class="aideC" type="button" data-aide="' + esc(c.k) + '" data-lecture="1"><i aria-hidden="true">?</i>' + esc(c.aide.titre) + '</button>') +
       '<div class="sp"></div>' +
       '<div class="puces">' + (c.etat === 'vide' ? '<span>' + esc(L.t3Vide) + '</span>' : (c.puces || []).map(function (p) { return '<span class="' + esc(p.c) + '">' + esc(p.t) + '</span>'; }).join('')) + '</div>' +
       (c.chiffres && c.etat !== 'vide'
