@@ -194,13 +194,10 @@
 #imp2 .carte li.mid::before{background:#E9A800;border-color:#E9A800}
 #imp2 .carte li.todo{color:var(--muted)}
 #imp2 .carte .sp{flex:1;min-height:10px}
-#imp2 .carte .aideC{margin-top:10px;border:1px solid #c9bff3;border-radius:10px;background:#F4F1FD;font-size:.76rem;line-height:1.45}
-#imp2 .carte .aideC summary{cursor:pointer;padding:7px 10px;font-weight:800;color:#5340b8}
-#imp2 .carte .aideC summary:focus-visible{outline:2px solid #6d5bd0;outline-offset:1px;border-radius:9px}
-#imp2 .carte .aideC .aideCorps{padding:0 10px 8px;color:#2d2a45;overflow-wrap:anywhere}
-#imp2 .carte .aideC p{margin:0 0 7px}
-#imp2 .carte .aideC .reste{background:#fff;border:1px solid #e3ddfa;border-radius:8px;padding:7px 9px;margin-bottom:9px}
-#imp2 .carte .aideC .reste p{margin:4px 0 0}
+#imp2 .carte .aideC{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 11px;border:1px solid #c9bff3;border-radius:9px;background:#F4F1FD;color:#5340b8;font:inherit;font-size:.76rem;font-weight:800;cursor:pointer}
+#imp2 .carte .aideC:hover{background:#ECE8FB}
+#imp2 .carte .aideC:focus-visible{outline:2px solid #6d5bd0;outline-offset:1px}
+#imp2 .carte .aideC i{width:16px;height:16px;border-radius:50%;background:#6d5bd0;color:#fff;display:grid;place-items:center;font-style:normal;font-size:.68rem}
 #imp2 .carte .puces{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
 #imp2 .carte .puces span{font-size:.68rem;font-weight:800;padding:2px 7px;border-radius:7px;background:var(--soft);color:var(--muted)}
 #imp2 .carte .puces .ok{background:var(--ok-soft);color:var(--ok)}
@@ -258,6 +255,14 @@
 #imp2 .fenCtl .pied{flex-shrink:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 22px;border-top:1px solid var(--line)}
 #imp2 .fenCtl .pied .gauche{display:flex;gap:10px;align-items:center}
 #imp2 .fenCtl.large .fen{width:min(1280px,100%)}
+#imp2 .fenCtl.aide .fen{width:min(680px,100%)}
+#imp2 .fenCtl.aide .corps{padding:18px 22px;font-size:14px;line-height:1.55;color:var(--text);overflow-wrap:anywhere}
+#imp2 .fenCtl.aide h3{margin:0 0 6px;font-size:14.5px;font-weight:800;color:var(--text)}
+#imp2 .fenCtl.aide .reste{background:#F4F1FD;border:1px solid #c9bff3;border-radius:12px;padding:12px 14px;margin-bottom:18px}
+#imp2 .fenCtl.aide .reste p{margin:6px 0 0}
+#imp2 .fenCtl.aide .pt{margin:0 0 14px}
+#imp2 .fenCtl.aide .pt p{margin:0}
+#imp2 .fenCtl.aide .pied{justify-content:flex-end}
 #imp2 .fenCtl .ctl-verdict{margin:6px 0 12px}
 #imp2 .fenCtl .ctl-verdict.ok{color:var(--ok)}
 #imp2 .ctl-charge{margin:18px 0;color:var(--muted)}
@@ -1399,12 +1404,25 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     v.querySelector('.commencons').focus();
   }
 
-  /* L'aide repliable d'une carte (c.aide) : ce qui reste à faire, puis l'explication. */
-  function aideCarte(a, ouverte) {
-    if (!a) return '';
-    return '<details class="aideC"' + (ouverte ? ' open' : '') + '><summary>' + esc(a.titre) + '</summary><div class="aideCorps">' +
-      (a.reste && a.reste.length ? '<div class="reste"><b>' + esc(a.resteTitre) + '</b>' + a.reste.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' : '') +
-      (a.points || []).map(function (p) { return '<p><b>' + esc(p.t) + '.</b> ' + esc(p.d) + '</p>'; }).join('') + '</div></details>';
+  /* L'aide d'une carte (c.aide), dans un popup : ce qui reste à faire, puis l'explication.
+     Échap, ✕, clic à côté ou le bouton du bas le ferment. */
+  function ouvrirAideCarte(c, retour) {
+    var a = c.aide, v = document.createElement('div');
+    v.className = 'fenCtl aide';
+    v.innerHTML = '<div class="fen" role="dialog" aria-modal="true" aria-labelledby="acTitre">' +
+      '<div class="tete"><div class="ico" aria-hidden="true">?</div><div><h2 id="acTitre">' + esc(a.titre) + '</h2><p>' + esc(c.no + '. ' + c.titre) + '</p></div>' +
+      '<button type="button" class="x" aria-label="' + esc(L.cfFermer) + '">✕</button></div><div class="corps">' +
+      (a.reste && a.reste.length ? '<div class="reste"><h3>' + esc(a.resteTitre) + '</h3>' + a.reste.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' : '') +
+      (a.points || []).map(function (p) { return '<div class="pt"><h3>' + esc(p.t) + '</h3><p>' + esc(p.d) + '</p></div>'; }).join('') +
+      '</div><div class="pied"><button type="button" class="btn fermerAide">' + esc(L.cfFermer) + '</button></div></div>';
+    var fermer = function () { document.removeEventListener('keydown', clavier, true); v.remove(); if (retour) retour.focus(); };
+    var clavier = function (e) { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } };
+    v.querySelector('.x').addEventListener('click', fermer);
+    v.querySelector('.fermerAide').addEventListener('click', fermer);
+    v.addEventListener('click', function (e) { if (e.target === v) fermer(); });
+    document.addEventListener('keydown', clavier, true);
+    $('imp2').appendChild(v);
+    v.querySelector('.fermerAide').focus();
   }
 
   function carteHtml(c, suivante) {
@@ -1417,7 +1435,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<span class="no">' + c.no + '.</span>' + rond + '</div>' +
       '<h3>' + esc(c.titre) + '</h3><div class="src">' + esc(c.src) + '</div>' +
       '<ul>' + (c.liste || []).map(function (p) { return '<li class="' + esc(p.e) + '">' + esc(p.t) + '</li>'; }).join('') + '</ul>' +
-      (c.etat === 'vide' ? '' : aideCarte(c.aide, suivante && c.etat !== 'fait')) +
+      (c.etat === 'vide' || !c.aide ? '' : '<button class="aideC" type="button" data-aide="' + esc(c.k) + '" data-lecture="1"><i aria-hidden="true">?</i>' + esc(c.aide.titre) + '</button>') +
       '<div class="sp"></div>' +
       '<div class="puces">' + (c.etat === 'vide' ? '<span>' + esc(L.t3Vide) + '</span>' : (c.puces || []).map(function (p) { return '<span class="' + esc(p.c) + '">' + esc(p.t) + '</span>'; }).join('')) + '</div>' +
       (c.chiffres && c.etat !== 'vide'
@@ -1742,6 +1760,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<div class="t3note"><p class="note" style="margin:0">' + esc(L.t3Ordre) + ' <button class="link" type="button" id="i2Retour" data-lecture="1">' + esc(L.modifierReglages) + '</button></p>' +
       '<button class="btn ghost" type="button" id="i2Recharger">' + esc(L.t3Recharger) + '</button></div>';
     Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .btn[data-k]'), function (b) { b.addEventListener('click', function () { agir(parK[b.getAttribute('data-k')], b); }); });
+    Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .aideC'), function (b) { b.addEventListener('click', function () { ouvrirAideCarte(parK[b.getAttribute('data-aide')], b); }); });
     $('i2Recharger').addEventListener('click', vueSuivante);
     $('i2Retour').addEventListener('click', function () {
       poster('retour').then(function (j) { if (j && j.ok) { TAB = null; $('i2Main').className = 'panel'; prendreEtat(j.etat); vueConnexion(); } else erreur(j && j.erreur); }).catch(function () { erreur(); });
