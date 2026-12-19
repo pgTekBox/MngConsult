@@ -709,4 +709,16 @@ Public Class clsStripe
         Return EventUtility.ConstructEvent(payload, signatureHeader, trimmedSecret, tolerance:=300, throwOnApiVersionMismatch:=False)
     End Function
 
+
+    ''' <summary>Statut d'un abonnement Stripe → celui de T020Subscription (webhook et retour du paiement).</summary>
+    Public Shared Function StatutAbonnement(stripeStatus As String) As String
+        Select Case stripeStatus
+            Case "trialing" : Return "trial"
+            Case "canceled" : Return "cancelled"
+            Case "incomplete" : Return "pending"
+            Case "incomplete_expired" : Return "expired"
+            Case Else : Return stripeStatus      ' active, past_due, unpaid, paused : même mot
+        End Select
+    End Function
+
 End Class

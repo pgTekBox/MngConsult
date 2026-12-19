@@ -95,6 +95,68 @@ Public Class wbfPaymentSuccess
         End Select
     End Function
 
+    ''' <summary>
+    ''' Inscrit l'abonnement payé (s0643) et le client Stripe de l'usager (s0644), comme le
+    ''' webhook. Même clé (sub_…) : l'avis qui arrive avant ou après met la même ligne à
+    ''' jour. Un échec est journalisé sans empêcher d'afficher la confirmation.
+    ''' </summary>
+    Private Sub InscrireAbonnement(session As Session)
+        Try
+            Dim abo As Subscription = session.Subscription
+            If abo Is Nothing Then abo = clsStripe.GetSubscription(session.SubscriptionId)
+            If abo Is Nothing Then Return
+
+            Dim compagnie As Guid = Guid.Empty
+            Dim texte As String = Nothing
+            If session.Metadata.TryGetValue("MngConsul_CompanyGUID", texte) Then Guid.TryParse(texte, compagnie)
+            If compagnie = Guid.Empty Then compagnie = Company
+            If compagnie = Guid.Empty Then Return
+
+            Dim code As String = "", cycle As String = "monthly"
+            If session.Metadata.TryGetValue("MngConsul_PlanCode", texte) AndAlso Not String.IsNullOrEmpty(texte) Then code = texte
+            If session.Metadata.TryGetValue("MngConsul_BillingCycle", texte) AndAlso Not String.IsNullOrEmpty(texte) Then cycle = texte
+            Dim nom As String = code, devise As String = "CAD", montant As Decimal = 0D
+            Dim pp As New Collection
+            pp.Add(New SqlParameter("@Code", code))
+            pp.Add(New SqlParameter("@BillingCycle", cycle))
+            Dim dsP As DataSet = ExecuteSQLds("s0631GetPlanByCode", pp)
+            If dsP IsNot Nothing AndAlso dsP.Tables.Count > 0 AndAlso dsP.Tables(0).Rows.Count > 0 Then
+                Dim plan As DataRow = dsP.Tables(0).Rows(0)
+                nom = plan("Name").ToString()
+                devise = plan("Currency").ToString()
+                montant = Convert.ToDecimal(plan("Amount"))
+            End If
+
+            Dim fin As Date = clsStripe.GetSubscriptionPeriodEnd(abo)
+            Dim p As New Collection
+            p.Add(New SqlParameter("@StripeSubscriptionId", abo.Id))
+            p.Add(New SqlParameter("@UserId", UserId))
+            p.Add(New SqlParameter("@CompanyGUID", compagnie))
+            p.Add(New SqlParameter("@PlanCode", code))
+            p.Add(New SqlParameter("@PlanName", nom))
+            p.Add(New SqlParameter("@Amount", montant))
+            p.Add(New SqlParameter("@Currency", devise))
+            p.Add(New SqlParameter("@BillingCycle", cycle))
+            p.Add(New SqlParameter("@Status", clsStripe.StatutAbonnement(abo.Status)))
+            p.Add(New SqlParameter("@StartDate", abo.StartDate))
+            p.Add(New SqlParameter("@NextBillingDate", If(fin <> Date.MinValue, CType(fin, Object), DBNull.Value)))
+            p.Add(New SqlParameter("@EndDate", If(abo.CanceledAt.HasValue, CType(abo.CanceledAt.Value, Object), DBNull.Value)))
+            p.Add(New SqlParameter("@IsTrial", abo.Status = "trialing"))
+            p.Add(New SqlParameter("@TrialEndOn", If(abo.TrialEnd.HasValue, CType(abo.TrialEnd.Value, Object), DBNull.Value)))
+            p.Add(New SqlParameter("@ModifiedBy", "retour paiement"))
+            ExecuteSQLds("s0643StripeSubscriptionUpsert", p)
+
+            If Not String.IsNullOrEmpty(session.CustomerId) Then
+                Dim pc As New Collection
+                pc.Add(New SqlParameter("@UserId", UserId))
+                pc.Add(New SqlParameter("@StripeCustomerId", session.CustomerId))
+                ExecuteSQL("s0644StripeCustomerLink", pc)
+            End If
+        Catch ex As Exception
+            System.Diagnostics.Trace.TraceError("Abonnement non inscrit au retour du paiement : " & ex.ToString())
+        End Try
+    End Sub
+
     Private Sub DisplayConfirmation()
 
         ' Lecture du session_id retourne par Stripe (parametre {CHECKOUT_SESSION_ID})
@@ -127,6 +189,13 @@ Public Class wbfPaymentSuccess
         ' dans la langue préférée du client Stripe : on y met la langue courante (créé
         ' par Checkout, le client n'en a pas encore ; refait si l'usager change de langue ici).
         clsStripe.SetCustomerLocale(session.CustomerId, Choose3(CurrentLang, "fr-CA", "en", "es"))
+
+        ' L'abonnement est inscrit dès le retour (T537) : si l'avis de Stripe (webhook) se perd,
+        ' l'usager qui a payé serait renvoyé au paiement à chaque connexion (s0313).
+        If session.Status = "complete" AndAlso clsInscriptionClient.Lire(session.Metadata, "MngConsul_UserId") = UserId AndAlso
+           clsInscriptionClient.Lire(session.Metadata, clsInscriptionClient.CleInscription) = 0 Then
+            InscrireAbonnement(session)
+        End If
 
         ' Client invité par un cabinet (T428) : associé dès le retour, sans attendre le webhook
         ' (une seule fois). La session Stripe doit être terminée et nommer cet usager.

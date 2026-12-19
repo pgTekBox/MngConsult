@@ -879,17 +879,7 @@ Public Class StripeWebhook
     End Function
 
     Private Function MapStripeStatus(stripeStatus As String) As String
-        Select Case stripeStatus
-            Case "active"             : Return "active"
-            Case "trialing"           : Return "trial"
-            Case "past_due"           : Return "past_due"
-            Case "canceled"           : Return "cancelled"
-            Case "incomplete"         : Return "pending"
-            Case "incomplete_expired" : Return "expired"
-            Case "unpaid"             : Return "unpaid"
-            Case "paused"             : Return "paused"
-            Case Else                 : Return stripeStatus
-        End Select
+        Return clsStripe.StatutAbonnement(stripeStatus)
     End Function
 
     ' =========================================================================
