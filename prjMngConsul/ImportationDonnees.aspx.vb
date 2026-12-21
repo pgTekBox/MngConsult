@@ -333,6 +333,7 @@ Public Class ImportationDonnees
                 Case "creerTiers" : CreerFiches("Client") : res = CreerFiches("Fournisseur")
                 Case "creerFactures" : res = CreerFactures()
                 Case "comptabiliser" : res = ComptabiliserRestes()
+                Case "nonCompta" : res = ListeNonComptabilises()
                 Case "reprendreRegl" : res = ReprendreReglements()
                 Case "creerOuverture" : res = CreerOuverture()
                 Case "reinitialiser" : res = Reinitialiser()
@@ -1041,6 +1042,7 @@ Public Class ImportationDonnees
                 Point(T("Répartir TPS et TVQ, puis créer et comptabiliser", "Split GST and QST, then create and post", "Repartir TPS y TVQ, luego crear y contabilizar"), EtatDe(nbDoc > 0 AndAlso prets = 0 AndAlso sansTiers = 0 AndAlso aCorriger = 0 AndAlso nonCompta = 0, docCrees > 0))},
             .aide = AideFactures(prets, nonCompta, aCorriger, desequil, sansTiers, planFait AndAlso produitsAFaire = 0, raisons, exDesequil),
             .puces = p7, .n = nbDoc, .unite = T("factures lues", "invoices read", "facturas leídas"), .extra = "",
+            .nonCompta = nonCompta, .voirNonCompta = String.Format(T("Voir les {0} documents non comptabilisés", "See the {0} documents not posted", "Ver los {0} documentos no contabilizados"), nonCompta),
             .bouton = If(prets = 0 AndAlso nonCompta > 0,
                          New With {.t = String.Format(T("Comptabiliser {0}", "Post {0}", "Contabilizar {0}"), nonCompta), .op = "comptabiliser", .actif = True},
                          New With {.t = String.Format(T("Créer et comptabiliser {0}", "Create and post {0}", "Crear y contabilizar {0}"), prets), .op = "creerFactures", .actif = prets > 0 AndAlso planFait AndAlso produitsAFaire = 0}),
@@ -1669,41 +1671,8 @@ Public Class ImportationDonnees
             If causes IsNot Nothing Then
                 For Each r As DataRow In causes.Rows
                     If liste.Count >= 3 AndAlso Txt(r, "Cause") <> "PRETE" Then Continue For
-                    Dim detail As String = Txt(r, "Detail").Trim()
-                    Dim pourquoi As String, faire As String, versComptes As Boolean = False
-                    Select Case Txt(r, "Cause")
-                        Case "IGNORE", "COMPTE"
-                            If Txt(r, "Cause") = "IGNORE" Then
-                                pourquoi = String.Format(T("Une ligne de {0} vise le compte « {1} » de QuickBooks, marqué « Ignorer » : elle n'a nulle part où aller au grand livre.", "A {0} line uses the QuickBooks account ""{1}"", marked ""Ignore"": it has nowhere to go in the general ledger.", "Una línea de {0} usa la cuenta «{1}» de QuickBooks, marcada «Ignorar»: no tiene destino en el libro mayor."), Montant(Dec(r, "MontantLigne")), detail)
-                            Else
-                                pourquoi = String.Format(T("Une ligne de {0} vise le compte « {1} » de QuickBooks, qui n'est encore lié à aucun compte de 60secondes.", "A {0} line uses the QuickBooks account ""{1}"", not linked to any 60secondes account yet.", "Una línea de {0} usa la cuenta «{1}» de QuickBooks, aún no vinculada a ninguna cuenta de 60secondes."), Montant(Dec(r, "MontantLigne")), detail)
-                            End If
-                            faire = T("Liez ce compte à un compte de 60secondes, ou créez-le. Revenez ici, puis cliquez sur « Comptabiliser ».", "Link this account to a 60secondes account, or create it. Come back here, then click ""Post"".", "Vincule esta cuenta a una de 60secondes, o créela. Vuelva aquí y haga clic en «Contabilizar».")
-                            versComptes = True
-                        Case "SANS_COMPTE"
-                            pourquoi = String.Format(T("Une ligne de {0} n'a aucun compte dans QuickBooks.", "A {0} line has no account in QuickBooks.", "Una línea de {0} no tiene ninguna cuenta en QuickBooks."), Montant(Dec(r, "MontantLigne")))
-                            faire = T("Donnez un compte à cette ligne dans QuickBooks, puis relancez l'extraction.", "Give this line an account in QuickBooks, then run the extraction again.", "Asigne una cuenta a esta línea en QuickBooks y vuelva a lanzar la extracción.")
-                        Case "PERIODE"
-                            Dim debut As Date
-                            If Date.TryParseExact(detail, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, debut) AndAlso Convert.ToDateTime(r("Jour")) < debut Then
-                                pourquoi = String.Format(T("Sa date précède votre exercice, qui commence le {0}. La reprise, elle, commence le {1}.", "Its date is before your fiscal year, which starts on {0}. The migration itself starts on {1}.", "Su fecha es anterior a su ejercicio, que empieza el {0}. La migración, en cambio, empieza el {1}."), JourLisible(debut), JourLisible(_debutExercice))
-                                faire = String.Format(T("Si votre exercice commence bien le {0}, refaites l'import avec cette date de début : la facture sera alors déjà comptée dans les soldes d'ouverture. Sinon, corrigez l'exercice.", "If your fiscal year does start on {0}, run the import again with that start date: the invoice will then already be counted in the opening balances. Otherwise, correct the fiscal year.", "Si su ejercicio empieza realmente el {0}, repita la importación con esa fecha de inicio: la factura ya estará contada en los saldos de apertura. Si no, corrija el ejercicio."), JourLisible(debut))
-                            Else
-                                pourquoi = T("Aucune période comptable ouverte ne couvre sa date.", "No open accounting period covers its date.", "Ningún período contable abierto cubre su fecha.")
-                                faire = T("Ouvrez la période de ce mois, puis cliquez sur « Comptabiliser ».", "Open that month's period, then click ""Post"".", "Abra el período de ese mes y haga clic en «Contabilizar».")
-                            End If
-                        Case "PRETE"
-                            pourquoi = T("Plus rien ne la retient : il reste seulement à la mettre au grand livre.", "Nothing holds it back any more: it only remains to post it to the general ledger.", "Ya nada la retiene: solo falta pasarla al libro mayor.")
-                            faire = T("Cliquez sur « Comptabiliser » dans la carte.", "Click ""Post"" in the card.", "Haga clic en «Contabilizar» en la tarjeta.")
-                        Case Else
-                            If detail.Contains("débit et crédit") Then
-                                pourquoi = T("Au dernier essai, son écriture ne balançait pas : le débit et le crédit diffèrent, souvent d'un cent à cause de l'arrondi des taxes.", "On the last try, its entry did not balance: debit and credit differ, often by a cent because of tax rounding.", "En el último intento, su asiento no cuadraba: el débito y el crédito difieren, a menudo por un centavo debido al redondeo de los impuestos.")
-                            Else
-                                pourquoi = T("Au dernier essai : ", "On the last try: ", "En el último intento: ") & detail
-                            End If
-                            faire = T("Cliquez de nouveau sur « Comptabiliser ». Si elle est encore refusée, vérifiez ses montants et ses taxes dans QuickBooks.", "Click ""Post"" again. If it is refused again, check its amounts and taxes in QuickBooks.", "Haga clic de nuevo en «Contabilizar». Si vuelve a rechazarse, verifique sus importes e impuestos en QuickBooks.")
-                    End Select
-                    liste.Add(Exemple(r, "Jour", Ent(r, "Nb"), pourquoi, faire, versComptes))
+                    Dim x As String() = RaisonRetenue(r)
+                    liste.Add(Exemple(r, "Jour", Ent(r, "Nb"), x(0), x(1), x(2) = "1"))
                 Next
             End If
             If exDesequil IsNot Nothing AndAlso liste.Count < 3 Then
@@ -1719,14 +1688,7 @@ Public Class ImportationDonnees
     End Function
 
     Private Function Exemple(r As DataRow, colDate As String, nb As Integer, pourquoi As String, faire As String, versComptes As Boolean) As Object
-        Dim genre As String
-        Select Case Ent(r, "DocumentTypeId")
-            Case 1 : genre = T("Facture client", "Customer invoice", "Factura de cliente")
-            Case 2 : genre = T("Facture fournisseur", "Supplier invoice", "Factura de proveedor")
-            Case 3 : genre = T("Crédit client", "Customer credit", "Crédito de cliente")
-            Case 4 : genre = T("Crédit fournisseur", "Supplier credit", "Crédito de proveedor")
-            Case Else : genre = T("Dépense", "Expense", "Gasto")
-        End Select
+        Dim genre As String = GenreDocument(Ent(r, "DocumentTypeId"))
         Dim morceaux As New List(Of String)
         If Txt(r, "TiersNom").Trim() <> "" Then morceaux.Add(Txt(r, "TiersNom").Trim())
         If Not IsDBNull(r(colDate)) Then morceaux.Add(JourLisible(Convert.ToDateTime(r(colDate))))
@@ -1738,6 +1700,94 @@ Public Class ImportationDonnees
             .pourquoi = pourquoi, .faire = faire,
             .url = If(versComptes, "CorrespondanceComptes.aspx", ""),
             .lien = T("Ouvrir la correspondance des comptes", "Open the account matching", "Abrir la correspondencia de cuentas")}
+    End Function
+
+    ''' <summary>(T541) Pourquoi un document de la reprise reste non comptabilisé (cause de s1163), quoi faire, et si le lien vers la correspondance des comptes aide : {pourquoi, faire, "1"/"0"}.</summary>
+    Private Function RaisonRetenue(r As DataRow) As String()
+        Dim detail As String = Txt(r, "Detail").Trim()
+        Dim pourquoi As String, faire As String, versComptes As Boolean = False
+        Select Case Txt(r, "Cause")
+            Case "IGNORE", "COMPTE"
+                If Txt(r, "Cause") = "IGNORE" Then
+                    pourquoi = String.Format(T("Une ligne de {0} vise le compte « {1} » de QuickBooks, marqué « Ignorer » : elle n'a nulle part où aller au grand livre.", "A {0} line uses the QuickBooks account ""{1}"", marked ""Ignore"": it has nowhere to go in the general ledger.", "Una línea de {0} usa la cuenta «{1}» de QuickBooks, marcada «Ignorar»: no tiene destino en el libro mayor."), Montant(Dec(r, "MontantLigne")), detail)
+                Else
+                    pourquoi = String.Format(T("Une ligne de {0} vise le compte « {1} » de QuickBooks, qui n'est encore lié à aucun compte de 60secondes.", "A {0} line uses the QuickBooks account ""{1}"", not linked to any 60secondes account yet.", "Una línea de {0} usa la cuenta «{1}» de QuickBooks, aún no vinculada a ninguna cuenta de 60secondes."), Montant(Dec(r, "MontantLigne")), detail)
+                End If
+                faire = T("Liez ce compte à un compte de 60secondes, ou créez-le. Revenez ici, puis cliquez sur « Comptabiliser ».", "Link this account to a 60secondes account, or create it. Come back here, then click ""Post"".", "Vincule esta cuenta a una de 60secondes, o créela. Vuelva aquí y haga clic en «Contabilizar».")
+                versComptes = True
+            Case "SANS_COMPTE"
+                pourquoi = String.Format(T("Une ligne de {0} n'a aucun compte dans QuickBooks.", "A {0} line has no account in QuickBooks.", "Una línea de {0} no tiene ninguna cuenta en QuickBooks."), Montant(Dec(r, "MontantLigne")))
+                faire = T("Donnez un compte à cette ligne dans QuickBooks, puis relancez l'extraction.", "Give this line an account in QuickBooks, then run the extraction again.", "Asigne una cuenta a esta línea en QuickBooks y vuelva a lanzar la extracción.")
+            Case "PERIODE"
+                Dim debut As Date
+                If Date.TryParseExact(detail, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, debut) AndAlso Convert.ToDateTime(r("Jour")) < debut Then
+                    pourquoi = String.Format(T("Sa date précède votre exercice, qui commence le {0}. La reprise, elle, commence le {1}.", "Its date is before your fiscal year, which starts on {0}. The migration itself starts on {1}.", "Su fecha es anterior a su ejercicio, que empieza el {0}. La migración, en cambio, empieza el {1}."), JourLisible(debut), JourLisible(_debutExercice))
+                    faire = String.Format(T("Si votre exercice commence bien le {0}, refaites l'import avec cette date de début : la facture sera alors déjà comptée dans les soldes d'ouverture. Sinon, corrigez l'exercice.", "If your fiscal year does start on {0}, run the import again with that start date: the invoice will then already be counted in the opening balances. Otherwise, correct the fiscal year.", "Si su ejercicio empieza realmente el {0}, repita la importación con esa fecha de inicio: la factura ya estará contada en los saldos de apertura. Si no, corrija el ejercicio."), JourLisible(debut))
+                Else
+                    pourquoi = T("Aucune période comptable ouverte ne couvre sa date.", "No open accounting period covers its date.", "Ningún período contable abierto cubre su fecha.")
+                    faire = T("Ouvrez la période de ce mois, puis cliquez sur « Comptabiliser ».", "Open that month's period, then click ""Post"".", "Abra el período de ese mes y haga clic en «Contabilizar».")
+                End If
+            Case "PRETE"
+                pourquoi = T("Plus rien ne la retient : il reste seulement à la mettre au grand livre.", "Nothing holds it back any more: it only remains to post it to the general ledger.", "Ya nada la retiene: solo falta pasarla al libro mayor.")
+                faire = T("Cliquez sur « Comptabiliser » dans la carte.", "Click ""Post"" in the card.", "Haga clic en «Contabilizar» en la tarjeta.")
+            Case Else
+                If detail.Contains("débit et crédit") Then
+                    pourquoi = T("Au dernier essai, son écriture ne balançait pas : le débit et le crédit diffèrent, souvent d'un cent à cause de l'arrondi des taxes.", "On the last try, its entry did not balance: debit and credit differ, often by a cent because of tax rounding.", "En el último intento, su asiento no cuadraba: el débito y el crédito difieren, a menudo por un centavo debido al redondeo de los impuestos.")
+                ElseIf detail.Contains("Total TTC = 0") Then
+                    pourquoi = T("Son total est de 0 $ : une pièce sans montant n'a rien à inscrire au grand livre, alors la comptabilisation la refuse.", "Its total is $0: a document with no amount has nothing to record in the general ledger, so posting refuses it.", "Su total es de 0 $: un documento sin importe no tiene nada que registrar en el libro mayor, así que la contabilización lo rechaza.")
+                    faire = T("Ouvrez-la et comparez-la avec QuickBooks. Si elle vaut vraiment 0 $, elle ne change aucun solde : vous pouvez la laisser en brouillon. Sinon, corrigez ses montants dans QuickBooks et relancez l'extraction.", "Open it and compare it with QuickBooks. If it really is $0, it changes no balance: you can leave it as a draft. Otherwise, fix its amounts in QuickBooks and run the extraction again.", "Ábrala y compárela con QuickBooks. Si realmente vale 0 $, no cambia ningún saldo: puede dejarla en borrador. Si no, corrija sus importes en QuickBooks y vuelva a lanzar la extracción.")
+                    Return New String() {pourquoi, faire, "0"}
+                Else
+                    pourquoi = T("Au dernier essai : ", "On the last try: ", "En el último intento: ") & detail
+                End If
+                faire = T("Cliquez de nouveau sur « Comptabiliser ». Si elle est encore refusée, vérifiez ses montants et ses taxes dans QuickBooks.", "Click ""Post"" again. If it is refused again, check its amounts and taxes in QuickBooks.", "Haga clic de nuevo en «Contabilizar». Si vuelve a rechazarse, verifique sus importes e impuestos en QuickBooks.")
+        End Select
+        Return New String() {pourquoi, faire, If(versComptes, "1", "0")}
+    End Function
+
+    Private Function GenreDocument(typeId As Integer) As String
+        Select Case typeId
+            Case 1 : Return T("Facture client", "Customer invoice", "Factura de cliente")
+            Case 2 : Return T("Facture fournisseur", "Supplier invoice", "Factura de proveedor")
+            Case 3 : Return T("Crédit client", "Customer credit", "Crédito de cliente")
+            Case 4 : Return T("Crédit fournisseur", "Supplier credit", "Crédito de proveedor")
+            Case Else : Return T("Dépense", "Expense", "Gasto")
+        End Select
+    End Function
+
+    ''' <summary>
+    ''' (T541) Tous les documents de la reprise encore non comptabilisés (s1163 @Tous = 1),
+    ''' pour la fenêtre « Voir les documents non comptabilisés » de la carte 4 : genre,
+    ''' numéro, tiers, date, montant, raison et quoi faire, lien vers la pièce.
+    ''' </summary>
+    Private Function ListeNonComptabilises() As Object
+        NbNonComptabilisees()   ' lit le début d'exercice (_debutExercice), utilisé par la raison « PERIODE »
+        Dim docs As New List(Of Object)
+        Dim tb As DataTable = Table(Lire("s1163GetFacturesRetenues", New SqlClient.SqlParameter("@Tous", True)), 0)
+        If tb IsNot Nothing Then
+            For Each r As DataRow In tb.Rows
+                Dim x As String() = RaisonRetenue(r)
+                Dim typeId As Integer = Ent(r, "DocumentTypeId")
+                Dim client As Boolean = (typeId = 1 OrElse typeId = 3)
+                docs.Add(New With {
+                    .genre = GenreDocument(typeId),
+                    .no = Txt(r, "Numero").Trim(),
+                    .tiers = Txt(r, "TiersNom").Trim(),
+                    .jour = If(IsDBNull(r("Jour")), "", JourLisible(Convert.ToDateTime(r("Jour")))),
+                    .montant = If(IsDBNull(r("Total")), "", Montant(Dec(r, "Total"))),
+                    .pourquoi = x(0), .faire = x(1),
+                    .comptes = (x(2) = "1"),
+                    .url = If(client, "wbfInvoiceEdit.aspx?Id=", "wbfSupplierInvoinceEdit.aspx?Id=") & Ent(r, "DocumentId")})
+            Next
+        End If
+        Return New With {.ok = True, .docs = docs,
+            .titre = String.Format(T("{0} documents non comptabilisés", "{0} documents not posted", "{0} documentos no contabilizados"), docs.Count),
+            .sous = T("Factures et crédits de la reprise créés dans 60secondes, mais pas encore au grand livre.", "Migrated invoices and credits created in 60secondes but not yet in the general ledger.", "Facturas y créditos de la migración creados en 60secondes, pero aún no en el libro mayor."),
+            .colDoc = T("Document", "Document", "Documento"), .colTiers = T("Tiers", "Party", "Tercero"), .colDate = T("Date", "Date", "Fecha"),
+            .colMontant = T("Montant", "Amount", "Importe"), .colRaison = T("Pourquoi, et quoi faire", "Why, and what to do", "Por qué, y qué hacer"),
+            .ouvrir = T("Ouvrir", "Open", "Abrir"), .lienComptes = T("Correspondance des comptes", "Account matching", "Correspondencia de cuentas"),
+            .vide = T("Tous les documents de la reprise sont comptabilisés.", "All migrated documents are posted.", "Todos los documentos de la migración están contabilizados."),
+            .fermer = T("Fermer", "Close", "Cerrar")}
     End Function
 
     Private Function NbNonComptabilisees() As Integer

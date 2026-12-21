@@ -204,6 +204,19 @@
 #imp2 .carte .puces .act{background:var(--act-soft);color:#7a5c00}
 #imp2 .carte .puces .bad{background:var(--bad-soft);color:var(--bad)}
 #imp2 .carte .puces .dec{background:#ECE8FB;color:#5340b8}
+/* T541 : lien « Voir les N documents non comptabilisés » de la carte 4 et sa fenêtre */
+#imp2 .carte .lienNC{align-self:flex-start;margin:0 0 8px;padding:0;border:0;background:none;color:#1B4F9C;font:inherit;font-size:.76rem;font-weight:800;text-decoration:underline;cursor:pointer}
+#imp2 .fenCtl.aide.nc .fen{width:min(1100px,100%)}
+#imp2 .fenCtl .ncTab{width:100%;border-collapse:collapse;font-size:.82rem}
+#imp2 .fenCtl .ncTab td:nth-child(5){min-width:340px}
+#imp2 .fenCtl .ncTab th{position:sticky;top:0;background:#F4F7FB;color:#1B4F9C;text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);font-weight:800}
+#imp2 .fenCtl .ncTab td{padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+#imp2 .fenCtl .ncTab td.m{text-align:right;white-space:nowrap}
+#imp2 .fenCtl .ncTab th,#imp2 .fenCtl .ncTab td:nth-child(1),#imp2 .fenCtl .ncTab td:nth-child(3){white-space:nowrap}
+#imp2 .fenCtl .ncTab td:nth-child(2){min-width:110px}
+#imp2 .fenCtl .ncTab .g{display:block;color:var(--muted);font-size:.74rem}
+#imp2 .fenCtl .ncTab .f{margin-top:3px;color:#24324D}
+#imp2 .fenCtl .ncTab a{color:#1B4F9C;font-weight:700}
 #imp2 .carte .pied{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 #imp2 .carte .compte b{font-size:1.25rem;font-weight:900}
 #imp2 .carte .compte span{font-size:.76rem;color:var(--muted);font-weight:600;margin-left:4px}
@@ -1437,6 +1450,39 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     v.querySelector('.fermerAide').focus();
   }
 
+  /* T541 : la liste des documents de la reprise encore non comptabilisés (op=nonCompta),
+     dans un popup : document, tiers, date, montant, pourquoi et quoi faire, lien vers la pièce. */
+  function ouvrirNonCompta(retour) {
+    if (retour) retour.disabled = true;
+    poster('nonCompta').then(function (j) {
+      if (retour) retour.disabled = false;
+      if (!j || !j.ok) { showAppMessage((j && j.erreur) || L.ctlErreur); return; }
+      var v = document.createElement('div');
+      v.className = 'fenCtl aide nc';
+      var lignes = (j.docs || []).map(function (d) {
+        return '<tr><td><b>' + esc(d.genre) + (d.no ? ' « ' + esc(d.no) + ' »' : '') + '</b>' +
+          '<a class="g" href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(j.ouvrir) + ' ↗</a></td>' +
+          '<td>' + esc(d.tiers) + '</td><td>' + esc(d.jour) + '</td><td class="m">' + esc(d.montant) + '</td>' +
+          '<td>' + esc(d.pourquoi) + '<div class="f"><b>→</b> ' + esc(d.faire) + '</div>' +
+          (d.comptes ? '<div class="f"><a href="CorrespondanceComptes.aspx">' + esc(j.lienComptes) + ' →</a></div>' : '') + '</td></tr>';
+      }).join('');
+      v.innerHTML = '<div class="fen" role="dialog" aria-modal="true" aria-labelledby="ncTitre">' +
+        '<div class="tete"><div class="ico" aria-hidden="true">!</div><div><h2 id="ncTitre">' + esc(j.titre) + '</h2><p>' + esc(j.sous) + '</p></div>' +
+        '<button type="button" class="x" aria-label="' + esc(j.fermer) + '">✕</button></div><div class="corps">' +
+        (lignes ? '<table class="ncTab"><thead><tr><th>' + esc(j.colDoc) + '</th><th>' + esc(j.colTiers) + '</th><th>' + esc(j.colDate) + '</th><th>' + esc(j.colMontant) + '</th><th>' + esc(j.colRaison) + '</th></tr></thead><tbody>' + lignes + '</tbody></table>'
+                : '<p>' + esc(j.vide) + '</p>') +
+        '</div><div class="pied"><button type="button" class="btn fermerAide">' + esc(j.fermer) + '</button></div></div>';
+      var fermer = function () { document.removeEventListener('keydown', clavier, true); v.remove(); if (retour) retour.focus(); };
+      var clavier = function (e) { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } };
+      v.querySelector('.x').addEventListener('click', fermer);
+      v.querySelector('.fermerAide').addEventListener('click', fermer);
+      v.addEventListener('click', function (e) { if (e.target === v) fermer(); });
+      document.addEventListener('keydown', clavier, true);
+      $('imp2').appendChild(v);
+      v.querySelector('.fermerAide').focus();
+    }).catch(function () { if (retour) retour.disabled = false; showAppMessage(L.ctlErreur); });
+  }
+
   function carteHtml(c, suivante) {
     var rond = c.etat === 'fait' ? '<span class="rond fait">✓</span>' : (c.etat === 'decider' ? '<span class="rond decider">?</span>' : '<span class="rond"></span>');
     var b = c.bouton || {}, pct = Math.max(0, Math.min(100, c.pct || 0));
@@ -1449,6 +1495,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<ul>' + (c.liste || []).map(function (p) { return '<li class="' + esc(p.e) + '">' + esc(p.t) + '</li>'; }).join('') + '</ul>' +
       '<div class="sp"></div>' +
       '<div class="puces">' + (c.etat === 'vide' ? '<span>' + esc(L.t3Vide) + '</span>' : (c.puces || []).map(function (p) { return '<span class="' + esc(p.c) + '">' + esc(p.t) + '</span>'; }).join('')) + '</div>' +
+      (c.nonCompta > 0 && c.etat !== 'vide' ? '<button class="lienNC" type="button" data-lecture="1">' + esc(c.voirNonCompta) + '</button>' : '') +
       (c.chiffres && c.etat !== 'vide'
         ? (bouton ? '<div class="pied haut">' + bouton + '</div>' : '') +
           '<div class="chiffres">' + c.chiffres.map(function (x) { return '<div class="' + esc(x.c) + '"><b>' + (x.n || 0).toLocaleString() + '</b><span>' + esc(x.t) + '</span></div>'; }).join('') + '</div>'
@@ -1772,6 +1819,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<button class="btn ghost" type="button" id="i2Recharger">' + esc(L.t3Recharger) + '</button></div>';
     Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .btn[data-k]'), function (b) { b.addEventListener('click', function () { agir(parK[b.getAttribute('data-k')], b); }); });
     Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .aideC'), function (b) { b.addEventListener('click', function () { ouvrirAideCarte(parK[b.getAttribute('data-aide')], b); }); });
+    Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .lienNC'), function (b) { b.addEventListener('click', function () { ouvrirNonCompta(b); }); });
     $('i2Recharger').addEventListener('click', vueSuivante);
     $('i2Retour').addEventListener('click', function () {
       poster('retour').then(function (j) { if (j && j.ok) { TAB = null; $('i2Main').className = 'panel'; prendreEtat(j.etat); vueConnexion(); } else erreur(j && j.erreur); }).catch(function () { erreur(); });
