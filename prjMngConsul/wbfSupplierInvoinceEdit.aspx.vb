@@ -1,4 +1,5 @@
-﻿Imports System.Data.SqlClient
+﻿Imports System.Globalization
+Imports System.Data.SqlClient
 Imports System.Diagnostics.Eventing
 Imports System.Runtime.InteropServices
 Imports Telerik.Web.UI
@@ -97,6 +98,17 @@ Public Class wbfSupplierInvoinceEdit
     End Property
     ''' <summary>T467 : les Id de statut « Taxable » de toutes les compagnies (T068 est copiée
     ''' par compagnie ; l'Id 1 n'est que celui de la compagnie modèle), en tableau JavaScript.</summary>
+    ''' <summary>(T544) Les totaux enregistrés de la pièce, pour le JavaScript ; null pour une nouvelle pièce.</summary>
+    Public Function TotauxEnregistresJs() As String
+        Dim s As String = TryCast(ViewState("TotauxEnreg"), String)
+        Return If(String.IsNullOrEmpty(s), "null", s)
+    End Function
+
+    Private Shared Function DecOuZero(r As DataRow, col As String) As String
+        If Not r.Table.Columns.Contains(col) OrElse IsDBNull(r(col)) Then Return "0"
+        Return Convert.ToDecimal(r(col)).ToString("0.00", CultureInfo.InvariantCulture)
+    End Function
+
     Public Function TaxableIdsJs() As String
         Dim ids As New List(Of String)
         Try
@@ -426,6 +438,10 @@ Public Class wbfSupplierInvoinceEdit
             ' Le genre réel de la pièce : une dépense ou un reçu s'ouvre aussi ici.
             If ds.Tables(0).Columns.Contains("DocumentTypeId") AndAlso Not IsDBNull(orow("DocumentTypeId")) Then GenreDoc = CInt(orow("DocumentTypeId"))
             EstRemboursement = ds.Tables(0).Columns.Contains("Total") AndAlso Not IsDBNull(orow("Total")) AndAlso CDec(orow("Total")) < 0
+            ' (T544) Les taxes enregistrées (celles de la source, à l'import) : l'écran les montre
+            ' tant que ni les montants ni les statuts de taxe des lignes ne changent.
+            ViewState("TotauxEnreg") = String.Format(CultureInfo.InvariantCulture, "{{""s"":{0},""t1"":{1},""t2"":{2},""t"":{3}}}",
+                DecOuZero(orow, "SubTotal"), DecOuZero(orow, "TPS"), DecOuZero(orow, "TVQ"), DecOuZero(orow, "Total"))
             lblSupplier.Text = orow("Name").ToString()
             lblSupplier.Attributes.Add("onclick", "openSupplierPicker(this," & InvoiceId.ToString & ")")
             rdLabel.Text = orow("FullName").ToString()

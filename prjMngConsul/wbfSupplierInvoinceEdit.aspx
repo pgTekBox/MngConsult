@@ -1026,6 +1026,10 @@
             var TAX_TVQ = <%= RegimeTaxe().TauxJs(2) %>;
             // T467 : Id des statuts « Taxable » (un par compagnie), pas seulement l'Id 1.
             var TAXABLE_IDS = <%= TaxableIdsJs() %>;
+            // T544 : les totaux enregistrés (taxes de la source à l'import), montrés tant que les
+            // montants et les statuts de taxe des lignes restent ceux du chargement.
+            var TOTAUX_ENREG = <%= TotauxEnregistresJs() %>;
+            var signatureInitiale = null;
 
             function toNum(v) {
                 if (v == null) return 0;
@@ -1074,6 +1078,28 @@
 
 
                 function recalcTotals() {
+
+                    // T544 : rien de changé depuis le chargement → les totaux enregistrés
+                    if (TOTAUX_ENREG) {
+                        var sig = [], pret = true;
+                        document.querySelectorAll(".item-row").forEach(function (row) {
+                            if (row.getAttribute("data-deleted") === "1") return;
+                            var ddlEl = row.querySelector("[id*='rdTaxeStatus']");
+                            if (ddlEl && !$find(ddlEl.id)) pret = false;
+                            sig.push(recalcRow(row).toFixed(2) + "/" + getTaxStatus(row));
+                        });
+                        sig = sig.join(";");
+                        if (pret && signatureInitiale === null) signatureInitiale = sig;
+                        if (!pret || sig === signatureInitiale) {
+                            var e1 = document.getElementById("<%= lblSubTotal.ClientID %>"), e2 = document.getElementById("<%= lblTax1.ClientID %>"),
+                                e3 = document.getElementById("<%= lblTax2.ClientID %>"), e4 = document.getElementById("<%= lblTotal.ClientID %>");
+                            if (e1) e1.innerText = fmt2(TOTAUX_ENREG.s);
+                            if (e2) e2.innerText = fmt2(TOTAUX_ENREG.t1);
+                            if (e3) e3.innerText = fmt2(TOTAUX_ENREG.t2);
+                            if (e4) e4.innerText = fmt2(TOTAUX_ENREG.t);
+                            return;
+                        }
+                    }
 
                     var subtotal = 0;
                     var taxableSubtotal = 0;
