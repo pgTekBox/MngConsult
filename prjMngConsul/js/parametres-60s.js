@@ -20,7 +20,6 @@
     ],
     rpTaxes: [
       ['Inscription', 'Vos numéros paraissent sur chaque facture.', ['GST_NO', 'QST_NO', 'TPS_REG_DATE', 'TVQ_REG_DATE', 'HST_NO']],
-      ['Calcul des taxes', 'Les taux du Québec sont préremplis. Ne les changez que sur avis de votre comptable.', ['TAX_MODE', 'TAX_ROUNDING', 'GST_RATE', 'QST_RATE']],
       ['Remises', 'Quand et d\'où sont payées vos remises de TPS et de TVQ.', ['TAX_FREQ', 'TAX_PAY_BANK']]
     ],
     rpEmail: [['Expéditeur', 'L\'adresse et la signature des courriels envoyés à vos clients.', ['MAIL_FROM_EMAIL', 'MAIL_SIGNATURE']]],
@@ -52,8 +51,6 @@
     PROFIL: 'Sert à « Qui fait quoi » (Mon cabinet comptable) pour vous proposer les actions qui vous concernent.',
     METIER: 'Tapez quelques lettres pour chercher dans la liste. Sert aussi à « Qui fait quoi ».',
     GST_NO: '9 chiffres, puis RT0001.', QST_NO: '10 chiffres, puis TQ0001.', HST_NO: 'Seulement si vous êtes inscrit à la TVH (provinces harmonisées).',
-    TAX_MODE: 'Taxes en sus : les prix de vos produits sont avant taxes.',
-    TAX_ROUNDING: 'Recommandé : 2 décimales (au cent).',
     MAIL_FROM_EMAIL: 'Vérifiez l\'adresse pour que vos courriels n\'arrivent pas dans les indésirables.',
     INV_NUM_DIGITS: 'Ex. 4 chiffres donne 0001.',
     SOUM_NUM_DIGITS: 'Ex. 4 chiffres donne 0001.',
@@ -159,12 +156,6 @@
   }
   function argent(v) { v = Math.round(v * 100 + 1e-7) / 100; return v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' $'; }
   function num(v) { return parseFloat(String(v).replace(/\s/g, '').replace(',', '.')) || 0; }
-  function exempleTaxes() {
-    var e = encart('QST_RATE', 's60-ex-taxes'); if (!e) return;
-    var t = num(valeur('GST_RATE')), q = num(valeur('QST_RATE')), inc = /inclus/i.test(valeur('TAX_MODE')), b = 100;
-    if (inc) { var h = b / (1 + (t + q) / 100); e.innerHTML = 'Exemple : un prix de <b>' + argent(b) + '</b> taxes incluses = ' + argent(h) + ' + TPS ' + argent(h * t / 100) + ' + TVQ ' + argent(h * q / 100) + '.'; }
-    else e.innerHTML = 'Exemple : un service de ' + argent(b) + ' + TPS ' + argent(b * t / 100) + ' + TVQ ' + argent(b * q / 100) + ' = <b>' + argent(b * (1 + (t + q) / 100)) + '</b>.';
-  }
   var FORMATS = { 'PREFIXE-2026-0001': '{PREFIXE}-{AAAA}-{NUMERO}', 'PREFIXE202612-0001': '{PREFIXE}{AAAA}{MM}-{NUMERO}', 'PREFIXE-0001': '{PREFIXE}-{NUMERO}', '2026-0001': '{AAAA}-{NUMERO}', '0001': '{NUMERO}' };
   // Exemple de numéro selon les champs de la numérotation (p = 'INV' ou 'SOUM') : [numéro, rang, format]
   function exempleNumero(p) {
@@ -200,7 +191,7 @@
     if (liste.split('|').indexOf(prof) < 0) note('METIER', 'Ce métier n\'est pas prévu pour le profil choisi : « Qui fait quoi » affichera tous ses paramètres au lieu de ceux de votre métier.', 's60-warn');
     else note('METIER', NOTES.METIER, 's60-ok');
   }
-  function majCalculs() { exempleTaxes(); numeroFacture(); numeroSoumission(); etatBancaire(); etatComptable(); etatMetier(); }
+  function majCalculs() { numeroFacture(); numeroSoumission(); etatBancaire(); etatComptable(); etatMetier(); }
   majCalculs();
 
   /* ---------- Barre « modifications non enregistrées » ---------- */

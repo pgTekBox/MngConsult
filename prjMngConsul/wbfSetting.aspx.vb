@@ -204,7 +204,7 @@ Partial Public Class wbfSetting
         ' le badge doit refléter la BD, pas le cycle précédent.
         m_MailStatus = Nothing
         BindCategory("ENTREPRISE", rpEntreprise, pnlEmptyEntreprise)
-        BindCategory("TAXES", rpTaxes, pnlEmptyTaxes)
+        BindCategory("TAXES", rpTaxes, pnlEmptyTaxes, Function(sn) Not EstCalculTaxesRetire(sn))
         BindCategory("SALAIRES", rpSalaires, pnlEmptySalaires)
         BindCategory("EMAIL", rpEmail, pnlEmptyEmail)
         ' Facture : Numérotation | Modèle de facture ; Soumission : Numérotation | Modèle (T476)
@@ -224,6 +224,19 @@ Partial Public Class wbfSetting
     ''' Charge les paramètres d'une catégorie via s0150GetParamsForCompany
     ''' et les bindÃ¨e sur le Repeater fourni.
     ''' </summary>
+    ''' <summary>
+    ''' L'ancien bloc « Calcul des taxes » (mode, arrondi, taux TPS et TVQ) n'est plus affiché :
+    ''' aucun calcul ne le lit. Les taxes viennent des codes et taux de taxe (Paramètres ›
+    ''' Codes et taux de taxe) ; une ligne sans code prend les taux de la province. Les
+    ''' valeurs restent en base (l'importation et l'assistant les lisent encore).
+    ''' </summary>
+    Private Shared Function EstCalculTaxesRetire(shortName As String) As Boolean
+        Select Case If(shortName, "").ToUpperInvariant()
+            Case "TAX_MODE", "TAX_ROUNDING", "GST_RATE", "QST_RATE" : Return True
+        End Select
+        Return False
+    End Function
+
     Private Shared Function EstNumerotation(shortName As String) As Boolean
         Dim sn As String = If(shortName, "").ToUpperInvariant()
         Return sn.StartsWith("INV_NUM_") OrElse sn = "INV_DRAFT_PREFIX" OrElse sn.StartsWith("SOUM_NUM_")
@@ -1105,6 +1118,7 @@ Partial Public Class wbfSetting
             For Each r As DataRow In ds.Tables(0).Rows
                 Dim cat As String = If(IsDBNull(r("Categorie")), "", r("Categorie").ToString()).ToUpper()
                 If cat <> "ENTREPRISE" AndAlso cat <> "TAXES" Then Continue For
+                If EstCalculTaxesRetire(If(IsDBNull(r("ShortName")), "", r("ShortName").ToString())) Then Continue For
                 total += 1
                 If IsParamFilled(r) Then filled += 1
             Next
