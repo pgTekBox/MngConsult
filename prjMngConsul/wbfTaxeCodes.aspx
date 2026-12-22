@@ -96,6 +96,13 @@
     .tc-fond.ouvert { display: flex }
     .tc-fen { background: #f8fafc; border-radius: 14px; width: min(1000px, 95vw); max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(14,31,61,.25); padding: 16px 18px }
     .tc-fen .carte { margin-bottom: 12px }
+    .tc-aide { background: #EEF3FB; border: 1px solid #D5DDE8; border-radius: 12px; margin-bottom: 12px }
+    .tc-aide summary { cursor: pointer; padding: 10px 14px; font-weight: 800; font-size: 13.5px; color: #1B4F9C; list-style: revert }
+    .tc-aide-corps { padding: 0 16px 12px; font-size: 13px; color: #24324D; line-height: 1.6 }
+    .tc-aide-corps h4 { font-size: 13px; font-weight: 800; color: #0E1F3D; margin: 12px 0 4px }
+    .tc-aide-corps p { margin: 0 0 6px }
+    .tc-aide-corps ul { margin: 0 0 6px; padding-left: 20px }
+    .tc-aide-corps li { margin-bottom: 4px }
     .tc-fen .champs > .esp { flex: 1 }
     .tc-fen-tete { position: sticky; top: -16px; background: #f8fafc; z-index: 2; padding: 4px 0 8px }
     table.tc .desc-code { display: block; color: #44536E; font-size: 12px; margin: 1px 0 3px }

@@ -219,11 +219,11 @@ Public Class wbfTaxeCodes
         Return "wbfTaxeCodes.aspx?Id=" & id & "&amp;ouvrir=1"
     End Function
 
-    Private Function Etiquettes(r As DataRow) As String
+    Private Function Etiquettes(r As DataRow, Optional avecOrigine As Boolean = True) As String
         Return Etiq(LibGenre(Txt(r, "Genre")), "gris") & Etiq(LibUsage(Txt(r, "Usage")), "gris") &
                If(CBool(r("Actif")), "", Etiq(T("Inactif", "Inactive", "Inactivo"), "gris")) &
                If(CBool(r("Actif")) AndAlso CBool(r("ACompleter")), Etiq(T("À compléter", "To complete", "Por completar"), "act"), "") &
-               If(Txt(r, "Origine") = "QBO", Etiq("QuickBooks", "bleu"), "")
+               If(avecOrigine AndAlso Txt(r, "Origine") = "QBO", Etiq("QuickBooks", "bleu"), "")
     End Function
 
     ''' <summary>Crayon (ouvre la fenêtre du code, comme son nom) et poubelle (seulement si le code ne sert nulle part).</summary>
@@ -252,8 +252,9 @@ Public Class wbfTaxeCodes
         Dim sb As New StringBuilder()
         sb.Append("<div id='tcFond' class='tc-fond ouvert'><div class='tc-fen' role='dialog' aria-modal='true' aria-labelledby='tcFenTitre'>")
         sb.Append("<div class='tc-fen-tete'><div><h2 id='tcFenTitre'>" & H(If(r Is Nothing, T("Nouveau code de taxe", "New tax code", "Nuevo código de impuesto"), Txt(r, "Nom"))) & "</h2>" &
-                  If(r Is Nothing, "", "<div class='fil-code'>" & Etiquettes(r) & "</div>") & "</div>" &
+                  If(r Is Nothing, "", "<div class='fil-code'>" & Etiquettes(r, False) & "</div>") & "</div>" &
                   "<button type='button' class='ico-btn' onclick='tcFermer()' title='" & H(T("Fermer", "Close", "Cerrar")) & "'>✕</button></div>")
+        sb.Append(AideFenetre())
         ' la fiche du code
         sb.Append("<div class='carte' data-entree='code:save'><h2>" & H(T("Le code", "The code", "El código")) & "</h2>")
         sb.Append("<input type='hidden' name='code_id' value='" & If(r Is Nothing, 0, Ent(r, "Id")) & "' /><div class='champs'>")
@@ -265,11 +266,6 @@ Public Class wbfTaxeCodes
         sb.Append("<div class='champ coche'><label style='margin:0'><input type='checkbox' name='code_actif' value='1'" &
                   If(r Is Nothing OrElse CBool(r("Actif")), " checked", "") & " /> " & H(T("Actif", "Active", "Activo")) & "</label></div>")
         sb.Append("<span class='esp'></span><div class='champ'><button type='submit' class='btn primaire' name='act' value='code:save'>" & H(T("Enregistrer le code", "Save the code", "Guardar el código")) & "</button></div></div>")
-        If r IsNot Nothing AndAlso Txt(r, "Origine") = "QBO" Then
-            sb.Append("<p class='aide' style='margin:8px 0 0'>" & H(T("Versé depuis QuickBooks à l'étape 9 de l'importation. QuickBooks ne transmet pas la date de ses taux : le premier taux reçoit sa date de départ connue (TPS 5 % : 2008-01-01, TVQ 9,975 % : 2013-01-01, TVH 13 % : 2010-07-01), sinon 2000-01-01.",
-                                                                       "Brought over from QuickBooks in step 9 of the import. QuickBooks does not send the date of its rates: the first rate gets its known start date (GST 5%: 2008-01-01, QST 9.975%: 2013-01-01, HST 13%: 2010-07-01), otherwise 2000-01-01.",
-                                                                       "Traído de QuickBooks en el paso 9 de la importación. QuickBooks no transmite la fecha de sus tasas: la primera tasa recibe su fecha de inicio conocida (TPS 5 %: 2008-01-01, TVQ 9,975 %: 2013-01-01, TVH 13 %: 2010-07-01), si no 2000-01-01.")) & "</p>")
-        End If
         If r Is Nothing Then
             sb.Append("<p class='aide' style='margin:10px 0 0'>" & H(T("Enregistrez d'abord le code : ses composantes (TPS, TVQ…) et leurs taux s'ajoutent ensuite dans cette même fenêtre.", "Save the code first: its components (GST, QST…) and their rates are then added in this same window.", "Guarde primero el código: sus componentes (TPS, TVQ…) y sus tasas se agregan luego en esta misma ventana.")) & "</p>")
         End If
@@ -278,6 +274,85 @@ Public Class wbfTaxeCodes
         If r IsNot Nothing Then sb.Append(Composantes(r, compos, taux))
         sb.Append("<div class='tc-fen-pied'><button type='button' class='btn' onclick='tcFermer()'>" & H(T("Fermer", "Close", "Cerrar")) & "</button></div>")
         sb.Append("</div></div>")
+        Return sb.ToString()
+    End Function
+
+    ''' <summary>L'aide détaillée de la fenêtre d'un code (repliée par défaut).</summary>
+    Private Function AideFenetre() As String
+        Dim sb As New StringBuilder()
+        sb.Append("<details class='tc-aide'><summary>" & H(T("Comment fonctionne cette fenêtre ?", "How does this window work?", "¿Cómo funciona esta ventana?")) & "</summary><div class='tc-aide-corps'>")
+
+        sb.Append("<h4>" & H(T("1. Le code", "1. The code", "1. El código")) & "</h4><p>" & T(
+            "Un <b>code de taxe</b> est ce que vous choisissez sur chaque ligne de facture, de soumission ou de reçu (colonne « Tx »). Il dit quelles taxes s'appliquent à la ligne et à quel taux.",
+            "A <b>tax code</b> is what you choose on each invoice, quote or receipt line (""Tx"" column). It says which taxes apply to the line and at what rate.",
+            "Un <b>código de impuesto</b> es lo que elige en cada línea de factura, cotización o recibo (columna «Tx»). Indica qué impuestos se aplican a la línea y a qué tasa.") & "</p><ul>")
+        sb.Append("<li>" & T("<b>Nom</b> : ce qui s'affiche dans les menus des factures et dans le PDF (colonne « Taxe »). Deux codes ne peuvent pas porter le même nom.",
+                             "<b>Name</b>: what shows in the invoice menus and in the PDF (""Taxe"" column). Two codes cannot share a name.",
+                             "<b>Nombre</b>: lo que aparece en los menús de las facturas y en el PDF (columna «Taxe»). Dos códigos no pueden tener el mismo nombre.") & "</li>")
+        sb.Append("<li>" & T("<b>Description</b> : une note pour vous ; elle paraît sous le nom dans la liste.",
+                             "<b>Description</b>: a note for you; it shows under the name in the list.",
+                             "<b>Descripción</b>: una nota para usted; aparece bajo el nombre en la lista.") & "</li>")
+        sb.Append("<li>" & T("<b>Genre</b> : <i>Taxable</i> (taxes calculées selon les composantes), <i>Détaxé</i> (taxable à 0 % : produits alimentaires de base, exportations ; les taxes payées sur vos achats restent récupérables), <i>Exonéré</i> (aucune taxe et pas de récupération : loyers résidentiels, services financiers, soins de santé), <i>Hors champ</i> (hors du régime de taxe : salaires, dons, pourboires), <i>Redressement</i> (correction d'une déclaration).",
+                             "<b>Kind</b>: <i>Taxable</i> (taxes computed from the components), <i>Zero-rated</i> (taxable at 0%: basic groceries, exports; taxes paid on your purchases stay recoverable), <i>Exempt</i> (no tax and no recovery: residential rent, financial services, health care), <i>Out of scope</i> (outside the tax system: wages, donations, tips), <i>Adjustment</i> (correction of a return).",
+                             "<b>Tipo</b>: <i>Gravable</i> (impuestos calculados según los componentes), <i>Tasa cero</i> (gravable al 0 %: alimentos básicos, exportaciones; los impuestos pagados en sus compras siguen siendo recuperables), <i>Exento</i> (sin impuesto ni recuperación: alquileres residenciales, servicios financieros, salud), <i>Fuera de alcance</i> (fuera del régimen: salarios, donativos, propinas), <i>Ajuste</i> (corrección de una declaración).") & "</li>")
+        sb.Append("<li>" & T("<b>Usage</b> : où le code est proposé — factures clients et soumissions (<i>Ventes</i>), factures fournisseurs et reçus (<i>Achats</i>), ou les deux.",
+                             "<b>Use</b>: where the code is offered — customer invoices and quotes (<i>Sales</i>), supplier invoices and receipts (<i>Purchases</i>), or both.",
+                             "<b>Uso</b>: dónde se propone el código — facturas de clientes y cotizaciones (<i>Ventas</i>), facturas de proveedores y recibos (<i>Compras</i>), o ambos.") & "</li>")
+        sb.Append("<li>" & T("<b>Actif</b> : décoché, le code n'est plus proposé sur les nouvelles lignes ; les documents qui l'utilisent déjà le gardent.",
+                             "<b>Active</b>: unticked, the code is no longer offered on new lines; documents already using it keep it.",
+                             "<b>Activo</b>: desmarcado, el código ya no se propone en las líneas nuevas; los documentos que ya lo usan lo conservan.") & "</li></ul>")
+        sb.Append("<p>" & T("Cliquez sur <b>Enregistrer le code</b> pour garder ces changements.", "Click <b>Save the code</b> to keep these changes.", "Haga clic en <b>Guardar el código</b> para conservar estos cambios.") & "</p>")
+
+        sb.Append("<h4>" & H(T("2. Les composantes", "2. The components", "2. Los componentes")) & "</h4><p>" & T(
+            "Une <b>composante</b> est une taxe à l'intérieur du code. « TPS/TVQ » a deux composantes : la TPS (5 %) et la TVQ (9,975 %). Un code sans taxe (exonéré, détaxé, hors champ) n'en a aucune, ou une à 0 %.",
+            "A <b>component</b> is one tax inside the code. ""GST/QST"" has two components: GST (5%) and QST (9.975%). A code without tax (exempt, zero-rated, out of scope) has none, or one at 0%.",
+            "Un <b>componente</b> es un impuesto dentro del código. «TPS/TVQ» tiene dos componentes: la TPS (5 %) y la TVQ (9,975 %). Un código sin impuesto (exento, tasa cero, fuera de alcance) no tiene ninguno, o uno al 0 %.") & "</p><ul>")
+        sb.Append("<li>" & T("<b>Taxe</b> : TPS ou TVH (colonne TPS des factures), TVQ ou TVP (colonne TVQ).",
+                             "<b>Tax</b>: GST or HST (GST column of invoices), QST or PST (QST column).",
+                             "<b>Impuesto</b>: TPS o TVH (columna TPS de las facturas), TVQ o TVP (columna TVQ).") & "</li>")
+        sb.Append("<li>" & T("<b>Organisme</b> : à qui la taxe est remise — ARC (fédéral) ou RQ (Revenu Québec). Il sert au rapport de taxes.",
+                             "<b>Agency</b>: who the tax is remitted to — CRA (federal) or RQ (Revenu Québec). It is used by the tax report.",
+                             "<b>Organismo</b>: a quién se remite el impuesto — ARC (federal) o RQ (Revenu Québec). Sirve para el informe de impuestos.") & "</li>")
+        sb.Append("<li>" & T("<b>Compte ventes</b> : le compte du plan comptable où va la taxe perçue sur vos ventes (une dette, par exemple 2200). <b>Compte achats</b> : le compte où va la taxe payée sur vos achats, à récupérer (par exemple 1450).",
+                             "<b>Sales account</b>: the chart-of-accounts account that receives the tax collected on your sales (a liability, for example 2200). <b>Purchases account</b>: the account that receives the tax paid on your purchases, to recover (for example 1450).",
+                             "<b>Cuenta ventas</b>: la cuenta del plan contable donde va el impuesto cobrado en sus ventas (una deuda, por ejemplo 2200). <b>Cuenta compras</b>: la cuenta donde va el impuesto pagado en sus compras, a recuperar (por ejemplo 1450).") & "</li>")
+        sb.Append("<li>" & T("<b>Récupérable %</b> : la part de la taxe payée sur un achat que vous récupérez (crédit ou remboursement de taxe). 100 % en général ; 50 % pour les repas et frais de représentation. La part non récupérable s'ajoute à la dépense.",
+                             "<b>Recoverable %</b>: the share of the tax paid on a purchase that you recover (input tax credit or refund). Usually 100%; 50% for meals and entertainment. The non-recoverable share is added to the expense.",
+                             "<b>Recuperable %</b>: la parte del impuesto pagado en una compra que usted recupera (crédito o reembolso de impuesto). En general 100 %; 50 % para comidas y gastos de representación. La parte no recuperable se suma al gasto.") & "</li>")
+        sb.Append("<li>" & T("<b>Enregistrer</b> garde les paramètres de la composante ; <b>Retirer</b> enlève la composante et tout son historique de taux.",
+                             "<b>Save</b> keeps the component's settings; <b>Remove</b> takes away the component and its whole rate history.",
+                             "<b>Guardar</b> conserva los parámetros del componente; <b>Retirar</b> quita el componente y todo su historial de tasas.") & "</li></ul>")
+
+        sb.Append("<h4>" & H(T("3. Les taux et leur date effective", "3. Rates and their effective date", "3. Las tasas y su fecha efectiva")) & "</h4><p>" & T(
+            "Chaque composante garde l'<b>historique de ses taux</b>. Un document (facture, soumission, reçu) prend toujours le taux <b>en vigueur à sa date</b> : une facture de 2025 garde l'ancien taux même après un changement.",
+            "Each component keeps the <b>history of its rates</b>. A document (invoice, quote, receipt) always takes the rate <b>in effect on its date</b>: a 2025 invoice keeps the old rate even after a change.",
+            "Cada componente conserva el <b>historial de sus tasas</b>. Un documento (factura, cotización, recibo) siempre toma la tasa <b>vigente en su fecha</b>: una factura de 2025 conserva la tasa anterior incluso después de un cambio.") & "</p><ul>")
+        sb.Append("<li>" & T("<b>Le taux change</b> (par exemple la TPS passe à 6 % le 2027-07-01) : saisissez 6 dans « Nouveau taux % », la date 2027-07-01, puis <b>Ajouter le taux</b>. L'ancien taux reste ; le nouveau est « à venir », puis « en vigueur » le jour venu.",
+                             "<b>The rate changes</b> (for example GST goes to 6% on 2027-07-01): enter 6 in ""New rate %"", the date 2027-07-01, then <b>Add the rate</b>. The old rate stays; the new one is ""upcoming"", then ""in effect"" on the day.",
+                             "<b>La tasa cambia</b> (por ejemplo la TPS pasa al 6 % el 2027-07-01): ingrese 6 en «Nueva tasa %», la fecha 2027-07-01 y luego <b>Agregar la tasa</b>. La tasa anterior se conserva; la nueva queda «próxima» y luego «vigente» ese día.") & "</li>")
+        sb.Append("<li>" & T("<b>Une erreur de saisie</b> : ajoutez le bon taux à la <b>même date</b> ; il remplace celui de cette date.",
+                             "<b>An entry error</b>: add the right rate on the <b>same date</b>; it replaces the one of that date.",
+                             "<b>Un error de captura</b>: agregue la tasa correcta en la <b>misma fecha</b>; reemplaza la de esa fecha.") & "</li>")
+        sb.Append("<li>" & T("<b>✕</b> retire un taux de l'historique : seulement pour une erreur, car les documents de sa période l'utilisent. Une composante garde toujours au moins un taux.",
+                             "<b>✕</b> removes a rate from the history: only for an error, since documents of its period use it. A component always keeps at least one rate.",
+                             "<b>✕</b> retira una tasa del historial: solo para un error, ya que los documentos de su período la usan. Un componente siempre conserva al menos una tasa.") & "</li></ul>")
+
+        sb.Append("<h4>" & H(T("4. Ajouter une composante", "4. Add a component", "4. Agregar un componente")) & "</h4><p>" & T(
+            "En bas de la fenêtre : le nom, la taxe, l'organisme, les comptes, la part récupérable, puis le premier taux et sa date effective, et <b>Ajouter</b>.",
+            "At the bottom of the window: the name, tax, agency, accounts, recoverable share, then the first rate and its effective date, and <b>Add</b>.",
+            "Al pie de la ventana: el nombre, el impuesto, el organismo, las cuentas, la parte recuperable, luego la primera tasa y su fecha efectiva, y <b>Agregar</b>.") & "</p>")
+
+        sb.Append("<h4>" & H(T("Bon à savoir", "Good to know", "Bueno saber")) & "</h4><ul>")
+        sb.Append("<li>" & T("Dans un champ, la touche Entrée déclenche le bouton de son bloc (enregistrer le code, la composante ou ajouter le taux).",
+                             "In a field, the Enter key triggers its block's button (save the code, the component or add the rate).",
+                             "En un campo, la tecla Intro activa el botón de su bloque (guardar el código, el componente o agregar la tasa).") & "</li>")
+        sb.Append("<li>" & T("Après chaque enregistrement, la fenêtre se rouvre sur le même code. Fermer, ✕ ou Échap la ferment ; un clic à côté ne la ferme pas.",
+                             "After each save, the window reopens on the same code. Close, ✕ or Esc close it; a click outside does not.",
+                             "Tras cada guardado, la ventana se vuelve a abrir en el mismo código. Cerrar, ✕ o Esc la cierran; un clic fuera no la cierra.") & "</li>")
+        sb.Append("<li>" & T("Un code qui ne sert dans aucune facture ni soumission peut être supprimé par la poubelle de la liste ; sinon, décochez « Actif ».",
+                             "A code not used on any invoice or quote can be deleted with the list's trash can; otherwise, untick ""Active"".",
+                             "Un código que no se usa en ninguna factura ni cotización se puede eliminar con la papelera de la lista; si no, desmarque «Activo».") & "</li></ul>")
+        sb.Append("</div></details>")
         Return sb.ToString()
     End Function
 
