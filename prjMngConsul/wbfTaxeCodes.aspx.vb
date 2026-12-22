@@ -126,6 +126,17 @@ Public Class wbfTaxeCodes
                     ok = T("Taux retiré.", "Rate removed.", "Tasa retirada.")
                 End If
 
+            ElseIf act.StartsWith("delcode:") Then
+                ' T560 : supprimer un code qui ne sert nulle part
+                Dim id As Integer : Integer.TryParse(act.Substring(8), id)
+                Dim r As DataRow = Ligne("s1182DeleteTaxeCode", P("@CompanyGUID", Company), P("@Id", id))
+                If Txt(r, "Erreur") = "EN_USAGE" Then
+                    err = String.Format(T("Ce code sert dans {0} ligne(s) de facture ou de soumission : il ne peut pas être supprimé. Décochez plutôt « Actif ».", "This code is used on {0} invoice or quote line(s): it cannot be deleted. Untick ""Active"" instead.", "Este código se usa en {0} línea(s) de factura o cotización: no se puede eliminar. Desmarque mejor «Activo»."), Ent(r, "NbUtilisations"))
+                Else
+                    If _sel = id Then _sel = 0
+                    ok = T("Code supprimé.", "Code deleted.", "Código eliminado.")
+                End If
+
             ElseIf act.StartsWith("delcomp:") Then
                 Dim id As Integer : Integer.TryParse(act.Substring(8), id)
                 Ligne("s1172DeleteTaxeComposante", P("@CompanyGUID", Company), P("@Id", id))
@@ -155,8 +166,8 @@ Public Class wbfTaxeCodes
                                              "No tax code for this company. Create the base codes (GST, QST, GST/QST, HST, zero-rated, exempt, out of scope) or bring QuickBooks' codes over in step 9 of the import.",
                                              "Ningún código de impuesto para esta compañía. Cree los códigos base (TPS, TVQ, TPS/TVQ, TVH, tasa cero, exento, fuera de alcance) o traiga los de QuickBooks en el paso 9 de la importación.") &
                       "<br /><br /><button type='submit' class='btn primaire' name='act' value='base'>" & H(T("Créer les codes de base", "Create the base codes", "Crear los códigos base")) & "</button>" &
-                      " <a class='btn' href='wbfTaxeCodes.aspx?nouveau=1'>" & H(T("Nouveau code", "New code", "Nuevo código")) & "</a></div>")
-            If _nouveau Then sb.Append("<div style='margin-top:14px'>" & FicheCode(Nothing) & "</div>")
+                      " <button type='button' class='btn' onclick='tcEditer(null)'>" & H(T("Nouveau code", "New code", "Nuevo código")) & "</button></div>")
+            sb.Append(FenetreCode())
             litContenu.Text = sb.ToString()
             Return
         End If
@@ -170,11 +181,11 @@ Public Class wbfTaxeCodes
                   Bloc(T("Codes actifs", "Active codes", "Códigos activos"), actifs.ToString(), "") &
                   Bloc(T("À compléter", "To complete", "Por completar"), aCompleter.ToString(), If(aCompleter > 0, "mi", "")) &
                   Bloc(T("Inactifs", "Inactive", "Inactivos"), inactifs.ToString(), "") &
-                  "<span class='esp'></span><a class='btn' href='wbfTaxeCodes.aspx?nouveau=1'>+ " & H(T("Nouveau code", "New code", "Nuevo código")) & "</a></div>")
+                  "<span class='esp'></span><button type='button' class='btn' onclick='tcEditer(null)'>+ " & H(T("Nouveau code", "New code", "Nuevo código")) & "</button></div>")
 
         ' --- la liste des codes
         sb.Append("<div class='tc-grille'><div><table class='tc'><thead><tr><th>" & H(T("Code", "Code", "Código")) & "</th><th>" &
-                  H(T("Composantes aujourd'hui", "Components today", "Componentes hoy")) & "</th><th class='n'>" & H(T("Total", "Total", "Total")) & "</th></tr></thead><tbody>")
+                  H(T("Composantes aujourd'hui", "Components today", "Componentes hoy")) & "</th><th class='n'>" & H(T("Total", "Total", "Total")) & "</th><th class='act'></th></tr></thead><tbody>")
         For Each r As DataRow In codes.Rows
             Dim id As Integer = Ent(r, "Id")
             Dim cls As String = If(id = _sel AndAlso Not _nouveau, "choisi", "") & If(CBool(r("Actif")), "", " inactif")
@@ -188,47 +199,82 @@ Public Class wbfTaxeCodes
                       If(CBool(r("Actif")) AndAlso CBool(r("ACompleter")), Etiq(T("À compléter", "To complete", "Por completar"), "act"), "") &
                       If(Txt(r, "Origine") = "QBO", Etiq("QuickBooks", "bleu"), "") & "</span></td><td>" &
                       If(parts.Count = 0, "<span class='fil'>" & H(T("aucune composante", "no component", "ningún componente")) & "</span>", String.Join(" + ", parts)) &
-                      "</td><td class='n'>" & If(IsDBNull(r("TauxTotal")), "—", Pct(r("TauxTotal")) & " %") & "</td></tr>")
+                      "</td><td class='n'>" & If(IsDBNull(r("TauxTotal")), "—", Pct(r("TauxTotal")) & " %") & "</td><td class='act'>" & Actions(r) & "</td></tr>")
         Next
         sb.Append("</tbody></table></div><div>")
 
         ' --- la fiche du code choisi
-        If _nouveau Then
-            sb.Append(FicheCode(Nothing))
-        Else
-            Dim choisi() As DataRow = codes.Select("Id = " & _sel)
+        Dim choisi() As DataRow = codes.Select("Id = " & _sel)
+        If True Then
             If choisi.Length = 0 Then
                 sb.Append("<div class='rien'>" & H(T("Choisissez un code dans la liste pour voir ses composantes et l'historique de ses taux.", "Choose a code in the list to see its components and the history of its rates.", "Elija un código de la lista para ver sus componentes y el historial de sus tasas.")) & "</div>")
             Else
-                sb.Append(FicheCode(choisi(0)))
+                sb.Append(EnteteCode(choisi(0)))
                 sb.Append(Composantes(choisi(0), compos.Select("TaxeCodeId = " & _sel, "Ordre ASC"), taux))
             End If
         End If
         sb.Append("</div></div>")
+        sb.Append(FenetreCode())
         litContenu.Text = sb.ToString()
     End Sub
 
-    Private Function FicheCode(r As DataRow) As String
-        Dim id As Integer = If(r Is Nothing, 0, Ent(r, "Id"))
+    ''' <summary>T560 : crayon (modifier dans la fenêtre) et poubelle (seulement si le code ne sert nulle part).</summary>
+    Private Function Actions(r As DataRow) As String
+        Dim id As Integer = Ent(r, "Id")
+        Dim s As String = "<button type='button' class='ico-btn' title='" & H(T("Modifier le code", "Edit the code", "Modificar el código")) & "' onclick='tcEditer(this)'" &
+                          " data-id='" & id & "' data-nom='" & H(Txt(r, "Nom")) & "' data-desc='" & H(Txt(r, "Description")) & "'" &
+                          " data-genre='" & H(Txt(r, "Genre")) & "' data-usage='" & H(Txt(r, "Usage")) & "' data-actif='" & If(CBool(r("Actif")), "1", "0") & "'>" & ICO_CRAYON & "</button>"
+        If Ent(r, "NbUtilisations") = 0 Then
+            s &= "<button type='submit' class='ico-btn rouge' name='act' value='delcode:" & id & "' title='" & H(T("Supprimer le code (il ne sert nulle part)", "Delete the code (it is not used anywhere)", "Eliminar el código (no se usa en ninguna parte)")) & "'" &
+                 " onclick=""if (!appConfirmClic(this, '" & JsTxt(String.Format(T("Supprimer le code « {0} », ses composantes et l'historique de ses taux ? Il ne sert dans aucune facture ni soumission.", "Delete the code ""{0}"", its components and the history of its rates? It is not used on any invoice or quote.", "¿Eliminar el código «{0}», sus componentes y el historial de sus tasas? No se usa en ninguna factura ni cotización."), Txt(r, "Nom"))) & "')) { return false; }"">" & ICO_POUBELLE & "</button>"
+        Else
+            s &= "<span class='ico-btn vide' title='" & H(String.Format(T("Utilisé dans {0} ligne(s) : ne peut pas être supprimé", "Used on {0} line(s): cannot be deleted", "Usado en {0} línea(s): no se puede eliminar"), Ent(r, "NbUtilisations"))) & "'></span>"
+        End If
+        Return s
+    End Function
+
+    Private Const ICO_CRAYON As String = "<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 20h9'/><path d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/></svg>"
+    Private Const ICO_POUBELLE As String = "<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 6h18'/><path d='M8 6V4h8v2'/><path d='M19 6l-1 14H6L5 6'/><path d='M10 11v6M14 11v6'/></svg>"
+
+    ''' <summary>En-tête du code choisi (volet de droite) : nom, étiquettes et crayon.</summary>
+    Private Function EnteteCode(r As DataRow) As String
         Dim sb As New StringBuilder()
-        sb.Append("<div class='carte'><h2>" & H(If(r Is Nothing, T("Nouveau code de taxe", "New tax code", "Nuevo código de impuesto"), Txt(r, "Nom"))) & "</h2>")
-        sb.Append("<input type='hidden' name='code_id' value='" & id & "' /><div class='champs'>")
-        sb.Append(Champ(T("Nom", "Name", "Nombre"), "<input type='text' class='nom' name='code_nom' maxlength='200' value='" & H(If(r Is Nothing, "", Txt(r, "Nom"))) & "' />"))
-        sb.Append(ChampLarge(T("Description", "Description", "Descripción"), "<input type='text' class='desc' name='code_desc' maxlength='500' value='" & H(If(r Is Nothing, "", Txt(r, "Description"))) & "' />"))
-        sb.Append(Champ(T("Genre", "Kind", "Tipo"), Liste("code_genre", If(r Is Nothing, "TAXABLE", Txt(r, "Genre")),
-                        {"TAXABLE", "DETAXE", "EXONERE", "HORS_CHAMP", "REDRESSEMENT"}, AddressOf LibGenre)))
-        sb.Append(Champ(T("Usage", "Use", "Uso"), Liste("code_usage", If(r Is Nothing, "LES_DEUX", Txt(r, "Usage")),
-                        {"LES_DEUX", "VENTE", "ACHAT"}, AddressOf LibUsage)))
-        sb.Append("<div class='champ coche'><label style='margin:0'><input type='checkbox' name='code_actif' value='1'" &
-                  If(r Is Nothing OrElse CBool(r("Actif")), " checked", "") & " /> " & H(T("Actif", "Active", "Activo")) & "</label></div>")
-        sb.Append("<div class='champ'><button type='submit' class='btn primaire' name='act' value='code:save'>" & H(T("Enregistrer le code", "Save the code", "Guardar el código")) & "</button></div>")
-        sb.Append("</div>")
-        If r IsNot Nothing AndAlso Txt(r, "Origine") = "QBO" Then
+        sb.Append("<div class='carte'><div class='tete-code'><h2>" & H(Txt(r, "Nom")) & "</h2><span class='esp'></span>" & Actions(r) & "</div>")
+        sb.Append("<div class='fil-code'>" & Etiq(LibGenre(Txt(r, "Genre")), "gris") & Etiq(LibUsage(Txt(r, "Usage")), "gris") &
+                  If(CBool(r("Actif")), "", Etiq(T("Inactif", "Inactive", "Inactivo"), "gris")) &
+                  If(Txt(r, "Origine") = "QBO", Etiq("QuickBooks", "bleu"), "") & "</div>")
+        If Txt(r, "Description") <> "" Then sb.Append("<p class='aide' style='margin:6px 0 0'>" & H(Txt(r, "Description")) & "</p>")
+        If Txt(r, "Origine") = "QBO" Then
             sb.Append("<p class='aide' style='margin:8px 0 0'>" & H(T("Versé depuis QuickBooks à l'étape 9 de l'importation. QuickBooks ne transmet pas la date de ses taux : le premier taux reçoit sa date de départ connue (TPS 5 % : 2008-01-01, TVQ 9,975 % : 2013-01-01, TVH 13 % : 2010-07-01), sinon 2000-01-01.",
                                                                        "Brought over from QuickBooks in step 9 of the import. QuickBooks does not send the date of its rates: the first rate gets its known start date (GST 5%: 2008-01-01, QST 9.975%: 2013-01-01, HST 13%: 2010-07-01), otherwise 2000-01-01.",
                                                                        "Traído de QuickBooks en el paso 9 de la importación. QuickBooks no transmite la fecha de sus tasas: la primera tasa recibe su fecha de inicio conocida (TPS 5 %: 2008-01-01, TVQ 9,975 %: 2013-01-01, TVH 13 %: 2010-07-01), si no 2000-01-01.")) & "</p>")
         End If
         sb.Append("</div>")
+        Return sb.ToString()
+    End Function
+
+    ''' <summary>
+    ''' T560 : la fenêtre (popup) de modification d'un code, remplie par tcEditer() à partir
+    ''' des data-* du crayon ; vide pour un nouveau code. Elle ne se ferme pas sur un clic à côté.
+    ''' </summary>
+    Private Function FenetreCode() As String
+        Dim sb As New StringBuilder()
+        sb.Append("<div id='tcFond' class='tc-fond' data-auto='" & If(_nouveau, "1", "0") & "'" &
+                  " data-titre-nouveau='" & H(T("Nouveau code de taxe", "New tax code", "Nuevo código de impuesto")) & "'" &
+                  " data-titre-modif='" & H(T("Modifier le code de taxe", "Edit the tax code", "Modificar el código de impuesto")) & "'>" &
+                  "<div class='tc-fen' role='dialog' aria-modal='true' aria-labelledby='tcFenTitre'>" &
+                  "<div class='tc-fen-tete'><h2 id='tcFenTitre'></h2><button type='button' class='ico-btn' onclick='tcFermer()' title='" & H(T("Fermer", "Close", "Cerrar")) & "'>✕</button></div>")
+        sb.Append("<input type='hidden' name='code_id' id='tcId' value='0' /><div class='champs'>")
+        sb.Append(Champ(T("Nom", "Name", "Nombre"), "<input type='text' class='nom' name='code_nom' id='tcNom' maxlength='200' />"))
+        sb.Append(ChampLarge(T("Description", "Description", "Descripción"), "<input type='text' class='desc' name='code_desc' id='tcDesc' maxlength='500' />"))
+        sb.Append("</div><div class='champs' style='margin-top:10px'>")
+        sb.Append(Champ(T("Genre", "Kind", "Tipo"), Liste("code_genre", "TAXABLE", {"TAXABLE", "DETAXE", "EXONERE", "HORS_CHAMP", "REDRESSEMENT"}, AddressOf LibGenre).Replace("<select ", "<select id='tcGenre' ")))
+        sb.Append(Champ(T("Usage", "Use", "Uso"), Liste("code_usage", "LES_DEUX", {"LES_DEUX", "VENTE", "ACHAT"}, AddressOf LibUsage).Replace("<select ", "<select id='tcUsage' ")))
+        sb.Append("<div class='champ coche'><label style='margin:0'><input type='checkbox' name='code_actif' id='tcActif' value='1' checked /> " & H(T("Actif", "Active", "Activo")) & "</label></div>")
+        sb.Append("</div><p class='aide' style='margin:10px 0 0'>" & H(T("Les composantes (TPS, TVQ…) et leurs taux se gèrent dans le volet de droite, sous le code.", "Components (GST, QST…) and their rates are managed in the right-hand panel, under the code.", "Los componentes (TPS, TVQ…) y sus tasas se gestionan en el panel derecho, bajo el código.")) & "</p>")
+        sb.Append("<div class='tc-fen-pied'><button type='button' class='btn' onclick='tcFermer()'>" & H(T("Annuler", "Cancel", "Cancelar")) & "</button>" &
+                  "<button type='submit' class='btn primaire' name='act' value='code:save'>" & H(T("Enregistrer le code", "Save the code", "Guardar el código")) & "</button></div>")
+        sb.Append("</div></div>")
         Return sb.ToString()
     End Function
 

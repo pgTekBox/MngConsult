@@ -509,7 +509,9 @@
                 <ul>
                     <li>En haut : le nombre de codes actifs, à compléter et inactifs, et <kbd>+ Nouveau code</kbd>.</li>
                     <li>À gauche, la liste : le nom du code, son genre (taxable, détaxé, exonéré, hors champ, redressement), son usage (ventes, achats ou les deux), les composantes avec leur taux d’aujourd’hui et le total. L’étiquette « À compléter » marque un code taxable actif qui n’a aucun taux ; « QuickBooks » marque un code versé depuis l’importation.</li>
-                    <li>À droite, la fiche du code choisi : nom, description, genre, usage, actif, et <kbd>Enregistrer le code</kbd>.</li>
+                    <li>Au bout de chaque ligne de la liste (et à côté du nom du code choisi, à droite) : le <strong>crayon</strong> ouvre une fenêtre pour modifier le code (nom, description, genre, usage, actif), puis <kbd>Enregistrer le code</kbd> ; <kbd>Annuler</kbd> ou Échap la ferme sans rien changer. <kbd>+ Nouveau code</kbd> ouvre la même fenêtre, vide.</li>
+                    <li>La <strong>poubelle</strong> n’apparaît que sur un code qui ne sert nulle part (aucune ligne de facture ni de soumission) : elle supprime le code, ses composantes et l’historique de ses taux, après confirmation. Un code déjà utilisé ne peut pas être supprimé : décochez « Actif » pour le retirer des listes.</li>
+                    <li>À droite, le code choisi : son nom, ses étiquettes et sa description.</li>
                     <li>Sous la fiche, chaque composante : nom, taxe, organisme (ARC, RQ…), compte des ventes (taxe à payer, par exemple 2200), compte des achats (taxe à recevoir, par exemple 1450), part récupérable sur les achats, <kbd>Enregistrer</kbd> et <kbd>Retirer</kbd>. Puis l’historique des taux, du plus récent au plus ancien : « en vigueur », « à venir » ou « ancien ». Puis le formulaire <kbd>Ajouter le taux</kbd> (nouveau taux, date effective, note).</li>
                     <li>En bas, <kbd>Ajouter une composante</kbd> : nom, taxe, organisme, comptes, part récupérable, premier taux et sa date effective.</li>
                 </ul>
@@ -532,6 +534,7 @@
                     <li>« Saisissez un taux entre 0 et 100 et sa date effective. » : le taux est vide, hors limites ou la date manque.</li>
                     <li>« Une composante garde au moins un taux : retirez plutôt la composante. » : vous tentiez de retirer le dernier taux.</li>
                     <li>« Un autre code porte déjà ce nom. » : deux codes ne peuvent pas avoir le même nom.</li>
+                    <li>« Ce code sert dans … ligne(s) de facture ou de soumission : il ne peut pas être supprimé. » : il a été utilisé entre-temps ; décochez « Actif » à la place.</li>
                 </ul>
             </section>
 
@@ -1247,7 +1250,9 @@
                 <ul>
                     <li>At the top: the number of active, to-complete and inactive codes, and <kbd>+ New code</kbd>.</li>
                     <li>On the left, the list: the code name, its kind (taxable, zero-rated, exempt, out of scope, adjustment), its use (sales, purchases or both), the components with today’s rate and the total. The “To complete” tag marks an active taxable code with no rate; “QuickBooks” marks a code brought over by the import.</li>
-                    <li>On the right, the selected code: name, description, kind, use, active, and <kbd>Save the code</kbd>.</li>
+                    <li>At the end of each line of the list (and next to the selected code’s name, on the right): the <strong>pencil</strong> opens a window to edit the code (name, description, kind, use, active), then <kbd>Save the code</kbd>; <kbd>Cancel</kbd> or Esc closes it without changing anything. <kbd>+ New code</kbd> opens the same window, empty.</li>
+                    <li>The <strong>trash can</strong> only appears on a code that is not used anywhere (no invoice or quote line): it deletes the code, its components and the history of its rates, after confirmation. A code already used cannot be deleted: untick “Active” to take it out of the lists.</li>
+                    <li>On the right, the selected code: its name, tags and description.</li>
                     <li>Below, each component: name, tax, agency (CRA, RQ…), sales account (tax payable, for example 2200), purchases account (tax receivable, for example 1450), recoverable share on purchases, <kbd>Save</kbd> and <kbd>Remove</kbd>. Then the rate history, newest first: “in effect”, “upcoming” or “previous”. Then the <kbd>Add the rate</kbd> form (new rate, effective date, note).</li>
                     <li>At the bottom, <kbd>Add a component</kbd>: name, tax, agency, accounts, recoverable share, first rate and its effective date.</li>
                 </ul>
@@ -1270,6 +1275,7 @@
                     <li>“Enter a rate between 0 and 100 and its effective date.”: the rate is empty, out of range or the date is missing.</li>
                     <li>“A component keeps at least one rate: remove the component instead.”: you tried to remove the last rate.</li>
                     <li>“Another code already has this name.”: two codes cannot share a name.</li>
+                    <li>“This code is used on … invoice or quote line(s): it cannot be deleted.”: it was used in the meantime; untick “Active” instead.</li>
                 </ul>
             </section>
 
@@ -1985,7 +1991,9 @@
                 <ul>
                     <li>Arriba: el número de códigos activos, por completar e inactivos, y <kbd>+ Nuevo código</kbd>.</li>
                     <li>A la izquierda, la lista: el nombre del código, su tipo (gravable, tasa cero, exento, fuera de alcance, ajuste), su uso (ventas, compras o ambos), los componentes con la tasa de hoy y el total. La etiqueta «Por completar» marca un código gravable activo sin tasa; «QuickBooks» marca un código traído por la importación.</li>
-                    <li>A la derecha, la ficha del código elegido: nombre, descripción, tipo, uso, activo, y <kbd>Guardar el código</kbd>.</li>
+                    <li>Al final de cada línea de la lista (y junto al nombre del código elegido, a la derecha): el <strong>lápiz</strong> abre una ventana para modificar el código (nombre, descripción, tipo, uso, activo), luego <kbd>Guardar el código</kbd>; <kbd>Cancelar</kbd> o Esc la cierra sin cambiar nada. <kbd>+ Nuevo código</kbd> abre la misma ventana, vacía.</li>
+                    <li>La <strong>papelera</strong> solo aparece en un código que no se usa en ninguna parte (ninguna línea de factura ni de cotización): elimina el código, sus componentes y el historial de sus tasas, tras confirmación. Un código ya usado no se puede eliminar: desmarque «Activo» para quitarlo de las listas.</li>
+                    <li>A la derecha, el código elegido: su nombre, sus etiquetas y su descripción.</li>
                     <li>Debajo, cada componente: nombre, impuesto, organismo (ARC, RQ…), cuenta de ventas (impuesto por pagar, por ejemplo 2200), cuenta de compras (impuesto por cobrar, por ejemplo 1450), parte recuperable en las compras, <kbd>Guardar</kbd> y <kbd>Retirar</kbd>. Luego el historial de tasas, de la más reciente a la más antigua: «vigente», «próxima» o «anterior». Luego el formulario <kbd>Agregar la tasa</kbd> (nueva tasa, fecha efectiva, nota).</li>
                     <li>Abajo, <kbd>Agregar un componente</kbd>: nombre, impuesto, organismo, cuentas, parte recuperable, primera tasa y su fecha efectiva.</li>
                 </ul>
@@ -2008,6 +2016,7 @@
                     <li>«Ingrese una tasa entre 0 y 100 y su fecha efectiva.»: la tasa está vacía, fuera de límites o falta la fecha.</li>
                     <li>«Un componente conserva al menos una tasa: retire mejor el componente.»: intentó retirar la última tasa.</li>
                     <li>«Otro código ya tiene este nombre.»: dos códigos no pueden tener el mismo nombre.</li>
+                    <li>«Este código se usa en … línea(s) de factura o cotización: no se puede eliminar.»: se usó mientras tanto; desmarque «Activo» en su lugar.</li>
                 </ul>
             </section>
 

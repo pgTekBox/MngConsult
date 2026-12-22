@@ -79,6 +79,26 @@
     .msg.ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46 }
     .msg.err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b }
     .rien { border: 1px dashed #cbd5e1; border-radius: 12px; padding: 22px; text-align: center; color: #44536E; font-size: 13.5px; background: #fff; line-height: 1.7 }
+    /* T560 : crayon / poubelle et fenêtre de modification */
+    table.tc th.act, table.tc td.act { width: 64px; text-align: right; white-space: nowrap }
+    .ico-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; border: 1px solid transparent;
+               background: transparent; color: #1B4F9C; cursor: pointer; padding: 0; vertical-align: middle }
+    .ico-btn:hover { background: #EEF3FB; border-color: #D5DDE8 }
+    .ico-btn.rouge { color: #b91c1c }
+    .ico-btn.rouge:hover { background: #fef2f2; border-color: #fecaca }
+    .ico-btn.vide { cursor: default }
+    .ico-btn.vide:hover { background: transparent; border-color: transparent }
+    .tete-code { display: flex; align-items: center; gap: 8px }
+    .tete-code h2 { margin: 0 }
+    .tete-code .esp { flex: 1 }
+    .fil-code { margin-top: 4px }
+    .tc-fond { display: none; position: fixed; inset: 0; background: rgba(14,31,61,.45); z-index: 5000; align-items: flex-start; justify-content: center; padding-top: 9vh }
+    .tc-fond.ouvert { display: flex }
+    .tc-fen { background: #fff; border-radius: 14px; width: min(640px, 94vw); box-shadow: 0 20px 50px rgba(14,31,61,.25); padding: 16px 18px }
+    .tc-fen-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px }
+    .tc-fen-tete h2 { font-size: 16px; font-weight: 800; margin: 0; color: #0E1F3D }
+    .tc-fen-pied { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; border-top: 1px solid #f1f5f9; padding-top: 12px }
+    .tc-fen .champ.large { flex: 1 1 100% }
 </style>
 </asp:Content>
 
@@ -96,4 +116,30 @@
     <asp:Literal ID="litMsg" runat="server" />
     <asp:Literal ID="litContenu" runat="server" />
 </div>
+<script>
+    // T560 : fenêtre de modification d'un code de taxe (crayon) ; null = nouveau code
+    function tcEditer(btn) {
+        var fond = document.getElementById('tcFond');
+        var d = btn ? btn.dataset : { id: '0', nom: '', desc: '', genre: 'TAXABLE', usage: 'LES_DEUX', actif: '1' };
+        document.getElementById('tcFenTitre').textContent = btn ? fond.getAttribute('data-titre-modif') : fond.getAttribute('data-titre-nouveau');
+        document.getElementById('tcId').value = d.id;
+        document.getElementById('tcNom').value = d.nom;
+        document.getElementById('tcDesc').value = d.desc;
+        document.getElementById('tcGenre').value = d.genre;
+        document.getElementById('tcUsage').value = d.usage;
+        document.getElementById('tcActif').checked = d.actif === '1';
+        fond.classList.add('ouvert');
+        setTimeout(function () { document.getElementById('tcNom').focus(); }, 30);
+    }
+    function tcFermer() { document.getElementById('tcFond').classList.remove('ouvert'); }
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tcFermer(); });
+    document.addEventListener('DOMContentLoaded', function () {
+        var f = document.getElementById('tcFond');
+        if (f && f.getAttribute('data-auto') === '1') tcEditer(null);
+        // Entrée dans la fenêtre = Enregistrer le code (pas le premier bouton de la page)
+        if (f) f.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); f.querySelector("button[value='code:save']").click(); }
+        });
+    });
+</script>
 </asp:Content>
