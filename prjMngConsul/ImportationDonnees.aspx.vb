@@ -1872,7 +1872,7 @@ Public Class ImportationDonnees
             Case "A_CREER" : r = {T("À créer", "To create", "Por crear"), "act"}
             Case "A_DECIDER" : r = {T("À décider", "To decide", "Por decidir"), "act"}
             Case "INSCRIT_FICHE" : r = {T("Inscrit dans 60secondes", "Recorded in 60secondes", "Registrado en 60secondes"), "ok"}
-            Case "SANS_CHAMP" : r = {T("Aucun champ dans 60secondes", "No field in 60secondes", "Ningún campo en 60secondes"), ""}
+            Case "SANS_CHAMP" : r = {T("Non repris : inutile dans 60secondes", "Not brought over: not needed in 60secondes", "No retomado: innecesario en 60secondes"), ""}
             Case "A_INSCRIRE" : r = {T("À inscrire", "To record", "Por registrar"), "act"}
             Case "A_VERIFIER" : r = {T("À vérifier", "To check", "Por verificar"), "act"}
             Case "NON_COMPTA" : r = {T("Non comptabilisé", "Not posted", "No contabilizado"), "act"}
