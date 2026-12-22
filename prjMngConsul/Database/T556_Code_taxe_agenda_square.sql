@@ -294,10 +294,11 @@ BEGIN
             INSERT @Codes SELECT f.[Id], f.Statut, f.T1, f.T2,
                                  CASE WHEN f.[Actif] = 1 AND f.UsageOk = 1 AND f.NbTaux > 0 THEN 1 ELSE 0 END, f.Defaut
                             FROM dbo.f1178CodesTaxeDoc(@CompanyGUID, @PartyGUID, @dDoc, 1) f;
-            DECLARE @CodeTx INT = (SELECT TOP 1 Id FROM @Codes
+            DECLARE @CodeTx INT = (SELECT TOP 1 cx.Id FROM @Codes cx
                                     WHERE Statut = 'TAXABLE' AND Ok = 1 AND @R1 IS NOT NULL AND @R2 IS NOT NULL
                                       AND ABS(T1 - @R1) < 0.5 AND ABS(T2 - @R2) < 0.5
-                                    ORDER BY ABS(T1 - @R1) + ABS(T2 - @R2), Id);
+                                    ORDER BY ABS(T1 - @R1) + ABS(T2 - @R2), Defaut DESC,
+                               CASE WHEN EXISTS (SELECT 1 FROM dbo.T553TaxeComposante pc WHERE pc.[TaxeCodeId] = cx.Id AND pc.[PartRecuperable] < 100) THEN 1 ELSE 0 END, cx.Id);
             IF @CodeTx IS NULL SET @CodeTx = (SELECT TOP 1 Id FROM @Codes WHERE Statut = 'TAXABLE' AND Defaut = 1);
             DECLARE @CodeEx INT = (SELECT TOP 1 Id FROM @Codes WHERE Statut = 'EXEMPT' AND Defaut = 1);
             UPDATE l SET l.TaxeCodeId = CASE WHEN l.TaxeStatus = @TaxableId THEN @CodeTx ELSE @CodeEx END
