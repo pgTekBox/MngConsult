@@ -334,6 +334,7 @@ Public Class ImportationDonnees
                 Case "creerFactures" : res = CreerFactures()
                 Case "comptabiliser" : res = ComptabiliserRestes()
                 Case "nonCompta" : res = ListeNonComptabilises()
+                Case "donnees" : res = DonneesCarte(Convert.ToString(Request.Form("k")))
                 Case "reprendreRegl" : res = ReprendreReglements()
                 Case "creerOuverture" : res = CreerOuverture()
                 Case "reinitialiser" : res = Reinitialiser()
@@ -1797,6 +1798,135 @@ Public Class ImportationDonnees
             .fermer = T("Fermer", "Close", "Cerrar")}
     End Function
 
+    ''' <summary>
+    ''' (T546) « Voir les données importées » d'une carte : chaque élément lu dans la
+    ''' source (s1165, lecture seule) et son état dans 60secondes, pour un popup
+    ''' imprimable. k = la clé de la carte (tiers, plan, produits, factures…).
+    ''' </summary>
+    Private Function DonneesCarte(k As String) As Object
+        k = If(k, "").Trim().ToLowerInvariant()
+        Dim tb As DataTable = Table(Lire("s1165GetDonneesImportCarte", New SqlClient.SqlParameter("@Carte", k)), 0)
+        Dim lignes As New List(Of Object)
+        Dim compte As New Dictionary(Of String, Integer)
+        Dim ordre As New List(Of String)
+        Dim avecDate As Boolean = False, avecMontant As Boolean = False, avecGroupe As Boolean = False
+        If tb IsNot Nothing Then
+            For Each r As DataRow In tb.Rows
+                Dim et As String = Txt(r, "Etat")
+                Dim e As String() = EtatDonnee(et)
+                If Not compte.ContainsKey(e(0)) Then compte(e(0)) = 0 : ordre.Add(e(0))
+                compte(e(0)) += 1
+                Dim g As String = If(Txt(r, "GroupeCode") <> "", GroupeDonnee(Txt(r, "GroupeCode")), Txt(r, "GroupeTexte"))
+                If g <> "" Then avecGroupe = True
+                Dim jour As String = If(IsDBNull(r("DateEl")), "", Convert.ToDateTime(r("DateEl")).ToString("yyyy-MM-dd"))
+                If jour <> "" Then avecDate = True
+                Dim m As String = If(IsDBNull(r("Montant")), "", Montant(Dec(r, "Montant")))
+                If m <> "" Then avecMontant = True
+                Dim note As String = Txt(r, "Note").Trim()
+                If note <> "" AndAlso (et = "LIE" OrElse et = "CREE" OrElse et = "SANS_COMPTE") AndAlso (k = "plan" OrElse k = "balance" OrElse k = "comptesbanque") Then
+                    note = T("Compte 60secondes : ", "60secondes account: ", "Cuenta 60secondes: ") & note
+                ElseIf note <> "" AndAlso k = "tiers" AndAlso Txt(r, "GroupeCode") = "COMPAGNIE" Then
+                    note = T("Dans 60secondes : ", "In 60secondes: ", "En 60secondes: ") & note
+                End If
+                Dim url As String = ""
+                If Ent(r, "RefId") > 0 AndAlso k = "factures" Then
+                    Dim gc As String = Txt(r, "GroupeCode")
+                    url = If(gc = "DOC1" OrElse gc = "DOC3", "wbfInvoiceEdit.aspx?Id=", "wbfSupplierInvoinceEdit.aspx?Id=") & Ent(r, "RefId")
+                End If
+                lignes.Add(New With {.g = g, .e = Txt(r, "Element").Trim(), .d = Txt(r, "Detail").Trim(), .j = jour, .m = m,
+                                     .et = e(0), .c = e(1), .n = note, .u = url})
+            Next
+        End If
+        Dim sommaire As New List(Of Object)
+        For Each x As String In ordre
+            sommaire.Add(New With {.t = compte(x) & " · " & x, .c = EtatDonnee(EtatCodeDe(x))(1)})
+        Next
+        Return New With {.ok = True, .lignes = lignes, .resume = sommaire,
+            .avecDate = avecDate, .avecMontant = avecMontant, .avecGroupe = avecGroupe,
+            .titre = T("Données importées", "Imported data", "Datos importados"),
+            .sous = String.Format(T("{0} élément(s) lus dans {1}, et leur état dans 60secondes", "{0} item(s) read from {1}, and their status in 60secondes", "{0} elemento(s) leídos de {1}, y su estado en 60secondes"),
+                                  lignes.Count, NomSource().Split(","c)(0).Trim()),
+            .colGroupe = T("Catégorie", "Category", "Categoría"), .colElement = T("Élément", "Item", "Elemento"),
+            .colDate = T("Date", "Date", "Fecha"), .colMontant = T("Montant", "Amount", "Importe"), .colEtat = T("État", "Status", "Estado"),
+            .ouvrir = T("Ouvrir", "Open", "Abrir"), .imprimer = T("Imprimer", "Print", "Imprimir"),
+            .vide = T("Aucune donnée de la source pour cette carte.", "No source data for this card.", "Ningún dato de la fuente para esta tarjeta."),
+            .fermer = T("Fermer", "Close", "Cerrar"), .imprimeLe = String.Format(T("Imprimé le {0}", "Printed on {0}", "Impreso el {0}"), JourLisible(Date.Today))}
+    End Function
+
+    ' Le libellé traduit → son code, pour retrouver la classe d'une pastille du résumé.
+    Private _etatsVus As New Dictionary(Of String, String)
+
+    Private Function EtatCodeDe(libelle As String) As String
+        Dim code As String = ""
+        _etatsVus.TryGetValue(libelle, code)
+        Return code
+    End Function
+
+    ''' <summary>(T546) Le libellé d'un état (s1165) et sa classe : ok, act, bad ou rien.</summary>
+    Private Function EtatDonnee(code As String) As String()
+        Dim r As String()
+        Select Case code
+            Case "CREE" : r = {T("Créé dans 60secondes", "Created in 60secondes", "Creado en 60secondes"), "ok"}
+            Case "LIE" : r = {T("Associé à un compte", "Matched to an account", "Asociado a una cuenta"), "ok"}
+            Case "EXISTE" : r = {T("Déjà dans 60secondes", "Already in 60secondes", "Ya en 60secondes"), "ok"}
+            Case "IDENTIQUE" : r = {T("Identique", "Same", "Idéntico"), "ok"}
+            Case "APPLIQUE" : r = {T("Repris", "Brought over", "Retomado"), "ok"}
+            Case "COMPTABILISE" : r = {T("Comptabilisé", "Posted", "Contabilizado"), "ok"}
+            Case "INSCRIT" : r = {T("Au grand livre", "In the ledger", "En el libro mayor"), "ok"}
+            Case "POINTE" : r = {T("Pointé", "Cleared", "Punteado"), "ok"}
+            Case "RAPPROCHE" : r = {T("Rapproché", "Reconciled", "Conciliado"), "ok"}
+            Case "COMPENSE" : r = {T("Compensé (pointé, pas encore rapproché)", "Cleared (not yet reconciled)", "Compensado (aún no conciliado)"), "ok"}
+            Case "RECONNUE" : r = {T("Reconnu", "Recognized", "Reconocido"), "ok"}
+            Case "A_CREER" : r = {T("À créer", "To create", "Por crear"), "act"}
+            Case "A_DECIDER" : r = {T("À décider", "To decide", "Por decidir"), "act"}
+            Case "A_INSCRIRE" : r = {T("À inscrire", "To record", "Por registrar"), "act"}
+            Case "A_VERIFIER" : r = {T("À vérifier", "To check", "Por verificar"), "act"}
+            Case "NON_COMPTA" : r = {T("Non comptabilisé", "Not posted", "No contabilizado"), "act"}
+            Case "NON_POINTE" : r = {T("Non pointé (premier rapprochement)", "Uncleared (first reconciliation)", "No punteado (primera conciliación)"), "act"}
+            Case "ABSENT_ICI" : r = {T("Absent de 60secondes", "Missing from 60secondes", "Ausente de 60secondes"), "act"}
+            Case "SANS_COMPTE" : r = {T("Sans compte", "No account", "Sin cuenta"), "bad"}
+            Case "ERREUR" : r = {T("Erreur", "Error", "Error"), "bad"}
+            Case "IGNORE" : r = {T("Ignoré", "Ignored", "Ignorado"), ""}
+            Case "ABSENT_SOURCE" : r = {T("Vide dans la source", "Empty in the source", "Vacío en la fuente"), ""}
+            Case "AVANT_EXERCICE" : r = {T("Avant l'exercice : dans les soldes d'ouverture", "Before the fiscal year: in the opening balances", "Antes del ejercicio: en los saldos de apertura"), ""}
+            Case "APRES_EXERCICE" : r = {T("Après l'exercice : en brouillon", "After the fiscal year: draft", "Después del ejercicio: en borrador"), ""}
+            Case "ZERO" : r = {T("0 $ : rien à inscrire", "$0: nothing to record", "0 $: nada que registrar"), ""}
+            Case "LU" : r = {T("Lu (contrôle)", "Read (control)", "Leído (control)"), ""}
+            Case "DETAIL" : r = {T("Ligne de détail d’une écriture", "Detail line of an entry", "Línea de detalle de un asiento"), ""}
+            Case Else : r = {If(code = "", T("Lu", "Read", "Leído"), code), ""}
+        End Select
+        _etatsVus(r(0)) = code
+        Return r
+    End Function
+
+    ''' <summary>(T546) Le nom d'une catégorie de s1165 (GroupeCode).</summary>
+    Private Function GroupeDonnee(code As String) As String
+        Select Case code
+            Case "COMPAGNIE" : Return T("Compagnie", "Company", "Compañía")
+            Case "CLIENT" : Return T("Client", "Customer", "Cliente")
+            Case "FOURNISSEUR" : Return T("Fournisseur", "Supplier", "Proveedor")
+            Case "BALANCE" : Return T("Balance de vérification", "Trial balance", "Balanza de comprobación")
+            Case "OUVERTURE" : Return T("Soldes d'ouverture", "Opening balances", "Saldos de apertura")
+            Case "ENCAISSEMENT" : Return T("Encaissement", "Receipt", "Cobro")
+            Case "DECAISSEMENT" : Return T("Décaissement", "Disbursement", "Pago")
+            Case "OPERATION" : Return T("Opération du grand livre", "General ledger operation", "Operación del libro mayor")
+            Case "EMPLOYE" : Return T("Employé", "Employee", "Empleado")
+            Case "PAIE" : Return T("Paie", "Pay", "Nómina")
+            Case "SANS_COMPTE_RAP" : Return T("Sans compte dans le rapport", "No account in the report", "Sin cuenta en el informe")
+            Case Else
+                If code.StartsWith("DOC") Then
+                    Dim id As Integer = 0
+                    Integer.TryParse(code.Substring(3), id)
+                    Select Case id
+                        Case 6 : Return T("Dépense", "Expense", "Gasto")
+                        Case 7 : Return T("Reçu de vente", "Sales receipt", "Recibo de venta")
+                        Case Else : Return GenreDocument(id)
+                    End Select
+                End If
+                Return code
+        End Select
+    End Function
+
     Private Function NbNonComptabilisees() As Integer
         Try
             Dim ds As DataSet = ApideckExtraction.ComptabiliserImport(Company, UserId, True)
@@ -2780,6 +2910,9 @@ Public Class ImportationDonnees
             .c12Titre = T("Contrôle", "Review", "Control"),
             .c12Src = T("La source face à 60secondes", "The source against 60secondes", "El origen frente a 60secondes"),
             .c12Voir = T("Voir le contrôle", "See the review", "Ver el control"),
+            .voirDonnees = T("Voir les données importées", "See the imported data", "Ver los datos importados"),
+            .filtrer = T("Filtrer la liste…", "Filter the list…", "Filtrar la lista…"),
+            .popupBloque = T("Le navigateur a bloqué la fenêtre d’impression : autorisez les fenêtres pour ce site.", "The browser blocked the print window: allow pop-ups for this site.", "El navegador bloqueó la ventana de impresión: permita las ventanas emergentes para este sitio."),
             .c12Attente = T("Le contrôle se fait quand les 11 cartes sont faites.", "The review runs once the 11 cards are done.", "El control se hace cuando las 11 tarjetas están hechas."),
             .c12Unite = T("sur {0} concordent", "of {0} match", "de {0} concuerdan"),
             .c12Ok = T("{0} concordent", "{0} match", "{0} concuerdan"),

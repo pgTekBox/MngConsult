@@ -207,6 +207,15 @@
 /* T541 : lien « Voir les N documents non comptabilisés » de la carte 4 et sa fenêtre */
 #imp2 .carte .lienNC{align-self:flex-start;margin:0 0 8px;padding:0;border:0;background:none;color:#1B4F9C;font:inherit;font-size:.76rem;font-weight:800;text-decoration:underline;cursor:pointer}
 #imp2 .fenCtl.aide.nc .fen{width:min(1100px,100%)}
+#imp2 .carte .lienDon{align-self:flex-start;margin:0 0 8px;padding:0;border:0;background:none;color:#1B4F9C;font:inherit;font-size:.76rem;font-weight:800;text-decoration:underline;cursor:pointer}
+#imp2 .fenCtl.aide.don .fen{width:min(1200px,100%)}
+#imp2 .fenCtl .donRes{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+#imp2 .fenCtl .donRes span,#imp2 .fenCtl .ncTab .et{display:inline-block;font-size:.74rem;font-weight:800;border-radius:8px;padding:2px 8px;background:#EEF1F6;color:#4A5873;white-space:nowrap}
+#imp2 .fenCtl .donRes span.ok,#imp2 .fenCtl .ncTab .et.ok{background:var(--ok-soft,#E6F6EC);color:var(--ok,#1E7B45)}
+#imp2 .fenCtl .donRes span.act,#imp2 .fenCtl .ncTab .et.act{background:var(--act-soft,#FFF4D6);color:#7a5c00}
+#imp2 .fenCtl .donRes span.bad,#imp2 .fenCtl .ncTab .et.bad{background:var(--bad-soft,#FDECEC);color:var(--bad,#B42318)}
+#imp2 .fenCtl .donFiltre{margin:0 0 10px;width:min(360px,100%);padding:7px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:.85rem}
+#imp2 .fenCtl.don .ncTab td:nth-child(5){min-width:0}
 #imp2 .fenCtl .ncTab{width:100%;border-collapse:collapse;font-size:.82rem}
 #imp2 .fenCtl .ncTab td:nth-child(5){min-width:340px}
 #imp2 .fenCtl .ncTab th{position:sticky;top:0;background:#F4F7FB;color:#1B4F9C;text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);font-weight:800}
@@ -1483,6 +1492,73 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     }).catch(function () { if (retour) retour.disabled = false; showAppMessage(L.ctlErreur); });
   }
 
+  /* T546 : « Voir les données importées » d'une carte (op=donnees, s1165, lecture seule) :
+     chaque élément lu dans la source et son état dans 60secondes, filtrable, imprimable. */
+  var DON_K = { tiers: 1, plan: 1, produits: 1, factures: 1, balance: 1, comptesbanque: 1, reglements: 1, rapprochement: 1, taxes: 1, rapportstaxes: 1, paie: 1 };
+  function ouvrirDonnees(c, retour) {
+    if (!c) return;
+    if (retour) retour.disabled = true;
+    poster('donnees', { k: c.k }).then(function (j) {
+      if (retour) retour.disabled = false;
+      if (!j || !j.ok) { showAppMessage((j && j.erreur) || L.ctlErreur); return; }
+      var titre = c.no + '. ' + c.titre;
+      var tete = '<tr>' + (j.avecGroupe ? '<th>' + esc(j.colGroupe) + '</th>' : '') + '<th>' + esc(j.colElement) + '</th>' +
+        (j.avecDate ? '<th>' + esc(j.colDate) + '</th>' : '') + (j.avecMontant ? '<th>' + esc(j.colMontant) + '</th>' : '') + '<th>' + esc(j.colEtat) + '</th></tr>';
+      var lignes = (j.lignes || []).map(function (d) {
+        return '<tr>' + (j.avecGroupe ? '<td>' + esc(d.g) + '</td>' : '') +
+          '<td><b>' + esc(d.e) + '</b>' + (d.d ? '<span class="g">' + esc(d.d) + '</span>' : '') +
+          (d.u ? '<a class="g noImp" href="' + esc(d.u) + '" target="_blank" rel="noopener">' + esc(j.ouvrir) + ' ↗</a>' : '') + '</td>' +
+          (j.avecDate ? '<td>' + esc(d.j) + '</td>' : '') + (j.avecMontant ? '<td class="m">' + esc(d.m) + '</td>' : '') +
+          '<td><span class="et ' + esc(d.c) + '">' + esc(d.et) + '</span>' + (d.n ? '<div class="f">' + esc(d.n) + '</div>' : '') + '</td></tr>';
+      }).join('');
+      var res = '<div class="donRes">' + (j.resume || []).map(function (x) { return '<span class="' + esc(x.c) + '">' + esc(x.t) + '</span>'; }).join('') + '</div>';
+      var v = document.createElement('div');
+      v.className = 'fenCtl aide nc don';
+      v.innerHTML = '<div class="fen" role="dialog" aria-modal="true" aria-labelledby="donTitre">' +
+        '<div class="tete"><div class="ico" aria-hidden="true">≡</div><div><h2 id="donTitre">' + esc(j.titre + ' — ' + titre) + '</h2><p>' + esc(j.sous) + '</p></div>' +
+        '<button type="button" class="x" aria-label="' + esc(j.fermer) + '">✕</button></div><div class="corps">' +
+        (lignes ? res + '<input type="search" class="donFiltre" placeholder="' + esc(L.filtrer) + '" aria-label="' + esc(L.filtrer) + '" />' +
+                  '<table class="ncTab"><thead>' + tete + '</thead><tbody>' + lignes + '</tbody></table>'
+                : '<p>' + esc(j.vide) + '</p>') +
+        '</div><div class="pied"><button type="button" class="btn ghost imprimerDon"' + (lignes ? '' : ' disabled') + '>' + esc(j.imprimer) + '</button>' +
+        '<button type="button" class="btn fermerAide">' + esc(j.fermer) + '</button></div></div>';
+      var fermer = function () { document.removeEventListener('keydown', clavier, true); v.remove(); if (retour) retour.focus(); };
+      var clavier = function (e) { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } };
+      v.querySelector('.x').addEventListener('click', fermer);
+      v.querySelector('.fermerAide').addEventListener('click', fermer);
+      v.addEventListener('click', function (e) { if (e.target === v) fermer(); });
+      var filtre = v.querySelector('.donFiltre');
+      if (filtre) filtre.addEventListener('input', function () {
+        var q = filtre.value.trim().toLowerCase();
+        Array.prototype.forEach.call(v.querySelectorAll('.ncTab tbody tr'), function (tr) { tr.style.display = !q || tr.textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none'; });
+      });
+      v.querySelector('.imprimerDon').addEventListener('click', function () { imprimerDonnees(v, j, titre); });
+      document.addEventListener('keydown', clavier, true);
+      $('imp2').appendChild(v);
+      v.querySelector('.fermerAide').focus();
+    }).catch(function () { if (retour) retour.disabled = false; showAppMessage(L.ctlErreur); });
+  }
+  /* L'impression : les lignes visibles (le filtre s'applique), dans une page à part. */
+  function imprimerDonnees(v, j, titre) {
+    var tab = v.querySelector('.ncTab').cloneNode(true);
+    Array.prototype.forEach.call(tab.querySelectorAll('tbody tr'), function (tr) { if (tr.style.display === 'none') tr.parentNode.removeChild(tr); });
+    Array.prototype.forEach.call(tab.querySelectorAll('.noImp'), function (a) { a.parentNode.removeChild(a); });
+    var w = window.open('', '_blank');
+    if (!w) { showAppMessage(L.popupBloque); return; }
+    w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(j.titre + ' — ' + titre) + '</title><style>' +
+      'body{font-family:Nunito,Segoe UI,Arial,sans-serif;color:#0E1F3D;margin:18px;font-size:11.5px}h1{font-size:17px;margin:0 0 2px}p.s{margin:0 0 10px;color:#5B6B85}' +
+      '.r span{display:inline-block;margin:0 6px 6px 0;padding:2px 8px;border:1px solid #ccd;border-radius:8px;font-weight:700}' +
+      'table{width:100%;border-collapse:collapse}th{text-align:left;background:#F4F7FB;border-bottom:1px solid #999;padding:5px 6px}' +
+      'td{border-bottom:1px solid #ddd;padding:5px 6px;vertical-align:top}td.m{text-align:right;white-space:nowrap}.g{display:block;color:#5B6B85;font-size:10.5px}' +
+      '.et{font-weight:800;white-space:nowrap}.et.ok{color:#1E7B45}.et.act{color:#7a5c00}.et.bad{color:#B42318}.f{color:#24324D;font-size:10.5px}' +
+      'thead{display:table-header-group}tr{page-break-inside:avoid}</style></head><body>' +
+      '<h1>' + esc(j.titre + ' — ' + titre) + '</h1><p class="s">' + esc(j.sous) + ' · ' + esc(j.imprimeLe) + '</p>' +
+      '<div class="r">' + v.querySelector('.donRes').innerHTML + '</div>' + tab.outerHTML + '</body></html>');
+    w.document.close();
+    w.focus();
+    setTimeout(function () { w.print(); }, 300);
+  }
+
   function carteHtml(c, suivante) {
     var rond = c.etat === 'fait' ? '<span class="rond fait">✓</span>' : (c.etat === 'decider' ? '<span class="rond decider">?</span>' : '<span class="rond"></span>');
     var b = c.bouton || {}, pct = Math.max(0, Math.min(100, c.pct || 0));
@@ -1496,6 +1572,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<div class="sp"></div>' +
       '<div class="puces">' + (c.etat === 'vide' ? '<span>' + esc(L.t3Vide) + '</span>' : (c.puces || []).map(function (p) { return '<span class="' + esc(p.c) + '">' + esc(p.t) + '</span>'; }).join('')) + '</div>' +
       (c.nonCompta > 0 && c.etat !== 'vide' ? '<button class="lienNC" type="button" data-lecture="1">' + esc(c.voirNonCompta) + '</button>' : '') +
+      (c.etat !== 'vide' && DON_K[c.k] ? '<button class="lienDon" type="button" data-don="' + esc(c.k) + '" data-lecture="1">' + esc(L.voirDonnees) + '</button>' : '') +
       (c.chiffres && c.etat !== 'vide'
         ? (bouton ? '<div class="pied haut">' + bouton + '</div>' : '') +
           '<div class="chiffres">' + c.chiffres.map(function (x) { return '<div class="' + esc(x.c) + '"><b>' + (x.n || 0).toLocaleString() + '</b><span>' + esc(x.t) + '</span></div>'; }).join('') + '</div>'
@@ -1820,6 +1897,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .btn[data-k]'), function (b) { b.addEventListener('click', function () { agir(parK[b.getAttribute('data-k')], b); }); });
     Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .aideC'), function (b) { b.addEventListener('click', function () { ouvrirAideCarte(parK[b.getAttribute('data-aide')], b); }); });
     Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .lienNC'), function (b) { b.addEventListener('click', function () { ouvrirNonCompta(b); }); });
+    Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .lienDon'), function (b) { b.addEventListener('click', function () { ouvrirDonnees(parK[b.getAttribute('data-don')], b); }); });
     $('i2Recharger').addEventListener('click', vueSuivante);
     $('i2Retour').addEventListener('click', function () {
       poster('retour').then(function (j) { if (j && j.ok) { TAB = null; $('i2Main').className = 'panel'; prendreEtat(j.etat); vueConnexion(); } else erreur(j && j.erreur); }).catch(function () { erreur(); });
