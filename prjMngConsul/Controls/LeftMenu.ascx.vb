@@ -215,7 +215,6 @@ Namespace Controls
             sb.Append(Child("~/PlaidAccounts.aspx", "bankAccounts"))
             sb.Append(Child("~/wbfReleve.aspx", "bankStatement"))
             sb.Append(Child("~/wbfRapportTaxe.aspx", "taxReport"))
-            sb.Append(Child("~/wbfTaxeCodes.aspx", "taxCodes"))
             sb.Append(Child("~/wbfRemisesDAS.aspx", "dasRemit"))
             sb.Append(Child("~/wbfCNESST.aspx", "cnesst"))
             sb.Append(Child("~/wbfFermetureAnnee.aspx", "yearEnd"))
@@ -240,7 +239,11 @@ Namespace Controls
 
             ' ---------- Administration ----------
             sb.Append(Section("secAdmin"))
-            sb.Append(Item("~/wbfsetting.aspx", Ico("settings"), "settings"))
+            ' Paramètres : un groupe (paramètres généraux + codes et taux de taxe)
+            sb.Append(GroupStart(Ico("settings"), "settings"))
+            sb.Append(Child("~/wbfsetting.aspx", "settingsGeneral"))
+            sb.Append(Child("~/wbfTaxeCodes.aspx", "taxCodes"))
+            sb.Append(GroupEnd)
             sb.Append(Item("~/wbfUsers.aspx", Ico("user-cog"), "users"))
             sb.Append(Item("~/ImportationDonnees", Ico("import"), "importation2"))
             sb.Append(Item("~/wbfLogout.aspx", Ico("logout"), "logout"))
@@ -423,6 +426,7 @@ Namespace Controls
                 Case "appliquerPlanComptable" : Return Choose3(lang, "Reprise — créer les comptes", "Migration — create accounts", "Migración — crear las cuentas")
                 Case "users" : Return Choose3(lang, "Utilisateurs", "Users", "Usuarios")
                 Case "settings" : Return Choose3(lang, "Paramètres", "Settings", "Ajustes")
+                Case "settingsGeneral" : Return Choose3(lang, "Paramètres généraux", "General settings", "Ajustes generales")
                 Case "settingsOpenAI" : Return Choose3(lang, "Paramètres OpenAI", "OpenAI settings", "Ajustes de OpenAI")
                 Case "paymentProcessors" : Return Choose3(lang, "Processeur de paiement", "Payment processor", "Procesador de pago")
                 Case "stripeDiag" : Return Choose3(lang, "Diagnostic Stripe", "Stripe diagnostics", "Diagnóstico de Stripe")
