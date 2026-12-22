@@ -331,6 +331,7 @@ Public Class ImportationDonnees
                 Case "conserve" : res = Conserve()
                 Case "creerFiches" : res = CreerFiches(Convert.ToString(Request.Form("type")))
                 Case "creerTiers" : CreerFiches("Client") : res = CreerFiches("Fournisseur")
+                Case "inscrireFiche" : res = New With {.ok = True, .message = String.Format(T("{0} champs de la fiche inscrits dans 60secondes.", "{0} profile fields recorded in 60secondes.", "{0} campos de la ficha registrados en 60secondes."), InscrireFicheCompagnie()), .tableau = Tableau()}
                 Case "creerFactures" : res = CreerFactures()
                 Case "comptabiliser" : res = ComptabiliserRestes()
                 Case "nonCompta" : res = ListeNonComptabilises()
@@ -680,24 +681,19 @@ Public Class ImportationDonnees
         End Try
     End Sub
 
-    Private Sub ArriveeAuTableau()
-        ' La fiche de la compagnie : chaque champ que QuickBooks donne autrement
-        ' remplace celui d'ici (s0791, la même procédure que l'écran de la fiche).
+    ''' <summary>(T547) Inscrit dans les paramètres de la compagnie chaque champ de la fiche lu dans la source (s1166).</summary>
+    Private Function InscrireFicheCompagnie() As Integer
         Try
-            Dim soc As DataTable = Table(Lire("s0789GetSocieteImport"), 0)
-            Dim ids As New List(Of String)
-            If soc IsNot Nothing Then
-                For Each r As DataRow In soc.Rows
-                    If Txt(r, "Statut") = "DIFFERENT" AndAlso IsDBNull(r("AppliqueLe")) AndAlso Txt(r, "Champ") <> "" Then ids.Add(Txt(r, "Id"))
-                Next
-            End If
-            If ids.Count > 0 Then
-                Lire("s0791AppliquerSocieteImport",
-                     New SqlClient.SqlParameter("@Ids", "[" & String.Join(",", ids) & "]"),
-                     New SqlClient.SqlParameter("@UserId", UserId))
-            End If
+            Return Ent(Rang0(Table(Lire("s1166InscrireSocieteImport", New SqlClient.SqlParameter("@UserId", UserId)), 0)), "NbInscrits")
         Catch
+            Return 0
         End Try
+    End Function
+
+    Private Sub ArriveeAuTableau()
+        ' La fiche de la compagnie : chaque champ que QuickBooks donne s'inscrit ici,
+        ' qu'il soit vide ou différent (T547, s1166). La préparation n'est pas touchée.
+        InscrireFicheCompagnie()
         ' Les taxes et les paramètres viennent de la source (T414) : taux, numéros
         ' d'inscription, fin d'exercice, fréquence de déclaration.
         AppliquerParametresSource()
@@ -1286,26 +1282,22 @@ Public Class ImportationDonnees
                       String.Format(T("{0} paies ont une anomalie à vérifier.", "{0} pays have an issue to check.", "{0} pagas tienen una anomalía por verificar."), nbAnoPaie),
                       String.Format(T("{0} employés et {1} paies lus.", "{0} employees and {1} pays read.", "{0} empleados y {1} pagas leídos."), nbEmp, nbPaies))})
 
-        ' ---- 13 : fiche de la compagnie (s0789 ; s0791 applique, à l'écran) -----
-        Dim soc As DataTable = Nothing
+        ' ---- 13 : fiche de la compagnie (T547 : l'état se lit dans 60secondes, s1165) ---
+        Dim nbChamps As Integer = 0, nbDiff As Integer = 0, nbApp As Integer = 0
         Try
-            soc = Table(Lire("s0789GetSocieteImport"), 0)
+            Dim soc As DataTable = Table(Lire("s1165GetDonneesImportCarte", New SqlClient.SqlParameter("@Carte", "tiers")), 0)
+            If soc IsNot Nothing Then
+                For Each r As DataRow In soc.Rows
+                    If Txt(r, "GroupeCode") <> "COMPAGNIE" Then Continue For
+                    nbChamps += 1
+                    Select Case Txt(r, "Etat")
+                        Case "INSCRIT_FICHE" : nbApp += 1
+                        Case "A_INSCRIRE" : nbDiff += 1
+                    End Select
+                Next
+            End If
         Catch
         End Try
-        Dim nbChamps As Integer = 0, nbDiff As Integer = 0, nbIdent As Integer = 0, nbApp As Integer = 0
-        If soc IsNot Nothing Then
-            For Each r As DataRow In soc.Rows
-                nbChamps += 1
-                Dim statutSoc As String = Txt(r, "Statut")
-                If Not IsDBNull(r("AppliqueLe")) Then
-                    nbApp += 1
-                ElseIf statutSoc = "DIFFERENT" Then
-                    nbDiff += 1
-                ElseIf statutSoc = "IDENTIQUE" Then
-                    nbIdent += 1
-                End If
-            Next
-        End If
         ' ---- 1 : compagnie, clients et fournisseurs — une seule carte ------------
         ' Les trois se font d'eux-mêmes à l'arrivée au tableau (ArriveeAuTableau) :
         ' la fiche reprend les champs que QuickBooks donne autrement, les nouveaux
@@ -1313,8 +1305,8 @@ Public Class ImportationDonnees
         Dim fichesAFaire As Integer = cliNouveaux + fouNouveaux
         Dim errTiers As Integer = cliErr + fouErr
         Dim pS As New List(Of Object)
-        If nbDiff > 0 Then pS.Add(Puce(nbDiff & " " & T("champs différents", "fields different", "campos diferentes"), "act"))
-        If nbApp > 0 Then pS.Add(Puce(nbApp & " " & T("champs repris", "fields applied", "campos aplicados"), "ok"))
+        If nbDiff > 0 Then pS.Add(Puce(nbDiff & " " & T("champs à inscrire", "fields to record", "campos por registrar"), "act"))
+        If nbApp > 0 Then pS.Add(Puce(nbApp & " " & T("champs inscrits", "fields recorded", "campos registrados"), "ok"))
         If fichesAFaire > 0 Then pS.Add(Puce(fichesAFaire & " " & T("fiches à créer", "records to create", "fichas por crear"), "act"))
         If errTiers > 0 Then pS.Add(Puce(errTiers & " " & T("erreurs", "errors", "errores"), "bad"))
         Dim videTiers As Boolean = nbChamps = 0 AndAlso cliLignes = 0 AndAlso fouLignes = 0
@@ -1323,13 +1315,13 @@ Public Class ImportationDonnees
         If fichesAFaire > 0 Then
             boutonTiers = New With {.t = String.Format(T("Créer {0} fiches", "Create {0} records", "Crear {0} fichas"), fichesAFaire), .op = "creerTiers", .url = "", .actif = True, .cache = False}
         Else
-            boutonTiers = New With {.t = String.Format(T("Comparer {0} champs", "Compare {0} fields", "Comparar {0} campos"), nbDiff), .op = "page", .url = "ValiderSociete.aspx", .actif = nbDiff > 0, .cache = nbDiff = 0}
+            boutonTiers = New With {.t = String.Format(T("Inscrire {0} champs", "Record {0} fields", "Registrar {0} campos"), nbDiff), .op = "inscrireFiche", .url = "", .actif = nbDiff > 0, .cache = nbDiff = 0}
         End If
         cartes.Add(New With {
             .k = "tiers", .no = 1, .ico = "tiers", .titre = T("Compagnie, clients et fournisseurs", "Company, customers and suppliers", "Compañía, clientes y proveedores"), .src = nomSrc,
             .etat = If(videTiers, "vide", If(faitTiers, "fait", "afaire")),
             .liste = New Object() {
-                Point(T("Reprendre la fiche de la compagnie : nom légal, adresse, téléphone", "Apply the company profile: legal name, address, phone", "Aplicar la ficha de la compañía: nombre legal, dirección, teléfono"), EtatDe(nbChamps > 0 AndAlso nbDiff = 0, nbDiff > 0)),
+                Point(T("Inscrire tous les champs de la fiche de la compagnie : nom, adresse, téléphone, courriel, devise…", "Record every company profile field: name, address, phone, email, currency…", "Registrar todos los campos de la ficha de la compañía: nombre, dirección, teléfono, correo, moneda…"), EtatDe(nbChamps > 0 AndAlso nbDiff = 0, nbDiff > 0)),
                 Point(T("Créer les nouveaux clients et leur adresse", "Create the new customers and their address", "Crear los nuevos clientes y su dirección"), EtatDe(cliLignes > 0 AndAlso cliNouveaux = 0, cliCrees > 0)),
                 Point(T("Créer les nouveaux fournisseurs et leur adresse", "Create the new suppliers and their address", "Crear los nuevos proveedores y su dirección"), EtatDe(fouLignes > 0 AndAlso fouNouveaux = 0, fouCrees > 0)),
                 Point(T("N'en créer aucun en double", "Create none twice", "No crear ninguno en duplicado"), EtatDe(cliLignes + fouLignes > 0, False))},
@@ -1879,6 +1871,8 @@ Public Class ImportationDonnees
             Case "RECONNUE" : r = {T("Reconnu", "Recognized", "Reconocido"), "ok"}
             Case "A_CREER" : r = {T("À créer", "To create", "Por crear"), "act"}
             Case "A_DECIDER" : r = {T("À décider", "To decide", "Por decidir"), "act"}
+            Case "INSCRIT_FICHE" : r = {T("Inscrit dans 60secondes", "Recorded in 60secondes", "Registrado en 60secondes"), "ok"}
+            Case "SANS_CHAMP" : r = {T("Aucun champ dans 60secondes", "No field in 60secondes", "Ningún campo en 60secondes"), ""}
             Case "A_INSCRIRE" : r = {T("À inscrire", "To record", "Por registrar"), "act"}
             Case "A_VERIFIER" : r = {T("À vérifier", "To check", "Por verificar"), "act"}
             Case "NON_COMPTA" : r = {T("Non comptabilisé", "Not posted", "No contabilizado"), "act"}
