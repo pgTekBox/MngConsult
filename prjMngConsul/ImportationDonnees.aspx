@@ -208,6 +208,7 @@
 #imp2 .carte .lienNC{align-self:flex-start;margin:0 0 8px;padding:0;border:0;background:none;color:#1B4F9C;font:inherit;font-size:.76rem;font-weight:800;text-decoration:underline;cursor:pointer}
 #imp2 .fenCtl.aide.nc .fen{width:min(1100px,100%)}
 #imp2 .carte .lienDon{align-self:flex-start;margin:0 0 8px;padding:0;border:0;background:none;color:#1B4F9C;font:inherit;font-size:.76rem;font-weight:800;text-decoration:underline;cursor:pointer}
+#imp2 .fenCtl.don .lienCat{color:#1B4F9C;font-weight:700;text-decoration:underline}
 #imp2 .fenCtl.aide.don .fen{width:min(1200px,100%)}
 #imp2 .fenCtl .donRes{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 #imp2 .fenCtl .donRes span,#imp2 .fenCtl .ncTab .et{display:inline-block;font-size:.74rem;font-weight:800;border-radius:8px;padding:2px 8px;background:#EEF1F6;color:#4A5873;white-space:nowrap}
@@ -1505,9 +1506,9 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       var tete = '<tr>' + (j.avecGroupe ? '<th>' + esc(j.colGroupe) + '</th>' : '') + '<th>' + esc(j.colElement) + '</th>' +
         (j.avecDate ? '<th>' + esc(j.colDate) + '</th>' : '') + (j.avecMontant ? '<th>' + esc(j.colMontant) + '</th>' : '') + '<th>' + esc(j.colEtat) + '</th></tr>';
       var lignes = (j.lignes || []).map(function (d) {
-        return '<tr>' + (j.avecGroupe ? '<td>' + esc(d.g) + '</td>' : '') +
-          '<td><b>' + esc(d.e) + '</b>' + (d.d ? '<span class="g">' + esc(d.d) + '</span>' : '') +
-          (d.u ? '<a class="g noImp" href="' + esc(d.u) + '" target="_blank" rel="noopener">' + esc(j.ouvrir) + ' ↗</a>' : '') + '</td>' +
+        var lienDoc = function (t) { return '<a class="lienCat" href="' + esc(d.u) + '" target="_blank" rel="noopener">' + esc(t) + '</a>'; };
+        return '<tr>' + (j.avecGroupe ? '<td>' + (d.u ? lienDoc(d.g) : esc(d.g)) + '</td>' : '') +
+          '<td><b>' + (d.u && !j.avecGroupe ? lienDoc(d.e) : esc(d.e)) + '</b>' + (d.d ? '<span class="g">' + esc(d.d) + '</span>' : '') + '</td>' +
           (j.avecDate ? '<td>' + esc(d.j) + '</td>' : '') + (j.avecMontant ? '<td class="m">' + esc(d.m) + '</td>' : '') +
           '<td><span class="et ' + esc(d.c) + '">' + esc(d.et) + '</span>' + (d.n ? '<div class="f">' + esc(d.n) + '</div>' : '') + '</td></tr>';
       }).join('');
@@ -1551,7 +1552,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       'table{width:100%;border-collapse:collapse}th{text-align:left;background:#F4F7FB;border-bottom:1px solid #999;padding:5px 6px}' +
       'td{border-bottom:1px solid #ddd;padding:5px 6px;vertical-align:top}td.m{text-align:right;white-space:nowrap}.g{display:block;color:#5B6B85;font-size:10.5px}' +
       '.et{font-weight:800;white-space:nowrap}.et.ok{color:#1E7B45}.et.act{color:#7a5c00}.et.bad{color:#B42318}.f{color:#24324D;font-size:10.5px}' +
-      'thead{display:table-header-group}tr{page-break-inside:avoid}</style></head><body>' +
+      'a{color:inherit;text-decoration:none}thead{display:table-header-group}tr{page-break-inside:avoid}</style></head><body>' +
       '<h1>' + esc(j.titre + ' — ' + titre) + '</h1><p class="s">' + esc(j.sous) + ' · ' + esc(j.imprimeLe) + '</p>' +
       '<div class="r">' + v.querySelector('.donRes').innerHTML + '</div>' + tab.outerHTML + '</body></html>');
     w.document.close();
