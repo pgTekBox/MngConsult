@@ -183,7 +183,8 @@ Public Class wbfSoumissionEdit
                     {"d", Convert.ToString(l("Description"))},
                     {"q", If(IsDBNull(l("Quantite")), 1D, Convert.ToDecimal(l("Quantite")))},
                     {"u", If(IsDBNull(l("PrixUnitaire")), Convert.ToDecimal(l("Montant")), Convert.ToDecimal(l("PrixUnitaire")))},
-                    {"t", If(Convert.ToBoolean(l("Taxable")), 1, 0)}})
+                    {"t", If(Convert.ToBoolean(l("Taxable")), 1, 0)},
+                    {"c", If(l.Table.Columns.Contains("TaxeCodeId") AndAlso Not IsDBNull(l("TaxeCodeId")), CObj(Convert.ToInt32(l("TaxeCodeId"))), Nothing)}})
             Next
             LignesJson = New JavaScriptSerializer().Serialize(lignes)
         Else
@@ -423,10 +424,30 @@ Public Class wbfSoumissionEdit
                     {"tx", Convert.ToBoolean(r("Taxable"))}})
             Next
         End If
+        ' T555 : les codes de taxe de la compagnie (vente), avec leurs taux à la date de la soumission
+        Dim codes As New List(Of Object)
+        Dim pc As New Collection
+        pc.Add(New SqlParameter("@CompanyGUID", Company))
+        Dim dSoum As Date
+        pc.Add(New SqlParameter("@Date", If(Date.TryParse(tbDate.Text, dSoum), CObj(dSoum), CObj(DBNull.Value))))
+        pc.Add(New SqlParameter("@Vente", True))
+        pc.Add(New SqlParameter("@SoumissionId", SoumissionId))
+        Try
+            Dim dsc As DataSet = ExecuteSQLds("s1178GetCodesTaxeFacture", pc)
+            If dsc IsNot Nothing AndAlso dsc.Tables.Count > 0 Then
+                For Each r As DataRow In dsc.Tables(0).Rows
+                    codes.Add(New Dictionary(Of String, Object) From {
+                        {"id", Convert.ToInt32(r("Id"))}, {"nom", Convert.ToString(r("Nom"))},
+                        {"t1", Convert.ToDecimal(r("T1")) / 100D}, {"t2", Convert.ToDecimal(r("T2")) / 100D},
+                        {"nb", Convert.ToInt32(r("NbTaux"))}, {"statut", Convert.ToString(r("Statut"))}, {"defaut", Convert.ToBoolean(r("Defaut"))}})
+                Next
+            End If
+        Catch
+        End Try
         Dim txt As New Dictionary(Of String, String) From {
             {"sansProduit", L("sansProduit")}, {"desc", L("descPh")}, {"taxable", L("taxable")}, {"suppr", L("suppr")}}
         Dim d As New Dictionary(Of String, Object) From {
-            {"lignes", js.DeserializeObject(LignesJson)}, {"produits", produits},
+            {"lignes", js.DeserializeObject(LignesJson)}, {"produits", produits}, {"codes", codes},
             {"tps", TauxTps}, {"tvq", TauxTvq}, {"lecture", lecture}, {"lang", CurrentLang}, {"txt", txt},
             {"courriels", Courriels}, {"taxes", Taxes},
             {"message", Message}, {"messageTitre", If(MessageTitre = "", L("info"), MessageTitre)}, {"fermerAvec", FermerAvec}}

@@ -705,6 +705,7 @@ Public Class ImportationDonnees
     Private Sub AssignerCodesTaxe()
         Try
             Lire("s1179AssignerCodesTaxeImport")
+            Lire("s1180AssignerCodesTaxeSoumissions")   ' T555 : les soumissions reprises aussi
         Catch
         End Try
     End Sub

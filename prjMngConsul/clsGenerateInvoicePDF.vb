@@ -293,7 +293,11 @@
         Dim baseTax As Decimal = If(r.IsNull("BaseTaxable"), 0D, CDec(r("BaseTaxable")))
         If tauxTps > 0 Then inv.TpsRate = tauxTps
         If tauxTvq > 0 Then inv.TvqRate = tauxTvq
-        If taxes > 0 Then
+        ' T555 : les taxes enregistrées ligne par ligne (codes de taxe), quand elles existent
+        If r.Table.Columns.Contains("TPSLignes") AndAlso Not r.IsNull("TPSLignes") AndAlso Not r.IsNull("TVQLignes") Then
+            inv.Tps = CDec(r("TPSLignes"))
+            inv.Tvq = CDec(r("TVQLignes"))
+        ElseIf taxes > 0 Then
             Dim tps As Decimal = If(tauxTps > 0 AndAlso tauxTvq > 0, Math.Round(baseTax * tauxTps / 100D, 2), 0D)
             If tps > taxes OrElse tps = 0D Then
                 ' Répartition impossible : tout en TPS (libellé honnête par le taux).

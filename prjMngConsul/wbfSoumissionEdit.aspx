@@ -43,6 +43,8 @@
     .se-lignes td:first-child { width: 52%; min-width: 260px }
     .se-lignes .n { text-align: right; width: 110px }
     .se-lignes .tx { width: 70px; text-align: center }
+    .se-lignes.avec-codes .tx { width: 165px }
+    .se-lignes .tx select { width: 155px }
     .se-lignes .x { width: 44px }
     .se-l textarea { min-height: 40px; resize: vertical; margin-top: 6px }
     .se-l input.n { text-align: right }
@@ -160,13 +162,36 @@
                 '<td>' + prod + '<textarea class="d" rows="2"' + dis + ' placeholder="' + esc(DONNEES.txt.desc) + '" oninput="calculer()">' + esc(l.d || '') + '</textarea></td>' +
                 '<td><input class="q n" inputmode="decimal"' + dis + ' value="' + esc(l.q == null ? 1 : l.q) + '" oninput="calculer()" /></td>' +
                 '<td><input class="u n" inputmode="decimal"' + dis + ' value="' + esc(l.u == null ? 0 : l.u) + '" oninput="calculer()" /></td>' +
-                '<td class="tx"><input class="t" type="checkbox"' + dis + (l.t === 0 || l.t === false ? '' : ' checked') + ' onchange="calculer()" title="' + esc(DONNEES.txt.taxable) + '" /></td>' +
+                '<td class="tx">' + celluleTaxe(l, dis) + '</td>' +
                 '<td class="mt"></td>' +
                 '<td>' + (DONNEES.lecture ? '' : '<button type="button" class="se-suppr" title="' + esc(DONNEES.txt.suppr) + '" onclick="supprimer(this)">×</button>') + '</td></tr>';
+        }
+        // T555 : avec des codes de taxe, chaque ligne choisit son code (sinon la case « taxable »).
+        function avecCodes() { return (DONNEES.codes || []).length > 0; }
+        function codeDe(id) { return (DONNEES.codes || []).find(function (c) { return String(c.id) === String(id); }); }
+        // Le code proposé : taxable → celui qui porte les taxes de la province du client ; sinon Exonéré.
+        function codeDefaut(taxable) {
+            var cs = DONNEES.codes || [], c;
+            if (taxable) {
+                c = cs.find(function (x) { return x.statut === 'TAXABLE' && x.nb > 0 && Math.abs(x.t1 - DONNEES.tps) < 1e-6 && Math.abs(x.t2 - DONNEES.tvq) < 1e-6; })
+                    || cs.find(function (x) { return x.statut === 'TAXABLE' && x.defaut; });
+            } else {
+                c = cs.find(function (x) { return x.statut === 'EXEMPT' && x.defaut; }) || cs.find(function (x) { return x.statut === 'EXEMPT'; });
+            }
+            return c ? c.id : (cs[0] ? cs[0].id : '');
+        }
+        function celluleTaxe(l, dis) {
+            if (!avecCodes())
+                return '<input class="t" type="checkbox"' + dis + (l.t === 0 || l.t === false ? '' : ' checked') + ' onchange="calculer()" title="' + esc(DONNEES.txt.taxable) + '" />';
+            var sel = (l.c && codeDe(l.c)) ? l.c : codeDefaut(!(l.t === 0 || l.t === false));
+            return '<select class="c"' + dis + ' onchange="calculer()">' + DONNEES.codes.map(function (c) {
+                return '<option value="' + c.id + '"' + (String(c.id) === String(sel) ? ' selected' : '') + '>' + esc(c.nom) + '</option>';
+            }).join('') + '</select>';
         }
         function afficher() {
             var tb = document.getElementById('lignes');
             tb.innerHTML = DONNEES.lignes.map(ligneHtml).join('');
+            if (avecCodes()) tb.closest('table').classList.add('avec-codes');
             if (!DONNEES.lignes.length && !DONNEES.lecture) ajouterLigne();
             document.getElementById('btnAjout').style.display = DONNEES.lecture ? 'none' : '';
             calculer();
@@ -182,7 +207,8 @@
             tr.setAttribute('data-n', p.nom);
             var d = tr.querySelector('.d'); if (!d.value.trim()) d.value = p.desc || p.nom;
             tr.querySelector('.u').value = p.prix;
-            tr.querySelector('.t').checked = p.tx;
+            if (tr.querySelector('.t')) tr.querySelector('.t').checked = p.tx;
+            if (tr.querySelector('.c')) tr.querySelector('.c').value = codeDefaut(p.tx);
             calculer();
         }
         function calculer() {
@@ -191,7 +217,9 @@
                 var m = r2(nb(tr.querySelector('.q').value) * nb(tr.querySelector('.u').value));
                 tr.querySelector('.mt').textContent = fmt.format(m);
                 sous += m;
-                if (tr.querySelector('.t').checked) { tps += r2(m * DONNEES.tps); tvq += r2(m * DONNEES.tvq); }
+                var sc = tr.querySelector('.c'), cd = sc ? codeDe(sc.value) : null;
+                if (cd) { tps += r2(m * cd.t1); tvq += r2(m * cd.t2); }
+                else if (tr.querySelector('.t') && tr.querySelector('.t').checked) { tps += r2(m * DONNEES.tps); tvq += r2(m * DONNEES.tvq); }
             });
             document.getElementById('totSous').textContent = fmt.format(sous);
             document.getElementById('totTps').textContent = fmt.format(tps);
@@ -199,13 +227,19 @@
             document.getElementById('totTotal').textContent = fmt.format(sous + tps + tvq);
         }
         // Les lignes partent au serveur en JSON (s1096SaveSoumission).
+        function ligneTaxable(tr) {
+            var sc = tr.querySelector('.c');
+            if (sc) { var cd = codeDe(sc.value); return !!cd && cd.statut === 'TAXABLE'; }
+            return tr.querySelector('.t').checked;
+        }
         function serialiser() {
             var a = [], o = 0;
             document.querySelectorAll('#lignes tr').forEach(function (tr) {
                 var sel = tr.querySelector('.p');
                 a.push({ o: ++o, p: sel.value ? parseInt(sel.value, 10) : null, n: tr.getAttribute('data-n') || '',
                          d: tr.querySelector('.d').value, q: nb(tr.querySelector('.q').value),
-                         u: nb(tr.querySelector('.u').value), t: tr.querySelector('.t').checked ? 1 : 0 });
+                         u: nb(tr.querySelector('.u').value), t: ligneTaxable(tr) ? 1 : 0,
+                         c: tr.querySelector('.c') ? parseInt(tr.querySelector('.c').value, 10) || null : null });
             });
             document.getElementById('hidLignes').value = JSON.stringify(a);
         }
@@ -228,7 +262,10 @@
 
             if (t) {
 
+                var ancien = avecCodes() ? String(codeDefaut(true)) : null;
                 DONNEES.tps = t.t1; DONNEES.tvq = t.t2;
+                // T555 : les lignes au code proposé pour l'ancien client prennent celui du nouveau
+                if (ancien !== null) document.querySelectorAll('#lignes select.c').forEach(function (s) { if (s.value === ancien) s.value = codeDefaut(true); });
 
                 document.getElementById('nomT1').textContent = t.c1;
 
