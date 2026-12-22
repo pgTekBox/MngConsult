@@ -332,6 +332,7 @@ Public Class ImportationDonnees
                 Case "creerFiches" : res = CreerFiches(Convert.ToString(Request.Form("type")))
                 Case "creerTiers" : CreerFiches("Client") : res = CreerFiches("Fournisseur")
                 Case "inscrireFiche" : res = New With {.ok = True, .message = String.Format(T("{0} champs de la fiche inscrits dans 60secondes.", "{0} profile fields recorded in 60secondes.", "{0} campos de la ficha registrados en 60secondes."), InscrireFicheCompagnie()), .tableau = Tableau()}
+                Case "verserTaxes" : res = New With {.ok = True, .message = String.Format(T("{0} codes de taxe versés dans 60secondes.", "{0} tax codes brought into 60secondes.", "{0} códigos de impuesto traídos a 60secondes."), VerserTaxes()), .tableau = Tableau()}
                 Case "creerFactures" : res = CreerFactures()
                 Case "comptabiliser" : res = ComptabiliserRestes()
                 Case "nonCompta" : res = ListeNonComptabilises()
@@ -690,10 +691,21 @@ Public Class ImportationDonnees
         End Try
     End Function
 
+    ''' <summary>Étape 9 : les codes de taxe de QuickBooks versés dans T553 (s1174). La préparation est seulement lue.</summary>
+    Private Function VerserTaxes() As Integer
+        Try
+            Return Ent(Rang0(Table(Lire("s1174VerserTaxesImport", New SqlClient.SqlParameter("@UserId", UserId)), 0)), "NbVerses")
+        Catch
+            Return 0
+        End Try
+    End Function
+
     Private Sub ArriveeAuTableau()
         ' La fiche de la compagnie : chaque champ que QuickBooks donne s'inscrit ici,
         ' qu'il soit vide ou différent (T547, s1166). La préparation n'est pas touchée.
         InscrireFicheCompagnie()
+        ' Les codes de taxe de QuickBooks, avec leurs composantes et leurs taux datés (T553).
+        VerserTaxes()
         ' Les taxes et les paramètres viennent de la source (T414) : taux, numéros
         ' d'inscription, fin d'exercice, fréquence de déclaration.
         AppliquerParametresSource()
@@ -1070,24 +1082,37 @@ Public Class ImportationDonnees
             tx = Rang0(Table(Lire("s0871GetTaxesImportEcran"), 0))
         Catch
         End Try
-        Dim nbTaux As Integer = Ent(tx, "NbTaux"), reconnues As Integer = Ent(tx, "NbReconnues"), aVerif As Integer = Ent(tx, "NbAVerifier"), inconnus As Integer = Ent(tx, "NbCodesInconnus")
+        Dim inconnus As Integer = Ent(tx, "NbCodesInconnus")
+        ' (T553) L'état se lit dans les codes de taxe de 60secondes : versés, à verser, à compléter.
+        Dim et9 As DataRow = Nothing
+        Try
+            et9 = Rang0(Table(Lire("s1177GetEtatTaxesCodes"), 0))
+        Catch
+        End Try
+        Dim nbSrc As Integer = Ent(et9, "NbSource"), aVerser As Integer = Ent(et9, "NbAVerser"), nbCodes As Integer = Ent(et9, "NbCodes"), aCompleter As Integer = Ent(et9, "NbACompleter")
         Dim p8 As New List(Of Object)
-        If reconnues > 0 Then p8.Add(Puce(reconnues & " " & T("reconnus", "recognized", "reconocidos"), "ok"))
-        If aVerif > 0 Then p8.Add(Puce(aVerif & " " & T("à vérifier", "to check", "por verificar"), "act"))
+        If nbCodes > 0 Then p8.Add(Puce(nbCodes & " " & T("codes dans 60secondes", "codes in 60secondes", "códigos en 60secondes"), "ok"))
+        If aVerser > 0 Then p8.Add(Puce(aVerser & " " & T("à verser", "to bring over", "por traer"), "act"))
+        If aCompleter > 0 Then p8.Add(Puce(aCompleter & " " & T("à compléter", "to complete", "por completar"), "act"))
         If inconnus > 0 Then p8.Add(Puce(inconnus & " " & T("codes inconnus", "unknown codes", "códigos desconocidos"), "bad"))
         cartes.Add(New With {
             .k = "taxes", .no = 9, .ico = "taxes", .titre = T("Codes et taux de taxe", "Tax codes and rates", "Códigos y tasas de impuesto"), .src = nomSrc,
-            .etat = If(nbTaux = 0, "vide", If(aVerif = 0 AndAlso inconnus = 0, "fait", "afaire")),
+            .etat = If(nbSrc = 0, "vide", If(aVerser = 0 AndAlso aCompleter = 0, "fait", "afaire")),
             .liste = New Object() {
-                Point(T("Lire chaque code et ses composantes", "Read each code and its components", "Leer cada código y sus componentes"), EtatDe(nbTaux > 0, False)),
-                Point(T("Classer au québécois : 14,975 % → TPS 5 % + TVQ 9,975 %", "Classify Quebec-style: 14.975% → GST 5% + QST 9.975%", "Clasificar a la quebequense: 14,975 % → TPS 5 % + TVQ 9,975 %"), EtatDe(nbTaux > 0, False)),
-                Point(T("Signaler les codes sans taux, avec leur motif", "Flag codes without a rate, with the reason", "Señalar los códigos sin tasa, con su motivo"), EtatDe(nbTaux > 0 AndAlso aVerif = 0, aVerif > 0)),
-                Point(T("Ajouter ou corriger un taux à la main", "Add or fix a rate by hand", "Agregar o corregir una tasa a mano"), EtatDe(nbTaux > 0 AndAlso aVerif = 0 AndAlso inconnus = 0, False))},
-            .puces = p8, .n = nbTaux, .unite = T("codes de taxe", "tax codes", "códigos de impuesto"), .extra = "",
-            .bouton = New With {.t = T("Vérifier les taux", "Check the rates", "Verificar las tasas"), .op = "page", .url = "ValiderTaxes.aspx", .actif = aVerif > 0 OrElse inconnus > 0},
-            .voir = "ValiderTaxes.aspx",
-            .pct = If(nbTaux = 0, 0, CInt(100 * reconnues / nbTaux)),
-            .dit = String.Format(T("{0} taux de taxe sont à vérifier.", "{0} tax rates need checking.", "{0} tasas de impuesto por verificar."), aVerif + inconnus)})
+                Point(T("Lire chaque code et ses composantes", "Read each code and its components", "Leer cada código y sus componentes"), EtatDe(nbSrc > 0, False)),
+                Point(T("Verser les codes dans 60secondes, avec leurs taux datés", "Bring the codes into 60secondes, with their dated rates", "Traer los códigos a 60secondes, con sus tasas fechadas"), EtatDe(nbSrc > 0 AndAlso aVerser = 0, aVerser > 0)),
+                Point(T("Compléter les codes taxables sans taux (repas, frais de représentation…)", "Complete the taxable codes without a rate (meals, entertainment…)", "Completar los códigos gravables sin tasa (comidas, representación…)"), EtatDe(nbSrc > 0 AndAlso aVerser = 0 AndAlso aCompleter = 0, aCompleter > 0)),
+                Point(T("Ajouter un nouveau taux avec sa date effective quand il change", "Add a new rate with its effective date when it changes", "Agregar una nueva tasa con su fecha efectiva cuando cambia"), EtatDe(nbCodes > 0, False))},
+            .puces = p8, .n = nbSrc, .unite = T("codes de taxe", "tax codes", "códigos de impuesto"), .extra = "",
+            .bouton = If(aVerser > 0,
+                         CObj(New With {.t = String.Format(T("Verser {0} codes", "Bring over {0} codes", "Traer {0} códigos"), aVerser), .op = "verserTaxes", .actif = True}),
+                         CObj(New With {.t = T("Gérer les codes et taux", "Manage codes and rates", "Gestionar códigos y tasas"), .op = "page", .url = "wbfTaxeCodes.aspx", .actif = aCompleter > 0})),
+            .voir = "wbfTaxeCodes.aspx",
+            .pct = If(nbSrc = 0, 0, CInt(100 * (nbSrc - aVerser) / nbSrc)),
+            .dit = If(aVerser > 0, String.Format(T("{0} codes de taxe de la source ne sont pas encore dans 60secondes.", "{0} source tax codes are not in 60secondes yet.", "{0} códigos de impuesto del origen aún no están en 60secondes."), aVerser),
+                      If(aCompleter > 0, String.Format(T("{0} codes taxables n'ont aucun taux : QuickBooks n'en donne pas les composantes. Complétez-les dans « Codes et taux de taxe ».", "{0} taxable codes have no rate: QuickBooks does not give their components. Complete them in ""Tax codes and rates"".", "{0} códigos gravables no tienen tasa: QuickBooks no da sus componentes. Complételos en «Códigos y tasas de impuesto»."), aCompleter),
+                         T("Les codes de taxe sont dans 60secondes, avec leurs taux datés.", "The tax codes are in 60secondes, with their dated rates.", "Los códigos de impuesto están en 60secondes, con sus tasas fechadas.")))})
+
 
         ' ---- 8 : encaissements et décaissements (s0826, lecture) ---------------
         ' Les paiements de la source et leurs imputations aux factures : acomptes
@@ -1832,6 +1857,8 @@ Public Class ImportationDonnees
                     url = "wbfPlanComptableEdit.aspx?Id=" & Ent(r, "RefId")
                 ElseIf Ent(r, "RefId") > 0 AndAlso k = "produits" Then
                     url = "wbfProductEdit.aspx?Id=" & Ent(r, "RefId")
+                ElseIf Ent(r, "RefId") > 0 AndAlso k = "taxes" Then
+                    url = "wbfTaxeCodes.aspx?Id=" & Ent(r, "RefId")
                 End If
                 ' Étape 2 : le lien va sur le compte 60secondes (dans la note), pas sur le compte QuickBooks.
                 Dim nl As String = ""
@@ -1886,6 +1913,10 @@ Public Class ImportationDonnees
             Case "A_CREER" : r = {T("À créer", "To create", "Por crear"), "act"}
             Case "A_DECIDER" : r = {T("À décider", "To decide", "Por decidir"), "act"}
             Case "INSCRIT_FICHE" : r = {T("Inscrit dans 60secondes", "Recorded in 60secondes", "Registrado en 60secondes"), "ok"}
+            Case "TAXE_VERSEE" : r = {T("Versé dans 60secondes", "In 60secondes", "Traído a 60secondes"), "ok"}
+            Case "TAXE_A_COMPLETER" : r = {T("À compléter : aucun taux", "To complete: no rate", "Por completar: ninguna tasa"), "act"}
+            Case "TAXE_INACTIVE" : r = {T("Versé, inactif", "Brought over, inactive", "Traído, inactivo"), ""}
+            Case "A_VERSER" : r = {T("À verser", "To bring over", "Por traer"), "act"}
             Case "SANS_CHAMP" : r = {T("Non repris : inutile dans 60secondes", "Not brought over: not needed in 60secondes", "No retomado: innecesario en 60secondes"), ""}
             Case "A_INSCRIRE" : r = {T("À inscrire", "To record", "Por registrar"), "act"}
             Case "A_VERIFIER" : r = {T("À vérifier", "To check", "Por verificar"), "act"}
@@ -2377,12 +2408,18 @@ Public Class ImportationDonnees
             tx = Rang0(Table(Lire("s0871GetTaxesImportEcran"), 0))
         Catch
         End Try
-        Dim nbTaux As Integer = Ent(tx, "NbTaux"), aVerif As Integer = Ent(tx, "NbAVerifier"), inconnus As Integer = Ent(tx, "NbCodesInconnus")
+        Dim inconnus As Integer = Ent(tx, "NbCodesInconnus")
+        Dim et9b As DataRow = Nothing
+        Try
+            et9b = Rang0(Table(Lire("s1177GetEtatTaxesCodes"), 0))
+        Catch
+        End Try
+        Dim nbSrcTx As Integer = Ent(et9b, "NbSource"), aVerserTx As Integer = Ent(et9b, "NbAVerser"), aCompleterTx As Integer = Ent(et9b, "NbACompleter")
         verifs.Add(New With {.k = "taxes", .titre = T("Codes et taux de taxe", "Tax codes and rates", "Códigos y tasas de impuesto"),
-                             .etat = If(nbTaux = 0, "vide", If(aVerif = 0 AndAlso inconnus = 0, "ok", "attention")),
-                             .texte = If(nbTaux = 0, T("Aucun code de taxe dans la source.", "No tax codes in the source.", "Ningún código de impuesto en el origen."),
-                                         String.Format(T("{0} codes de taxe : {1} reconnus, {2} à vérifier, {3} inconnus.", "{0} tax codes: {1} recognized, {2} to check, {3} unknown.", "{0} códigos de impuesto: {1} reconocidos, {2} por verificar, {3} desconocidos."),
-                                                       nbTaux, Ent(tx, "NbReconnues"), aVerif, inconnus))})
+                             .etat = If(nbSrcTx = 0, "vide", If(aVerserTx = 0 AndAlso aCompleterTx = 0 AndAlso inconnus = 0, "ok", "attention")),
+                             .texte = If(nbSrcTx = 0, T("Aucun code de taxe dans la source.", "No tax codes in the source.", "Ningún código de impuesto en el origen."),
+                                         String.Format(T("{0} codes de taxe : {1} dans 60secondes, {2} à verser, {3} à compléter, {4} inconnus.", "{0} tax codes: {1} in 60secondes, {2} to bring over, {3} to complete, {4} unknown.", "{0} códigos de impuesto: {1} en 60secondes, {2} por traer, {3} por completar, {4} desconocidos."),
+                                                       nbSrcTx, nbSrcTx - aVerserTx, aVerserTx, aCompleterTx, inconnus))})
 
         ' ---- 6. Paiements et autres opérations ---------------------------------
         Dim nbInscrits As Integer = 0, nbAInscrire As Integer = 0, opsInscrites As Integer = 0, opsAInscrire As Integer = 0

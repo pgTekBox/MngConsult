@@ -735,6 +735,7 @@
     <Content Include="merci.aspx" />
     <Content Include="SquareOAuth.aspx" />
     <Content Include="wbfRapportTaxe.aspx" />
+    <Content Include="wbfTaxeCodes.aspx" />
     <Content Include="wbfRemisesDAS.aspx" />
     <Content Include="wbfCNESST.aspx" />
     <Content Include="css\remisesGouv.css" />
@@ -1775,6 +1776,13 @@
     </Compile>
     <Compile Include="wbfCNESST.aspx.vb">
       <DependentUpon>wbfCNESST.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="wbfTaxeCodes.aspx.designer.vb">
+      <DependentUpon>wbfTaxeCodes.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="wbfTaxeCodes.aspx.vb">
+      <DependentUpon>wbfTaxeCodes.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="wbfRapportTaxe.aspx.designer.vb">

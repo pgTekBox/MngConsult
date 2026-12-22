@@ -76,7 +76,7 @@ Public NotInheritable Class clsActionsDossier
         {"wbftemplate", "comptabilite"}, {"wbftemplatelist", "comptabilite"}, {"wbftemplateedit", "comptabilite"},
         {"plaidaccounts", "comptabilite"}, {"wbfreleve", "comptabilite"}, {"wbffermetureannee", "comptabilite"},
         {"wbfplancomptable", "comptabilite"}, {"wbfplancomptableedit", "comptabilite"},
-        {"wbfrapporttaxe", "taxes"},
+        {"wbfrapporttaxe", "taxes"}, {"wbftaxecodes", "taxes"},
         {"wbfagenda", "agenda"}, {"wbfappointmentedit", "agenda"},
         {"wbfemployees", "employes"}, {"wbfemployeeedit", "employes"},
         {"validerremisesdas", "das"},
