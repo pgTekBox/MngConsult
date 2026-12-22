@@ -3,7 +3,7 @@ Imports System.Globalization
 Imports System.Text
 
 ''' <summary>
-''' Codes et taux de taxe (T553), comme QuickBooks : un CODE nommé (« TPS/TVQ QC - 9,975 »)
+''' Codes et taux de taxe (T553) : un CODE nommé (« TPS/TVQ QC - 9,975 »)
 ''' regroupe des COMPOSANTES (TPS, TVQ, TVH, TVP) ; chaque composante garde l'historique de
 ''' ses TAUX, chacun avec sa date effective. Quand un taux change, on ajoute une ligne
 ''' datée : l'ancien taux reste pour les documents antérieurs.
@@ -167,9 +167,9 @@ Public Class wbfTaxeCodes
         Dim lienNouveau As String = "<a class='btn' href='wbfTaxeCodes.aspx?nouveau=1'>+ " & H(T("Nouveau code", "New code", "Nuevo código")) & "</a>"
 
         If codes.Rows.Count = 0 Then
-            sb.Append("<div class='rien'>" & T("Aucun code de taxe pour cette compagnie. Créez les codes de base (TPS, TVQ, TPS/TVQ, TVH, détaxé, exonéré, hors champ) ou versez ceux de QuickBooks à l'étape 9 de l'importation.",
-                                             "No tax code for this company. Create the base codes (GST, QST, GST/QST, HST, zero-rated, exempt, out of scope) or bring QuickBooks' codes over in step 9 of the import.",
-                                             "Ningún código de impuesto para esta compañía. Cree los códigos base (TPS, TVQ, TPS/TVQ, TVH, tasa cero, exento, fuera de alcance) o traiga los de QuickBooks en el paso 9 de la importación.") &
+            sb.Append("<div class='rien'>" & T("Aucun code de taxe pour cette compagnie. Créez les codes de base (TPS, TVQ, TPS/TVQ, TVH, détaxé, exonéré, hors champ) ou importez-les à l'étape 9 de l'importation des données.",
+                                             "No tax code for this company. Create the base codes (GST, QST, GST/QST, HST, zero-rated, exempt, out of scope) or import them in step 9 of the data import.",
+                                             "Ningún código de impuesto para esta compañía. Cree los códigos base (TPS, TVQ, TPS/TVQ, TVH, tasa cero, exento, fuera de alcance) o impórtelos en el paso 9 de la importación de datos.") &
                       "<br /><br /><button type='submit' class='btn primaire' name='act' value='base'>" & H(T("Créer les codes de base", "Create the base codes", "Crear los códigos base")) & "</button> " & lienNouveau & "</div>")
             If _nouveau Then sb.Append(Fenetre(Nothing, Nothing, Nothing))
             litContenu.Text = sb.ToString()
@@ -219,11 +219,10 @@ Public Class wbfTaxeCodes
         Return "wbfTaxeCodes.aspx?Id=" & id & "&amp;ouvrir=1"
     End Function
 
-    Private Function Etiquettes(r As DataRow, Optional avecOrigine As Boolean = True) As String
+    Private Function Etiquettes(r As DataRow) As String
         Return Etiq(LibGenre(Txt(r, "Genre")), "gris") & Etiq(LibUsage(Txt(r, "Usage")), "gris") &
                If(CBool(r("Actif")), "", Etiq(T("Inactif", "Inactive", "Inactivo"), "gris")) &
-               If(CBool(r("Actif")) AndAlso CBool(r("ACompleter")), Etiq(T("À compléter", "To complete", "Por completar"), "act"), "") &
-               If(avecOrigine AndAlso Txt(r, "Origine") = "QBO", Etiq("QuickBooks", "bleu"), "")
+               If(CBool(r("Actif")) AndAlso CBool(r("ACompleter")), Etiq(T("À compléter", "To complete", "Por completar"), "act"), "")
     End Function
 
     ''' <summary>Crayon (ouvre la fenêtre du code, comme son nom) et poubelle (seulement si le code ne sert nulle part).</summary>
@@ -252,7 +251,7 @@ Public Class wbfTaxeCodes
         Dim sb As New StringBuilder()
         sb.Append("<div id='tcFond' class='tc-fond ouvert'><div class='tc-fen' role='dialog' aria-modal='true' aria-labelledby='tcFenTitre'>")
         sb.Append("<div class='tc-fen-tete'><div><h2 id='tcFenTitre'>" & H(If(r Is Nothing, T("Nouveau code de taxe", "New tax code", "Nuevo código de impuesto"), Txt(r, "Nom"))) & "</h2>" &
-                  If(r Is Nothing, "", "<div class='fil-code'>" & Etiquettes(r, False) & "</div>") & "</div>" &
+                  If(r Is Nothing, "", "<div class='fil-code'>" & Etiquettes(r) & "</div>") & "</div>" &
                   "<button type='button' class='ico-btn' onclick='tcFermer()' title='" & H(T("Fermer", "Close", "Cerrar")) & "'>✕</button></div>")
         sb.Append(AideFenetre())
         ' la fiche du code
