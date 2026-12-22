@@ -260,6 +260,8 @@ Public Class InvoicePdfBuilder
     ' Tableau des lignes
     ' ============================================================
     Private Shared Sub ComposeItemsTable(col As ColumnDescriptor, inv As InvoiceData, t As PdfTheme)
+        ' T558 : une colonne « Taxe » (code de taxe de la ligne) dès qu'une ligne en a un
+        Dim avecTaxe As Boolean = inv.Items.Exists(Function(x) Not String.IsNullOrEmpty(x.TaxeCode))
         col.Item().Table(
             Sub(table)
                 table.ColumnsDefinition(
@@ -267,6 +269,7 @@ Public Class InvoicePdfBuilder
                         cols.RelativeColumn(5)    ' Description
                         cols.RelativeColumn(1)    ' Qté
                         cols.RelativeColumn(2)    ' Prix
+                        If avecTaxe Then cols.RelativeColumn(2)    ' Taxe (T558)
                         cols.RelativeColumn(2)    ' Montant
                     End Sub)
 
@@ -275,6 +278,7 @@ Public Class InvoicePdfBuilder
                         EnteteCellule(header.Cell(), t).Text("DESCRIPTION").FontSize(t.Taille - 0.5F).Bold().FontColor(EnteteTexte(t))
                         EnteteCellule(header.Cell(), t).AlignCenter().Text("QTÉ").FontSize(t.Taille - 0.5F).Bold().FontColor(EnteteTexte(t))
                         EnteteCellule(header.Cell(), t).AlignRight().Text("PRIX").FontSize(t.Taille - 0.5F).Bold().FontColor(EnteteTexte(t))
+                        If avecTaxe Then EnteteCellule(header.Cell(), t).AlignCenter().Text("TAXE").FontSize(t.Taille - 0.5F).Bold().FontColor(EnteteTexte(t))
                         EnteteCellule(header.Cell(), t).AlignRight().Text("MONTANT").FontSize(t.Taille - 0.5F).Bold().FontColor(EnteteTexte(t))
                     End Sub)
 
@@ -291,6 +295,7 @@ Public Class InvoicePdfBuilder
                         End Sub)
                     Cellule(table.Cell(), bg, t).AlignCenter().AlignMiddle().Text(line.Qty.ToString("0.##")).FontSize(t.Taille + 0.5F)
                     Cellule(table.Cell(), bg, t).AlignRight().AlignMiddle().Text(line.UnitPrice.ToString("C")).FontSize(t.Taille + 0.5F)
+                    If avecTaxe Then Cellule(table.Cell(), bg, t).AlignCenter().AlignMiddle().Text(If(line.TaxeCode, "")).FontSize(t.Taille - 1)
                     Cellule(table.Cell(), bg, t).AlignRight().AlignMiddle().Text(line.Amount.ToString("C")).FontSize(t.Taille + 0.5F).Bold()
                 Next
             End Sub)
@@ -525,4 +530,6 @@ Public Class InvoiceLine
     Public Property Qty As Decimal
     Public Property UnitPrice As Decimal
     Public Property Amount As Decimal
+    ''' <summary>T558 : le code de taxe de la ligne (vide = pas de colonne Taxe).</summary>
+    Public Property TaxeCode As String = ""
 End Class

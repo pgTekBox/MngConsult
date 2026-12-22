@@ -228,7 +228,8 @@
                     .SubDescription = If(rl("Description") Is DBNull.Value, "", rl("Description").ToString()),
                     .Qty = If(rl("Qty") Is DBNull.Value, 1D, CDec(rl("Qty"))),
                     .UnitPrice = If(rl("UnitPrice") Is DBNull.Value, 0D, CDec(rl("UnitPrice"))),
-                    .Amount = If(rl("Amount") Is DBNull.Value, 0D, CDec(rl("Amount")))
+                    .Amount = If(rl("Amount") Is DBNull.Value, 0D, CDec(rl("Amount"))),
+                    .TaxeCode = If(rl.Table.Columns.Contains("TaxeCode"), ColStr(rl, "TaxeCode"), "")
                 })
             Next
         End If
@@ -319,7 +320,8 @@
                     .SubDescription = If(nom <> "", desc, ""),
                     .Qty = If(rl.IsNull("Quantite"), 1D, CDec(rl("Quantite"))),
                     .UnitPrice = If(rl.IsNull("PrixUnitaire"), 0D, CDec(rl("PrixUnitaire"))),
-                    .Amount = If(rl.IsNull("Montant"), 0D, CDec(rl("Montant")))})
+                    .Amount = If(rl.IsNull("Montant"), 0D, CDec(rl("Montant"))),
+                    .TaxeCode = If(rl.Table.Columns.Contains("TaxeCode"), ColStr(rl, "TaxeCode"), "")})
             Next
         End If
 
