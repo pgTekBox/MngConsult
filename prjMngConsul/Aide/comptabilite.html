@@ -508,16 +508,15 @@
                 <h3>L’écran</h3>
                 <ul>
                     <li>En haut : le nombre de codes actifs, à compléter et inactifs, et <kbd>+ Nouveau code</kbd>.</li>
-                    <li>À gauche, la liste : le nom du code, son genre (taxable, détaxé, exonéré, hors champ, redressement), son usage (ventes, achats ou les deux), les composantes avec leur taux d’aujourd’hui et le total. L’étiquette « À compléter » marque un code taxable actif qui n’a aucun taux ; « QuickBooks » marque un code versé depuis l’importation.</li>
-                    <li>Au bout de chaque ligne de la liste (et à côté du nom du code choisi, à droite) : le <strong>crayon</strong> ouvre une fenêtre pour modifier le code (nom, description, genre, usage, actif), puis <kbd>Enregistrer le code</kbd> ; <kbd>Annuler</kbd> ou Échap la ferme sans rien changer. <kbd>+ Nouveau code</kbd> ouvre la même fenêtre, vide.</li>
+                    <li>La liste, sur toute la largeur : le nom du code, son genre (taxable, détaxé, exonéré, hors champ, redressement), son usage (ventes, achats ou les deux), les composantes avec leur taux d’aujourd’hui et le total. L’étiquette « À compléter » marque un code taxable actif qui n’a aucun taux ; « QuickBooks » marque un code versé depuis l’importation.</li>
+                    <li>Un clic sur le <strong>nom du code</strong> ou sur son <strong>crayon</strong> ouvre la même fenêtre, qui contient tout le code : en haut, la fiche (nom, description, genre, usage, actif) et <kbd>Enregistrer le code</kbd> ; en dessous, ses composantes et l’historique de leurs taux. Après chaque enregistrement, la page revient avec la fenêtre ouverte sur le même code. <kbd>Fermer</kbd>, le ✕ ou Échap la ferment ; un clic à côté ne la ferme pas. Dans un champ, Entrée déclenche le bouton de son bloc (enregistrer le code, la composante, ajouter le taux). <kbd>+ Nouveau code</kbd> ouvre la fenêtre vide : enregistrez d’abord le code, ses composantes s’ajoutent ensuite dans la même fenêtre.</li>
                     <li>La <strong>poubelle</strong> n’apparaît que sur un code qui ne sert nulle part (aucune ligne de facture ni de soumission) : elle supprime le code, ses composantes et l’historique de ses taux, après confirmation. Un code déjà utilisé ne peut pas être supprimé : décochez « Actif » pour le retirer des listes.</li>
-                    <li>À droite, le code choisi : son nom, ses étiquettes et sa description.</li>
-                    <li>Sous la fiche, chaque composante : nom, taxe, organisme (ARC, RQ…), compte des ventes (taxe à payer, par exemple 2200), compte des achats (taxe à recevoir, par exemple 1450), part récupérable sur les achats, <kbd>Enregistrer</kbd> et <kbd>Retirer</kbd>. Puis l’historique des taux, du plus récent au plus ancien : « en vigueur », « à venir » ou « ancien ». Puis le formulaire <kbd>Ajouter le taux</kbd> (nouveau taux, date effective, note).</li>
-                    <li>En bas, <kbd>Ajouter une composante</kbd> : nom, taxe, organisme, comptes, part récupérable, premier taux et sa date effective.</li>
+                    <li>Dans la fenêtre, sous la fiche, chaque composante : nom, taxe, organisme (ARC, RQ…), compte des ventes (taxe à payer, par exemple 2200), compte des achats (taxe à recevoir, par exemple 1450), part récupérable sur les achats, <kbd>Enregistrer</kbd> et <kbd>Retirer</kbd>. Puis l’historique des taux, du plus récent au plus ancien : « en vigueur », « à venir » ou « ancien ». Puis le formulaire <kbd>Ajouter le taux</kbd> (nouveau taux, date effective, note).</li>
+                    <li>En bas de la fenêtre, <kbd>Ajouter une composante</kbd> : nom, taxe, organisme, comptes, part récupérable, premier taux et sa date effective.</li>
                 </ul>
                 <h3>Cas pratique : un taux qui change</h3>
                 <ol>
-                    <li>Choisissez le code, par exemple « TPS/TVQ QC - 9,975 ».</li>
+                    <li>Cliquez sur le code (son nom ou son crayon), par exemple « TPS/TVQ QC - 9,975 » : sa fenêtre s’ouvre.</li>
                     <li>Sous la composante TPS, saisissez le nouveau taux (par exemple 6) et sa date effective (par exemple 2027-07-01), puis <kbd>Ajouter le taux</kbd>.</li>
                     <li>L’historique montre deux lignes : 5 % depuis 2008-01-01 (en vigueur) et 6 % depuis 2027-07-01 (à venir). Le 1er juillet 2027, le nouveau taux passe « en vigueur » de lui-même.</li>
                 </ol>
@@ -1249,16 +1248,15 @@
                 <h3>The screen</h3>
                 <ul>
                     <li>At the top: the number of active, to-complete and inactive codes, and <kbd>+ New code</kbd>.</li>
-                    <li>On the left, the list: the code name, its kind (taxable, zero-rated, exempt, out of scope, adjustment), its use (sales, purchases or both), the components with today’s rate and the total. The “To complete” tag marks an active taxable code with no rate; “QuickBooks” marks a code brought over by the import.</li>
-                    <li>At the end of each line of the list (and next to the selected code’s name, on the right): the <strong>pencil</strong> opens a window to edit the code (name, description, kind, use, active), then <kbd>Save the code</kbd>; <kbd>Cancel</kbd> or Esc closes it without changing anything. <kbd>+ New code</kbd> opens the same window, empty.</li>
+                    <li>The list, full width: the code name, its kind (taxable, zero-rated, exempt, out of scope, adjustment), its use (sales, purchases or both), the components with today’s rate and the total. The “To complete” tag marks an active taxable code with no rate; “QuickBooks” marks a code brought over by the import.</li>
+                    <li>Clicking the <strong>code name</strong> or its <strong>pencil</strong> opens the same window, which holds the whole code: at the top, its card (name, description, kind, use, active) and <kbd>Save the code</kbd>; below, its components and the history of their rates. After each save, the page comes back with the window open on the same code. <kbd>Close</kbd>, the ✕ or Esc close it; a click outside does not. In a field, Enter triggers its block’s button (save the code, the component, add the rate). <kbd>+ New code</kbd> opens the window empty: save the code first, its components are then added in the same window.</li>
                     <li>The <strong>trash can</strong> only appears on a code that is not used anywhere (no invoice or quote line): it deletes the code, its components and the history of its rates, after confirmation. A code already used cannot be deleted: untick “Active” to take it out of the lists.</li>
-                    <li>On the right, the selected code: its name, tags and description.</li>
-                    <li>Below, each component: name, tax, agency (CRA, RQ…), sales account (tax payable, for example 2200), purchases account (tax receivable, for example 1450), recoverable share on purchases, <kbd>Save</kbd> and <kbd>Remove</kbd>. Then the rate history, newest first: “in effect”, “upcoming” or “previous”. Then the <kbd>Add the rate</kbd> form (new rate, effective date, note).</li>
-                    <li>At the bottom, <kbd>Add a component</kbd>: name, tax, agency, accounts, recoverable share, first rate and its effective date.</li>
+                    <li>In the window, below the card, each component: name, tax, agency (CRA, RQ…), sales account (tax payable, for example 2200), purchases account (tax receivable, for example 1450), recoverable share on purchases, <kbd>Save</kbd> and <kbd>Remove</kbd>. Then the rate history, newest first: “in effect”, “upcoming” or “previous”. Then the <kbd>Add the rate</kbd> form (new rate, effective date, note).</li>
+                    <li>At the bottom of the window, <kbd>Add a component</kbd>: name, tax, agency, accounts, recoverable share, first rate and its effective date.</li>
                 </ul>
                 <h3>Practical case: a rate that changes</h3>
                 <ol>
-                    <li>Choose the code, for example “TPS/TVQ QC - 9,975”.</li>
+                    <li>Click the code (its name or its pencil), for example “TPS/TVQ QC - 9,975”: its window opens.</li>
                     <li>Under the GST component, enter the new rate (for example 6) and its effective date (for example 2027-07-01), then <kbd>Add the rate</kbd>.</li>
                     <li>The history shows two lines: 5% since 2008-01-01 (in effect) and 6% since 2027-07-01 (upcoming). On July 1, 2027, the new rate becomes “in effect” by itself.</li>
                 </ol>
@@ -1990,16 +1988,15 @@
                 <h3>La pantalla</h3>
                 <ul>
                     <li>Arriba: el número de códigos activos, por completar e inactivos, y <kbd>+ Nuevo código</kbd>.</li>
-                    <li>A la izquierda, la lista: el nombre del código, su tipo (gravable, tasa cero, exento, fuera de alcance, ajuste), su uso (ventas, compras o ambos), los componentes con la tasa de hoy y el total. La etiqueta «Por completar» marca un código gravable activo sin tasa; «QuickBooks» marca un código traído por la importación.</li>
-                    <li>Al final de cada línea de la lista (y junto al nombre del código elegido, a la derecha): el <strong>lápiz</strong> abre una ventana para modificar el código (nombre, descripción, tipo, uso, activo), luego <kbd>Guardar el código</kbd>; <kbd>Cancelar</kbd> o Esc la cierra sin cambiar nada. <kbd>+ Nuevo código</kbd> abre la misma ventana, vacía.</li>
+                    <li>La lista, a todo el ancho: el nombre del código, su tipo (gravable, tasa cero, exento, fuera de alcance, ajuste), su uso (ventas, compras o ambos), los componentes con la tasa de hoy y el total. La etiqueta «Por completar» marca un código gravable activo sin tasa; «QuickBooks» marca un código traído por la importación.</li>
+                    <li>Un clic en el <strong>nombre del código</strong> o en su <strong>lápiz</strong> abre la misma ventana, que contiene todo el código: arriba, la ficha (nombre, descripción, tipo, uso, activo) y <kbd>Guardar el código</kbd>; debajo, sus componentes y el historial de sus tasas. Tras cada guardado, la página vuelve con la ventana abierta en el mismo código. <kbd>Cerrar</kbd>, la ✕ o Esc la cierran; un clic fuera no la cierra. En un campo, Intro activa el botón de su bloque (guardar el código, el componente, agregar la tasa). <kbd>+ Nuevo código</kbd> abre la ventana vacía: guarde primero el código, sus componentes se agregan luego en la misma ventana.</li>
                     <li>La <strong>papelera</strong> solo aparece en un código que no se usa en ninguna parte (ninguna línea de factura ni de cotización): elimina el código, sus componentes y el historial de sus tasas, tras confirmación. Un código ya usado no se puede eliminar: desmarque «Activo» para quitarlo de las listas.</li>
-                    <li>A la derecha, el código elegido: su nombre, sus etiquetas y su descripción.</li>
-                    <li>Debajo, cada componente: nombre, impuesto, organismo (ARC, RQ…), cuenta de ventas (impuesto por pagar, por ejemplo 2200), cuenta de compras (impuesto por cobrar, por ejemplo 1450), parte recuperable en las compras, <kbd>Guardar</kbd> y <kbd>Retirar</kbd>. Luego el historial de tasas, de la más reciente a la más antigua: «vigente», «próxima» o «anterior». Luego el formulario <kbd>Agregar la tasa</kbd> (nueva tasa, fecha efectiva, nota).</li>
-                    <li>Abajo, <kbd>Agregar un componente</kbd>: nombre, impuesto, organismo, cuentas, parte recuperable, primera tasa y su fecha efectiva.</li>
+                    <li>En la ventana, bajo la ficha, cada componente: nombre, impuesto, organismo (ARC, RQ…), cuenta de ventas (impuesto por pagar, por ejemplo 2200), cuenta de compras (impuesto por cobrar, por ejemplo 1450), parte recuperable en las compras, <kbd>Guardar</kbd> y <kbd>Retirar</kbd>. Luego el historial de tasas, de la más reciente a la más antigua: «vigente», «próxima» o «anterior». Luego el formulario <kbd>Agregar la tasa</kbd> (nueva tasa, fecha efectiva, nota).</li>
+                    <li>Al pie de la ventana, <kbd>Agregar un componente</kbd>: nombre, impuesto, organismo, cuentas, parte recuperable, primera tasa y su fecha efectiva.</li>
                 </ul>
                 <h3>Caso práctico: una tasa que cambia</h3>
                 <ol>
-                    <li>Elija el código, por ejemplo «TPS/TVQ QC - 9,975».</li>
+                    <li>Haga clic en el código (su nombre o su lápiz), por ejemplo «TPS/TVQ QC - 9,975»: se abre su ventana.</li>
                     <li>Bajo el componente TPS, ingrese la nueva tasa (por ejemplo 6) y su fecha efectiva (por ejemplo 2027-07-01), luego <kbd>Agregar la tasa</kbd>.</li>
                     <li>El historial muestra dos líneas: 5 % desde 2008-01-01 (vigente) y 6 % desde 2027-07-01 (próxima). El 1 de julio de 2027, la nueva tasa pasa sola a «vigente».</li>
                 </ol>

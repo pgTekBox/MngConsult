@@ -92,10 +92,14 @@
     .tete-code h2 { margin: 0 }
     .tete-code .esp { flex: 1 }
     .fil-code { margin-top: 4px }
-    .tc-fond { display: none; position: fixed; inset: 0; background: rgba(14,31,61,.45); z-index: 5000; align-items: flex-start; justify-content: center; padding-top: 9vh }
+    .tc-fond { display: none; position: fixed; inset: 0; background: rgba(14,31,61,.45); z-index: 5000; align-items: flex-start; justify-content: center; padding-top: 4vh }
     .tc-fond.ouvert { display: flex }
-    .tc-fen { background: #fff; border-radius: 14px; width: min(640px, 94vw); box-shadow: 0 20px 50px rgba(14,31,61,.25); padding: 16px 18px }
-    .tc-fen-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px }
+    .tc-fen { background: #f8fafc; border-radius: 14px; width: min(1000px, 95vw); max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(14,31,61,.25); padding: 16px 18px }
+    .tc-fen .carte { margin-bottom: 12px }
+    .tc-fen .champs > .esp { flex: 1 }
+    .tc-fen-tete { position: sticky; top: -16px; background: #f8fafc; z-index: 2; padding: 4px 0 8px }
+    table.tc .desc-code { display: block; color: #44536E; font-size: 12px; margin: 1px 0 3px }
+    .tc-fen-tete { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 10px }
     .tc-fen-tete h2 { font-size: 16px; font-weight: 800; margin: 0; color: #0E1F3D }
     .tc-fen-pied { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; border-top: 1px solid #f1f5f9; padding-top: 12px }
     .tc-fen .champ.large { flex: 1 1 100% }
@@ -117,28 +121,36 @@
     <asp:Literal ID="litContenu" runat="server" />
 </div>
 <script>
-    // T560 : fenêtre de modification d'un code de taxe (crayon) ; null = nouveau code
-    function tcEditer(btn) {
-        var fond = document.getElementById('tcFond');
-        var d = btn ? btn.dataset : { id: '0', nom: '', desc: '', genre: 'TAXABLE', usage: 'LES_DEUX', actif: '1' };
-        document.getElementById('tcFenTitre').textContent = btn ? fond.getAttribute('data-titre-modif') : fond.getAttribute('data-titre-nouveau');
-        document.getElementById('tcId').value = d.id;
-        document.getElementById('tcNom').value = d.nom;
-        document.getElementById('tcDesc').value = d.desc;
-        document.getElementById('tcGenre').value = d.genre;
-        document.getElementById('tcUsage').value = d.usage;
-        document.getElementById('tcActif').checked = d.actif === '1';
-        fond.classList.add('ouvert');
-        setTimeout(function () { document.getElementById('tcNom').focus(); }, 30);
+    // La fenêtre d'un code (ouverte par son nom, son crayon ou « + Nouveau code ») : rendue par le
+    // serveur. Fermer = la cacher et retirer ?ouvrir / ?nouveau de l'adresse (un rechargement ne la rouvre pas).
+    // Une boÃ®te de confirmation (appPopup.js) ou de message est ouverte : Ãchap la ferme elle, pas la fenÃªtre.
+    function tcDialogueOuvert() {
+        return ['mcConfOverlay', 'mcMsgOverlay'].some(function (id) { var o = document.getElementById(id); return o && getComputedStyle(o).display !== 'none'; });
     }
-    function tcFermer() { document.getElementById('tcFond').classList.remove('ouvert'); }
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tcFermer(); });
+    function tcFermer() {
+        var f = document.getElementById('tcFond');
+        if (f) f.classList.remove('ouvert');
+        var u = new URL(window.location.href);
+        u.searchParams.delete('ouvrir'); u.searchParams.delete('nouveau');
+        history.replaceState(null, '', u.pathname + u.search);
+    }
+    document.addEventListener('keydown', function (e) {
+        var f = document.getElementById('tcFond');
+        if (e.key === 'Escape' && f && f.classList.contains('ouvert') && !tcDialogueOuvert()) tcFermer();
+    });
     document.addEventListener('DOMContentLoaded', function () {
         var f = document.getElementById('tcFond');
-        if (f && f.getAttribute('data-auto') === '1') tcEditer(null);
-        // Entrée dans la fenêtre = Enregistrer le code (pas le premier bouton de la page)
-        if (f) f.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); f.querySelector("button[value='code:save']").click(); }
+        if (!f) return;
+        if (new URL(window.location.href).searchParams.get('nouveau') === '1') { var n = document.getElementById('tcNom'); if (n) n.focus(); }
+        // Entrée dans un champ = le bouton de son bloc (enregistrer le code, la composante, ajouter le taux…),
+        // jamais le premier bouton de la page.
+        f.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+            e.preventDefault();
+            var bloc = e.target.closest('[data-entree]');
+            if (!bloc) return;
+            var b = f.querySelector("button[name='act'][value='" + bloc.getAttribute('data-entree') + "']");
+            if (b) b.click();
         });
     });
 </script>
