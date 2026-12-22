@@ -241,7 +241,7 @@
                         <tr><td>Qté</td><td>Quantité ; la virgule est convertie en point, 2 décimales au maximum.</td></tr>
                         <tr><td>Prix unitaire</td><td>Même règle : virgule → point, 2 décimales au maximum.</td></tr>
                         <tr><td>Total</td><td>Quantité × prix unitaire, calculé automatiquement.</td></tr>
-                        <tr><td>Tx</td><td>Statut de taxe de la ligne ; seules les lignes taxables entrent dans le calcul de la TPS et de la TVQ.</td></tr>
+                        <tr><td>Tx</td><td>Statut de taxe de la ligne ; seules les lignes taxables entrent dans le calcul de la TPS et de la TVQ. Quand la compagnie a des <a href="comptabilite.html#fr-codes-taxe">codes de taxe</a> (par exemple repris de QuickBooks), la pastille devient le <strong>code de taxe</strong> de la ligne (« TPS/TVQ QC - 9,975 », « TPS », « TVH ON », « Exonéré »…) : la ligne est taxée aux taux de ses composantes en vigueur à la date de la facture, arrondis par ligne. Le code proposé suit le statut de taxe du produit et la province de la compagnie. La part non récupérable d’un code (par exemple repas et frais de représentation : 50 %) va à la charge de la ligne à la comptabilisation, pas en taxe à recevoir.</td></tr>
                         <tr><td>Ordre</td><td>Boutons ronds haut / bas pour déplacer la ligne ; bouton rond rouge <kbd>×</kbd> pour la supprimer (« Supprimer cette ligne ? »).</td></tr>
                     </tbody>
                 </table>
@@ -837,7 +837,7 @@
                         <tr><td>Qty</td><td>Quantity; a comma is converted to a point, 2 decimals maximum.</td></tr>
                         <tr><td>Unit price</td><td>Same rule: comma → point, 2 decimals maximum.</td></tr>
                         <tr><td>Total</td><td>Quantity × unit price, computed automatically.</td></tr>
-                        <tr><td>Tax</td><td>Tax status of the line; only taxable lines count toward GST and QST.</td></tr>
+                        <tr><td>Tax</td><td>Tax status of the line; only taxable lines count toward GST and QST. When the company has <a href="comptabilite.html#en-tax-codes">tax codes</a> (for example brought over from QuickBooks), the pill becomes the line’s <strong>tax code</strong> (“TPS/TVQ QC - 9,975”, “TPS”, “TVH ON”, “Exonéré”…): the line is taxed at the rates of its components in effect on the invoice date, rounded per line. The proposed code follows the product’s tax status and the province of the company. The non-recoverable share of a code (for example meals and entertainment: 50%) goes to the line’s expense when posting, not to tax receivable.</td></tr>
                         <tr><td>Order</td><td>Round up / down buttons to move the line; round red <kbd>×</kbd> button to remove it (“Delete this line?”).</td></tr>
                     </tbody>
                 </table>
@@ -1433,7 +1433,7 @@
                         <tr><td>Cant.</td><td>Cantidad; la coma se convierte en punto, 2 decimales como máximo.</td></tr>
                         <tr><td>Precio unitario</td><td>Misma regla: coma → punto, 2 decimales como máximo.</td></tr>
                         <tr><td>Total</td><td>Cantidad × precio unitario, calculado automáticamente.</td></tr>
-                        <tr><td>Imp.</td><td>Estado de impuesto de la línea; solo las líneas gravables entran en el cálculo de la TPS y la TVQ.</td></tr>
+                        <tr><td>Imp.</td><td>Estado de impuesto de la línea; solo las líneas gravables entran en el cálculo de la TPS y la TVQ. Cuando la compañía tiene <a href="comptabilite.html#es-codigos-impuesto">códigos de impuesto</a> (por ejemplo traídos de QuickBooks), la píldora pasa a ser el <strong>código de impuesto</strong> de la línea («TPS/TVQ QC - 9,975», «TPS», «TVH ON», «Exonéré»…): la línea se grava a las tasas de sus componentes vigentes en la fecha de la factura, redondeadas por línea. El código propuesto sigue el estado de impuesto del producto y la provincia de la compañía. La parte no recuperable de un código (por ejemplo comidas y representación: 50 %) va al gasto de la línea al contabilizar, no al impuesto por cobrar.</td></tr>
                         <tr><td>Orden</td><td>Botones redondos arriba / abajo para mover la línea; botón redondo rojo <kbd>×</kbd> para eliminarla («¿Eliminar esta línea?»).</td></tr>
                     </tbody>
                 </table>

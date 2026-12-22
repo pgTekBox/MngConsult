@@ -427,7 +427,7 @@
 
         .items-headerRD {
             display: grid;
-  grid-template-columns: 1fr 30px  190px 50px 80px 80px 45px 45px 90px;
+  grid-template-columns: 1fr 30px  190px 50px 80px 80px var(--col-taxe, 45px) 45px 90px;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   overflow: hidden;
@@ -442,7 +442,7 @@
 
         .item-gridcutinv {
             display: grid;
-            grid-template-columns: 1fr 30px  190px 50px 80px 80px 45px 45px 90px;
+            grid-template-columns: 1fr 30px  190px 50px 80px 80px var(--col-taxe, 45px) 45px 90px;
         }
 
         .row2 {
@@ -1026,6 +1026,15 @@
             var TAX_TVQ = <%= RegimeTaxe().TauxJs(2) %>;
             // T467 : Id des statuts « Taxable » (un par compagnie), pas seulement l'Id 1.
             var TAXABLE_IDS = <%= TaxableIdsJs() %>;
+            // T554 : taux des codes de taxe ("c30":[TPS/TVH, TVQ/TVP]) à la date du document
+            var CODES_TAXE = <%= CodesTaxeJs() %>;
+            if (Object.keys(CODES_TAXE).length) document.documentElement.style.setProperty("--col-taxe", "160px");
+            function getTaxValue(row) {
+                var ddlEl = row.querySelector("[id*='rdTaxeStatus']");
+                var ddl = ddlEl ? $find(ddlEl.id) : null;
+                var item = ddl ? ddl.get_selectedItem() : null;
+                return item ? ("" + item.get_value()) : "";
+            }
             // T544 : les totaux enregistrés (taxes de la source à l'import), montrés tant que les
             // montants et les statuts de taxe des lignes restent ceux du chargement.
             var TOTAUX_ENREG = <%= TotauxEnregistresJs() %>;
@@ -1086,7 +1095,7 @@
                             if (row.getAttribute("data-deleted") === "1") return;
                             var ddlEl = row.querySelector("[id*='rdTaxeStatus']");
                             if (ddlEl && !$find(ddlEl.id)) pret = false;
-                            sig.push(recalcRow(row).toFixed(2) + "/" + getTaxStatus(row));
+                            sig.push(recalcRow(row).toFixed(2) + "/" + getTaxValue(row));   // T554 : code de taxe compris
                         });
                         sig = sig.join(";");
                         if (pret && signatureInitiale === null) signatureInitiale = sig;
@@ -1103,6 +1112,7 @@
 
                     var subtotal = 0;
                     var taxableSubtotal = 0;
+                    var codeTps = 0, codeTvq = 0;   // T554 : lignes avec code, taxe arrondie par ligne
 
                     document.querySelectorAll(".item-row").forEach(function (row) {
 
@@ -1112,6 +1122,12 @@
                         subtotal += amount;
 
 
+                        var tv = getTaxValue(row);
+                        if (CODES_TAXE[tv]) {
+                            codeTps += Math.round(amount * CODES_TAXE[tv][0] * 100) / 100;
+                            codeTvq += Math.round(amount * CODES_TAXE[tv][1] * 100) / 100;
+                            return;
+                        }
                         var taxStatus = getTaxStatus(row);
 
                         console.log("taxStatus", taxStatus);
@@ -1130,6 +1146,8 @@
 
                     var tps = Math.round(taxableSubtotal * TAX_TPS * 100) / 100;
                     var tvq = Math.round(taxableSubtotal * TAX_TVQ * 100) / 100;
+                    tps = Math.round((tps + codeTps) * 100) / 100;
+                    tvq = Math.round((tvq + codeTvq) * 100) / 100;
 
                     var total = Math.round((subtotal + tps + tvq) * 100) / 100;
 

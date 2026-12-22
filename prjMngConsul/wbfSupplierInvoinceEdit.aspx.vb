@@ -96,6 +96,41 @@ Public Class wbfSupplierInvoinceEdit
             ViewState("Comptabilise") = Value
         End Set
     End Property
+    ' T554 : codes de taxe de la compagnie pour ce document (lus une fois par requête).
+    ' Sans aucun code, la liste de chaque ligne garde l'ancien statut de taxe.
+    Private _codesTaxe As DataTable
+    Private _statutsTaxe As DataTable
+    Public Function CodesTaxe() As DataTable
+        If _codesTaxe Is Nothing Then
+            Dim p As New Collection
+            p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
+            p.Add(New SqlClient.SqlParameter("@PartyGUID", DBNull.Value))
+            p.Add(New SqlClient.SqlParameter("@Date", If(dpIssueDate.SelectedDate.HasValue, CObj(dpIssueDate.SelectedDate.Value.Date), CObj(DBNull.Value))))
+            p.Add(New SqlClient.SqlParameter("@Vente", 0))
+            p.Add(New SqlClient.SqlParameter("@DocumentId", InvoiceId))
+            Dim ds As DataSet = Nothing
+            Try
+                ds = ExecuteSQLds("s1178GetCodesTaxeFacture", p)
+            Catch
+            End Try
+            _codesTaxe = If(ds IsNot Nothing AndAlso ds.Tables.Count > 0, ds.Tables(0), New DataTable())
+        End If
+        Return _codesTaxe
+    End Function
+    Public Function AvecCodesTaxe() As Boolean
+        Return CodesTaxe().Rows.Count > 0
+    End Function
+    Public Function CodesTaxeJs() As String
+        Return clsCodesTaxeFacture.TauxJs(CodesTaxe())
+    End Function
+    Private Function StatutsTaxe() As DataTable
+        If _statutsTaxe Is Nothing Then
+            Dim ds As DataSet = ExecuteSQLds("s0092GetTaxeSatus", New Collection)
+            _statutsTaxe = If(ds IsNot Nothing AndAlso ds.Tables.Count > 0, ds.Tables(0), New DataTable())
+        End If
+        Return _statutsTaxe
+    End Function
+
     ''' <summary>T467 : les Id de statut « Taxable » de toutes les compagnies (T068 est copiée
     ''' par compagnie ; l'Id 1 n'est que celui de la compagnie modèle), en tableau JavaScript.</summary>
     ''' <summary>(T544) Les totaux enregistrés de la pièce, pour le JavaScript ; null pour une nouvelle pièce.</summary>
@@ -282,6 +317,7 @@ Public Class wbfSupplierInvoinceEdit
         dt.Columns.Add("Deleted", GetType(Integer))
         dt.Columns.Add("Ordre", GetType(Integer))
         dt.Columns.Add("TaxeStatus", GetType(Integer))
+        dt.Columns.Add("TaxeCodeId", GetType(Integer))   ' T554
         ViewState("ItemsTable") = dt
     End Sub
 
@@ -309,6 +345,7 @@ Public Class wbfSupplierInvoinceEdit
             dr("Deleted") = 0
             dr("Ordre") = 0
             dr("TaxeStatus") = orow("TaxeStatus")
+            dr("TaxeCodeId") = If(orow.Table.Columns.Contains("TaxeCodeId"), orow("TaxeCodeId"), DBNull.Value)
             CType(ViewState("ItemsTable"), DataTable).Rows.Add(dr)
 
         Next
@@ -349,7 +386,14 @@ Public Class wbfSupplierInvoinceEdit
             Dim productId As Integer = If(hidProduct Is Nothing OrElse String.IsNullOrWhiteSpace(hidProduct.Value), 0, Convert.ToInt32(hidProduct.Value))
             Dim accountId As Integer = If(hidAccount Is Nothing OrElse String.IsNullOrWhiteSpace(hidAccount.Value), 0, Convert.ToInt32(hidAccount.Value))
             Dim description As String = If(txtDesc Is Nothing, "", txtDesc.Text.Trim())
-            Dim taxestatus As Integer = ddlTaxeStatus.SelectedValue
+            ' T554 : la liste porte un code de taxe ("c30") ou, sans codes, l'ancien statut
+            Dim codeTaxe As Integer = clsCodesTaxeFacture.CodeDeValeur(ddlTaxeStatus.SelectedValue)
+            Dim taxestatus As Integer = 0
+            If codeTaxe > 0 Then
+                taxestatus = Math.Max(0, clsCodesTaxeFacture.StatutDuCode(CodesTaxe(), codeTaxe))
+            Else
+                Integer.TryParse(ddlTaxeStatus.SelectedValue, taxestatus)
+            End If
             Dim qty As Double = 0
             'If numQty IsNot Nothing AndAlso numQty.Text.HasValue Then
             qty = ToDoubleAnyCulture(numQty.Text)
@@ -391,6 +435,7 @@ Public Class wbfSupplierInvoinceEdit
             dr("Dirty") = 1
 
             dr("TaxeStatus") = taxestatus
+            If dt.Columns.Contains("TaxeCodeId") Then dr("TaxeCodeId") = If(codeTaxe > 0, CObj(codeTaxe), DBNull.Value)
         Next
 
         ViewState("ItemsTable") = dt
@@ -610,7 +655,7 @@ Public Class wbfSupplierInvoinceEdit
 
 
         Dim ParamItems As New SqlClient.SqlParameter("@Items", SqlDbType.Structured)
-        ParamItems.Value = tvp
+        ParamItems.Value = clsCodesTaxeFacture.LignesSansCode(tvp)   ' T554 : le type v6 n'a pas TaxeCodeId
         ParamItems.TypeName = "dbo.TVP_InvoiceItem_v6"
 
         oCom.Parameters.Add(ParamDocumentType)
@@ -620,6 +665,11 @@ Public Class wbfSupplierInvoinceEdit
         oCom.Parameters.Add(ParamPost)
         oCom.Parameters.Add(ParamInvoiceId)
         oCom.Parameters.Add(ParamItems)
+        ' T554 : le code de taxe de chaque ligne
+        Dim ParamCodes As New SqlClient.SqlParameter("@Codes", SqlDbType.Structured)
+        ParamCodes.Value = clsCodesTaxeFacture.CodesParLigne(tvp)
+        ParamCodes.TypeName = "dbo.TVP_LigneTaxeCode"
+        oCom.Parameters.Add(ParamCodes)
         ' T463 : la compagnie de session ; s0040 refuse une facture ou un fournisseur d'une autre compagnie.
         oCom.Parameters.Add(New SqlClient.SqlParameter("@CompanyGUID", SqlDbType.UniqueIdentifier) With {.Value = Company})
 
@@ -833,7 +883,7 @@ Public Class wbfSupplierInvoinceEdit
             pt.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
             Dim courant As Object = DataBinder.Eval(e.Item.DataItem, "TaxeStatus")
             pt.Add(New SqlClient.SqlParameter("@Courant", If(courant Is Nothing OrElse IsDBNull(courant), CType(DBNull.Value, Object), courant)))
-            Dim dsTx As DataSet = ExecuteSQLds("s0092GetTaxeSatus", pt)
+            Dim dsTx As DataSet = If(AvecCodesTaxe(), Nothing, ExecuteSQLds("s0092GetTaxeSatus", pt))
             rdTaxeStatus.Items.Clear()
             If dsTx IsNot Nothing AndAlso dsTx.Tables.Count > 0 Then
                 For Each rTx As DataRow In dsTx.Tables(0).Rows
@@ -842,6 +892,8 @@ Public Class wbfSupplierInvoinceEdit
                     rdTaxeStatus.Items.Add(itTx)
                 Next
             End If
+            ' T554 : avec des codes de taxe, la liste propose les codes (comme QuickBooks)
+            If AvecCodesTaxe() Then clsCodesTaxeFacture.Remplir(rdTaxeStatus, CodesTaxe(), DataBinder.Eval(e.Item.DataItem, "TaxeCodeId"), courant, StatutsTaxe())
 
         End If
         'lblProduct.Text = "ProductId: " & Convert.ToString(DataBinder.Eval(e.Item.DataItem, "ProductId")) ' juste pour debug
@@ -1080,6 +1132,8 @@ Public Class wbfSupplierInvoinceEdit
         dr("AccountId") = AlldsProducts.Tables(0).Rows(0)("Compte")
         dr("AccountName") = AlldsProducts.Tables(0).Rows(0)("AccountName").ToString()
         dr("TaxeStatus") = AlldsProducts.Tables(0).Rows(0)("TaxeStatus")
+        ' T554 : nouveau produit → le code par défaut de son statut de taxe
+        If dt.Columns.Contains("TaxeCodeId") Then dr("TaxeCodeId") = DBNull.Value
 
 
 

@@ -700,12 +700,23 @@ Public Class ImportationDonnees
         End Try
     End Function
 
+    ''' <summary>T554 : relie les lignes des factures reprises à leur code de taxe (s1179 ;
+    ''' seulement les lignes sans code, la préparation est seulement lue).</summary>
+    Private Sub AssignerCodesTaxe()
+        Try
+            Lire("s1179AssignerCodesTaxeImport")
+        Catch
+        End Try
+    End Sub
+
     Private Sub ArriveeAuTableau()
         ' La fiche de la compagnie : chaque champ que QuickBooks donne s'inscrit ici,
         ' qu'il soit vide ou différent (T547, s1166). La préparation n'est pas touchée.
         InscrireFicheCompagnie()
         ' Les codes de taxe de QuickBooks, avec leurs composantes et leurs taux datés (T553).
         VerserTaxes()
+        ' T554 : chaque ligne de facture reprise prend son code de taxe de QuickBooks.
+        AssignerCodesTaxe()
         ' Les taxes et les paramètres viennent de la source (T414) : taux, numéros
         ' d'inscription, fin d'exercice, fréquence de déclaration.
         AppliquerParametresSource()
@@ -1530,6 +1541,7 @@ Public Class ImportationDonnees
         Dim rCrees As DataRow = Rang0(Table(Lire("s0785CreerDocumentsDepuisImport",
                                 New SqlClient.SqlParameter("@Ids", String.Join(",", ids)),
                                 New SqlClient.SqlParameter("@UserId", UserId)), 0))
+        AssignerCodesTaxe()   ' T554 : avant la comptabilisation (part non récupérable des codes)
         ' Une facture reprise n'est pas un brouillon : elle entre aussitôt au grand
         ' livre (demande du 2026-12-02). Celles qui échouent gardent leur raison.
         Comptabiliser()
