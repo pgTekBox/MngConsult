@@ -1485,7 +1485,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       var clavier = function (e) { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } };
       v.querySelector('.x').addEventListener('click', fermer);
       v.querySelector('.fermerAide').addEventListener('click', fermer);
-      v.addEventListener('click', function (e) { if (e.target === v) fermer(); });
+      // Un clic à côté ne ferme pas la liste : seuls ✕, Échap et « Fermer » la ferment.
       document.addEventListener('keydown', clavier, true);
       $('imp2').appendChild(v);
       v.querySelector('.fermerAide').focus();
@@ -1526,7 +1526,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       var clavier = function (e) { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } };
       v.querySelector('.x').addEventListener('click', fermer);
       v.querySelector('.fermerAide').addEventListener('click', fermer);
-      v.addEventListener('click', function (e) { if (e.target === v) fermer(); });
+      // Un clic à côté ne ferme pas la liste : seuls ✕, Échap et « Fermer » la ferment.
       var filtre = v.querySelector('.donFiltre');
       if (filtre) filtre.addEventListener('input', function () {
         var q = filtre.value.trim().toLowerCase();
