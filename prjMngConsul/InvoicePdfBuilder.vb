@@ -108,6 +108,7 @@ Public Class InvoicePdfBuilder
             ComposeClientCards(col, inv, t)
             ComposeItemsTable(col, inv, t)
             ComposeTotals(col, inv, t)
+            ComposeResumeTaxes(col, inv, t)   ' T559
 
             ' Bas : conditions de paiement, puis notes.
             If Not String.IsNullOrEmpty(inv.PaymentTerms) Then
@@ -345,6 +346,54 @@ Public Class InvoicePdfBuilder
             End Sub)
     End Sub
 
+    ' ============================================================
+    ' T559 : résumé des taxes par code de taxe (dès qu'une ligne a un code)
+    ' ============================================================
+    Private Shared Sub ComposeResumeTaxes(col As ColumnDescriptor, inv As InvoiceData, t As PdfTheme)
+        If Not inv.Items.Exists(Function(x) Not String.IsNullOrEmpty(x.TaxeCode)) Then Exit Sub
+        Dim groupes = inv.Items.GroupBy(Function(x) If(String.IsNullOrEmpty(x.TaxeCode), "—", x.TaxeCode)).
+            Select(Function(g) New With {.Code = g.Key, .Base = g.Sum(Function(x) x.Amount),
+                                         .T1 = g.Sum(Function(x) x.Tps), .T2 = g.Sum(Function(x) x.Tvq)}).
+            OrderBy(Function(g) g.Code).ToList()
+        Dim nom1 As String = If(String.IsNullOrEmpty(inv.NomT1), "TPS", inv.NomT1)
+        Dim nom2 As String = If(String.IsNullOrEmpty(inv.NomT2), "TVQ", inv.NomT2)
+        Dim avecT2 As Boolean = groupes.Exists(Function(g) g.T2 <> 0D)
+
+        col.Item().PaddingTop(t.Espace).Text("RÉSUMÉ DES TAXES").FontSize(t.Taille - 0.5F).Bold().FontColor(CLR_TEXT_MUTED)
+        col.Item().PaddingTop(4).Table(
+            Sub(table)
+                table.ColumnsDefinition(
+                    Sub(cols)
+                        cols.RelativeColumn(5)
+                        cols.RelativeColumn(2)
+                        cols.RelativeColumn(2)
+                        If avecT2 Then cols.RelativeColumn(2)
+                        cols.RelativeColumn(2)
+                    End Sub)
+                table.Header(
+                    Sub(h)
+                        For Each e In New String() {"CODE DE TAXE", "BASE", nom1.ToUpper(), If(avecT2, nom2.ToUpper(), Nothing), "TOTAL TAXES"}
+                            If e Is Nothing Then Continue For
+                            Dim c = h.Cell().BorderBottom(1).BorderColor(CLR_LINE_DARK).PaddingVertical(3).PaddingHorizontal(4)
+                            If e = "CODE DE TAXE" Then
+                                c.Text(e).FontSize(t.Taille - 1.5F).Bold().FontColor(CLR_TEXT_MUTED)
+                            Else
+                                c.AlignRight().Text(e).FontSize(t.Taille - 1.5F).Bold().FontColor(CLR_TEXT_MUTED)
+                            End If
+                        Next
+                    End Sub)
+                For Each g In groupes
+                    Dim valeurs As New List(Of Decimal) From {g.Base, g.T1}
+                    If avecT2 Then valeurs.Add(g.T2)
+                    valeurs.Add(g.T1 + g.T2)
+                    table.Cell().BorderBottom(0.5F).BorderColor(CLR_LINE_DARK).PaddingVertical(3).PaddingHorizontal(4).Text(g.Code).FontSize(t.Taille - 0.5F)
+                    For Each v In valeurs
+                        table.Cell().BorderBottom(0.5F).BorderColor(CLR_LINE_DARK).PaddingVertical(3).PaddingHorizontal(4).AlignRight().Text(v.ToString("C")).FontSize(t.Taille - 0.5F)
+                    Next
+                Next
+            End Sub)
+    End Sub
+
     Private Shared Sub BuildTotalLine(c As ColumnDescriptor, label As String, value As Decimal, t As PdfTheme)
         c.Item().PaddingVertical(2).Row(
             Sub(row)
@@ -532,4 +581,7 @@ Public Class InvoiceLine
     Public Property Amount As Decimal
     ''' <summary>T558 : le code de taxe de la ligne (vide = pas de colonne Taxe).</summary>
     Public Property TaxeCode As String = ""
+    ''' <summary>T559 : taxes de la ligne (TPS/TVH, TVQ/TVP), pour le résumé par code.</summary>
+    Public Property Tps As Decimal
+    Public Property Tvq As Decimal
 End Class

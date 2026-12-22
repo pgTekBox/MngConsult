@@ -229,7 +229,9 @@
                     .Qty = If(rl("Qty") Is DBNull.Value, 1D, CDec(rl("Qty"))),
                     .UnitPrice = If(rl("UnitPrice") Is DBNull.Value, 0D, CDec(rl("UnitPrice"))),
                     .Amount = If(rl("Amount") Is DBNull.Value, 0D, CDec(rl("Amount"))),
-                    .TaxeCode = If(rl.Table.Columns.Contains("TaxeCode"), ColStr(rl, "TaxeCode"), "")
+                    .TaxeCode = If(rl.Table.Columns.Contains("TaxeCode"), ColStr(rl, "TaxeCode"), ""),
+                    .Tps = If(rl.Table.Columns.Contains("LigneTPS") AndAlso Not rl.IsNull("LigneTPS"), CDec(rl("LigneTPS")), 0D),
+                    .Tvq = If(rl.Table.Columns.Contains("LigneTVQ") AndAlso Not rl.IsNull("LigneTVQ"), CDec(rl("LigneTVQ")), 0D)
                 })
             Next
         End If
@@ -321,7 +323,9 @@
                     .Qty = If(rl.IsNull("Quantite"), 1D, CDec(rl("Quantite"))),
                     .UnitPrice = If(rl.IsNull("PrixUnitaire"), 0D, CDec(rl("PrixUnitaire"))),
                     .Amount = If(rl.IsNull("Montant"), 0D, CDec(rl("Montant"))),
-                    .TaxeCode = If(rl.Table.Columns.Contains("TaxeCode"), ColStr(rl, "TaxeCode"), "")})
+                    .TaxeCode = If(rl.Table.Columns.Contains("TaxeCode"), ColStr(rl, "TaxeCode"), ""),
+                    .Tps = If(rl.Table.Columns.Contains("LigneTPS") AndAlso Not rl.IsNull("LigneTPS"), CDec(rl("LigneTPS")), 0D),
+                    .Tvq = If(rl.Table.Columns.Contains("LigneTVQ") AndAlso Not rl.IsNull("LigneTVQ"), CDec(rl("LigneTVQ")), 0D)})
             Next
         End If
 
