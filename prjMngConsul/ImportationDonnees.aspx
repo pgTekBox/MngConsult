@@ -1519,9 +1519,9 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       var lignes = (j.lignes || []).map(function (d) {
         var lienDoc = function (t) { return '<a class="lienCat" href="' + esc(d.u) + '" target="_blank" rel="noopener">' + esc(t) + '</a>'; };
         return '<tr>' + (j.avecGroupe ? '<td>' + (d.u ? lienDoc(d.g) : esc(d.g)) + '</td>' : '') +
-          '<td><b>' + (d.u && !j.avecGroupe ? lienDoc(d.e) : esc(d.e)) + '</b>' + (d.d ? '<span class="g">' + esc(d.d) + '</span>' : '') + '</td>' +
+          '<td><b>' + (d.u && !j.avecGroupe && !d.nl ? lienDoc(d.e) : esc(d.e)) + '</b>' + (d.d ? '<span class="g">' + esc(d.d) + '</span>' : '') + '</td>' +
           (j.avecDate ? '<td>' + esc(d.j) + '</td>' : '') + (j.avecMontant ? '<td class="m">' + esc(d.m) + '</td>' : '') +
-          '<td><span class="et ' + esc(d.c) + '">' + esc(d.et) + '</span>' + (d.n ? '<div class="f">' + esc(d.n) + '</div>' : '') + '</td></tr>';
+          '<td><span class="et ' + esc(d.c) + '">' + esc(d.et) + '</span>' + (d.n ? '<div class="f">' + esc(d.n) + (d.nl ? (d.u ? lienDoc(d.nl) : esc(d.nl)) : '') + '</div>' : '') + '</td></tr>';
       }).join('');
       var res = '<div class="donRes">' + (j.resume || []).map(function (x) { return '<span class="' + esc(x.c) + '">' + esc(x.t) + '</span>'; }).join('') + '</div>';
       var v = document.createElement('div');

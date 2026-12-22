@@ -1833,8 +1833,14 @@ Public Class ImportationDonnees
                 ElseIf Ent(r, "RefId") > 0 AndAlso k = "produits" Then
                     url = "wbfProductEdit.aspx?Id=" & Ent(r, "RefId")
                 End If
+                ' Étape 2 : le lien va sur le compte 60secondes (dans la note), pas sur le compte QuickBooks.
+                Dim nl As String = ""
+                If k = "plan" AndAlso url <> "" AndAlso Txt(r, "Note").Trim() <> "" Then
+                    nl = Txt(r, "Note").Trim()
+                    note = T("Compte 60secondes : ", "60secondes account: ", "Cuenta 60secondes: ")
+                End If
                 lignes.Add(New With {.g = g, .e = Txt(r, "Element").Trim(), .d = Txt(r, "Detail").Trim(), .j = jour, .m = m,
-                                     .et = e(0), .c = e(1), .n = note, .u = url})
+                                     .et = e(0), .c = e(1), .n = note, .nl = nl, .u = url})
             Next
         End If
         Dim sommaire As New List(Of Object)
