@@ -1824,6 +1824,14 @@ Public Class ImportationDonnees
                 If Ent(r, "RefId") > 0 AndAlso k = "factures" Then
                     Dim gc As String = Txt(r, "GroupeCode")
                     url = If(gc = "DOC1" OrElse gc = "DOC3", "wbfInvoiceEdit.aspx?Id=", "wbfSupplierInvoinceEdit.aspx?Id=") & Ent(r, "RefId")
+                ElseIf k = "tiers" AndAlso Txt(r, "GroupeCode") = "COMPAGNIE" Then
+                    url = "wbfSetting.aspx"   ' Paramètres › Entreprise
+                ElseIf Ent(r, "RefId") > 0 AndAlso k = "tiers" Then
+                    url = If(Txt(r, "GroupeCode") = "CLIENT", "wbfCustomerEdit.aspx?Id=", "wbfSupplierEdit.aspx?Id=") & Ent(r, "RefId")
+                ElseIf Ent(r, "RefId") > 0 AndAlso k = "plan" Then
+                    url = "wbfPlanComptableEdit.aspx?Id=" & Ent(r, "RefId")
+                ElseIf Ent(r, "RefId") > 0 AndAlso k = "produits" Then
+                    url = "wbfProductEdit.aspx?Id=" & Ent(r, "RefId")
                 End If
                 lignes.Add(New With {.g = g, .e = Txt(r, "Element").Trim(), .d = Txt(r, "Detail").Trim(), .j = jour, .m = m,
                                      .et = e(0), .c = e(1), .n = note, .u = url})
@@ -2906,6 +2914,7 @@ Public Class ImportationDonnees
             .c12Voir = T("Voir le contrôle", "See the review", "Ver el control"),
             .voirDonnees = T("Voir les données importées", "See the imported data", "Ver los datos importados"),
             .filtrer = T("Filtrer la liste…", "Filter the list…", "Filtrar la lista…"),
+            .donChargement = T("Chargement des données importées…", "Loading the imported data…", "Cargando los datos importados…"),
             .popupBloque = T("Le navigateur a bloqué la fenêtre d’impression : autorisez les fenêtres pour ce site.", "The browser blocked the print window: allow pop-ups for this site.", "El navegador bloqueó la ventana de impresión: permita las ventanas emergentes para este sitio."),
             .c12Attente = T("Le contrôle se fait quand les 11 cartes sont faites.", "The review runs once the 11 cards are done.", "El control se hace cuando las 11 tarjetas están hechas."),
             .c12Unite = T("sur {0} concordent", "of {0} match", "de {0} concuerdan"),

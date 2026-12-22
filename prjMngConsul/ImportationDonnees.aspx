@@ -209,6 +209,10 @@
 #imp2 .fenCtl.aide.nc .fen{width:min(1100px,100%)}
 #imp2 .carte .lienDon{align-self:flex-start;margin:0 0 8px;padding:0;border:0;background:none;color:#1B4F9C;font:inherit;font-size:.76rem;font-weight:800;text-decoration:underline;cursor:pointer}
 #imp2 .fenCtl.don .lienCat{color:#1B4F9C;font-weight:700;text-decoration:underline}
+#imp2 .fenCtl.aide.don.attente .fen{width:min(380px,100%)}
+#imp2 .donAttente{display:flex;flex-direction:column;align-items:center;gap:10px;padding:30px 22px;text-align:center}
+#imp2 .donAttente .rond{width:40px;height:40px;border-radius:50%;border:4px solid #DCE6F5;border-top-color:#1B4F9C;animation:imp2comptaTourne .8s linear infinite}
+#imp2 .donAttente small{color:var(--muted)}
 #imp2 .fenCtl.aide.don .fen{width:min(1200px,100%)}
 #imp2 .fenCtl .donRes{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 #imp2 .fenCtl .donRes span,#imp2 .fenCtl .ncTab .et{display:inline-block;font-size:.74rem;font-weight:800;border-radius:8px;padding:2px 8px;background:#EEF1F6;color:#4A5873;white-space:nowrap}
@@ -1499,7 +1503,14 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   function ouvrirDonnees(c, retour) {
     if (!c) return;
     if (retour) retour.disabled = true;
+    // Indicateur : la liste peut prendre quelques secondes (des milliers de lignes).
+    var attente = document.createElement('div');
+    attente.className = 'fenCtl aide nc don attente';
+    attente.innerHTML = '<div class="fen" role="status" aria-live="polite"><div class="donAttente"><span class="rond" aria-hidden="true"></span>' +
+      '<b>' + esc(L.donChargement) + '</b><small>' + esc(c.no + '. ' + c.titre) + '</small></div></div>';
+    $('imp2').appendChild(attente);
     poster('donnees', { k: c.k }).then(function (j) {
+      attente.remove();
       if (retour) retour.disabled = false;
       if (!j || !j.ok) { showAppMessage((j && j.erreur) || L.ctlErreur); return; }
       var titre = c.no + '. ' + c.titre;
@@ -1537,7 +1548,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       document.addEventListener('keydown', clavier, true);
       $('imp2').appendChild(v);
       v.querySelector('.fermerAide').focus();
-    }).catch(function () { if (retour) retour.disabled = false; showAppMessage(L.ctlErreur); });
+    }).catch(function () { attente.remove(); if (retour) retour.disabled = false; showAppMessage(L.ctlErreur); });
   }
   /* L'impression : les lignes visibles (le filtre s'applique), dans une page à part. */
   function imprimerDonnees(v, j, titre) {
