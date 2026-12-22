@@ -208,7 +208,10 @@ Public Class ValiderReglements
         sb.Append("<span class='fil'>↳ ").Append(H(NommerType(Txt(a("DocumentType")))))
         sb.Append(" </span>").Append(H(Txt(a("DocumentNumero"))))
 
-        If absent Then
+        If absent AndAlso String.Equals(Txt(a("DocumentType")), "journal_entry", StringComparison.OrdinalIgnoreCase) Then
+            ' T545 : l'écriture de journal est reprise avec les opérations du grand livre.
+            sb.Append("<span class='past solde'>reprise au grand livre</span>")
+        ElseIf absent Then
             sb.Append("<span class='past absent'>document absent de la reprise</span>")
         ElseIf paye < total - 0.01D Then
             sb.Append("<span class='past partiel'>partiel sur ").Append(Somme(total)).Append("</span>")
@@ -228,6 +231,7 @@ Public Class ValiderReglements
             Case "Invoice" : Return "facture"
             Case "Bill" : Return "facture fournisseur"
             Case "CreditMemo" : Return "note de crédit"
+            Case "journal_entry" : Return "écriture de journal"
             Case "" : Return "document"
             Case Else : Return t
         End Select

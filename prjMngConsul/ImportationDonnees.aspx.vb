@@ -622,6 +622,11 @@ Public Class ImportationDonnees
         Return Convert.ToString(r(col))
     End Function
 
+    ''' <summary>T545 : l'imputation d'un paiement vise une écriture de journal de la source.</summary>
+    Private Shared Function EstEcritureJournal(r As DataRow) As Boolean
+        Return String.Equals(Txt(r, "DocumentType"), "journal_entry", StringComparison.OrdinalIgnoreCase)
+    End Function
+
     Private Function Montant(m As Decimal) As String
         Dim c As CultureInfo = If(CurrentLang = "en", CultureInfo.GetCultureInfo("en-CA"), CultureInfo.GetCultureInfo("fr-CA"))
         Return m.ToString("N2", c) & " $"
@@ -1098,10 +1103,12 @@ Public Class ImportationDonnees
         End Try
         ' Une imputation vers un document qui n'est pas en préparation (total NULL) :
         ' le paiement règle une facture qu'on ne reprend pas.
+        ' T545 : une imputation à une écriture de journal n'en est pas une : l'écriture
+        ' est reprise avec les autres opérations du grand livre (s1075).
         Dim nbSansFacture As Integer = 0
         If imputations IsNot Nothing AndAlso imputations.Columns.Contains("DocumentTotal") Then
             For Each r As DataRow In imputations.Rows
-                If IsDBNull(r("DocumentTotal")) Then nbSansFacture += 1
+                If IsDBNull(r("DocumentTotal")) AndAlso Not EstEcritureJournal(r) Then nbSansFacture += 1
             Next
         End If
         Dim nbEnc As Integer = 0, nbDec As Integer = 0, totEnc As Decimal = 0D, totDec As Decimal = 0D
