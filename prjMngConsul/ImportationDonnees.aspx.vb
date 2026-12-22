@@ -879,7 +879,9 @@ Public Class ImportationDonnees
         End If
         ' Tout balance (s1025 dit PRET) et le plan est terminé : l'écriture
         ' d'ouverture se crée d'elle-même, en brouillon, puis on relit son état.
-        If ouvStatut = "PRET" AndAlso planFait Then
+        ' T562 : A_REFAIRE = l'ouverture déjà passée ne concorde plus avec la
+        ' balance d'ouverture de la source (nouvel import) : elle est refaite.
+        If (ouvStatut = "PRET" OrElse ouvStatut = "A_REFAIRE") AndAlso planFait Then
             Try
                 SoldesOuverture(True)
                 Dim dsO2 As DataSet = SoldesOuverture(False)
@@ -888,7 +890,9 @@ Public Class ImportationDonnees
             Catch
             End Try
         End If
-        Dim ouvFaite As Boolean = ouvStatut = "EXISTE"
+        ' DIFFERE (T562) : l'ouverture existe mais ne concorde plus, et quelque chose
+        ' s'y rattache : elle reste, à corriger par une écriture d'ajustement.
+        Dim ouvFaite As Boolean = ouvStatut = "EXISTE" OrElse ouvStatut = "DIFFERE"
         ' Prête seulement une fois le plan comptable terminé : chaque solde doit
         ' tomber sur le compte DÉCIDÉ, pas sur une proposition en attente.
         Dim ouvPrete As Boolean = ouvStatut = "PRET" AndAlso planFait
@@ -902,6 +906,7 @@ Public Class ImportationDonnees
         If ouvFaite Then p3.Add(Puce(String.Format(T("Ouverture {0}", "Opening {0}", "Apertura {0}"), Txt(ouv, "EcritureStatut").ToLowerInvariant()), "ok"))
         If ouvDispo AndAlso balControle Then p3.Add(Puce(T("Ouverture lue à la veille", "Opening read at the day before", "Apertura leída la víspera"), "ok"))
         If ouvBloquees > 0 Then p3.Add(Puce(ouvBloquees & " " & T("sans compte", "without account", "sin cuenta"), "dec"))
+        If ouvStatut = "DIFFERE" Then p3.Add(Puce(T("Ouverture à ajuster", "Opening to adjust", "Apertura por ajustar"), "bad"))
 
         ' Ce que dit 60 et l'info-bulle du bouton : le message de s1025 quand il bloque.
         Dim dit3 As String
@@ -1499,7 +1504,7 @@ Public Class ImportationDonnees
         Dim ds As DataSet = SoldesOuverture(True)
         Dim r As DataRow = Rang0(Table(ds, ds.Tables.Count - 1))
         Dim statut As String = Txt(r, "Statut")
-        If statut <> "CREE" Then
+        If statut <> "CREE" AndAlso statut <> "REFAITE" Then
             Return New With {.ok = False, .erreur = If(Txt(r, "Message") <> "", Txt(r, "Message"), T("L'écriture d'ouverture n'a pas pu être créée.", "The opening entry could not be created.", "No se pudo crear el asiento de apertura."))}
         End If
         Return New With {.ok = True, .message = Txt(r, "Message"), .tableau = Tableau()}
