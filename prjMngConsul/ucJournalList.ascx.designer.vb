@@ -91,6 +91,9 @@ Partial Public Class ucJournalList
     '''<summary>txtNumA control.</summary>
     Protected WithEvents txtNumA As Global.Telerik.Web.UI.RadTextBox
 
+    '''<summary>hidImpr control.</summary>
+    Protected WithEvents hidImpr As Global.System.Web.UI.WebControls.HiddenField
+
     '''<summary>pnlGrille control.</summary>
     Protected WithEvents pnlGrille As Global.System.Web.UI.WebControls.Panel
 

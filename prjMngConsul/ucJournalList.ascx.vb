@@ -30,6 +30,7 @@ Public Class ucJournalList
         SetLiteral(Me, "litTitre", L("titre"))
         SetLiteral(Me, "litSousTitre", L("sousTitre"))
         SetLiteral(Me, "litBtnNouveau", L("newEntry"))
+        SetLiteral(Me, "litBtnImprimer", L("imprimer"))
 
         ' Libellés des filtres
         SetLiteral(Me, "litLblDateFrom", L("lblDateFrom"))
@@ -159,11 +160,13 @@ Public Class ucJournalList
             lblCount.Text = "0"
             lblTotalDebit.Text = "0.00"
             lblTotalCredit.Text = "0.00"
+            hidImpr.Value = ""
             Return
         End If
 
         pnlEmpty.Visible = False
         LierPage(ds.Tables(0))
+        RemplirImpression(ds.Tables(0))
 
         ' Totaux pied de page
         Dim totD As Double = ds.Tables(0).AsEnumerable().Sum(
@@ -174,6 +177,40 @@ Public Class ucJournalList
         lblCount.Text = ds.Tables(0).Rows.Count.ToString()
         lblTotalDebit.Text = totD.ToString("N2")
         lblTotalCredit.Text = totC.ToString("N2")
+    End Sub
+
+    ''' <summary>
+    ''' Bouton Imprimer : toutes les écritures filtrées (pas seulement la page affichée)
+    ''' et le résumé des filtres, en JSON dans hidImpr ; la page d'impression est montée en JS.
+    ''' </summary>
+    Private Sub RemplirImpression(dt As DataTable)
+        Dim lignes As New List(Of Object)
+        For Each r As DataRow In dt.Rows
+            lignes.Add(New With {
+                .p = Convert.ToString(r("NumeroPiece")),
+                .dt = If(IsDBNull(r("DateEcriture")), "", CDate(r("DateEcriture")).ToString("yyyy-MM-dd")),
+                .j = Convert.ToString(r("JournalCode")),
+                .l = Convert.ToString(r("Libelle")),
+                .d = If(IsDBNull(r("TotalDebit")), 0D, Convert.ToDecimal(r("TotalDebit"))),
+                .c = If(IsDBNull(r("TotalCredit")), 0D, Convert.ToDecimal(r("TotalCredit"))),
+                .s = GetStatutLabel(r("Statut"))})
+        Next
+
+        Dim filtres As New List(Of String)
+        Dim du As String = If(dpDateFrom.SelectedDate.HasValue, dpDateFrom.SelectedDate.Value.ToString("yyyy-MM-dd"), "…")
+        Dim au As String = If(dpDateTo.SelectedDate.HasValue, dpDateTo.SelectedDate.Value.ToString("yyyy-MM-dd"), "…")
+        filtres.Add(String.Format(L("imprPeriode"), du, au))
+        If Not String.IsNullOrEmpty(cbJournalFilter.SelectedValue) Then filtres.Add(L("lblJournal") & " : " & cbJournalFilter.Text)
+        If Not String.IsNullOrWhiteSpace(txtNumDe.Text) OrElse Not String.IsNullOrWhiteSpace(txtNumA.Text) Then
+            filtres.Add(L("lblNumDe") & " " & txtNumDe.Text.Trim() & " " & L("lblNumA") & " " & txtNumA.Text.Trim())
+        End If
+        If Not String.IsNullOrEmpty(cbStatusFilter.SelectedValue) Then filtres.Add(L("lblStatus") & " : " & cbStatusFilter.Text)
+        If Not String.IsNullOrWhiteSpace(txtSearch.Text) Then filtres.Add(L("searchPh").TrimEnd("."c) & " : « " & txtSearch.Text.Trim() & " »")
+
+        hidImpr.Value = Newtonsoft.Json.JsonConvert.SerializeObject(New With {
+            .compagnie = CompanyName,
+            .filtres = String.Join(" · ", filtres),
+            .lignes = lignes})
     End Sub
 
     ' =========================================================
@@ -481,6 +518,12 @@ Public Class ucJournalList
             Case "empty" : Return Choose3(lang, "Aucune écriture trouvée pour ces critères.", "No entry found for these criteria.", "No se encontró ningún asiento con estos criterios.")
             ' Actions / fenêtre
             Case "newEntry" : Return Choose3(lang, "Nouvelle écriture", "New entry", "Nuevo asiento")
+            Case "imprimer" : Return Choose3(lang, "🖨 Imprimer", "🖨 Print", "🖨 Imprimir")
+            Case "imprTotal" : Return Choose3(lang, "Total", "Total", "Total")
+            Case "imprLe" : Return Choose3(lang, "Imprimé le", "Printed on", "Impreso el")
+            Case "imprPeriode" : Return Choose3(lang, "Du {0} au {1}", "From {0} to {1}", "Del {0} al {1}")
+            Case "imprVide" : Return Choose3(lang, "Aucune écriture à imprimer pour ces critères.", "No entry to print for these criteria.", "Ningún asiento que imprimir para estos criterios.")
+            Case "imprBloque" : Return Choose3(lang, "Le navigateur a bloqué la fenêtre d’impression : autorisez les fenêtres pour cette page.", "The browser blocked the print window: allow pop-ups for this page.", "El navegador bloqueó la ventana de impresión: permita las ventanas emergentes para esta página.")
             Case "editEntry" : Return Choose3(lang, "Modifier l'écriture", "Edit entry", "Editar asiento")
             Case "edit" : Return Choose3(lang, "Modifier", "Edit", "Editar")
             Case "delete" : Return Choose3(lang, "Supprimer", "Delete", "Eliminar")

@@ -267,6 +267,7 @@
          <p><asp:Literal ID="litSousTitre" runat="server" /></p>
      </div>
      <div class="btns">
+         <button type="button" class="fc-btn" onclick="imprimerJournaux(); return false;"><asp:Literal ID="litBtnImprimer" runat="server" /></button>
          <button type="button" class="fc-btn primaire" onclick="openEcriture(0); return false;">+ <asp:Literal ID="litBtnNouveau" runat="server" /></button>
      </div>
  </div>
@@ -340,6 +341,8 @@
                  </div>
 
                  <asp:Panel ID="pnlGrille" runat="server">
+                 <%-- Toutes les écritures filtrées (pas seulement la page affichée), pour le bouton Imprimer --%>
+                 <asp:HiddenField ID="hidImpr" runat="server" />
                  <asp:Repeater ID="rpEcritures" runat="server">
                      <ItemTemplate>
                          <div class="grid-row">
@@ -460,6 +463,56 @@
 
      function GetRadWindowManager() {
          return $find("<%= RadWindowManager1.ClientID %>");
+     }
+
+     /* Impression de la liste : toutes les écritures qui répondent aux filtres (lues dans hidImpr). */
+     var LNG_JR_IMPR = {
+         titre: <%= HttpUtility.JavaScriptStringEncode(L("titre"), True) %>,
+         piece: <%= HttpUtility.JavaScriptStringEncode(L("colNoPiece"), True) %>,
+         date: <%= HttpUtility.JavaScriptStringEncode(L("colDate"), True) %>,
+         journal: <%= HttpUtility.JavaScriptStringEncode(L("colJournal"), True) %>,
+         libelle: <%= HttpUtility.JavaScriptStringEncode(L("colLibelle"), True) %>,
+         debit: <%= HttpUtility.JavaScriptStringEncode(L("colDebit"), True) %>,
+         credit: <%= HttpUtility.JavaScriptStringEncode(L("colCredit"), True) %>,
+         statut: <%= HttpUtility.JavaScriptStringEncode(L("colStatut"), True) %>,
+         total: <%= HttpUtility.JavaScriptStringEncode(L("imprTotal"), True) %>,
+         ecritures: <%= HttpUtility.JavaScriptStringEncode(L("ftEntries"), True) %>,
+         imprimeLe: <%= HttpUtility.JavaScriptStringEncode(L("imprLe"), True) %>,
+         vide: <%= HttpUtility.JavaScriptStringEncode(L("imprVide"), True) %>,
+         bloque: <%= HttpUtility.JavaScriptStringEncode(L("imprBloque"), True) %>
+     };
+     function imprimerJournaux() {
+         function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+         function fmt2(n) { return (Number(n) || 0).toLocaleString(document.documentElement.lang === 'en' ? 'en-CA' : 'fr-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+         var h = document.getElementById('<%= hidImpr.ClientID %>');
+         var d = null;
+         try { d = h && h.value ? JSON.parse(h.value) : null; } catch (e) { d = null; }
+         if (!d || !d.lignes || !d.lignes.length) { showAppMessage(LNG_JR_IMPR.vide); return; }
+         var w = window.open('', '_blank');
+         if (!w) { showAppMessage(LNG_JR_IMPR.bloque); return; }
+         var td = 0, tc = 0, corps = '';
+         d.lignes.forEach(function (r) {
+             td += Number(r.d) || 0; tc += Number(r.c) || 0;
+             corps += '<tr><td>' + esc(r.p) + '</td><td class="nw">' + esc(r.dt) + '</td><td><strong>' + esc(r.j) + '</strong></td><td>' + esc(r.l) + '</td>'
+                 + '<td class="m">' + (Number(r.d) ? fmt2(r.d) : '') + '</td><td class="m">' + (Number(r.c) ? fmt2(r.c) : '') + '</td><td>' + esc(r.s) + '</td></tr>';
+         });
+         var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(LNG_JR_IMPR.titre) + '</title><style>'
+             + 'body{font-family:Segoe UI,Arial,sans-serif;color:#0E1F3D;margin:24px;font-size:12px}'
+             + 'h1{font-size:20px;margin:0 0 4px}.sous{color:#44536E;margin:0 0 14px}'
+             + 'table{width:100%;border-collapse:collapse}th,td{padding:5px 6px;border-bottom:1px solid #E3E9F1;text-align:left;vertical-align:top}'
+             + 'th{background:#F2F5F9;font-size:11px}td.m,th.m{text-align:right;white-space:nowrap}.nw{white-space:nowrap}'
+             + 'tfoot td{font-weight:800;border-top:2px solid #0E1F3D}thead{display:table-header-group}tr{page-break-inside:avoid}'
+             + '.pied{margin-top:14px;color:#44536E;font-size:11px}</style></head><body>'
+             + '<h1>' + esc(LNG_JR_IMPR.titre) + (d.compagnie ? ' — ' + esc(d.compagnie) : '') + '</h1>'
+             + '<p class="sous">' + esc(d.filtres) + '</p>'
+             + '<table><thead><tr><th>' + esc(LNG_JR_IMPR.piece) + '</th><th>' + esc(LNG_JR_IMPR.date) + '</th><th>' + esc(LNG_JR_IMPR.journal) + '</th><th>' + esc(LNG_JR_IMPR.libelle)
+             + '</th><th class="m">' + esc(LNG_JR_IMPR.debit) + '</th><th class="m">' + esc(LNG_JR_IMPR.credit) + '</th><th>' + esc(LNG_JR_IMPR.statut) + '</th></tr></thead>'
+             + '<tbody>' + corps + '</tbody><tfoot><tr><td colspan="4">' + esc(LNG_JR_IMPR.total) + ' (' + d.lignes.length + ' ' + esc(LNG_JR_IMPR.ecritures) + ')</td>'
+             + '<td class="m">' + fmt2(td) + '</td><td class="m">' + fmt2(tc) + '</td><td></td></tr></tfoot></table>'
+             + '<p class="pied">' + esc(LNG_JR_IMPR.imprimeLe) + ' ' + esc(new Date().toLocaleString()) + '</p></body></html>';
+         w.document.open(); w.document.write(html); w.document.close();
+         w.focus();
+         setTimeout(function () { w.print(); }, 300);
      }
 
  </script>
