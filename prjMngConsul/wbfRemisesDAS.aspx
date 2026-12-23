@@ -24,6 +24,7 @@
             <div class="rm-tete"><span id="rgTitre"></span><button type="button" class="rm-x" onclick="rgFermer()" aria-label="Fermer">✕</button></div>
             <div class="rm-corps" id="rgCorps"></div>
             <div class="rm-pied">
+                <button type="button" class="rm-b sec" style="margin-right:auto" onclick="rgImprimer('remise')"><%= Server.HtmlEncode(L("imprimer")) %></button>
                 <button type="button" class="rm-b sec" id="rgAnnuler" onclick="rgFermer()"></button>
                 <button type="button" class="rm-b" id="rgOk" onclick="rgConfirmer()"></button>
             </div>
@@ -257,6 +258,56 @@
             });
         }
         document.addEventListener('keydown', function (e) { var v = document.getElementById('rdVoile'); if (e.key === 'Escape' && v && !v.hidden) { rdFermer(); } });
+        // Bouton Imprimer : « page » = les cartes de la page (périodes de l'exercice, historique) ;
+        // « remise » = la période choisie dans la boîte Remettre (détail, lignes de la remise, paies).
+        // Le contenu affiché est copié dans une page d'impression qui reprend les styles de l'écran.
+        var RG_IMPR = {
+            titre: <%= HttpUtility.JavaScriptStringEncode(L("titre"), True) %>,
+            compagnie: <%= HttpUtility.JavaScriptStringEncode(CompanyName, True) %>,
+            imprimeLe: <%= HttpUtility.JavaScriptStringEncode(L("imprLe"), True) %>,
+            vide: <%= HttpUtility.JavaScriptStringEncode(L("imprVide"), True) %>,
+            bloque: <%= HttpUtility.JavaScriptStringEncode(L("imprBloque"), True) %>
+        };
+        function rgImprimer(quoi) {
+            function nettoyer(el) {
+                Array.prototype.slice.call(el.querySelectorAll('button, input, select, textarea, script, .rg-barre-doc, #rgDoc, .rg-reinit-zone')).forEach(function (e) { if (e.parentNode) { e.parentNode.removeChild(e); } });
+                Array.prototype.slice.call(el.querySelectorAll('details')).forEach(function (d) { d.setAttribute('open', ''); });
+                return el;
+            }
+            var contenu = '', titre = RG_IMPR.titre, sous = '';
+            if (quoi === 'remise') {
+                titre = (document.getElementById('rgTitre') || {}).textContent || titre;
+                var per = document.getElementById('rgPer');
+                if (per && per.selectedIndex > -1) { sous = per.options[per.selectedIndex].text; }
+                ['1', '2', '3'].forEach(function (n) {
+                    var p = document.querySelector('#rgDetail .rg-panneau[data-o="' + n + '"]');
+                    if (p) { var k = nettoyer(p.cloneNode(true)); k.classList.add('on'); contenu += k.outerHTML; }
+                });
+            } else {
+                var src = document.querySelector('.rg-page');
+                if (src) {
+                    var c = nettoyer(src.cloneNode(true));
+                    var tete = c.querySelector('.rg-tete'); if (tete) { tete.parentNode.removeChild(tete); }
+                    contenu = c.innerHTML.trim() ? c.outerHTML : '';
+                }
+            }
+            if (!contenu) { showAppMessage(RG_IMPR.vide); return; }
+            var w = window.open('', '_blank');
+            if (!w) { showAppMessage(RG_IMPR.bloque); return; }
+            var styles = Array.prototype.map.call(document.querySelectorAll('link[rel="stylesheet"], style'), function (e) { return e.outerHTML; }).join('');
+            var page = '<!DOCTYPE html><html><head><meta charset="utf-8"><base href="' + rgEsc(location.href) + '"><title>' + rgEsc(titre) + '</title>' + styles
+                + '<style>body{background:#fff!important;margin:18px;font-family:Segoe UI,Arial,sans-serif;color:#0E1F3D}'
+                + '.rg-panneau{display:block!important;margin-bottom:14px}.rg-page{max-width:none!important;padding:0!important}'
+                + 'h1.rg-impr{font-size:20px;margin:0 0 4px}p.rg-impr-sous{color:#44536E;margin:0 0 14px}p.rg-impr-pied{margin-top:14px;color:#44536E;font-size:11px}'
+                + '*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}</style></head><body>'
+                + '<h1 class="rg-impr">' + rgEsc(titre) + (RG_IMPR.compagnie ? ' — ' + rgEsc(RG_IMPR.compagnie) : '') + '</h1>'
+                + (sous ? '<p class="rg-impr-sous">' + rgEsc(sous) + '</p>' : '')
+                + contenu
+                + '<p class="rg-impr-pied">' + rgEsc(RG_IMPR.imprimeLe) + ' ' + rgEsc(new Date().toLocaleString()) + '</p></body></html>';
+            w.document.open(); w.document.write(page); w.document.close();
+            w.focus();
+            setTimeout(function () { w.print(); }, 500);
+        }
         // Fenêtre de documentation des remises
         function rgDocOuvrir() { var v = document.getElementById('rgDoc'); if (v) { v.hidden = false; } }
         function rgDocFermer() { var v = document.getElementById('rgDoc'); if (v) { v.hidden = true; } }

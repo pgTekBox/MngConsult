@@ -574,7 +574,8 @@ Partial Public Class wbfRemisesDAS
 
     ''' <summary>Le bouton qui ouvre la documentation des remises (en haut de la page).</summary>
     Private Function BarreDoc() As String
-        Return "<div class=""rg-barre-doc""><button type=""button"" class=""rg-btn sec"" onclick=""rgDocOuvrir()"">" &
+        Return "<div class=""rg-barre-doc""><button type=""button"" class=""rg-btn sec"" onclick=""rgImprimer('page')"">" & Server.HtmlEncode(L("imprimer")) & "</button> " &
+               "<button type=""button"" class=""rg-btn sec"" onclick=""rgDocOuvrir()"">" &
                Server.HtmlEncode(L("docBouton")) & "</button></div>"
     End Function
 
@@ -976,6 +977,10 @@ Partial Public Class wbfRemisesDAS
             Case "msgSaisie" : Return Choose3(lang, "Saisie invalide.", "Invalid entry.", "Entrada no válida.")
             Case "msgErreur" : Return Choose3(lang, "Erreur : ", "Error: ", "Error: ")
             Case "docBouton" : Return Choose3(lang, "Pourquoi et comment remettre ?", "Why and how to remit?", "¿Por qué y cómo remitir?")
+            Case "imprimer" : Return Choose3(lang, "🖨 Imprimer", "🖨 Print", "🖨 Imprimir")
+            Case "imprLe" : Return Choose3(lang, "Imprimé le", "Printed on", "Impreso el")
+            Case "imprVide" : Return Choose3(lang, "Rien à imprimer pour l’instant.", "Nothing to print yet.", "Nada que imprimir por ahora.")
+            Case "imprBloque" : Return Choose3(lang, "Le navigateur a bloqué la fenêtre d’impression : autorisez les fenêtres pour cette page.", "The browser blocked the print window: allow pop-ups for this page.", "El navegador bloqueó la ventana de impresión: permita las ventanas emergentes para esta página.")
             Case "docFermer" : Return Choose3(lang, "Fermer", "Close", "Cerrar")
             Case "docTitre" : Return Choose3(lang, "Pourquoi et comment remettre les retenues à la source (DAS) ?", "Why and how to remit source deductions?", "¿Por qué y cómo remitir las retenciones en la fuente?")
             Case "docIntro" : Return Choose3(lang, "À chaque paie, vous retenez de l’impôt et des cotisations sur le salaire de vos employés et vous y ajoutez vos propres cotisations d’employeur. Cet argent ne vous appartient pas : vous le détenez pour les gouvernements et devez le leur remettre à date fixe.", "With each pay, you withhold tax and contributions from your employees’ wages and add your own employer contributions. This money is not yours: you hold it for the governments and must remit it to them on a set date.", "En cada nómina, usted retiene impuestos y cotizaciones del salario de sus empleados y añade sus propias cotizaciones de empleador. Ese dinero no le pertenece: lo guarda para los gobiernos y debe remitírselo en una fecha fija.")
