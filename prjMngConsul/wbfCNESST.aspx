@@ -119,6 +119,38 @@
         function cnRembAnnuler(annee, msg) { dsaEnvoyer(annee, msg, 'btnAnnulerRemb'); }
         document.addEventListener('keydown', function (e) { var v = document.getElementById('cnRbVoile'); if (e.key === 'Escape' && v && !v.hidden) { cnRembFermer(); } });
         // Fenêtre de documentation de la Déclaration des salaires
+        // Bouton Imprimer : la page telle qu'elle est affichée, avec les onglets Détail de la cotisation,
+        // Déclaration ligne par ligne et Détail des paies dépliés l'un sous l'autre ; « Comment payer »,
+        // les boutons et les champs ne s'impriment pas. Les styles de l'écran sont repris.
+        var CN_IMPR = {
+            titre: <%= HttpUtility.JavaScriptStringEncode(L("titre"), True) %>,
+            compagnie: <%= HttpUtility.JavaScriptStringEncode(CompanyName, True) %>,
+            imprimeLe: <%= HttpUtility.JavaScriptStringEncode(L("imprLe"), True) %>,
+            bloque: <%= HttpUtility.JavaScriptStringEncode(L("imprBloque"), True) %>
+        };
+        function cnImprimer() {
+            var src = document.querySelector('.rg-page');
+            if (!src) { return; }
+            var c = src.cloneNode(true);
+            Array.prototype.slice.call(c.querySelectorAll('.rg-tete, .rg-onglets, .rg-panneau[data-o="4"], button, input, select, textarea, script, .rg-barre-doc, #dsaDoc, .rg-reinit-zone, .rm-voile'))
+                .forEach(function (e) { if (e.parentNode) { e.parentNode.removeChild(e); } });
+            Array.prototype.slice.call(c.querySelectorAll('details')).forEach(function (d) { d.setAttribute('open', ''); });
+            Array.prototype.slice.call(c.querySelectorAll('.rg-panneau')).forEach(function (p) { p.classList.add('on'); });
+            var w = window.open('', '_blank');
+            if (!w) { showAppMessage(CN_IMPR.bloque); return; }
+            var styles = Array.prototype.map.call(document.querySelectorAll('link[rel="stylesheet"], style'), function (e) { return e.outerHTML; }).join('');
+            var page = '<!DOCTYPE html><html><head><meta charset="utf-8"><base href="' + rbEsc(location.href) + '"><title>' + rbEsc(CN_IMPR.titre) + '</title>' + styles
+                + '<style>body{background:#fff!important;margin:18px;font-family:Segoe UI,Arial,sans-serif;color:#0E1F3D}'
+                + '.rg-panneau{display:block!important;margin-bottom:14px}.rg-page{max-width:none!important;padding:0!important}'
+                + 'h1.cn-impr{font-size:20px;margin:0 0 14px}p.cn-impr-pied{margin-top:14px;color:#44536E;font-size:11px}'
+                + '*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}</style></head><body>'
+                + '<h1 class="cn-impr">' + rbEsc(CN_IMPR.titre) + (CN_IMPR.compagnie ? ' — ' + rbEsc(CN_IMPR.compagnie) : '') + '</h1>'
+                + c.outerHTML
+                + '<p class="cn-impr-pied">' + rbEsc(CN_IMPR.imprimeLe) + ' ' + rbEsc(new Date().toLocaleString()) + '</p></body></html>';
+            w.document.open(); w.document.write(page); w.document.close();
+            w.focus();
+            setTimeout(function () { w.print(); }, 500);
+        }
         function dsaDocOuvrir() { var v = document.getElementById('dsaDoc'); if (v) { v.hidden = false; } }
         function dsaDocFermer() { var v = document.getElementById('dsaDoc'); if (v) { v.hidden = true; } }
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { dsaDocFermer(); } });

@@ -391,7 +391,8 @@ Partial Public Class wbfCNESST
     ''' <summary>La Déclaration des salaires de l'année : échéance (15 mars suivant) et lien Mon espace CNESST.</summary>
     ''' <summary>Le bouton de la documentation, en haut de la page (comme Remises DAS et le rapport de taxe).</summary>
     Private Function BarreDoc() As String
-        Return "<div class=""rg-barre-doc""><button type=""button"" class=""rg-btn sec"" onclick=""dsaDocOuvrir()"">" & Server.HtmlEncode(L("docBouton")) & "</button></div>"
+        Return "<div class=""rg-barre-doc""><button type=""button"" class=""rg-btn sec"" onclick=""cnImprimer()"">" & Server.HtmlEncode(L("imprimer")) & "</button> " &
+               "<button type=""button"" class=""rg-btn sec"" onclick=""dsaDocOuvrir()"">" & Server.HtmlEncode(L("docBouton")) & "</button></div>"
     End Function
 
     ''' <summary>Un bouton « Copier » (montant brut, point décimal) pour l'onglet de la déclaration.</summary>
@@ -1022,6 +1023,9 @@ Partial Public Class wbfCNESST
             Case "lienEspace" : Return Choose3(lang, "Ouvrir Mon espace CNESST", "Open Mon espace CNESST", "Abrir Mon espace CNESST")
             Case "docBouton" : Return Choose3(lang, "Pourquoi cette déclaration ?", "Why this statement?", "¿Por qué esta declaración?")
             Case "docFermer" : Return Choose3(lang, "Fermer", "Close", "Cerrar")
+            Case "imprimer" : Return Choose3(lang, "🖨 Imprimer", "🖨 Print", "🖨 Imprimir")
+            Case "imprLe" : Return Choose3(lang, "Imprimé le", "Printed on", "Impreso el")
+            Case "imprBloque" : Return Choose3(lang, "Le navigateur a bloqué la fenêtre d’impression : autorisez les fenêtres pour cette page.", "The browser blocked the print window: allow pop-ups for this page.", "El navegador bloqueó la ventana de impresión: permita las ventanas emergentes para esta página.")
             Case "docTitre" : Return Choose3(lang, "Pourquoi produire la Déclaration des salaires ?", "Why file the Statement of wages?", "¿Por qué presentar la Declaración de salarios?")
             Case "docIntro" : Return Choose3(lang, "Pendant l’année, vous payez la CNESST par versements périodiques, avec vos remises à Revenu Québec. Ces versements ne sont qu’une estimation : la Déclaration des salaires donne à la CNESST les vrais chiffres de l’année, et c’est elle qui fixe ce que vous devez réellement.", "During the year, you pay the CNESST through periodic payments, with your Revenu Québec remittances. These payments are only an estimate: the Statement of wages gives the CNESST the year’s actual figures, and it sets what you really owe.", "Durante el año, usted paga a la CNESST mediante pagos periódicos, con sus remesas a Revenu Québec. Esos pagos son solo una estimación: la Declaración de salarios da a la CNESST las cifras reales del año, y fija lo que usted debe realmente.")
             Case "docT1" : Return Choose3(lang, "1. Établir la cotisation réelle de {0}", "1. Set the actual {0} premium", "1. Fijar la cotización real de {0}")
