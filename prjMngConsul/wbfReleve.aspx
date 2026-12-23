@@ -210,6 +210,7 @@
                 <p><asp:Literal ID="litPageSub" runat="server" /></p>
             </div>
             <div class="btns">
+                <button type="button" class="fc-btn" onclick="imprimerReleve(); return false;"><asp:Literal ID="litBtnImprimer" runat="server" /></button>
                 <a class="fc-btn" href="PlaidAccounts.aspx"><asp:Literal ID="litComptesBtn" runat="server" /></a>
                 <button type="button" class="fc-btn primaire" onclick="openPlaidFromPage(); return false;">+ <asp:Literal ID="litConnectBtn" runat="server" /></button>
             </div>
@@ -329,6 +330,83 @@
   ===================================================== --%>
   <telerik:RadCodeBlock ID="rcbReleveJs" runat="server">
   <script type="text/javascript">
+        // Bouton Imprimer : les mouvements tels qu'ils sont affichés (période, compte, filtre
+        // d'état et recherche compris — rien n'est paginé), avec le total des sorties et des entrées.
+        var LNG_RB_IMPR = {
+            titre: <%= HttpUtility.JavaScriptStringEncode(L("pageTitleShort"), True) %>,
+            compagnie: <%= HttpUtility.JavaScriptStringEncode(CompanyName, True) %>,
+            date: <%= HttpUtility.JavaScriptStringEncode(L("colDate"), True) %>,
+            desc: <%= HttpUtility.JavaScriptStringEncode(L("colDesc"), True) %>,
+            compte: <%= HttpUtility.JavaScriptStringEncode(L("colRef"), True) %>,
+            statut: <%= HttpUtility.JavaScriptStringEncode(L("colStatus"), True) %>,
+            sorties: <%= HttpUtility.JavaScriptStringEncode(L("colSorties"), True) %>,
+            entrees: <%= HttpUtility.JavaScriptStringEncode(L("colEntrees"), True) %>,
+            periode: <%= HttpUtility.JavaScriptStringEncode(L("imprPeriode"), True) %>,
+            filtre: <%= HttpUtility.JavaScriptStringEncode(L("imprFiltre"), True) %>,
+            recherche: <%= HttpUtility.JavaScriptStringEncode(L("imprRecherche"), True) %>,
+            mouvements: <%= HttpUtility.JavaScriptStringEncode(L("imprMouvements"), True) %>,
+            total: <%= HttpUtility.JavaScriptStringEncode(L("imprTotal"), True) %>,
+            imprimeLe: <%= HttpUtility.JavaScriptStringEncode(L("imprLe"), True) %>,
+            vide: <%= HttpUtility.JavaScriptStringEncode(L("imprVide"), True) %>,
+            bloque: <%= HttpUtility.JavaScriptStringEncode(L("imprBloque"), True) %>
+        };
+        function imprimerReleve() {
+            function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+            function txt(el, sel) { var e = el ? (sel ? el.querySelector(sel) : el) : null; return e ? (e.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
+            function num(s) {
+                s = String(s || '').replace(/[^\d,.\-]/g, '');
+                if (!s) { return 0; }
+                if (s.indexOf(',') > -1 && s.indexOf('.') > -1) { s = s.replace(/,/g, ''); } else { s = s.replace(',', '.'); }
+                return parseFloat(s) || 0;
+            }
+            function fmt(n) { return n.toLocaleString(document.documentElement.lang === 'en' ? 'en-CA' : 'fr-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $'; }
+            var rangs = document.querySelectorAll('.listview-list-body .listview-row');
+            if (!rangs.length) { showAppMessage(LNG_RB_IMPR.vide); return; }
+            var w = window.open('', '_blank');
+            if (!w) { showAppMessage(LNG_RB_IMPR.bloque); return; }
+            var corps = '', ts = 0, te = 0;
+            Array.prototype.forEach.call(rangs, function (r) {
+                var d = r.querySelector('.c-desc');
+                var ref = d ? d.querySelector(':scope > span') : null;
+                var gouv = txt(d, '.rb-gouv');
+                var st = r.children[3];
+                var liens = st ? Array.prototype.map.call(st.querySelectorAll('.rb-lien'), function (e) { return txt(e); }) : [];
+                var so = txt(r, '.c-montant.sortie'), en = txt(r, '.c-montant.entree');
+                ts += num(so); te += num(en);
+                corps += '<tr><td class="nw">' + esc(txt(r, '.c-date')) + '</td>'
+                    + '<td><strong>' + esc(txt(d, 'b')) + '</strong>' + (ref ? '<div class="pt">' + esc(txt(ref)) + '</div>' : '') + (gouv ? '<div class="pt">' + esc(gouv) + '</div>' : '') + '</td>'
+                    + '<td>' + esc(txt(r, '.c-compte')) + '</td>'
+                    + '<td>' + esc(txt(st, '.fc-pay')) + liens.map(function (l) { return '<div class="pt">' + esc(l) + '</div>'; }).join('') + '</td>'
+                    + '<td class="m">' + esc(so) + '</td><td class="m">' + esc(en) + '</td></tr>';
+            });
+            var filtres = [];
+            var du = document.getElementById('<%= tbDu.ClientID %>'), au = document.getElementById('<%= tbAu.ClientID %>');
+            if (du && au && (du.value || au.value)) { filtres.push(LNG_RB_IMPR.periode.replace('{0}', du.value || '…').replace('{1}', au.value || '…')); }
+            var cpt = document.getElementById('<%= ddlCompte.ClientID %>');
+            if (cpt && cpt.selectedIndex > -1 && cpt.value) { filtres.push(LNG_RB_IMPR.compte + ' : ' + cpt.options[cpt.selectedIndex].text); }
+            var kpi = document.querySelector('.fc-kpis .fc-kpi.on .lab');
+            if (kpi) { filtres.push(LNG_RB_IMPR.filtre + ' : ' + txt(kpi)); }
+            var rech = document.getElementById('<%= tbSearch.ClientID %>');
+            if (rech && rech.value.trim()) { filtres.push(LNG_RB_IMPR.recherche + ' : « ' + rech.value.trim() + ' »'); }
+            filtres.push(rangs.length + ' ' + LNG_RB_IMPR.mouvements);
+            var page = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(LNG_RB_IMPR.titre) + '</title><style>'
+                + 'body{font-family:Segoe UI,Arial,sans-serif;color:#0E1F3D;margin:24px;font-size:12px}'
+                + 'h1{font-size:20px;margin:0 0 4px}.sous{color:#44536E;margin:0 0 14px}'
+                + 'table{width:100%;border-collapse:collapse}th,td{padding:5px 6px;border-bottom:1px solid #E3E9F1;text-align:left;vertical-align:top}'
+                + 'th{background:#F2F5F9;font-size:11px}td.m,th.m{text-align:right;white-space:nowrap}.nw{white-space:nowrap}.pt{color:#5B6B86;font-size:11px}'
+                + 'tfoot td{font-weight:800;border-top:2px solid #0E1F3D}thead{display:table-header-group}tr{page-break-inside:avoid}'
+                + '.pied{margin-top:14px;color:#44536E;font-size:11px}</style></head><body>'
+                + '<h1>' + esc(LNG_RB_IMPR.titre) + (LNG_RB_IMPR.compagnie ? ' — ' + esc(LNG_RB_IMPR.compagnie) : '') + '</h1>'
+                + '<p class="sous">' + esc(filtres.join(' · ')) + '</p>'
+                + '<table><thead><tr><th>' + esc(LNG_RB_IMPR.date) + '</th><th>' + esc(LNG_RB_IMPR.desc) + '</th><th>' + esc(LNG_RB_IMPR.compte) + '</th><th>' + esc(LNG_RB_IMPR.statut)
+                + '</th><th class="m">' + esc(LNG_RB_IMPR.sorties) + '</th><th class="m">' + esc(LNG_RB_IMPR.entrees) + '</th></tr></thead>'
+                + '<tbody>' + corps + '</tbody><tfoot><tr><td colspan="4">' + esc(LNG_RB_IMPR.total) + '</td><td class="m">' + fmt(ts) + '</td><td class="m">' + fmt(te) + '</td></tr></tfoot></table>'
+                + '<p class="pied">' + esc(LNG_RB_IMPR.imprimeLe) + ' ' + esc(new Date().toLocaleString()) + '</p></body></html>';
+            w.document.open(); w.document.write(page); w.document.close();
+            w.focus();
+            setTimeout(function () { w.print(); }, 300);
+        }
+
         // Un indicateur ou une puce de filtre : « groupe|valeur » dans le champ caché,
         // puis le bouton caché renvoie au serveur (btnChip_Click) par le RadAjaxPanel.
         // La boîte « Conciliation bancaire » se replie et se déplie ; le choix est
