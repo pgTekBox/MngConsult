@@ -51,6 +51,7 @@ window.MJ_I18N={
 "Détail":["Details","Detalle"],
 "Facture":["Invoice","Factura"],
 "Ouvrir la facture":["Open the invoice","Abrir la factura"],
+"Ouvrir le rapport de taxes":["Open the tax report","Abrir el informe de impuestos"],
 "Dernière relance":["Last reminder","Último recordatorio"],
 "Jamais":["Never","Nunca"],
 "Aucun courriel pour ce client":["No email for this customer","Sin correo para este cliente"],

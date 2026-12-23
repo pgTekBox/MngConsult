@@ -264,8 +264,11 @@ Public Class _Default
         End If
         Dim das As Object = ActiviteDAS(deType("ACT_DAS").FirstOrDefault())
         If das IsNot Nothing Then acts.Add(das)
-        Dim taxes As Object = ActiviteTaxes(deType("ACT_TAXES").FirstOrDefault())
-        If taxes IsNot Nothing Then acts.Add(taxes)
+        ' (T564) Toutes les déclarations de taxes à produire, une par période (même à zéro)
+        For Each rt As DataRow In deType("ACT_TAXES")
+            Dim taxes As Object = ActiviteTaxes(rt)
+            If taxes IsNot Nothing Then acts.Add(taxes)
+        Next
         Dim concil As Object = ActiviteConciliation(deType("ACT_CONCILIATION").FirstOrDefault())
         If concil IsNot Nothing Then acts.Add(concil)
         Dim essai As Object = ActiviteEssai(aEssai)
@@ -361,7 +364,7 @@ Public Class _Default
         End If
         Dim sous As String = L("catTaxes") & If(ech.HasValue, " · " & String.Format(L("avantLe"), JourMois(ech.Value)), "") & " · " & quoi
         Dim retard As Boolean = ech.HasValue AndAlso ech.Value.Date < aujourdhui
-        Return Activite(If(retard, "r", "y"), String.Format(L("aTaxes"), JourMois(du), JourMois(au)), sous,
+        Return Activite(If(retard, "r", "y"), String.Format(L("aTaxes"), JourMois(du), JourMoisAn(au)), sous,
                         L("aTaxesDet"), L("btnDeclarer"), "wbfRapportTaxe.aspx?date=" & du.ToString("yyyy-MM-dd"))
     End Function
 
@@ -685,6 +688,11 @@ Public Class _Default
 
     Private Function JourMois(d As Date) As String
         Return d.ToString(If(CurrentLang = "en", "MMMM d", "d MMMM"), Cult())
+    End Function
+
+    ''' <summary>(T564) Jour, mois et année : « 30 septembre 2026 » (déclarations de taxes de plusieurs années).</summary>
+    Private Function JourMoisAn(d As Date) As String
+        Return d.ToString(If(CurrentLang = "en", "MMMM d, yyyy", If(CurrentLang = "es", "d 'de' MMMM 'de' yyyy", "d MMMM yyyy")), Cult())
     End Function
 
     Private Function Heure(d As Date) As String

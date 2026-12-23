@@ -461,7 +461,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026120912"></script>
+<script src="js/cabJournee-i18n.js?v=2026122313"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
@@ -813,9 +813,9 @@ function ouvrir(ids){
   }
   // Facture en retard : lien pour l'ouvrir dans son dossier (une seule) ; en lot, un lien par ligne
   const lien=$('#d60-lien');
-  if(g.length===1&&t.lien){lien.href=t.lien;lien.dataset.titre=t.f?tr('Facture')+' '+t.f.n:'';lien.textContent=tr('Ouvrir la facture');lien.hidden=false}else{lien.hidden=true}
+  if(g.length===1&&t.lien){lien.href=t.lien;lien.dataset.titre=t.f?tr('Facture')+' '+t.f.n:'';lien.textContent=tr(t.f||!/taxe=/.test(t.lien)?'Ouvrir la facture':'Ouvrir le rapport de taxes');lien.hidden=false}else{lien.hidden=true}
   if(g.length>1){document.querySelectorAll('#d60-gauche tr[data-tr]').forEach(ligne=>{const x=T.find(o=>o.id===+ligne.dataset.tr);if(!x||!x.lien)return;
-    const lnk=document.createElement('a');lnk.href=x.lien;lnk.className='dt-ouvrir';if(x.f)lnk.dataset.titre=tr('Facture')+' '+x.f.n;lnk.textContent=tr('Ouvrir la facture');ligne.children[1].appendChild(lnk)});}
+    const lnk=document.createElement('a');lnk.href=x.lien;lnk.className='dt-ouvrir';if(x.f)lnk.dataset.titre=tr('Facture')+' '+x.f.n;lnk.textContent=tr(x.f||!/taxe=/.test(x.lien)?'Ouvrir la facture':'Ouvrir le rapport de taxes');ligne.children[1].appendChild(lnk)});}
   // Facture en retard : pas de « Faire maintenant » ni « Plus tard » ; la relance remplace « Faire »
   const facD=g.every(x=>x.f);
   $('#d60-ok').hidden=facD; $('#d60-tard').hidden=facD;

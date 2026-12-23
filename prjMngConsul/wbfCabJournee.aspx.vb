@@ -335,6 +335,11 @@ Public Class wbfCabJournee
             If (source = "FACT_RETARD" OrElse source = "FACT_FOURN_RETARD") AndAlso r.Table.Columns.Contains("DocumentId") AndAlso Not IsDBNull(r("DocumentId")) AndAlso Not IsDBNull(r("CompanyGUID")) Then
                 lien = ResolveUrl("~/wbfCabDossiers.aspx") & "?enter=" & Convert.ToString(r("CompanyGUID")) &
                        "&doc=" & Convert.ToInt32(r("DocumentId")) & "&sens=" & If(source = "FACT_RETARD", "C", "F")
+            ElseIf source = "TAXES" AndAlso r.Table.Columns.Contains("DocumentId") AndAlso Not IsDBNull(r("DocumentId")) AndAlso Not IsDBNull(r("CompanyGUID")) Then
+                ' (T564) Déclaration de taxes à produire : DocumentId = -aaaammjj du début de période ;
+                ' entre dans le dossier puis ouvre le rapport de taxes de cette période.
+                lien = ResolveUrl("~/wbfCabDossiers.aspx") & "?enter=" & Convert.ToString(r("CompanyGUID")) &
+                       "&taxe=" & (-Convert.ToInt32(r("DocumentId"))).ToString()
             End If
             tx.Add(New With {
                 .lien = lien,

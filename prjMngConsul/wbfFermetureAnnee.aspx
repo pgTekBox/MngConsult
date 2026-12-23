@@ -145,6 +145,7 @@
                 <h1><asp:Literal ID="litH2Title" runat="server" /></h1>
                 <p><asp:Literal ID="litSubtitle" runat="server" /></p>
             </div>
+            <button type="button" class="fc-btn" onclick="faImprimer(); return false;" style="min-height:44px;padding:0 16px;border:1px solid #AEBBCD;border-radius:999px;background:#fff;color:#0E1F3D;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer"><asp:Literal ID="litBtnImprimer" runat="server" /></button>
         </div>
 
         <asp:PlaceHolder ID="phStatus" runat="server" Visible="false">
@@ -278,6 +279,45 @@
 
     <telerik:RadCodeBlock ID="rcbFermetureJs" runat="server">
     <script type="text/javascript">
+        // Bouton Imprimer : l'exercice choisi, son aperçu, les problèmes détectés et les écritures de
+        // clôture (le contenu affiché après « Vérifier »), sans les boutons ; styles de l'écran repris.
+        var FA_IMPR = {
+            titre: <%= HttpUtility.JavaScriptStringEncode(L("pageTitle"), True) %>,
+            compagnie: <%= HttpUtility.JavaScriptStringEncode(CompanyName, True) %>,
+            exercice: <%= HttpUtility.JavaScriptStringEncode(L("lblExercice"), True) %>,
+            imprimeLe: <%= HttpUtility.JavaScriptStringEncode(L("imprLe"), True) %>,
+            vide: <%= HttpUtility.JavaScriptStringEncode(L("imprVide"), True) %>,
+            bloque: <%= HttpUtility.JavaScriptStringEncode(L("imprBloque"), True) %>
+        };
+        function faImprimer() {
+            function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+            var cartes = document.querySelectorAll('.closure-page .closure-card');
+            if (cartes.length < 2) { showAppMessage(FA_IMPR.vide); return; }
+            var contenu = '';
+            Array.prototype.forEach.call(cartes, function (c, i) {
+                if (i === 0 && c.querySelector('.closure-toolbar')) { return; }          // l'étape 1 (choix de l'exercice)
+                if (c.querySelector('.action-bar')) { return; }                         // la barre « Confirmer la fermeture »
+                var k = c.cloneNode(true);
+                Array.prototype.slice.call(k.querySelectorAll('button, input, select, textarea, script, .RadButton')).forEach(function (e) { if (e.parentNode) { e.parentNode.removeChild(e); } });
+                contenu += k.outerHTML;
+            });
+            if (!contenu) { showAppMessage(FA_IMPR.vide); return; }
+            var w = window.open('', '_blank');
+            if (!w) { showAppMessage(FA_IMPR.bloque); return; }
+            var ex = document.getElementById('<%= ddlExercice.ClientID %>_Input');
+            var styles = Array.prototype.map.call(document.querySelectorAll('link[rel="stylesheet"], style'), function (e) { return e.outerHTML; }).join('');
+            var page = '<!DOCTYPE html><html><head><meta charset="utf-8"><base href="' + esc(location.href) + '"><title>' + esc(FA_IMPR.titre) + '</title>' + styles
+                + '<style>body{background:#fff!important;margin:18px;font-family:Segoe UI,Arial,sans-serif;color:#0E1F3D}'
+                + 'h1.fa-impr{font-size:20px;margin:0 0 4px}p.fa-impr-sous{color:#44536E;margin:0 0 14px}p.fa-impr-pied{margin-top:14px;color:#44536E;font-size:11px}'
+                + '.closure-card{margin-bottom:12px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}</style></head><body>'
+                + '<h1 class="fa-impr">' + esc(FA_IMPR.titre) + (FA_IMPR.compagnie ? ' — ' + esc(FA_IMPR.compagnie) : '') + '</h1>'
+                + (ex && ex.value ? '<p class="fa-impr-sous">' + esc(FA_IMPR.exercice) + ' ' + esc(ex.value) + '</p>' : '')
+                + '<div class="closure-page">' + contenu + '</div>'
+                + '<p class="fa-impr-pied">' + esc(FA_IMPR.imprimeLe) + ' ' + esc(new Date().toLocaleString()) + '</p></body></html>';
+            w.document.open(); w.document.write(page); w.document.close();
+            w.focus();
+            setTimeout(function () { w.print(); }, 500);
+        }
         function confirmCloture(sender, args) {
             var msg = "<%= L("jsConfirm1") %>\n\n"
                 + "<%= L("jsConfirm2") %>\n\n"

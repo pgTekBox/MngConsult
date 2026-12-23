@@ -120,6 +120,10 @@ Public Class wbfCabDossiers
             Response.Redirect("~/wbfInvoiceEdit.aspx?Id=" & doc)
         ElseIf doc > 0 AndAlso sens = "F" Then
             Response.Redirect("~/wbfSupplierInvoinceEdit.aspx?Id=" & doc)
+        ElseIf Date.TryParseExact(Convert.ToString(Request.QueryString("taxe")), "yyyyMMdd", Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, Nothing) Then
+            ' (T564) Tâche « Déclaration de taxes à produire » : taxe = aaaammjj du début de période
+            Dim du As Date = Date.ParseExact(Convert.ToString(Request.QueryString("taxe")), "yyyyMMdd", Globalization.CultureInfo.InvariantCulture)
+            Response.Redirect("~/wbfRapportTaxe.aspx?date=" & du.ToString("yyyy-MM-dd"))
         Else
             Response.Redirect("~/Default.aspx")
         End If
