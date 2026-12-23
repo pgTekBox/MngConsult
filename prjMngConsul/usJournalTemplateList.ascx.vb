@@ -22,6 +22,7 @@ Public Class usJournalTemplateList
         SetLiteral("litTitre", L("titre"))
         SetLiteral("litSousTitre", L("sousTitre"))
         SetLiteral("litBtnNouveau", L("nouveau"))
+        SetLiteral("litBtnImprimer", L("imprimer"))
     End Sub
 
     ''' <summary>Traductions de la tête de l'écran Modèles (fr/en/es).</summary>
@@ -32,6 +33,23 @@ Public Class usJournalTemplateList
             Case "titre" : Return Choose3(lang, "Modèles de journaux", "Journal templates", "Plantillas de diarios")
             Case "sousTitre" : Return Choose3(lang, "Vos écritures récurrentes, prêtes à charger d'un clic dans une nouvelle écriture.", "Your recurring entries, ready to load with one click into a new entry.", "Sus asientos recurrentes, listos para cargar con un clic en un nuevo asiento.")
             Case "nouveau" : Return Choose3(lang, "Nouveau modèle", "New template", "Nueva plantilla")
+            Case "imprimer" : Return Choose3(lang, "🖨 Imprimer", "🖨 Print", "🖨 Imprimir")
+            Case "colCode" : Return Choose3(lang, "Code", "Code", "Código")
+            Case "colLibelle" : Return Choose3(lang, "Libellé / Description", "Name / Description", "Nombre / Descripción")
+            Case "colJournal" : Return Choose3(lang, "Journal", "Journal", "Diario")
+            Case "colLignes" : Return Choose3(lang, "Lignes", "Lines", "Líneas")
+            Case "colPrerempli" : Return Choose3(lang, "Pré-rempli", "Pre-filled", "Prellenado")
+            Case "colStatut" : Return Choose3(lang, "Statut", "Status", "Estado")
+            Case "oui" : Return Choose3(lang, "Oui", "Yes", "Sí")
+            Case "actif" : Return Choose3(lang, "Actif", "Active", "Activo")
+            Case "inactif" : Return Choose3(lang, "Inactif", "Inactive", "Inactivo")
+            Case "seulActifs" : Return Choose3(lang, "Seulement les actifs", "Active only", "Solo los activos")
+            Case "tousStatuts" : Return Choose3(lang, "Actifs et inactifs", "Active and inactive", "Activos e inactivos")
+            Case "recherche" : Return Choose3(lang, "Recherche", "Search", "Búsqueda")
+            Case "modeles" : Return Choose3(lang, "modèle(s)", "template(s)", "plantilla(s)")
+            Case "imprLe" : Return Choose3(lang, "Imprimé le", "Printed on", "Impreso el")
+            Case "imprVide" : Return Choose3(lang, "Aucun modèle à imprimer pour ces critères.", "No template to print for these criteria.", "Ninguna plantilla que imprimir para estos criterios.")
+            Case "imprBloque" : Return Choose3(lang, "Le navigateur a bloqué la fenêtre d’impression : autorisez les fenêtres pour cette page.", "The browser blocked the print window: allow pop-ups for this page.", "El navegador bloqueó la ventana de impresión: permita las ventanas emergentes para esta página.")
             Case Else : Return ""
         End Select
     End Function

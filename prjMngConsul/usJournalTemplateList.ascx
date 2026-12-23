@@ -225,6 +225,7 @@
                 <p><asp:Literal ID="litSousTitre" runat="server" /></p>
             </div>
             <div class="btns">
+                <button type="button" class="fc-btn" onclick="imprimerModeles(); return false;"><asp:Literal ID="litBtnImprimer" runat="server" /></button>
                 <button type="button" class="fc-btn primaire" onclick="openTemplate(0); return false;">+ <asp:Literal ID="litBtnNouveau" runat="server" /></button>
             </div>
         </div>
@@ -347,6 +348,75 @@
 
             function GetRadWindowManager() {
                 return $find("<%= RadWindowManager1.ClientID %>");
+            }
+
+            /* Bouton Imprimer : la liste telle qu'elle est affichée (filtres compris — rien n'est paginé). */
+            var LNG_TPL_IMPR = {
+                titre: <%= HttpUtility.JavaScriptStringEncode(L("titre"), True) %>,
+                compagnie: <%= HttpUtility.JavaScriptStringEncode(CompanyName, True) %>,
+                code: <%= HttpUtility.JavaScriptStringEncode(L("colCode"), True) %>,
+                libelle: <%= HttpUtility.JavaScriptStringEncode(L("colLibelle"), True) %>,
+                journal: <%= HttpUtility.JavaScriptStringEncode(L("colJournal"), True) %>,
+                lignes: <%= HttpUtility.JavaScriptStringEncode(L("colLignes"), True) %>,
+                prerempli: <%= HttpUtility.JavaScriptStringEncode(L("colPrerempli"), True) %>,
+                statut: <%= HttpUtility.JavaScriptStringEncode(L("colStatut"), True) %>,
+                oui: <%= HttpUtility.JavaScriptStringEncode(L("oui"), True) %>,
+                actif: <%= HttpUtility.JavaScriptStringEncode(L("actif"), True) %>,
+                inactif: <%= HttpUtility.JavaScriptStringEncode(L("inactif"), True) %>,
+                seulActifs: <%= HttpUtility.JavaScriptStringEncode(L("seulActifs"), True) %>,
+                tous: <%= HttpUtility.JavaScriptStringEncode(L("tousStatuts"), True) %>,
+                recherche: <%= HttpUtility.JavaScriptStringEncode(L("recherche"), True) %>,
+                modeles: <%= HttpUtility.JavaScriptStringEncode(L("modeles"), True) %>,
+                imprimeLe: <%= HttpUtility.JavaScriptStringEncode(L("imprLe"), True) %>,
+                vide: <%= HttpUtility.JavaScriptStringEncode(L("imprVide"), True) %>,
+                bloque: <%= HttpUtility.JavaScriptStringEncode(L("imprBloque"), True) %>
+            };
+            function imprimerModeles() {
+                function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+                function txt(el, sel) { var e = sel ? el.querySelector(sel) : el; return e ? (e.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
+                function champ(id) {
+                    var e = document.getElementById(id);
+                    if (!e || /(riEmpty|rcbEmptyMessage)/.test(e.className || '')) { return ''; }
+                    return (e.value || '').trim();
+                }
+                var rangs = document.querySelectorAll('#<%= pnlMain.ClientID %> .grid-row');
+                if (!rangs.length) { showAppMessage(LNG_TPL_IMPR.vide); return; }
+                var w = window.open('', '_blank');
+                if (!w) { showAppMessage(LNG_TPL_IMPR.bloque); return; }
+                var corps = '';
+                Array.prototype.forEach.call(rangs, function (r) {
+                    var c = r.children;
+                    var actif = !!r.querySelector('.badge-actif');
+                    corps += '<tr><td class="nw"><strong>' + esc(txt(c[0])) + '</strong></td>'
+                        + '<td><strong>' + esc(txt(c[1], '.template-name')) + '</strong><div class="desc">' + esc(txt(c[1], '.template-desc')) + '</div></td>'
+                        + '<td><strong>' + esc(txt(c[2], 'strong')) + '</strong><div class="desc">' + esc(txt(c[2], 'div')) + '</div></td>'
+                        + '<td class="c">' + esc(txt(c[3])) + '</td><td class="c">' + (r.querySelector('.badge-prefilled') ? esc(LNG_TPL_IMPR.oui) : '—') + '</td>'
+                        + '<td class="c">' + esc(actif ? LNG_TPL_IMPR.actif : LNG_TPL_IMPR.inactif) + '</td></tr>';
+                });
+                var filtres = [];
+                var jr = champ('<%= cbJournalFilter.ClientID %>_Input');
+                var cb = $find('<%= cbJournalFilter.ClientID %>');
+                if (cb && cb.get_value && cb.get_value()) { filtres.push(LNG_TPL_IMPR.journal + ' : ' + jr); }
+                var rech = champ('<%= txtSearch.ClientID %>');
+                if (rech) { filtres.push(LNG_TPL_IMPR.recherche + ' : « ' + rech + ' »'); }
+                var chk = document.getElementById('<%= chkOnlyActive.ClientID %>');
+                filtres.push(chk && chk.checked ? LNG_TPL_IMPR.seulActifs : LNG_TPL_IMPR.tous);
+                filtres.push(rangs.length + ' ' + LNG_TPL_IMPR.modeles);
+                var page = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(LNG_TPL_IMPR.titre) + '</title><style>'
+                    + 'body{font-family:Segoe UI,Arial,sans-serif;color:#0E1F3D;margin:24px;font-size:12px}'
+                    + 'h1{font-size:20px;margin:0 0 4px}.sous{color:#44536E;margin:0 0 14px}'
+                    + 'table{width:100%;border-collapse:collapse}th,td{padding:5px 6px;border-bottom:1px solid #E3E9F1;text-align:left;vertical-align:top}'
+                    + 'th{background:#F2F5F9;font-size:11px}td.c,th.c{text-align:center}.nw{white-space:nowrap}.desc{color:#5B6B86;font-size:11px}'
+                    + 'thead{display:table-header-group}tr{page-break-inside:avoid}.pied{margin-top:14px;color:#44536E;font-size:11px}</style></head><body>'
+                    + '<h1>' + esc(LNG_TPL_IMPR.titre) + (LNG_TPL_IMPR.compagnie ? ' — ' + esc(LNG_TPL_IMPR.compagnie) : '') + '</h1>'
+                    + '<p class="sous">' + esc(filtres.join(' · ')) + '</p>'
+                    + '<table><thead><tr><th>' + esc(LNG_TPL_IMPR.code) + '</th><th>' + esc(LNG_TPL_IMPR.libelle) + '</th><th>' + esc(LNG_TPL_IMPR.journal)
+                    + '</th><th class="c">' + esc(LNG_TPL_IMPR.lignes) + '</th><th class="c">' + esc(LNG_TPL_IMPR.prerempli) + '</th><th class="c">' + esc(LNG_TPL_IMPR.statut) + '</th></tr></thead>'
+                    + '<tbody>' + corps + '</tbody></table>'
+                    + '<p class="pied">' + esc(LNG_TPL_IMPR.imprimeLe) + ' ' + esc(new Date().toLocaleString()) + '</p></body></html>';
+                w.document.open(); w.document.write(page); w.document.close();
+                w.focus();
+                setTimeout(function () { w.print(); }, 300);
             }
 
         </script>
