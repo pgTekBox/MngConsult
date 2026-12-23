@@ -312,6 +312,8 @@ Public Class wbfCabJournee
                     .stripeLe = If(r.Table.Columns.Contains("FacStripeLe") AndAlso Not IsDBNull(r("FacStripeLe")), CDate(r("FacStripeLe")).ToString("yyyy-MM-ddTHH:mm:ss"), ""),
                     .stripeDem = (r.Table.Columns.Contains("FacStripeDemande") AndAlso Not IsDBNull(r("FacStripeDemande"))),
                     .client = (source = "FACT_RETARD"),
+                    .qui = Col(r, "Responsabilite"),
+                    .respNom = Col(r, "AssignedNom"),
                     .g = Convert.ToString(r("CompanyGUID")),
                     .doc = If(IsDBNull(r("DocumentId")), 0, Convert.ToInt32(r("DocumentId")))}
             End If
@@ -387,10 +389,33 @@ Public Class wbfCabJournee
             Dim p As New Collection
             p.Add(New SqlParameter("@UserId", UserEmail))
             Dim ds As DataSet = ExecuteSQLds("s0956GetJourneeTaches", p)
-            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then Return ds.Tables(0)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then Return AvecFacturesOuvertes(ds.Tables(0))
         Catch
         End Try
         Return Nothing
+    End Function
+
+    ''' <summary>
+    ''' (T565) Encaissements / décaissements : les tâches « facture en retard » sont remplacées
+    ''' par toutes les factures ouvertes des dossiers (échéance dans les 12 mois ou en retard,
+    ''' s1183), avec la responsabilité « Qui fait quoi » du dossier.
+    ''' </summary>
+    Private Function AvecFacturesOuvertes(dt As DataTable) As DataTable
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@UserId", UserEmail))
+            Dim ds As DataSet = ExecuteSQLds("s1183ListJourneeFactures", p)
+            If ds Is Nothing OrElse ds.Tables.Count = 0 Then Return dt
+            If dt.Columns.Contains("Source") Then
+                For i As Integer = dt.Rows.Count - 1 To 0 Step -1
+                    Dim s As String = If(IsDBNull(dt.Rows(i)("Source")), "", Convert.ToString(dt.Rows(i)("Source")))
+                    If s = "FACT_RETARD" OrElse s = "FACT_FOURN_RETARD" Then dt.Rows.RemoveAt(i)
+                Next
+            End If
+            dt.Merge(ds.Tables(0), False, MissingSchemaAction.Add)
+        Catch
+        End Try
+        Return dt
     End Function
 
     ''' <summary>Nombre d'entrées de journal du cabinet datées d'aujourd'hui : celles de 60 (sans auteur) ou de l'équipe.</summary>

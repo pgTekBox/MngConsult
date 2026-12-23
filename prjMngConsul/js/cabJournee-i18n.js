@@ -1,6 +1,13 @@
 ﻿/* « Ma journée » (wbfCabJournee.aspx) : texte français → [anglais, espagnol].
    Le français est la clé exacte ; {0}, {1}… sont remplacés par les valeurs. */
 window.MJ_I18N={
+"Regroupé par":["Grouped by","Agrupado por"],"Responsabilité":["Responsibility","Responsabilidad"],"Aucun":["None","Ninguno"],"En retard seulement":["Overdue only","Solo vencidas"],"1 mois":["1 month","1 mes"],"3 mois":["3 months","3 meses"],"6 mois":["6 months","6 meses"],"12 mois":["12 months","12 meses"],
+"Payeur":["Payer","Pagador"],"Bénéficiaire":["Payee","Beneficiario"],"Date de facture":["Invoice date","Fecha de factura"],"Date d'échéance":["Due date","Fecha de vencimiento"],"Action":["Action","Acción"],"Agir":["Act","Actuar"],"Cabinet":["Firm","Despacho"],"Partagé":["Shared","Compartido"],"Client":["Client","Cliente"],
+"{0} jours de retard":["{0} days overdue","{0} días de retraso"],"1 jour de retard":["1 day overdue","1 día de retraso"],"aujourd'hui":["today","hoy"],"demain":["tomorrow","mañana"],"dans {0} jours":["in {0} days","en {0} días"],
+"Voir la facture":["View the invoice","Ver la factura"],"Non assigné":["Unassigned","Sin asignar"],"Replier":["Collapse","Contraer"],"Déplier":["Expand","Expandir"],"Aucune facture avec ces filtres.":["No invoices with these filters.","Ninguna factura con estos filtros."],
+"🖨 Imprimer":["🖨 Print","🖨 Imprimir"],"Imprimer":["Print","Imprimir"],"Total":["Total","Total"],"Imprimé le {0}":["Printed on {0}","Impreso el {0}"],"Rien à imprimer : aucune facture avec ces filtres.":["Nothing to print: no invoices with these filters.","Nada que imprimir: ninguna factura con estos filtros."],
+"La fenêtre d’impression a été bloquée par le navigateur. Autorisez les fenêtres surgissantes pour ce site, puis réessayez.":["The print window was blocked by the browser. Allow pop-ups for this site, then try again.","El navegador bloqueó la ventana de impresión. Permita las ventanas emergentes para este sitio y vuelva a intentarlo."],
+"Échéance dans 2 jours ou moins, ou en retard":["Due in 2 days or less, or overdue","Vence en 2 días o menos, o vencida"],"Échéance de 3 à 7 jours":["Due in 3 to 7 days","Vence en 3 a 7 días"],
 "Au journal aujourd'hui":["In the log today","En el diario hoy"],
 "{0} par l'équipe, {1} par 60.":["{0} by the team, {1} by 60.","{0} por el equipo, {1} por 60."],
 /* --- écran --- */

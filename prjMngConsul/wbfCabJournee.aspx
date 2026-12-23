@@ -100,6 +100,53 @@
 #mj .mj-box-tot{margin-left:auto;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
 #mj .mj-box.enc .mj-box-tot{color:#0F5A3A}
 #mj .mj-box.dec .mj-box-tot{color:#A3261C}
+/* (T565) Encaissements / décaissements : tableau regroupé (nouvelle maquette) */
+#mj .mj-box{border-top-width:1px}#mj .mj-box.enc,#mj .mj-box.dec{border-top-color:var(--filet)}
+#mj .bx-tete{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:18px 22px 10px}
+#mj .bx-tete h2{margin:0 4px 0 0;font-size:19px;font-weight:800}
+#mj .bx-pas{min-width:26px;height:24px;border-radius:8px;display:inline-grid;place-items:center;font-size:13px;font-weight:800;padding:0 7px}
+#mj .bx-pas.r{background:#D7263D;color:#fff}#mj .bx-pas.j{background:#F2B705;color:var(--nuit)}
+#mj .bx-pas:empty{display:none}
+#mj .bx-dd{position:relative;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bord);border-radius:999px;height:42px;padding:0 12px 0 16px;background:#fff;font-size:14px;color:var(--encre2);cursor:pointer}
+#mj .bx-dd:hover{border-color:var(--marine)}
+#mj .bx-dd select{border:0;background:transparent;font:inherit;font-weight:700;color:var(--encre);cursor:pointer;padding:0 2px;height:38px}
+#mj .bx-dd select:focus{outline:none}
+#mj .bx-tete .rel-sel{margin-left:0;height:36px}
+#mj .bx-tete .mj-box-tot{margin-left:auto;font-size:24px;color:var(--encre)!important}
+#mj .bx-impr{border:1px solid var(--bord);background:#fff;border-radius:999px;height:42px;padding:0 14px;font-weight:700;font-size:14px;cursor:pointer;color:var(--encre)}
+#mj .bx-impr:hover,#mj .bx-pli:hover{border-color:var(--marine)}
+#mj .bx-pli{width:44px;height:44px;border-radius:50%;border:1px solid var(--bord);background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--encre)}
+#mj .bx-pli svg{width:18px;height:18px;transition:transform .15s}
+#mj .bx-pli[aria-expanded=false] svg{transform:rotate(180deg)}
+#mj .bx-corps{padding:0 22px 14px;overflow-x:auto}
+#mj .bx-corps[hidden]{display:none}
+#mj table.bx-t{width:100%;border-collapse:collapse;font-size:14px}
+#mj table.bx-t th{font-size:13px;font-weight:700;color:var(--encre2);text-align:left;padding:8px 8px;white-space:nowrap}
+#mj table.bx-t td{padding:9px 8px;border-top:1px solid var(--filet);vertical-align:middle;white-space:nowrap}
+#mj table.bx-t .ck{width:26px;padding-left:2px;padding-right:0}
+#mj table.bx-t .ck input{width:18px;height:18px;cursor:pointer;accent-color:var(--marine)}
+#mj table.bx-t .ck input[disabled]{cursor:not-allowed;opacity:.4}
+#mj table.bx-t .pt{width:24px;padding-right:0}
+#mj table.bx-t .pt i{display:block;width:10px;height:10px;border-radius:50%;background:var(--nuit)}
+#mj table.bx-t .pt i.rouge{background:#D7263D}#mj table.bx-t .pt i.jaune{background:#F2B705}
+#mj table.bx-t .py{max-width:260px;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#mj table.bx-t .no{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--encre2);letter-spacing:.03em}
+#mj table.bx-t .d{font-weight:600}
+#mj table.bx-t .rl{font-size:13px;color:var(--encre2)}
+#mj table.bx-t .rl.ret{color:#A3261C}
+#mj table.bx-t .r{text-align:right;font-variant-numeric:tabular-nums;font-weight:800}
+#mj table.bx-t .gs{font-size:13px;color:var(--encre2);max-width:130px;overflow:hidden;text-overflow:ellipsis}
+#mj table.bx-t .ac{text-align:right;width:84px}
+#mj .bx-oeil{width:32px;height:32px;border-radius:50%;border:1px solid var(--bord);background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--encre)}
+#mj .bx-oeil:hover{border-color:var(--marine)}
+#mj .bx-oeil[disabled]{opacity:.35;cursor:default}
+#mj .bx-oeil svg{width:17px;height:17px}
+#mj .bx-agir{background:var(--nuit);color:#fff;border:0;border-radius:999px;height:34px;padding:0 20px;font-weight:800;font-size:14px;cursor:pointer}
+#mj .bx-agir:hover{background:var(--marine-fonce)}
+#mj table.bx-t tr.bx-g td{font-weight:800;font-size:14.5px;padding-top:12px;color:var(--encre)}
+#mj table.bx-t tr.bx-g small{font-weight:600;color:var(--encre2);font-size:13px;margin-left:8px}
+#mj table.bx-t .lien-histo{border:0;background:none;padding:0;font:inherit;font-size:13px;color:var(--marine-fonce);cursor:pointer;text-decoration:underline dotted}
+#mj .bx-vide{padding:18px 4px;color:var(--encre2)}
 #mj .mj-box[hidden]{display:none}
 #mj .vide-file b{display:block;font-size:18px;color:var(--encre);margin-bottom:4px}
 
@@ -370,16 +417,28 @@
       </section>
     </aside>
 
-    <%-- Trois boîtes : 1) encaissements à recevoir, 2) décaissements à payer, 3) le reste, dans l'ordre --%>
+    <%-- Trois boîtes : 1) encaissements à recevoir, 2) décaissements à payer, 3) le reste, dans l'ordre.
+         (T565) Boîtes 1 et 2 : toutes les factures ouvertes (échéance dans 12 mois ou en retard), en tableau
+         regroupé (client, responsable, responsabilité), horizon d'échéance, total, Imprimer et repli. --%>
     <section class="mj-file mj-box enc" id="box-enc" aria-labelledby="h-enc" hidden>
-      <div class="mj-file-tete"><h2 id="h-enc">Encaissements à recevoir</h2><span class="mj-box-nb" id="nb-enc"></span><span class="mj-box-tot" id="tot-enc"></span><button type="button" class="btn-p rel-sel" id="rel-sel" hidden>Relancer la sélection</button></div>
-      <p class="mj-regle" id="r-enc">Factures clients en retard, par client : cliquez sur un client pour voir ses factures.</p>
-      <div id="file-enc"></div>
+      <div class="bx-tete"><h2 id="h-enc">Encaissements à recevoir</h2><span class="bx-pas r" id="nr-enc" title="Échéance dans 2 jours ou moins, ou en retard"></span><span class="bx-pas j" id="nj-enc" title="Échéance de 3 à 7 jours"></span>
+        <label class="bx-dd"><span>Regroupé par</span><select data-grp="enc" aria-label="Regroupé par"><option value="client">Client</option><option value="resp">Responsable</option><option value="qui">Responsabilité</option><option value="aucun">Aucun</option></select></label>
+        <label class="bx-dd"><span>Échéance</span><select data-hor="enc" aria-label="Échéance"><option value="retard">En retard seulement</option><option value="1">1 mois</option><option value="3">3 mois</option><option value="6">6 mois</option><option value="12" selected>12 mois</option></select></label>
+        <button type="button" class="btn-p rel-sel" id="rel-sel" hidden>Relancer la sélection</button>
+        <span class="mj-box-tot" id="tot-enc"></span>
+        <button type="button" class="bx-impr" data-impr="enc" title="Imprimer">🖨 Imprimer</button>
+        <button type="button" class="bx-pli" data-pli="enc" aria-expanded="true" aria-label="Replier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
+      <div id="file-enc" class="bx-corps"></div>
     </section>
     <section class="mj-file mj-box dec" id="box-dec" aria-labelledby="h-dec" hidden>
-      <div class="mj-file-tete"><h2 id="h-dec">Décaissements à payer</h2><span class="mj-box-nb" id="nb-dec"></span><span class="mj-box-tot" id="tot-dec"></span><button type="button" class="btn-p rel-sel" id="rel-sel-dec" hidden>Envoyer la sélection</button></div>
-      <p class="mj-regle" id="r-dec">Factures fournisseurs en retard, par client : cliquez sur un client pour voir ses factures.</p>
-      <div id="file-dec"></div>
+      <div class="bx-tete"><h2 id="h-dec">Décaissements à payer</h2><span class="bx-pas r" id="nr-dec" title="Échéance dans 2 jours ou moins, ou en retard"></span><span class="bx-pas j" id="nj-dec" title="Échéance de 3 à 7 jours"></span>
+        <label class="bx-dd"><span>Regroupé par</span><select data-grp="dec" aria-label="Regroupé par"><option value="client">Client</option><option value="resp">Responsable</option><option value="qui">Responsabilité</option><option value="aucun">Aucun</option></select></label>
+        <label class="bx-dd"><span>Échéance</span><select data-hor="dec" aria-label="Échéance"><option value="retard">En retard seulement</option><option value="1">1 mois</option><option value="3">3 mois</option><option value="6">6 mois</option><option value="12" selected>12 mois</option></select></label>
+        <button type="button" class="btn-p rel-sel" id="rel-sel-dec" hidden>Envoyer la sélection</button>
+        <span class="mj-box-tot" id="tot-dec"></span>
+        <button type="button" class="bx-impr" data-impr="dec" title="Imprimer">🖨 Imprimer</button>
+        <button type="button" class="bx-pli" data-pli="dec" aria-expanded="true" aria-label="Replier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
+      <div id="file-dec" class="bx-corps"></div>
     </section>
     <section class="mj-file" aria-labelledby="h-file">
       <div class="mj-file-tete">
@@ -461,7 +520,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026122313"></script>
+<script src="js/cabJournee-i18n.js?v=2026122314"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
@@ -475,6 +534,7 @@ if(LG!=='fr'){
   const w=document.createTreeWalker(MJ,NodeFilter.SHOW_TEXT);let n;
   while((n=w.nextNode())){const k=n.nodeValue.trim();if(k)n.nodeValue=n.nodeValue.replace(k,()=>tr(k));}
   MJ.querySelectorAll('[aria-label]').forEach(e=>e.setAttribute('aria-label',tr(e.getAttribute('aria-label'))));
+  MJ.querySelectorAll('[title]').forEach(e=>e.setAttribute('title',tr(e.getAttribute('title'))));
 }
 // Données réelles injectées par le serveur (tâches/membres du cabinet), ou null.
 var SRV = <asp:Literal ID="litData" runat="server" />;
@@ -659,6 +719,79 @@ function visibles(sansBloc){return T.filter(t=>!t.fait&&(F.qui==='tous'||t.resp=
   (F.tuile===''||(F.tuile==='urgent'&&t.j<=2)||(F.tuile==='semaine'&&t.j>2&&t.j<=7)||(F.tuile==='s60'&&A[t.a].s60))&&
   (sansBloc||F.bloc==='tous'||A[t.a].bloc===F.bloc))}
 
+// (T565) Boîtes Encaissements / Décaissements : toutes les factures ouvertes (échéance dans
+// 12 mois ou en retard), en tableau regroupé ; horizon et regroupement au choix ; repli ; Imprimer.
+const BX={enc:{grp:'client',hor:'12',pli:false},dec:{grp:'client',hor:'12',pli:false}};
+const HOR={retard:-1,'1':31,'3':92,'6':183,'12':366};
+const quiLib=v=>tr(v==='cabinet'?'Cabinet':v==='moi+cabinet'?'Partagé':'Client');
+const relJ=j=>j<-1?tr('{0} jours de retard',-j):j===-1?tr('1 jour de retard'):j===0?tr("aujourd'hui"):j===1?tr('demain'):tr('dans {0} jours',j);
+const respLib=x=>P(x.resp)?P(x.resp).nom:(x.f.respNom||tr('Non assigné'));
+const OEIL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+function bxListe(k){
+  const cli=k==='enc', o=BX[k], max=HOR[o.hor];
+  return T.filter(t=>!t.fait&&t.f&&!!t.f.client===cli&&(F.qui==='tous'||t.resp===F.qui)&&
+    (F.tuile===''||(F.tuile==='urgent'&&t.j<=2)||(F.tuile==='semaine'&&t.j>2&&t.j<=7))&&
+    (max<0?t.j<0:t.j<=max)).sort((a,b)=>a.j-b.j||(a.f.n||'').localeCompare(b.f.n||''));
+}
+function bxGroupes(k,l){
+  const g=BX[k].grp; if(g==='aucun') return [{nom:'',l}];
+  const cle=x=>g==='resp'?respLib(x):g==='qui'?quiLib(x.f.qui):CLI[x.c].nom;
+  const m=new Map(); l.forEach(x=>{const c=cle(x);if(!m.has(c))m.set(c,[]);m.get(c).push(x)});
+  return [...m.entries()].map(([nom,l])=>({nom,l}));   // l est trié par échéance : le groupe le plus en retard d'abord
+}
+function bxRendre(k){
+  const cli=k==='enc', l=bxListe(k), tot=l.reduce((s,x)=>s+valeur(x),0);
+  const tous=T.some(t=>!t.fait&&t.f&&!!t.f.client===cli);
+  $('#box-'+k).hidden=!tous;
+  $('#nr-'+k).textContent=l.filter(x=>x.j<=2).length||'';
+  $('#nj-'+k).textContent=l.filter(x=>x.j>2&&x.j<=7).length||'';
+  $('#tot-'+k).textContent=argent(tot);
+  const pl=$(`[data-pli="${k}"]`); pl.setAttribute('aria-expanded',String(!BX[k].pli)); pl.setAttribute('aria-label',tr(BX[k].pli?'Déplier':'Replier'));
+  const corps=$('#file-'+k); corps.hidden=BX[k].pli;
+  if(!l.length){corps.innerHTML=`<div class="bx-vide">${tr('Aucune facture avec ces filtres.')}</div>`;return;}
+  const ids=a=>a.filter(eligible).map(x=>x.id).join(',');
+  const coche=a=>{const e=a.filter(eligible);return e.length>0&&e.every(x=>SEL.has(x.id))};
+  const ligne=x=>`<tr><td class="ck"><input type="checkbox" data-sel="${x.id}" ${SEL.has(x.id)?'checked':''} ${eligible(x)?'':'disabled'} title="${esc(eligTitre(x))}" aria-label="${esc(tr('Facture')+' '+x.f.n)}"></td>`+
+    `<td class="pt"><i class="${coul(x.j)==='vert'?'':coul(x.j)}"></i></td><td class="py" title="${esc(x.f.tiers||'')}">${esc(x.f.tiers||'—')}</td><td class="no">${esc(x.f.n)}</td>`+
+    `<td><button type="button" class="bx-oeil" data-oeil="${x.id}" title="${esc(tr('Voir la facture'))}" aria-label="${esc(tr('Voir la facture'))}" ${x.lien?'':'disabled'}>${OEIL}</button></td>`+
+    `<td class="d">${dateLib(x.f.d)}</td><td class="d">${dateLib(x.f.e)}</td><td class="rl ${x.j<0?'ret':''}">${relJ(x.j)}</td><td class="r">${argent(valeur(x))}</td>`+
+    `<td>${quiLib(x.f.qui)}</td><td class="gs" title="${esc(respLib(x))}">${esc(respLib(x))}</td>`+
+    `<td class="gs">${x.f.rel?`<button type="button" class="lien-histo" data-histo="${x.id}" title="${esc(tr('Voir toutes les relances'))}">${dateLib(x.f.rel)}</button>`:tr('Jamais')}</td>`+
+    `<td class="ac"><button type="button" class="bx-agir" data-ouvrir="${x.id}">${tr('Agir')}</button></td></tr>`;
+  const gs=bxGroupes(k,l);
+  corps.innerHTML=`<table class="bx-t"><thead><tr><th class="ck"><input type="checkbox" data-gsel="${ids(l)}" ${coche(l)?'checked':''} ${ids(l)?'':'disabled'} aria-label="${esc(tr('Tout cocher'))}"></th><th class="pt"></th><th>${tr(cli?'Payeur':'Bénéficiaire')}</th><th>${tr('Facture')}</th><th></th><th>${tr('Date de facture')}</th><th>${tr("Date d'échéance")}</th><th></th><th class="r">${tr('Montant')}</th><th>${tr('Responsabilité')}</th><th>${tr('Responsable')}</th><th>${tr(cli?'Relance':'Courriel')}</th><th class="ac">${tr('Action')}</th></tr></thead><tbody>`+
+    gs.map(g=>(g.nom?`<tr class="bx-g"><td class="ck"><input type="checkbox" data-gsel="${ids(g.l)}" ${coche(g.l)?'checked':''} ${ids(g.l)?'':'disabled'} aria-label="${esc(tr('Tout cocher'))}"></td><td colspan="7">${esc(g.nom)}<small>${tr(g.l.length>1?'{0} factures':'{0} facture',g.l.length)}</small></td><td class="r">${argent(g.l.reduce((s,x)=>s+valeur(x),0))}</td><td colspan="4"></td></tr>`:'')+g.l.map(ligne).join('')).join('')+
+    `</tbody></table>`;
+}
+// Imprimer une boîte : les factures affichées (filtres et regroupement en cours), toutes dépliées, sans cases ni boutons.
+function bxImprimer(k){
+  const cli=k==='enc', l=bxListe(k);
+  if(!l.length){showAppMessage(tr('Rien à imprimer : aucune facture avec ces filtres.'));return;}
+  const titre=tr(cli?'Encaissements à recevoir':'Décaissements à payer');
+  const hor=$(`[data-hor="${k}"]`), grp=$(`[data-grp="${k}"]`);
+  const sous=`${tr('Regroupé par')} ${grp.options[grp.selectedIndex].text} · ${tr('Échéance')} ${hor.options[hor.selectedIndex].text}`+(F.qui!=='tous'&&P(F.qui)?' · '+P(F.qui).nom:'');
+  const tot=l.reduce((s,x)=>s+valeur(x),0);
+  const th=`<tr><th></th><th>${tr(cli?'Payeur':'Bénéficiaire')}</th><th>${tr('Facture')}</th><th>${tr('Date de facture')}</th><th>${tr("Date d'échéance")}</th><th></th><th class="r">${tr('Montant')}</th><th>${tr('Responsabilité')}</th><th>${tr('Responsable')}</th><th>${tr(cli?'Relance':'Courriel')}</th></tr>`;
+  const ligne=x=>`<tr><td><i class="p ${coul(x.j)}"></i></td><td>${esc(x.f.tiers||'—')}</td><td class="no">${esc(x.f.n)}</td><td>${dateLib(x.f.d)}</td><td>${dateLib(x.f.e)}</td><td class="rl">${relJ(x.j)}</td><td class="r">${argent(valeur(x))}</td><td>${quiLib(x.f.qui)}</td><td>${esc(respLib(x))}</td><td>${x.f.rel?dateLib(x.f.rel):tr('Jamais')}</td></tr>`;
+  const corps=bxGroupes(k,l).map(g=>(g.nom?`<tr class="g"><td colspan="6">${esc(g.nom)} <small>${tr(g.l.length>1?'{0} factures':'{0} facture',g.l.length)}</small></td><td class="r">${argent(g.l.reduce((s,x)=>s+valeur(x),0))}</td><td colspan="3"></td></tr>`:'')+g.l.map(ligne).join('')).join('');
+  const w=window.open('','_blank');
+  if(!w){showAppMessage(tr('La fenêtre d’impression a été bloquée par le navigateur. Autorisez les fenêtres surgissantes pour ce site, puis réessayez.'));return;}
+  const html=`<!DOCTYPE html><html lang="${LG}"><head><meta charset="utf-8"><title>${esc(titre)}</title><style>
+body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#0E1F3D;margin:24px;font-size:12px}
+h1{font-size:20px;margin:0 0 4px}.sous{color:#44536E;margin:0 0 14px}
+table{width:100%;border-collapse:collapse}th{font-size:11px;color:#44536E;text-align:left;padding:5px 6px;border-bottom:1.5px solid #0E1F3D}
+td{padding:5px 6px;border-bottom:1px solid #E3E9F1;white-space:nowrap}.r{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+tr.g td{font-weight:800;padding-top:10px;background:#F2F5F9}tr.g small{font-weight:600;color:#44536E}.no{font-family:Consolas,monospace}.rl{color:#44536E}
+i.p{display:inline-block;width:8px;height:8px;border-radius:50%;background:#0E1F3D}i.rouge{background:#D7263D}i.jaune{background:#F2B705}
+tfoot td{font-weight:800;font-size:13px;border-top:1.5px solid #0E1F3D;border-bottom:0}.pied{margin-top:16px;color:#6A7891;font-size:11px}
+@media print{body{margin:0}tr{page-break-inside:avoid}}</style></head><body>
+<h1>${esc(titre)}</h1><p class="sous">${esc(sous)} · ${tr(l.length>1?'{0} factures':'{0} facture',l.length)}</p>
+<table><thead>${th}</thead><tbody>${corps}</tbody><tfoot><tr><td colspan="6">${tr('Total')}</td><td class="r">${argent(tot)}</td><td colspan="3"></td></tr></tfoot></table>
+<p class="pied">${esc(tr('Imprimé le {0}',new Date().toLocaleString(LOC,{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})))}</p>
+<script>window.onload=function(){window.focus();window.print();}<\/script></body></html>`;
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
 function rendre(){
   const base=T.filter(t=>!t.fait&&(F.qui==='tous'||t.resp===F.qui));
   const clientsOuverts=new Set(base.map(t=>t.c)).size;
@@ -682,7 +815,7 @@ function rendre(){
   let h='';
   let nr=0; // rangs 0 et 1 : boîtes Encaissements / Décaissements ; le reste numéroté dans la 3e boîte
   const box={0:{h:'',n:0,tot:0},1:{h:'',n:0,tot:0}};
-  for(let r=0;r<=6;r++){
+  for(let r=2;r<=6;r++){   // (T565) rangs 0 et 1 : boîtes Encaissements / Décaissements (bxRendre)
     const avant=h;
     // Factures en retard : encaissements (ordre 0) avant le reste (1), décaissements (2) ensuite
     const ord=t=>{const o=A[t.a]&&A[t.a].ordre;return typeof o==='number'?o:1};
@@ -725,12 +858,7 @@ function rendre(){
     });
     if(r<2){box[r].h=h.slice(avant.length); h=avant;}
   }
-  [[0,'enc'],[1,'dec']].forEach(([r,k])=>{
-    const b=box[r]; $('#box-'+k).hidden=!b.h;
-    $('#file-'+k).innerHTML=b.h;
-    $('#nb-'+k).textContent=tr(b.n>1?'{0} factures':'{0} facture',b.n);
-    $('#tot-'+k).textContent=argent(b.tot);
-  });
+  bxRendre('enc'); bxRendre('dec');
   majSel();
   $('#file').innerHTML=h||`<div class="vide-file"><b>${tr('Rien à faire ici')}</b>${tr('Changez le filtre ou la personne.')}</div>`;
 
@@ -905,6 +1033,7 @@ $('#rel-sel-dec').addEventListener('click',()=>relancerSel(false));
 MJ.addEventListener('change',e=>{
   const c=e.target; if(c.type!=='checkbox') return;
   if(c.dataset.sel){const id=+c.dataset.sel; if(c.checked)SEL.add(id); else SEL.delete(id); rendre();}
+  else if(c.dataset.gsel!==undefined){c.dataset.gsel.split(",").filter(Boolean).map(Number).forEach(id=>{if(c.checked)SEL.add(id); else SEL.delete(id)}); rendre();}
   else if(c.dataset.tout){
     const cl=+c.dataset.tout.split('|').pop();
     const cli=c.dataset.cli==='1';
@@ -990,12 +1119,17 @@ MJ.addEventListener('click',e=>{
   else if(b.dataset.bloc){F.bloc=b.dataset.bloc;rendre()}
   else if(b.dataset.pers&&P(U)&&P(U).patron){F.qui=F.qui===b.dataset.pers?'tous':b.dataset.pers;rendre()}
   else if(b.dataset.voir){ouverts[b.dataset.voir]=!ouverts[b.dataset.voir];rendre()}
+  else if(b.dataset.oeil){const x=T.find(o=>o.id===+b.dataset.oeil); if(x&&x.lien) facOuvrir(x.lien,tr("Facture")+" "+x.f.n)}
+  else if(b.dataset.impr){bxImprimer(b.dataset.impr)}
+  else if(b.dataset.pli){BX[b.dataset.pli].pli=!BX[b.dataset.pli].pli; rendre()}
   else if(b.dataset.histo){histoOuvrir(+b.dataset.histo)}
   else if(b.dataset.relance){relancer(+b.dataset.relance,b)}
   else if(b.dataset.lot){ouvrir(b.dataset.lot.split(',').map(Number))}
   else if(b.dataset.ouvrir){ouvrir([+b.dataset.ouvrir])}
 });
 MJ.addEventListener('change',e=>{
+  if(e.target.dataset.grp){BX[e.target.dataset.grp].grp=e.target.value;rendre();return}
+  if(e.target.dataset.hor){BX[e.target.dataset.hor].hor=e.target.value;rendre();return}
   if(e.target.id==='f-qui'){U=e.target.value;F.qui=P(U).patron?'tous':U;F.tuile='';F.bloc='tous';rendre()}
   else if(e.target.dataset.resp){const t=T.find(x=>x.id==e.target.dataset.resp);t.resp=e.target.value;rendre();toast(tr('{0} : confiée à {1}.',A[t.a].t,P(t.resp).nom));dernier=null}
 });
