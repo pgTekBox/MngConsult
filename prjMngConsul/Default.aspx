@@ -944,9 +944,9 @@
      Une fois connecté, la page de connexion recharge la fenêtre entière. --%>
 <% If AfficherConnexion Then %>
 <style>
-    .cx-fond{ position:fixed; inset:0; z-index:100000; display:flex; align-items:center; justify-content:center; padding:16px;
+    .cx-fond{ position:fixed; inset:0; z-index:100000; display:flex; align-items:safe center; justify-content:center; padding:16px; overflow-y:auto;
               background:rgba(14,31,61,.45); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
-    .cx-cadre{ display:block; width:430px; max-width:100%; height:520px; max-height:calc(100vh - 32px);
+    .cx-cadre{ display:block; width:430px; max-width:100%; height:520px; flex:none;
                border:0; border-radius:20px; background:#fff; box-shadow:0 20px 50px rgba(15,23,42,.30); }
     .home-page{ visibility:hidden; }
 </style>
@@ -966,8 +966,15 @@
                 cadre.style.height = (carte ? carte.offsetHeight : d.documentElement.scrollHeight) + 'px';
             } catch (e) { }
         }
+        // La carte change de hauteur après le chargement (polices, message d'erreur) : on la suit.
+        var suivi = null;
         cadre.addEventListener('load', function () {
             ajuster();
+            try {
+                if (suivi) { suivi.disconnect(); }
+                var carte = cadre.contentWindow.document.querySelector('.login-card');
+                var w = cadre.contentWindow; if (carte && w.ResizeObserver) { suivi = new w.ResizeObserver(ajuster); suivi.observe(carte); }
+            } catch (e) { }
             try { cadre.contentWindow.focus(); } catch (e) { }
         });
         window.addEventListener('resize', ajuster);

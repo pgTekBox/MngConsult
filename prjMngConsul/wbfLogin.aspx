@@ -220,7 +220,7 @@
 
         /* En fenêtre (cadre du tableau de bord ou de la page d'accueil) : seule la carte,
            sans fond ni ombre ; le cadre porte l'arrondi et l'ombre. */
-        html.en-fenetre, html.en-fenetre body { height: auto; min-height: 0; background: #fff; }
+        html.en-fenetre, html.en-fenetre body { height: auto; min-height: 0; background: #fff; overflow: hidden; }
         html.en-fenetre body { display: block; padding: 0; }
         html.en-fenetre .login-card { width: 100%; border-radius: 0; box-shadow: none; }
         html.en-fenetre .copyright { display: none; }

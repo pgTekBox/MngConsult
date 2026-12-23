@@ -785,10 +785,10 @@ function ouvrirConnexion60(lang, email){
   if(!document.getElementById('cx60-style')){
     var st=document.createElement('style'); st.id='cx60-style';
     st.textContent=
-      '#cx60{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;'+
+      '#cx60{position:fixed;inset:0;z-index:100000;display:flex;align-items:safe center;justify-content:center;padding:16px;overflow-y:auto;'+
       'background:rgba(14,31,61,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}'+
-      '#cx60 .cx60-boite{position:relative;width:430px;max-width:100%}'+
-      '#cx60 iframe{display:block;width:100%;height:520px;max-height:calc(100vh - 32px);border:0;border-radius:20px;background:#fff;box-shadow:0 20px 50px rgba(15,23,42,.30)}'+
+      '#cx60 .cx60-boite{position:relative;width:430px;max-width:100%;flex:none}'+
+      '#cx60 iframe{display:block;width:100%;height:520px;border:0;border-radius:20px;background:#fff;box-shadow:0 20px 50px rgba(15,23,42,.30)}'+
       '#cx60 .cx60-fermer{position:absolute;top:10px;right:10px;z-index:1;width:36px;height:36px;border:0;border-radius:999px;'+
       'background:rgba(14,31,61,.06);color:#0E1F3D;font-size:22px;line-height:36px;cursor:pointer}'+
       '#cx60 .cx60-fermer:hover{background:rgba(14,31,61,.12)}';
@@ -819,11 +819,14 @@ function ouvrirConnexion60(lang, email){
   function fermer(){
     if(fond.parentNode) fond.parentNode.removeChild(fond);
     document.documentElement.style.overflow=debordement;
-    document.removeEventListener('keydown',touche); window.removeEventListener('resize',ajuster);
+    document.removeEventListener('keydown',touche); window.removeEventListener('resize',ajuster); if(suivi) suivi.disconnect();
   }
   function touche(e){ if(e.key==='Escape') fermer(); }
   // Échap ferme aussi quand le curseur est dans le cadre (les touches y vont, pas à la page)
-  cadre.addEventListener('load',function(){ ajuster(); try{cadre.contentWindow.document.addEventListener('keydown',touche); cadre.contentWindow.focus();}catch(x){} });
+  var suivi=null; // la carte change de hauteur après le chargement (polices, message d'erreur) : on la suit
+  cadre.addEventListener('load',function(){ ajuster();
+    try{ if(suivi) suivi.disconnect(); var c=cadre.contentWindow.document.querySelector('.login-card');
+         var w=cadre.contentWindow; if(c&&w.ResizeObserver){ suivi=new w.ResizeObserver(ajuster); suivi.observe(c); } }catch(x){} try{cadre.contentWindow.document.addEventListener('keydown',touche); cadre.contentWindow.focus();}catch(x){} });
   btn.addEventListener('click',fermer);
   fond.addEventListener('click',function(e){ if(e.target===fond) fermer(); });
   document.addEventListener('keydown',touche);
