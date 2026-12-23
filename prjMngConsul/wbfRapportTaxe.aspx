@@ -448,6 +448,59 @@
                         document.getElementById('<%= btnAnnulerRemiseRapport.ClientID %>').click();
                     });
                 }
+                // Bouton Imprimer : « liste » = le tableau des rapports de l'exercice (sans la colonne des boutons) ;
+                // « rapport » = le rapport de la fenêtre (sommaire, déclaration ligne par ligne, détail des écritures).
+                // Le contenu affiché est copié dans une page d'impression qui reprend les styles de l'écran.
+                var LNG_RT_IMPR = {
+                    titre: <%= HttpUtility.JavaScriptStringEncode(L("imprTitre"), True) %>,
+                    compagnie: <%= HttpUtility.JavaScriptStringEncode(CompanyName, True) %>,
+                    imprimeLe: <%= HttpUtility.JavaScriptStringEncode(L("imprLe"), True) %>,
+                    vide: <%= HttpUtility.JavaScriptStringEncode(L("imprVide"), True) %>,
+                    bloque: <%= HttpUtility.JavaScriptStringEncode(L("imprBloque"), True) %>
+                };
+                function rtImprimer(quoi) {
+                    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+                    function nettoyer(el) {
+                        // Les boutons ne s'impriment pas ; un lien-bouton (période de la liste) devient du texte.
+                        Array.prototype.slice.call(el.querySelectorAll('button')).forEach(function (b) {
+                            if (b.classList.contains('rt-lien')) { var s = document.createElement('span'); s.textContent = b.textContent; b.parentNode.replaceChild(s, b); }
+                            else { b.parentNode.removeChild(b); }
+                        });
+                        Array.prototype.slice.call(el.querySelectorAll('input, select, textarea, script')).forEach(function (e) { e.parentNode.removeChild(e); });
+                        return el;
+                    }
+                    var contenu = '', sous = '';
+                    if (quoi === 'liste') {
+                        var t = document.querySelector('.rt-carte .rt-liste');
+                        if (!t) { showAppMessage(LNG_RT_IMPR.vide); return; }
+                        var c = t.cloneNode(true);
+                        Array.prototype.slice.call(c.querySelectorAll('tr')).forEach(function (tr) { var d = tr.lastElementChild; if (d && (d.classList.contains('act') || d.tagName === 'TH')) { tr.removeChild(d); } });
+                        contenu = '<div class="tax-card rt-carte">' + nettoyer(c).outerHTML + '</div>';
+                        var h3 = document.querySelector('.rt-carte h3'); sous = h3 ? h3.textContent.trim() : '';
+                    } else {
+                        ['1', '2', '3'].forEach(function (n) {
+                            var p = document.querySelector('.rt-panneau[data-o="' + n + '"]');
+                            if (p) { var k = nettoyer(p.cloneNode(true)); k.classList.add('on'); contenu += k.outerHTML; }
+                        });
+                        if (!contenu) { showAppMessage(LNG_RT_IMPR.vide); return; }
+                        var per = document.getElementById('<%= lblPeriode.ClientID %>'); sous = per ? per.textContent.trim() : '';
+                    }
+                    var w = window.open('', '_blank');
+                    if (!w) { showAppMessage(LNG_RT_IMPR.bloque); return; }
+                    var styles = Array.prototype.map.call(document.querySelectorAll('link[rel="stylesheet"], style'), function (e) { return e.outerHTML; }).join('');
+                    var page = '<!DOCTYPE html><html><head><meta charset="utf-8"><base href="' + esc(location.href) + '"><title>' + esc(LNG_RT_IMPR.titre) + '</title>' + styles
+                        + '<style>body{background:#fff!important;margin:18px;font-family:Segoe UI,Arial,sans-serif;color:#0E1F3D}'
+                        + '.rt-panneau{display:block!important}.tax-card{box-shadow:none!important;margin-bottom:12px}'
+                        + 'h1.rt-impr{font-size:20px;margin:0 0 4px}p.rt-impr-sous{color:#44536E;margin:0 0 14px}p.rt-impr-pied{margin-top:14px;color:#44536E;font-size:11px}'
+                        + '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>'
+                        + '<h1 class="rt-impr">' + esc(LNG_RT_IMPR.titre) + (LNG_RT_IMPR.compagnie ? ' — ' + esc(LNG_RT_IMPR.compagnie) : '') + '</h1>'
+                        + (sous ? '<p class="rt-impr-sous">' + esc(sous) + '</p>' : '')
+                        + '<div class="tax-page">' + contenu + '</div>'
+                        + '<p class="rt-impr-pied">' + esc(LNG_RT_IMPR.imprimeLe) + ' ' + esc(new Date().toLocaleString()) + '</p></body></html>';
+                    w.document.open(); w.document.write(page); w.document.close();
+                    w.focus();
+                    setTimeout(function () { w.print(); }, 500);
+                }
                 // Fenêtre fermée : le rapport a pu être recalculé, remis ou produit → la page se relit (AJAX).
                 function rapportTaxeFerme() { rafraichirListeTaxes(); }
                 // Appelée aussi par la fenêtre après une transmission, une remise, une production ou une réinitialisation.
@@ -473,9 +526,12 @@
                         Skin="Bootstrap" OnClick="btnNext_Click" />
                 </div>
 
+                <span style="display:flex;gap:8px;align-items:center">
+                <button type="button" class="tax-doc-btn" onclick="rtImprimer('rapport')"><asp:Literal ID="litBtnImprimerRapport" runat="server" /></button>
                 <telerik:RadButton ID="btnRecalcul" runat="server" Text="Recalculer"
                     Skin="Bootstrap" OnClick="btnRecalcul_Click"
                     Icon-PrimaryIconCssClass="rbRefresh" />
+                </span>
             </div>
         </div>
 

@@ -157,7 +157,9 @@ Partial Public Class wbfRapportTaxe
             {"date", L("winDateRemb")}, {"confirmer", L("btnConfirmerRemb")}, {"lienUrl", ""}}).Replace("</", "<\/") & ";</script>"
 
         ' Documentation « Pourquoi et comment remettre ? » (bouton + fenêtre)
-        litDocBouton.Text = "<button type=""button"" class=""tax-doc-btn"" onclick=""taxDocOuvrir()"">" & Server.HtmlEncode(L("docBouton")) & "</button>"
+        litDocBouton.Text = "<span style=""display:flex;flex-wrap:wrap;gap:8px""><button type=""button"" class=""tax-doc-btn"" onclick=""rtImprimer('liste')"">" & Server.HtmlEncode(L("imprimer")) & "</button>" &
+            "<button type=""button"" class=""tax-doc-btn"" onclick=""taxDocOuvrir()"">" & Server.HtmlEncode(L("docBouton")) & "</button></span>"
+        SetLiteral(Me, "litBtnImprimerRapport", L("imprimer"))
         litDoc.Text = DocRemiseTaxe()
 
         ' Titre + sous-titre (Literal : pas de <%= %> dans la zone RadAjax)
@@ -422,6 +424,11 @@ Partial Public Class wbfRapportTaxe
             Case "msgAnnuleOk" : Return Choose3(lang, "Remise annulée : le rapport est redevenu « À produire ».", "Remittance cancelled: the report is back to ""To file"".", "Remesa anulada: el informe volvió a «Por presentar».")
             Case "msgErreurAnnule" : Return Choose3(lang, "Annulation impossible : ", "Cannot cancel: ", "No se puede anular: ")
             Case "docBouton" : Return Choose3(lang, "Pourquoi et comment remettre ?", "Why and how to remit?", "¿Por qué y cómo remitir?")
+            Case "imprimer" : Return Choose3(lang, "🖨 Imprimer", "🖨 Print", "🖨 Imprimir")
+            Case "imprTitre" : Return Choose3(lang, "Rapport de taxes", "Tax report", "Informe de impuestos")
+            Case "imprLe" : Return Choose3(lang, "Imprimé le", "Printed on", "Impreso el")
+            Case "imprVide" : Return Choose3(lang, "Rien à imprimer pour l’instant.", "Nothing to print yet.", "Nada que imprimir por ahora.")
+            Case "imprBloque" : Return Choose3(lang, "Le navigateur a bloqué la fenêtre d’impression : autorisez les fenêtres pour cette page.", "The browser blocked the print window: allow pop-ups for this page.", "El navegador bloqueó la ventana de impresión: permita las ventanas emergentes para esta página.")
             Case "docFermer" : Return Choose3(lang, "Fermer", "Close", "Cerrar")
             Case "docTitre" : Return Choose3(lang, "Pourquoi et comment remettre la TPS et la TVQ ?", "Why and how to remit GST and QST?", "¿Por qué y cómo remitir la TPS y la TVQ?")
             Case "docIntro" : Return Choose3(lang, "Quand vous facturez la TPS et la TVQ, vous les percevez pour le gouvernement : cet argent ne vous appartient pas. À chaque période, vous déclarez ce que vous avez perçu, vous déduisez les taxes payées sur vos achats d’affaires, et vous remettez la différence.", "When you charge GST and QST, you collect them for the government: this money is not yours. Each period, you report what you collected, deduct the taxes paid on your business purchases, and remit the difference.", "Cuando factura la TPS y la TVQ, las recauda para el gobierno: ese dinero no le pertenece. En cada período, declara lo que recaudó, deduce los impuestos pagados en sus compras de negocio y remite la diferencia.")
