@@ -531,6 +531,7 @@
             <%-- FOOTER TOTAUX D/C/ÉCART --%>
             <div class="footerbar">
                 <div class="f60-actions">
+                    <button type="button" class="btn-send-email" onclick="imprimerEcriture()"><asp:Literal ID="litImprimer" runat="server" /></button>
                     <telerik:RadButton ID="radSave" runat="server" Text="Enregistrer l'écriture" />
                 </div>
                 <div class="totals">
@@ -903,6 +904,91 @@
                     card.style.display = show ? "" : "none";
                 });
             }
+            /* Impression de l'écriture : une page propre (en-tête, lignes, totaux) lue dans
+               les champs de l'écran au moment du clic, puis la boîte d'impression. */
+            var LNG_IMPR = {
+                titre: <%= HttpUtility.JavaScriptStringEncode(L("imprTitre"), True) %>,
+                journal: <%= HttpUtility.JavaScriptStringEncode(L("journal"), True) %>,
+                date: <%= HttpUtility.JavaScriptStringEncode(L("dateEcriture"), True) %>,
+                piece: <%= HttpUtility.JavaScriptStringEncode(L("noPiece"), True) %>,
+                libelle: <%= HttpUtility.JavaScriptStringEncode(L("libelleEcriture"), True) %>,
+                statut: <%= HttpUtility.JavaScriptStringEncode(L("imprStatut"), True) %>,
+                validee: <%= HttpUtility.JavaScriptStringEncode(L("badgeValidee"), True) %>,
+                extournee: <%= HttpUtility.JavaScriptStringEncode(L("badgeExtournee"), True) %>,
+                brouillon: <%= HttpUtility.JavaScriptStringEncode(L("imprBrouillon"), True) %>,
+                compte: <%= HttpUtility.JavaScriptStringEncode(L("colCompte"), True) %>,
+                ligne: <%= HttpUtility.JavaScriptStringEncode(L("colLibelleLigne"), True) %>,
+                debit: <%= HttpUtility.JavaScriptStringEncode(L("colDebit"), True) %>,
+                credit: <%= HttpUtility.JavaScriptStringEncode(L("colCredit"), True) %>,
+                total: <%= HttpUtility.JavaScriptStringEncode(L("imprTotal"), True) %>,
+                ecart: <%= HttpUtility.JavaScriptStringEncode(L("ecart"), True) %>,
+                imprimeLe: <%= HttpUtility.JavaScriptStringEncode(L("imprLe"), True) %>,
+                bloque: <%= HttpUtility.JavaScriptStringEncode(L("imprBloque"), True) %>
+            };
+            function imprimerEcriture() {
+                function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+                // Valeur d'un champ Telerik : vide quand il n'affiche que son texte d'invite.
+                function champ(id) {
+                    var e = document.getElementById(id);
+                    if (!e) { return ''; }
+                    if (/(riEmpty|rcbEmptyMessage)/.test(e.className || '')) { return ''; }
+                    return (e.value || '').trim();
+                }
+                function visible(id) { var e = document.getElementById(id); return !!(e && e.offsetParent !== null && (e.textContent || '').trim() !== ''); }
+                var statut = visible('<%= lblExtourneeBadge.ClientID %>') ? LNG_IMPR.extournee
+                           : (visible('<%= lblValideeBadge.ClientID %>') || (document.getElementById('<%= chkValider.ClientID %>') || {}).checked ? LNG_IMPR.validee : LNG_IMPR.brouillon);
+                statut = String(statut).replace(/\s*\uD83D\uDD12\s*/g, ' ').trim();
+                var tete = [
+                    [LNG_IMPR.journal, champ('<%= cbJournal.ClientID %>_Input')],
+                    [LNG_IMPR.date, champ('<%= dpDateEcriture.ClientID %>_dateInput')],
+                    [LNG_IMPR.piece, champ('<%= txtNumeroPiece.ClientID %>')],
+                    [LNG_IMPR.statut, statut],
+                    [LNG_IMPR.libelle, champ('<%= txtLibelle.ClientID %>')]
+                ];
+                var lignes = [], td = 0, tc = 0;
+                document.querySelectorAll('.items-wrap .item-row').forEach(function (row) {
+                    var cpt = row.querySelector('.js-account-selector');
+                    var cells = row.querySelectorAll('.cell');
+                    var lib = cells.length > 1 ? cells[1].querySelector('input[type="text"]') : null;
+                    var d = row.querySelector('.num-mt-debit'), c = row.querySelector('.num-mt-credit');
+                    var vd = d ? toNum(d.value) : 0, vc = c ? toNum(c.value) : 0;
+                    var txtCpt = cpt ? (cpt.textContent || '').trim() : '';
+                    var txtLib = lib && !/riEmpty/.test(lib.className || '') ? (lib.value || '').trim() : '';
+                    if (!txtCpt && !txtLib && !vd && !vc) { return; }
+                    td += vd; tc += vc;
+                    lignes.push('<tr><td>' + esc(txtCpt) + '</td><td>' + esc(txtLib) + '</td><td class="n">' + (vd ? fmt2(vd) : '') + '</td><td class="n">' + (vc ? fmt2(vc) : '') + '</td></tr>');
+                });
+                td = Math.round(td * 100) / 100; tc = Math.round(tc * 100) / 100;
+                var maintenant = new Date();
+                var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(LNG_IMPR.titre + (tete[2][1] ? ' ' + tete[2][1] : '')) + '</title><style>' +
+                    'body{font-family:Segoe UI,Arial,sans-serif;color:#0E1F3D;margin:28px;font-size:12px}' +
+                    'h1{font-size:20px;margin:0 0 14px}' +
+                    '.tete{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin-bottom:18px}' +
+                    '.tete b{color:#475569;font-weight:600}' +
+                    'table{width:100%;border-collapse:collapse}' +
+                    'th,td{border-bottom:1px solid #D7DEE8;padding:6px 8px;text-align:left;vertical-align:top}' +
+                    'th{background:#F1F5F9;font-weight:700}' +
+                    '.n{text-align:right;white-space:nowrap}' +
+                    'tfoot td{font-weight:700;border-top:2px solid #0E1F3D}' +
+                    '.pied{margin-top:18px;color:#64748B;font-size:11px}' +
+                    '@page{margin:14mm}' +
+                    '</style></head><body>' +
+                    '<h1>' + esc(LNG_IMPR.titre) + '</h1>' +
+                    '<div class="tete">' + tete.map(function (x) { return '<b>' + esc(x[0]) + '</b><span>' + esc(x[1] || '—') + '</span>'; }).join('') + '</div>' +
+                    '<table><thead><tr><th>' + esc(LNG_IMPR.compte) + '</th><th>' + esc(LNG_IMPR.ligne) + '</th><th class="n">' + esc(LNG_IMPR.debit) + '</th><th class="n">' + esc(LNG_IMPR.credit) + '</th></tr></thead>' +
+                    '<tbody>' + lignes.join('') + '</tbody>' +
+                    '<tfoot><tr><td colspan="2">' + esc(LNG_IMPR.total) + '</td><td class="n">' + fmt2(td) + '</td><td class="n">' + fmt2(tc) + '</td></tr>' +
+                    (Math.abs(td - tc) >= 0.005 ? '<tr><td colspan="2">' + esc(LNG_IMPR.ecart) + '</td><td class="n" colspan="2">' + fmt2(Math.round((td - tc) * 100) / 100) + '</td></tr>' : '') +
+                    '</tfoot></table>' +
+                    '<div class="pied">' + esc(LNG_IMPR.imprimeLe) + ' ' + esc(maintenant.toLocaleString()) + '</div>' +
+                    '</body></html>';
+                var w = window.open('', '_blank');
+                if (!w) { showAppMessage(LNG_IMPR.bloque); return; }
+                w.document.open(); w.document.write(html); w.document.close();
+                w.focus();
+                setTimeout(function () { w.print(); }, 300);
+            }
+
 
         </script>
         </telerik:RadCodeBlock>

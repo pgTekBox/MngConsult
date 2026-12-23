@@ -940,6 +940,9 @@ Public Class ImportationDonnees
                 New With {.t = T("Voir l'écriture", "See the entry", "Ver el asiento"), .op = "page", .url = "wbfJournalEntryEdit.aspx?Id=" & Ent(ouv, "EcritureId"), .actif = True, .info = Txt(ouv, "Message")},
                 New With {.t = T("Créer les soldes d'ouverture", "Create opening balances", "Crear los saldos de apertura"), .op = "creerOuverture", .url = "", .actif = ouvPrete, .cache = balControle AndAlso Not ouvDispo, .info = If(ouvPrete, "", If(planFait, Txt(ouv, "Message"), msgPlan))}),
             .voir = "ImportBalanceVerification.aspx",
+            .lienEcr = If(ouvFaite AndAlso Ent(ouv, "EcritureId") > 0,
+                New With {.t = T("Voir l'écriture OUV-REPRISE", "See the OUV-REPRISE entry", "Ver el asiento OUV-REPRISE"), .url = "wbfJournalEntryEdit.aspx?Id=" & Ent(ouv, "EcritureId")},
+                Nothing),
             .pct = If(nbBal = 0, 0, If(ouvFaite, 100, If(ouvPrete, 75, 40))),
             .dit = dit3})
 

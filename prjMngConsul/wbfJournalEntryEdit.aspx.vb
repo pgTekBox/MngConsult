@@ -118,6 +118,7 @@ Public Class wbfJournalEntryEdit
         SetLiteral(Me, "litTotalDebit", L("totalDebit"))
         SetLiteral(Me, "litTotalCredit", L("totalCredit"))
         SetLiteral(Me, "litEcart", L("ecart"))
+        SetLiteral(Me, "litImprimer", L("imprimer"))
     End Sub
 
     ' =========================================================
@@ -699,6 +700,14 @@ Public Class wbfJournalEntryEdit
             ' Boutons / actions
             Case "loadTemplate" : Return Choose3(lang, "📋 Charger un template", "📋 Load a template", "📋 Cargar una plantilla")
             Case "addLineTooltip" : Return Choose3(lang, "Ajouter une ligne", "Add a line", "Agregar una línea")
+            Case "imprimer" : Return Choose3(lang, "🖨 Imprimer", "🖨 Print", "🖨 Imprimir")
+            Case "imprTitre" : Return Choose3(lang, "Écriture de journal", "Journal entry", "Asiento de diario")
+            Case "imprStatut" : Return Choose3(lang, "Statut", "Status", "Estado")
+            Case "imprBrouillon" : Return Choose3(lang, "Brouillon", "Draft", "Borrador")
+            Case "imprTotal" : Return Choose3(lang, "Total", "Total", "Total")
+            Case "imprLe" : Return Choose3(lang, "Imprimé le", "Printed on", "Impreso el")
+            Case "imprBloque" : Return Choose3(lang, "Le navigateur a bloqué la fenêtre d’impression : autorisez les fenêtres pour cette page.", "The browser blocked the print window: allow pop-ups for this page.", "El navegador bloqueó la ventana de impresión: permita las ventanas emergentes para esta página.")
+
             Case "save" : Return Choose3(lang, "Enregistrer l'écriture", "Save entry", "Guardar asiento")
 
             ' Libellés en-tête

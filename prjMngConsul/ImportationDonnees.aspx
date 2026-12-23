@@ -208,6 +208,7 @@
 #imp2 .carte .lienNC{align-self:flex-start;margin:0 0 8px;padding:0;border:0;background:none;color:#1B4F9C;font:inherit;font-size:.76rem;font-weight:800;text-decoration:underline;cursor:pointer}
 #imp2 .fenCtl.aide.nc .fen{width:min(1100px,100%)}
 #imp2 .carte .lienDon{align-self:flex-start;margin:0 0 8px;padding:0;border:0;background:none;color:#1B4F9C;font:inherit;font-size:.76rem;font-weight:800;text-decoration:underline;cursor:pointer}
+#imp2 .carte .lienEcr{align-self:flex-start;margin:0 0 8px;color:#1B4F9C;font-size:.76rem;font-weight:800;text-decoration:underline}
 #imp2 .fenCtl.don .lienCat{color:#1B4F9C;font-weight:700;text-decoration:underline}
 #imp2 .fenCtl.aide.don.attente .fen{width:min(380px,100%)}
 #imp2 .donAttente{display:flex;flex-direction:column;align-items:center;gap:10px;padding:30px 22px;text-align:center}
@@ -1585,6 +1586,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<div class="puces">' + (c.etat === 'vide' ? '<span>' + esc(L.t3Vide) + '</span>' : (c.puces || []).map(function (p) { return '<span class="' + esc(p.c) + '">' + esc(p.t) + '</span>'; }).join('')) + '</div>' +
       (c.nonCompta > 0 && c.etat !== 'vide' ? '<button class="lienNC" type="button" data-lecture="1">' + esc(c.voirNonCompta) + '</button>' : '') +
       (c.etat !== 'vide' && DON_K[c.k] ? '<button class="lienDon" type="button" data-don="' + esc(c.k) + '" data-lecture="1">' + esc(L.voirDonnees) + '</button>' : '') +
+      (c.lienEcr && c.lienEcr.url ? '<a class="lienEcr" href="' + esc(c.lienEcr.url) + '" target="_blank" rel="noopener" data-lecture="1">' + esc(c.lienEcr.t) + ' ↗</a>' : '') +
       (c.chiffres && c.etat !== 'vide'
         ? (bouton ? '<div class="pied haut">' + bouton + '</div>' : '') +
           '<div class="chiffres">' + c.chiffres.map(function (x) { return '<div class="' + esc(x.c) + '"><b>' + (x.n || 0).toLocaleString() + '</b><span>' + esc(x.t) + '</span></div>'; }).join('') + '</div>'
