@@ -132,6 +132,7 @@
                 <p><asp:Literal ID="litSousTitre" runat="server" /></p>
             </div>
             <div class="btns">
+                <button type="button" class="fc-btn" onclick="imprimerPlan(); return false;"><asp:Literal ID="litBtnImprimer" runat="server" /></button>
                 <asp:Button ID="btnAdd" runat="server"
                     CssClass="fc-btn primaire"
                     Text="+ Ajouter un compte"
@@ -264,6 +265,70 @@
         var L_EDIT_COMPTE = "<%= L("editCompteWin") %>";
         function rwCompte_OnClientClose(sender, args) {
             __doPostBack("rlvComptes", "Rebind");
+        }
+
+        // Bouton Imprimer : la liste telle qu'elle est affichée (pastille et recherche
+        // comprises — rien n'est paginé), avec ses bandeaux de classe et de sous-classe.
+        var LNG_PC_IMPR = {
+            titre: <%= HttpUtility.JavaScriptStringEncode(L("pageTitleShort"), True) %>,
+            compagnie: <%= HttpUtility.JavaScriptStringEncode(CompanyName, True) %>,
+            numero: <%= HttpUtility.JavaScriptStringEncode(L("colNumero"), True) %>,
+            nom: <%= HttpUtility.JavaScriptStringEncode(L("colNom"), True) %>,
+            type: <%= HttpUtility.JavaScriptStringEncode(L("colType"), True) %>,
+            sens: <%= HttpUtility.JavaScriptStringEncode(L("colSens"), True) %>,
+            actif: <%= HttpUtility.JavaScriptStringEncode(L("colActif"), True) %>,
+            afficher: <%= HttpUtility.JavaScriptStringEncode(L("afficher"), True) %>,
+            recherche: <%= HttpUtility.JavaScriptStringEncode(L("imprRecherche"), True) %>,
+            comptes: <%= HttpUtility.JavaScriptStringEncode(L("compteCount"), True) %>,
+            imprimeLe: <%= HttpUtility.JavaScriptStringEncode(L("imprLe"), True) %>,
+            vide: <%= HttpUtility.JavaScriptStringEncode(L("empty"), True) %>,
+            bloque: <%= HttpUtility.JavaScriptStringEncode(L("imprBloque"), True) %>
+        };
+        function imprimerPlan() {
+            function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+            function txt(el, sel) { var e = sel ? el.querySelector(sel) : el; return e ? (e.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
+            var corps = document.querySelector('.listview-list-body');
+            var n = 0, html = '';
+            if (corps) {
+                Array.prototype.forEach.call(corps.children, function (el) {
+                    if (el.classList.contains('pc-classe')) {
+                        var tete = el.firstElementChild, plage = tete ? tete.querySelector('.plage') : null;
+                        var nomCl = tete ? (tete.firstChild && tete.firstChild.nodeType === 3 ? tete.firstChild.nodeValue.trim() : txt(tete)) : '';
+                        html += '<tr class="cl"><td colspan="6">' + esc(nomCl) + (plage ? ' <span class="pl">' + esc(txt(plage)) + '</span>' : '') + '<span class="r">' + esc(txt(el, '.badge')) + '</span></td></tr>';
+                    } else if (el.classList.contains('pc-sc')) {
+                        html += '<tr class="sc"><td colspan="6"><strong>' + esc(txt(el, '.sc-code')) + '</strong> ' + esc(txt(el.children[1])) + '<span class="r">' + esc(txt(el, '.sc-plage')) + '</span></td></tr>';
+                    } else if (el.classList.contains('listview-row')) {
+                        n++;
+                        var nom = el.querySelector('.c-nom b');
+                        html += '<tr><td class="nw">' + esc(txt(el, '.c-num')) + '</td><td>' + esc(nom ? txt(nom) : txt(el, '.c-nom')) + '</td><td>' + esc(txt(el, '.col-type'))
+                            + '</td><td>' + esc(txt(el, '.col-sens')) + '</td><td>' + esc(txt(el, '.col-plage')) + '</td><td>' + esc(txt(el, '.col-igrf').replace(/^—$/, '')) + '</td></tr>';
+                    }
+                });
+            }
+            if (!n) { showAppMessage(LNG_PC_IMPR.vide); return; }
+            var w = window.open('', '_blank');
+            if (!w) { showAppMessage(LNG_PC_IMPR.bloque); return; }
+            var filtres = [];
+            var pastille = document.querySelector('.fc-pills .fc-pill.on');
+            if (pastille) { filtres.push(LNG_PC_IMPR.afficher + ' : ' + (pastille.value || txt(pastille))); }
+            var rech = document.getElementById('<%= tbSearch.ClientID %>');
+            if (rech && rech.value.trim()) { filtres.push(LNG_PC_IMPR.recherche + ' : « ' + rech.value.trim() + ' »'); }
+            var page = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(LNG_PC_IMPR.titre) + '</title><style>'
+                + 'body{font-family:Segoe UI,Arial,sans-serif;color:#0E1F3D;margin:24px;font-size:12px}'
+                + 'h1{font-size:20px;margin:0 0 4px}.sous{color:#44536E;margin:0 0 14px}'
+                + 'table{width:100%;border-collapse:collapse}th,td{padding:4px 6px;border-bottom:1px solid #E3E9F1;text-align:left;vertical-align:top}'
+                + 'th{background:#F2F5F9;font-size:11px}thead{display:table-header-group}tr{page-break-inside:avoid}.nw{white-space:nowrap}'
+                + 'tr.cl td{background:#0E1F3D;color:#fff;font-weight:800;padding:6px}tr.sc td{background:#EEF2F7;color:#44536E;font-size:11px}'
+                + '.r{float:right;font-weight:600}.pl{font-weight:400;opacity:.8}.pied{margin-top:14px;color:#44536E;font-size:11px}'
+                + '@media print{tr.cl td,tr.sc td,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>'
+                + '<h1>' + esc(LNG_PC_IMPR.titre) + (LNG_PC_IMPR.compagnie ? ' — ' + esc(LNG_PC_IMPR.compagnie) : '') + '</h1>'
+                + '<p class="sous">' + esc(filtres.join(' · ')) + (filtres.length ? ' · ' : '') + n + ' ' + esc(LNG_PC_IMPR.comptes) + '</p>'
+                + '<table><thead><tr><th>' + esc(LNG_PC_IMPR.numero) + '</th><th>' + esc(LNG_PC_IMPR.nom) + '</th><th>' + esc(LNG_PC_IMPR.type) + '</th><th>' + esc(LNG_PC_IMPR.sens)
+                + '</th><th>' + esc(LNG_PC_IMPR.actif) + '</th><th>IGRF</th></tr></thead><tbody>' + html + '</tbody></table>'
+                + '<p class="pied">' + esc(LNG_PC_IMPR.imprimeLe) + ' ' + esc(new Date().toLocaleString()) + '</p></body></html>';
+            w.document.open(); w.document.write(page); w.document.close();
+            w.focus();
+            setTimeout(function () { w.print(); }, 300);
         }
     </script>
     </telerik:RadCodeBlock>
