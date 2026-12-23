@@ -130,7 +130,7 @@
                 (d.numero ? val(d.numero, d.numero) : val(L.cpManque, '', true)));
             h += etape(false, L.pbE3, '<p>' + rgEsc(L.pbE3t) + '</p>' + val(p.total, p.brutTotal) +
                 (d.url ? '<p>' + rgEsc(L.pbAussi) + ' <a href="' + rgEsc(d.url) + '" target="_blank" rel="noopener noreferrer">' + rgEsc(d.lien) + '</a>.</p>' : ''));
-            h += etape(!!p.trans, L.pbE4, '<p>' + rgEsc(L.pbE4t) + '</p>' + (p.trans ? val(L.confNo + ' : ' + p.trans.conf, p.trans.conf) + (p.trans.code ? val(L.code + ' : ' + p.trans.code, p.trans.code) : '') : ''));
+            h += etape(!!p.trans, L.pbE4, '<p>' + rgEsc(L.pbE4t) + '</p>' + (p.trans ? val(L.confNo + ' : ' + p.trans.conf, p.trans.conf) : ''));
             h += etape(false, L.pbE5, '<p>' + rgEsc(L.cpFiniTxt) + '</p>');
             h += '</ol></div>';
             if (d.facons) { h += '<details class="pr-autres"><summary>' + rgEsc(L.pbAutres) + '</summary>' + d.facons + '</details>'; }
@@ -171,7 +171,6 @@
             if (p.trans) {
                 h += '<p>' + rgEsc(p.trans.le) + '</p>' +
                     '<div class="ln"><span class="k">' + rgEsc(L.confNo) + '</span><b>' + rgEsc(p.trans.conf) + '</b></div>' +
-                    '<div class="ln"><span class="k">' + rgEsc(L.code) + '</span><b>' + rgEsc(p.trans.code) + '</b></div>' +
                     '<div class="rg-reinit-zone"><button type="button" class="rg-reinit" title="' + rgEsc(L.reinitTitre) + '" onclick="rgReinitPeriode()">' + rgEsc(L.reinit) + '</button></div>';
             } else {
                 h += '<p>' + rgEsc(L.transAide) + '</p><button type="button" class="rm-b" onclick="rgTransmettre()">' + rgEsc(L.transmettre) + '</button>';
