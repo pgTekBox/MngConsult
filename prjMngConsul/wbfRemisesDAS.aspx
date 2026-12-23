@@ -164,29 +164,16 @@
             var a = document.createElement('textarea'); a.value = v; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select();
             try { document.execCommand('copy'); } catch (e) { } document.body.removeChild(a); fini();
         }
-        // (T514) La transmission de la période (simulation) : faite (numéro, code) ou bouton Transmettre.
+        // (T514) La transmission de la période (simulation) : seulement si elle a déjà été faite.
+        // Le bouton « Transmettre » est retiré : une remise DAS n'est pas une déclaration, elle se paie
+        // par la banque ou Mon dossier.
         function rgTrans(p) {
             var L = window.RG_L || {};
-            var h = '<div class="rg-trans' + (p.trans ? ' fait' : '') + '"><h4>' + rgEsc(L.transTitre) + '</h4>';
-            if (p.trans) {
-                h += '<p>' + rgEsc(p.trans.le) + '</p>' +
-                    '<div class="ln"><span class="k">' + rgEsc(L.confNo) + '</span><b>' + rgEsc(p.trans.conf) + '</b></div>' +
-                    '<div class="rg-reinit-zone"><button type="button" class="rg-reinit" title="' + rgEsc(L.reinitTitre) + '" onclick="rgReinitPeriode()">' + rgEsc(L.reinit) + '</button></div>';
-            } else {
-                h += '<p>' + rgEsc(L.transAide) + '</p><button type="button" class="rm-b" onclick="rgTransmettre()">' + rgEsc(L.transmettre) + '</button>';
-            }
-            return h + '</div>';
-        }
-        function rgTransmettre() {
-            var d = window.RG_D[rgCourant], L = window.RG_L || {};
-            var p = d.periodes[+document.getElementById('rgPer').value || 0];
-            var msg = String(L.transConf || '').replace('{0}', p.libelle).replace('{1}', L.dest || '');
-            appConfirm(msg).then(function (ok) {
-                if (!ok) { return; }
-                document.getElementById('hfGouv').value = rgCourant;
-                document.getElementById('hfFin').value = p.fin;
-                document.getElementById('btnTransmettreDas').click();
-            });
+            if (!p.trans) { return ''; }
+            return '<div class="rg-trans fait"><h4>' + rgEsc(L.transTitre) + '</h4>' +
+                '<p>' + rgEsc(p.trans.le) + '</p>' +
+                '<div class="ln"><span class="k">' + rgEsc(L.confNo) + '</span><b>' + rgEsc(p.trans.conf) + '</b></div>' +
+                '<div class="rg-reinit-zone"><button type="button" class="rg-reinit" title="' + rgEsc(L.reinitTitre) + '" onclick="rgReinitPeriode()">' + rgEsc(L.reinit) + '</button></div></div>';
         }
         // (T518) Reinitialiser pour un test : la transmission de la periode (et la remise, si remiseId).
         function rgReinit(remiseId, g, fin, msg) {
