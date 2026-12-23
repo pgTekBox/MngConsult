@@ -353,6 +353,9 @@ Public Class _Default
             quoi = String.Format(L("aTaxesRemettre"), Montant(net.Value))
         ElseIf net.HasValue AndAlso net.Value < -0.005D Then
             quoi = String.Format(L("aTaxesRemb"), Montant(-net.Value))
+        ElseIf net.HasValue Then
+            ' (T563) Le rapport existe et vaut zéro : une déclaration à zéro reste à produire.
+            quoi = L("aTaxesZero")
         Else
             quoi = L("aTaxesCalculer")
         End If
@@ -1034,6 +1037,7 @@ Public Class _Default
             Case "aTaxesRemettre" : Return Choose3(lang, "à remettre {0}", "to remit {0}", "por remitir {0}")
             Case "aTaxesRemb" : Return Choose3(lang, "remboursement {0}", "refund {0}", "reembolso {0}")
             Case "aTaxesCalculer" : Return Choose3(lang, "ouvrez le rapport pour le calculer", "open the report to calculate it", "abra el informe para calcularlo")
+            Case "aTaxesZero" : Return Choose3(lang, "rien à remettre : déclaration à zéro", "nothing to remit: nil return", "nada que remitir: declaración en cero")
             Case "aTaxesDet"
                 ' (T503) Hors Québec : la déclaration TPS/TVH va à l'ARC (et la TVP/TVD à la province)
                 Dim rt As clsRegimeTaxe = RegimeTaxe()
