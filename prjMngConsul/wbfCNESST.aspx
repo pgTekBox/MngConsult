@@ -77,7 +77,6 @@
             if (!produire) { go(); return; }
             appConfirm(msg).then(function (ok) { if (ok) { go(); } });
         }
-        function dsaTransmettre(annee, msg) { dsaEnvoyer(annee, msg, 'btnTransmettreDsa'); }
         function dsaReinit(annee, msg) { dsaEnvoyer(annee, msg, 'btnReinitDsa'); }
         // (T526) La boîte « Confirmer la réception du remboursement » : montant (celui de l'avis de cotisation),
         // date et référence ; d = { annee, montant, date, ref, releveId, txt } (txt : les libellés).

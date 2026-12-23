@@ -90,7 +90,8 @@ Partial Public Class wbfCNESST
 
         sb.Append(BlocPaiementDetecte(annee, cotisation - payes))
         sb.Append(BlocRemboursement(annee, cotisation - payes))
-        sb.Append("<div class=""rg-carte"">").Append(BlocTransmission(annee)).Append("</div>")
+        Dim trans As String = BlocTransmission(annee)
+        If trans <> "" Then sb.Append("<div class=""rg-carte"">").Append(trans).Append("</div>")
         sb.Append("</div>")
 
         ' --- Onglet 2 : la déclaration, par unité de classification (avec Copier) ---
@@ -259,10 +260,12 @@ Partial Public Class wbfCNESST
     Private Const CleOngletPayer As String = "RG_ONGLET_PAYER_CNESST"
 
     ''' <summary>Le bloc « Transmission à la CNESST » de la carte de la déclaration : numéros si transmise
-    ''' (+ petit bouton « Réinitialiser (test) »), sinon le bouton Transmettre une fois l'année terminée.</summary>
+    ''' (+ petit bouton « Réinitialiser (test) ») ; rien sinon. Le bouton « Transmettre » est retiré : la
+    ''' déclaration se produit dans Mon espace CNESST (boîte « Produire la déclaration »).</summary>
     Private Function BlocTransmission(annee As Integer) As String
         Dim trs As DataTable = clsTransmissionGouv.Lister(ConnectionString, Company, clsTransmissionGouv.TypeCnesst, "DSA:" & annee)
         Dim tr As DataRow = If(trs.Rows.Count > 0, trs.Rows(0), Nothing)
+        If tr Is Nothing Then Return ""
         Dim sb As New StringBuilder("<div class=""rg-trans")
         sb.Append(If(tr IsNot Nothing, " fait", "")).Append("""><h4>").Append(Server.HtmlEncode(L("transTitre"))).Append("</h4>")
         If tr IsNot Nothing Then
@@ -272,15 +275,6 @@ Partial Public Class wbfCNESST
             sb.Append("<div class=""rg-reinit-zone""><button type=""button"" class=""rg-reinit"" title=""").Append(Server.HtmlEncode(L("reinitTitre"))).Append(""" onclick=""").
                Append(Server.HtmlEncode("dsaReinit(" & annee & ", " & HttpUtility.JavaScriptStringEncode(L("reinitConf"), True) & ")")).Append(""">").
                Append(Server.HtmlEncode(L("reinit"))).Append("</button></div>")
-        ElseIf annee > Date.Today.Year Then
-            sb.Append("<p>").Append(Server.HtmlEncode(String.Format(L("transApres"), annee))).Append("</p>")
-        Else
-            Dim conf As String = String.Format(L("transConf"), annee, clsTransmissionGouv.Adresse(ConnectionString, clsTransmissionGouv.TypeCnesst))
-            ' Année en cours : permis en simulation (pour les tests), avec un avertissement
-            If annee = Date.Today.Year Then conf &= " " & L("transEnCours")
-            sb.Append("<p>").Append(Server.HtmlEncode(L("transAide"))).Append("</p>")
-            sb.Append("<button type=""button"" class=""rm-b"" onclick=""").Append(Server.HtmlEncode("dsaTransmettre(" & annee & ", " & HttpUtility.JavaScriptStringEncode(conf, True) & ")")).Append(""">").
-               Append(Server.HtmlEncode(L("transmettre"))).Append("</button>")
         End If
         Return sb.Append("</div>").ToString()
     End Function
@@ -1016,10 +1010,10 @@ Partial Public Class wbfCNESST
             Case "transConf" : Return Choose3(lang, "Transmettre la Déclaration des salaires {0} à la CNESST ? Simulation : elle sera envoyée par courriel à {1}, avec un numéro de confirmation et un code de paiement fictifs.", "File the {0} Declaration of wages with the CNESST? Simulation: it will be emailed to {1}, with a mock confirmation number and payment code.", "¿Transmitir la Declaración de salarios {0} a la CNESST? Simulación: se enviará por correo a {1}, con un número de confirmación y un código de pago ficticios.")
             Case "reinit" : Return Choose3(lang, "Réinitialiser (test)", "Reset (test)", "Restablecer (prueba)")
             Case "reinitTitre" : Return Choose3(lang, "Pour les tests seulement", "For testing only", "Solo para pruebas")
-            Case "reinitConf" : Return Choose3(lang, "Réinitialiser cette déclaration pour un test ? La transmission (simulation) est annulée : vous pourrez la transmettre de nouveau, avec de nouveaux numéros.", "Reset this return for a test? The (simulated) filing is cancelled: you can file it again, with new numbers.", "¿Restablecer esta declaración para una prueba? La transmisión (simulación) se anula: podrá transmitirla de nuevo, con números nuevos.")
+            Case "reinitConf" : Return Choose3(lang, "Réinitialiser cette déclaration pour un test ? La transmission (simulation) est annulée.", "Reset this return for a test? The (simulated) filing is cancelled.", "¿Restablecer esta declaración para una prueba? La transmisión (simulación) se anula.")
             Case "msgTransmise" : Return Choose3(lang, "Déclaration transmise (simulation) : confirmation {0}, code de paiement {1}.", "Return filed (simulation): confirmation {0}, payment code {1}.", "Declaración transmitida (simulación): confirmación {0}, código de pago {1}.")
             Case "msgDejaTransmise" : Return Choose3(lang, "Déjà transmise : confirmation {0}, code de paiement {1}.", "Already filed: confirmation {0}, payment code {1}.", "Ya transmitida: confirmación {0}, código de pago {1}.")
-            Case "msgReinit" : Return Choose3(lang, "Réinitialisée : vous pouvez transmettre cette déclaration de nouveau.", "Reset: you can file this return again.", "Restablecida: puede transmitir esta declaración de nuevo.")
+            Case "msgReinit" : Return Choose3(lang, "Réinitialisée : la transmission (simulation) est annulée.", "Reset: the (simulated) filing is cancelled.", "Restablecida: la transmisión (simulación) se anuló.")
             Case "msgAnnee" : Return Choose3(lang, "Année invalide.", "Invalid year.", "Año no válido.")
             Case "transEnCours" : Return Choose3(lang, "Attention : l’année n’est pas terminée ; la vraie déclaration se produit après le 31 décembre (permis ici parce que c’est une simulation).", "Note: the year has not ended; the real return is filed after December 31 (allowed here because this is a simulation).", "Atención: el año no ha terminado; la declaración real se presenta después del 31 de diciembre (permitido aquí porque es una simulación).")
             Case "msgRienDsa" : Return Choose3(lang, "Aucune paie au Québec pour cette année : rien à déclarer.", "No Québec pays for this year: nothing to report.", "Ninguna nómina en Quebec este año: nada que declarar.")
