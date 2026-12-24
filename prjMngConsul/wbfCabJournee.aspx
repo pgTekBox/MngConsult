@@ -481,6 +481,7 @@
     <section class="mj-file mj-box act" id="box-act" aria-labelledby="h-file">
       <div class="bx-tete"><h2 id="h-file">Activités entre le comptable et son client</h2><span class="bx-pas r" id="nr-act" title="Échéance dans 2 jours ou moins, ou en retard"></span><span class="bx-pas j" id="nj-act" title="Échéance de 3 à 7 jours"></span>
         <span class="mj-box-tot" id="tot-act"></span>
+        <button type="button" class="bx-impr" data-impr="act" title="Imprimer">🖨 Imprimer</button>
         <button type="button" class="bx-pli" data-pli="act" aria-expanded="true" aria-label="Replier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
       <div class="bx-tete bx-tete2">
         <label class="bx-dd"><span>Regroupé par</span><select data-grp="act" aria-label="Regroupé par"><option value="qui">Responsabilité</option><option value="client">Client</option><option value="resp">Responsable</option><option value="type">Type</option><option value="aucun">Aucun</option></select></label>
@@ -562,7 +563,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026122402"></script>
+<script src="js/cabJournee-i18n.js?v=2026122403"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
@@ -897,6 +898,35 @@ function actRendre(){
   corps.innerHTML=`<table class="bx-t ac-tab"><thead><tr><th class="pt"></th><th>${tr('Client')}</th><th>${tr('Activité')}</th><th>${tr('Échéance')}</th><th></th><th>${tr('Statut')}</th><th>${tr('Responsabilité')}</th><th>${tr('Responsable')}</th><th class="ac">${tr('Action')}</th></tr></thead><tbody>`+
     actGroupes(l).map(g=>(g.nom?`<tr class="bx-g"><td colspan="9">${esc(g.nom)}<small>${tr(g.l.length>1?'{0} activités':'{0} activité',g.l.length)}</small></td></tr>`:'')+g.l.map(ligne).join('')).join('')+`</tbody></table>`;
 }
+// Imprimer les activités affichées (filtres et regroupement en cours), avec leurs échanges, sans boutons.
+function actImprimer(){
+  const l=actListe();
+  if(!l.length){showAppMessage(tr('Rien à imprimer : aucune activité avec ces filtres.'));return;}
+  const titre=tr('Activités entre le comptable et son client');
+  const sel=s=>{const e=$(s);return e.options[e.selectedIndex].text};
+  const sous=`${tr('Regroupé par')} ${sel('[data-grp="act"]')} · ${sel('#act-type')} · ${tr('Échéance')} ${sel('[data-hor="act"]')}`+(F.qui!=='tous'&&P(F.qui)?' · '+P(F.qui).nom:'');
+  const th=`<tr><th></th><th>${tr('Client')}</th><th>${tr('Activité')}</th><th>${tr('Échéance')}</th><th></th><th>${tr('Statut')}</th><th>${tr('Responsabilité')}</th><th>${tr('Responsable')}</th></tr>`;
+  const ligne=a=>`<tr class="a"><td><i class="p ${actCoul(a)}"></i></td><td><b>${esc(a.cli)}</b></td><td><b>${esc(a.titre)}</b>${a.hf?` <span class="hf">${tr('Hors forfait')}</span>`:''}</td><td>${a.ech?dateLib(a.ech):'—'}</td><td class="rl">${actRel(a)}</td><td>${esc(actStatut(a))}</td><td>${a.fait?'':quiLib(actQui(a))}</td><td>${a.fait?'':esc(actResp(a))}</td></tr>`+
+    a.e.map(e=>`<tr class="e"><td>↳</td><td>${tr(e.cli?'De':'À')} ${esc(e.cli?(e.par||a.clientNom||tr('Client')):(a.clientNom||tr('Client')))}</td><td colspan="2" class="tx">${esc(e.tx)}</td><td class="rl" colspan="4">${dateLib(e.t.slice(0,10))}, ${hLib(e.t)}</td></tr>`).join('');
+  const corps=actGroupes(l).map(g=>(g.nom?`<tr class="g"><td colspan="8">${esc(g.nom)} <small>${tr(g.l.length>1?'{0} activités':'{0} activité',g.l.length)}</small></td></tr>`:'')+g.l.map(ligne).join('')).join('');
+  const w=window.open('','_blank');
+  if(!w){showAppMessage(tr('La fenêtre d’impression a été bloquée par le navigateur. Autorisez les fenêtres surgissantes pour ce site, puis réessayez.'));return;}
+  const html=`<!DOCTYPE html><html lang="${LG}"><head><meta charset="utf-8"><title>${esc(titre)}</title><style>
+body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#0E1F3D;margin:24px;font-size:12px}
+h1{font-size:20px;margin:0 0 4px}.sous{color:#44536E;margin:0 0 14px}
+table{width:100%;border-collapse:collapse}th{font-size:11px;color:#44536E;text-align:left;padding:5px 6px;border-bottom:1.5px solid #0E1F3D}
+td{padding:5px 6px;vertical-align:top}tr.a td{border-top:1px solid #E3E9F1}tr.e td{color:#44536E;font-size:11px;padding-top:1px}tr.e td.tx{white-space:normal}
+.rl{color:#44536E;white-space:nowrap}tr.g td{font-weight:800;padding-top:10px;background:#F2F5F9;border-top:0}tr.g small{font-weight:600;color:#44536E}
+.hf{border:1px solid #0E1F3D;border-radius:9px;padding:0 6px;font-size:10px;font-weight:700}
+i.p{display:inline-block;width:8px;height:8px;border-radius:50%;background:#0E1F3D}i.rouge{background:#D7263D}i.jaune{background:#F2B705}i.bleu{background:#4A90D9}
+.pied{margin-top:16px;color:#6A7891;font-size:11px}@media print{body{margin:0}tr{page-break-inside:avoid}}</style></head><body>
+<h1>${esc(titre)}</h1><p class="sous">${esc(sous)} · ${tr(l.length>1?'{0} activités':'{0} activité',l.length)}</p>
+<table><thead>${th}</thead><tbody>${corps}</tbody></table>
+<p class="pied">${esc(tr('Imprimé le {0}',new Date().toLocaleString(LOC,{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})))}</p>
+<script>window.onload=function(){window.focus();window.print();}<\/script></body></html>`;
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
 function actPoster(op,d){
   let b='op='+op; Object.keys(d||{}).forEach(k=>{b+='&'+k+'='+encodeURIComponent(d[k]==null?'':d[k])});
   return fetch(location.pathname,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b}).then(r=>r.json());
@@ -1241,7 +1271,7 @@ MJ.addEventListener('click',e=>{
   else if(b.dataset.pers&&P(U)&&P(U).patron){F.qui=F.qui===b.dataset.pers?'tous':b.dataset.pers;rendre()}
   else if(b.dataset.voir){ouverts[b.dataset.voir]=!ouverts[b.dataset.voir];rendre()}
   else if(b.dataset.oeil){const x=T.find(o=>o.id===+b.dataset.oeil); if(x&&x.lien) facOuvrir(x.lien,tr("Facture")+" "+x.f.n)}
-  else if(b.dataset.impr){bxImprimer(b.dataset.impr)}
+  else if(b.dataset.impr){b.dataset.impr==='act'?actImprimer():bxImprimer(b.dataset.impr)}
   else if(b.dataset.pli){BX[b.dataset.pli].pli=!BX[b.dataset.pli].pli; rendre()}
   else if(b.dataset.histo){histoOuvrir(+b.dataset.histo)}
   else if(b.dataset.relance){relancer(+b.dataset.relance,b)}

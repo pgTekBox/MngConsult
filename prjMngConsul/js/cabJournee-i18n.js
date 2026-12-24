@@ -1,6 +1,7 @@
 ﻿/* « Ma journée » (wbfCabJournee.aspx) : texte français → [anglais, espagnol].
    Le français est la clé exacte ; {0}, {1}… sont remplacés par les valeurs. */
 window.MJ_I18N={
+"Rien à imprimer : aucune activité avec ces filtres.":["Nothing to print: no activity matches these filters.","Nada que imprimir: ninguna actividad con estos filtros."],
 "Activités entre le comptable et son client":["Activities between the accountant and the client","Actividades entre el contador y su cliente"],"Statut":["Status","Estado"],"Type":["Type","Tipo"],"Tous les types":["All types","Todos los tipos"],"Activité":["Activity","Actividad"],"Description":["Description","Descripción"],
 "À faire par le cabinet":["To do by the firm","Por hacer por el despacho"],"À faire par le client":["To do by the client","Por hacer por el cliente"],"Terminées":["Completed","Terminadas"],"Terminée":["Completed","Terminada"],"{0} activité":["{0} activity","{0} actividad"],"{0} activités":["{0} activities","{0} actividades"],
 "À faire":["To do","Por hacer"],"À réviser":["To review","Por revisar"],"Pièces attendues":["Documents expected","Documentos esperados"],"Signature attendue":["Signature expected","Firma esperada"],"Procurations":["Authorizations","Poderes"],"En attente du client":["Waiting for the client","En espera del cliente"],"En cours":["In progress","En curso"],"Bloquée":["Blocked","Bloqueada"],
