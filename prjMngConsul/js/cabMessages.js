@@ -74,6 +74,10 @@
     'Aucun autre employé dans le cabinet.': ['No other employee in the firm.', 'Ningún otro empleado en el despacho.'],
     'Le message n\'a pas pu être envoyé.': ['The message could not be sent.', 'No se pudo enviar el mensaje.'],
     'L\'opération n\'a pas pu être faite.': ['The operation could not be completed.', 'No se pudo realizar la operación.'],
+    'Imprimer': ['Print', 'Imprimir'],
+    'Rien à imprimer : aucun message avec ces filtres.': ['Nothing to print: no message matches these filters.', 'Nada que imprimir: ningún mensaje con estos filtros.'],
+    'La fenêtre d’impression a été bloquée par le navigateur. Autorisez les fenêtres surgissantes pour ce site, puis réessayez.': ['The print window was blocked by the browser. Allow pop-ups for this site, then try again.', 'El navegador bloqueó la ventana de impresión. Permita las ventanas emergentes para este sitio y vuelva a intentarlo.'],
+    'Imprimé le {0}': ['Printed on {0}', 'Impreso el {0}'],
     'Moi': ['Me', 'Yo']
   };
   function tr(s) {
@@ -194,6 +198,7 @@
         '<option value="7">' + tr('7 jours') + '</option><option value="1">' + tr('1 mois') + '</option><option value="3">' + tr('3 mois') + '</option><option value="12" selected>' + tr('12 mois') + '</option></select></label>' +
       '<button type="button" class="cm-nouv" id="cm-nouv"><span aria-hidden="true">+</span> ' + tr('Message') + '</button>' +
       '<span class="cm-nb" id="cm-nb"></span>' +
+      '<button type="button" class="cm-impr" id="cm-impr" title="' + esc(tr('Imprimer')) + '">🖨 ' + tr('Imprimer') + '</button>' +
       '<button type="button" class="cm-pli" id="cm-pli" aria-expanded="true" aria-label="' + esc(tr('Replier')) + '">' + SVG_PLI + '</button></div>' +
       '<div class="cm-corps" id="cm-corps"></div>';
     BOITE.setAttribute('aria-labelledby', 'cm-h');
@@ -201,6 +206,7 @@
     document.getElementById('cm-coul').addEventListener('change', function () { F.coul = this.value; rendre(); });
     document.getElementById('cm-per').addEventListener('change', function () { F.per = this.value; rendre(); });
     document.getElementById('cm-nouv').addEventListener('click', ouvrirNouveau);
+    document.getElementById('cm-impr').addEventListener('click', imprimer);
     document.getElementById('cm-pli').addEventListener('click', function () {
       F.pli = !F.pli;
       this.setAttribute('aria-expanded', F.pli ? 'false' : 'true');
@@ -261,6 +267,43 @@
       x.f.forEach(function (f) { f.l.forEach(function (m, i) { h += ligne(m, f, i > 0); }); });
     });
     corps.innerHTML = h + '</tbody></table>';
+  }
+
+  // ---- Imprimer : les messages affichés (filtres et regroupement en cours), sans boutons ----
+  function imprimer() {
+    var liste = filtres();
+    if (!liste.length) { msg(tr('Rien à imprimer : aucun message avec ces filtres.')); return; }
+    var sel = function (id) { var e = document.getElementById(id); return e.options[e.selectedIndex].text; };
+    var nb = 0; liste.forEach(function (f) { nb += f.l.length; });
+    var titre = tr('Messages internes');
+    var sous = tr('Regroupé par') + ' ' + sel('cm-grp') + ' · ' + sel('cm-coul') + ' · ' + tr('Période') + ' ' + sel('cm-per') + ' · ' + tr(nb > 1 ? '{0} messages' : '{0} message', nb);
+    var gr = [], idx = {};
+    liste.forEach(function (f) { var g = groupe(f); if (!(g.k in idx)) { idx[g.k] = gr.length; gr.push({ g: g, f: [] }); } gr[idx[g.k]].f.push(f); });
+    if (F.grp !== 'emp') gr.sort(function (a, b) { return a.g.o - b.g.o; });
+    var lig = function (m, f, sousL) {
+      var emp = m.de === D.me ? tr('À') + ' ' + nom(m.a, m.aNom) : m.a === D.me ? tr('De') + ' ' + nom(m.de, m.deNom) : nom(m.de, m.deNom) + ' → ' + nom(m.a, m.aNom);
+      var ouvert = m === f.der && m.c !== 'noir';
+      return '<tr class="' + (sousL ? 'r' : 'm') + '"><td>' + (sousL ? '↳ ' : '') + '<i class="p ' + esc(m.c) + '"></i></td><td>' + esc(emp) + '</td><td class="tx">' + (sousL ? '<em>' + tr('Retour') + ' · </em>' : '') + esc(m.tx) + '</td>' +
+        '<td class="d">' + esc(dateLib(m.d)) + '</td><td class="d">' + esc(heureLib(m.d)) + '</td><td>' + esc(f.cl && m === f.der ? tr('Classé') : statut(m, f)) + '</td><td>' + (ouvert ? esc(nom(m.a, m.aNom)) : '') + '</td></tr>';
+    };
+    var corps = gr.map(function (x) {
+      var n = 0; x.f.forEach(function (f) { n += f.l.length; });
+      return (F.grp !== 'aucun' ? '<tr class="g"><td colspan="7">' + esc(x.g.lib) + ' <small>' + esc(tr(n > 1 ? '{0} messages' : '{0} message', n)) + '</small></td></tr>' : '') +
+        x.f.map(function (f) { return f.l.map(function (m, i) { return lig(m, f, i > 0); }).join(''); }).join('');
+    }).join('');
+    var w = window.open('', '_blank');
+    if (!w) { msg(tr('La fenêtre d’impression a été bloquée par le navigateur. Autorisez les fenêtres surgissantes pour ce site, puis réessayez.')); return; }
+    var html = '<!DOCTYPE html><html lang="' + LG + '"><head><meta charset="utf-8"><title>' + esc(titre) + '</title><style>' +
+      'body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#0E1F3D;margin:24px;font-size:12px}h1{font-size:20px;margin:0 0 4px}.sous{color:#44536E;margin:0 0 14px}' +
+      'table{width:100%;border-collapse:collapse}th{font-size:11px;color:#44536E;text-align:left;padding:5px 6px;border-bottom:1.5px solid #0E1F3D}' +
+      'td{padding:5px 6px;vertical-align:top}tr.m td{border-top:1px solid #E3E9F1}tr.r td{padding-top:1px}td.tx{white-space:normal}td.tx em{font-style:normal;color:#44536E}.d{white-space:nowrap}' +
+      'tr.g td{font-weight:800;padding-top:10px;background:#F2F5F9}tr.g small{font-weight:600;color:#44536E}' +
+      'i.p{display:inline-block;width:8px;height:8px;border-radius:50%;background:#0E1F3D}i.rouge{background:#D7263D}i.jaune{background:#F2B705}i.bleu{background:#4A90D9}' +
+      '.pied{margin-top:16px;color:#6A7891;font-size:11px}@media print{body{margin:0}tr{page-break-inside:avoid}}</style></head><body>' +
+      '<h1>' + esc(titre) + '</h1><p class="sous">' + esc(sous) + '</p><table><thead><tr><th></th><th>' + tr('Employé') + '</th><th>' + tr('Message') + '</th><th>' + tr('Date') + '</th><th></th><th>' + tr('Statut') + '</th><th>' + tr('Retour par') + '</th></tr></thead><tbody>' + corps + '</tbody></table>' +
+      '<p class="pied">' + esc(tr('Imprimé le {0}', new Date().toLocaleString(LOC, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }))) + '</p>' +
+      '<script>window.onload=function(){window.focus();window.print();}<\/script></body></html>';
+    w.document.open(); w.document.write(html); w.document.close();
   }
 
   // ---- Fenêtres ----

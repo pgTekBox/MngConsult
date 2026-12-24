@@ -8,7 +8,7 @@
 <asp:Content ID="cHead" ContentPlaceHolderID="HeadContent" runat="server">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
-<link rel="stylesheet" href="css/cabMessages.css?v=2026122401">
+<link rel="stylesheet" href="css/cabMessages.css?v=2026122402">
 <style>
 /* ---- « Ma journée » (maquette v2) : tout est confiné sous #mj pour ne pas
       déteindre sur le reste du portail (Site.Master). ---- */
@@ -1296,5 +1296,5 @@ rendre();
 </asp:PlaceHolder>
 <%-- (T566) Messages internes : aussi sur l'accueil vide (la boîte #cm y est écrite par le serveur) --%>
 <script>window.CM_LANG='<asp:Literal ID="litLangCm" runat="server" />';</script>
-<script src="js/cabMessages.js?v=2026122401"></script>
+<script src="js/cabMessages.js?v=2026122402"></script>
 </asp:Content>
