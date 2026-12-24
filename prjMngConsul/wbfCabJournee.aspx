@@ -8,6 +8,7 @@
 <asp:Content ID="cHead" ContentPlaceHolderID="HeadContent" runat="server">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="css/cabMessages.css?v=2026122401">
 <style>
 /* ---- « Ma journée » (maquette v2) : tout est confiné sous #mj pour ne pas
       déteindre sur le reste du portail (Site.Master). ---- */
@@ -417,6 +418,8 @@
       </section>
     </aside>
 
+    <%-- (T566) Messages internes entre les employés du cabinet (construite par js/cabMessages.js) --%>
+    <section class="mj-cm" id="cm" hidden></section>
     <%-- Trois boîtes : 1) encaissements à recevoir, 2) décaissements à payer, 3) le reste, dans l'ordre.
          (T565) Boîtes 1 et 2 : toutes les factures ouvertes (échéance dans 12 mois ou en retard), en tableau
          regroupé (client, responsable, responsabilité), horizon d'échéance, total, Imprimer et repli. --%>
@@ -1140,4 +1143,7 @@ rendre();
 })();
 </script>
 </asp:PlaceHolder>
+<%-- (T566) Messages internes : aussi sur l'accueil vide (la boîte #cm y est écrite par le serveur) --%>
+<script>window.CM_LANG='<asp:Literal ID="litLangCm" runat="server" />';</script>
+<script src="js/cabMessages.js?v=2026122401"></script>
 </asp:Content>

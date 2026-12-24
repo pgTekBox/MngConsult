@@ -295,6 +295,7 @@
     <Content Include="css\landingpage.css" />
     <Content Include="css\listvew.css" />
     <Content Include="css\cabinet-60s.css" />
+    <Content Include="css\cabMessages.css" />
     <Content Include="css\edition-60s.css" />
     <Content Include="css\parametres-60s.css" />
     <Content Include="css\qui-fait-quoi.css" />
@@ -528,6 +529,7 @@
     <Content Include="js\landing2-5.js" />
     <Content Include="js\landing2-6.js" />
     <Content Include="js\cabJournee-i18n.js" />
+    <Content Include="js\cabMessages.js" />
     <Content Include="js\cabAvatar60-i18n.js" />
     <Content Include="js\cabTraitementLot-i18n.js" />
     <Content Include="js\landing2-7.js" />

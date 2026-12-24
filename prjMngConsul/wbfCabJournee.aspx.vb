@@ -29,6 +29,7 @@ Public Class wbfCabJournee
     Protected WithEvents litVide As System.Web.UI.WebControls.Literal
     Protected WithEvents litTitre As System.Web.UI.WebControls.Literal
     Protected WithEvents litLang As System.Web.UI.WebControls.Literal
+    Protected WithEvents litLangCm As System.Web.UI.WebControls.Literal
     Protected WithEvents phJournee As System.Web.UI.WebControls.PlaceHolder
 
     Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
@@ -44,11 +45,15 @@ Public Class wbfCabJournee
             If op = "done" OrElse op = "undo" Then
                 TraiterStatut(op) : Return
             End If
+            If op.StartsWith("msg") Then
+                TraiterMessages(op) : Return
+            End If
         End If
 
         Page.Title = Txt("Ma journée — Portail comptable", "My day — Accountant portal", "Mi día — Portal del contador")
         litTitre.Text = Page.Title
         litLang.Text = If(CurrentLang = "en" OrElse CurrentLang = "es", CurrentLang, "fr")
+        litLangCm.Text = litLang.Text
         If Not IsPostBack Then Charger()
     End Sub
 
@@ -88,6 +93,89 @@ Public Class wbfCabJournee
         Response.Clear()
         Response.ContentType = "application/json"
         Response.Write("{""ok"":true,""n"":" & n & "}")
+        Response.End()
+    End Sub
+
+    ''' <summary>
+    ''' (T566) Messages internes du cabinet (POST léger, réponse JSON) :
+    ''' msglist = contexte + membres + messages visibles (s1184) ;
+    ''' msgsend = nouveau message ou retour dans un fil (s1185) ;
+    ''' msgclasse = classer / remettre un fil dans la liste (s1186).
+    ''' </summary>
+    Private Sub TraiterMessages(op As String)
+        Dim js As New JavaScriptSerializer() With {.MaxJsonLength = 16 * 1024 * 1024}
+        Dim rep As New Dictionary(Of String, Object)()
+        Try
+            Select Case op
+                Case "msglist"
+                    Dim p As New Collection
+                    p.Add(New SqlParameter("@UserId", UserEmail))
+                    Dim ds As DataSet = ExecuteSQLds("s1184ListMessagesInternes", p)
+                    Dim ctx As DataRow = ds.Tables(0).Rows(0)
+                    rep("ok") = Not IsDBNull(ctx("MeGUID"))
+                    rep("me") = If(IsDBNull(ctx("MeGUID")), "", Convert.ToString(ctx("MeGUID")).ToLowerInvariant())
+                    rep("admin") = Convert.ToBoolean(ctx("EstAdmin"))
+                    rep("sup") = Convert.ToBoolean(ctx("EstSuperviseur"))
+                    Dim mem As New List(Of Object)()
+                    For Each r As DataRow In ds.Tables(1).Rows
+                        Dim nom As String = Col(r, "Nom")
+                        If nom = "" Then nom = Col(r, "Email").Split("@"c)(0)
+                        mem.Add(New With {.id = Convert.ToString(r("UserGUID")).ToLowerInvariant(), .nom = nom, .ini = Initiales(nom)})
+                    Next
+                    rep("mem") = mem
+                    Dim msgs As New List(Of Object)()
+                    For Each r As DataRow In ds.Tables(2).Rows
+                        msgs.Add(New With {
+                            .id = Convert.ToInt32(r("Id")),
+                            .p = If(IsDBNull(r("ParentId")), 0, Convert.ToInt32(r("ParentId"))),
+                            .de = Convert.ToString(r("DeUserGUID")).ToLowerInvariant(),
+                            .a = Convert.ToString(r("AUserGUID")).ToLowerInvariant(),
+                            .deNom = Col(r, "DeNom"), .aNom = Col(r, "ANom"),
+                            .tx = Convert.ToString(r("Texte")),
+                            .c = Col(r, "Couleur"),
+                            .t = DateTime.SpecifyKind(CDate(r("CreatedUtc")), DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-ddTHH:mm:ss"),
+                            .cl = Not IsDBNull(r("ClasseUtc"))})
+                    Next
+                    rep("msgs") = msgs
+                Case "msgsend"
+                    Dim p As New Collection
+                    p.Add(New SqlParameter("@UserId", UserEmail))
+                    Dim dest As Guid
+                    p.Add(New SqlParameter("@AUserGUID", SqlDbType.UniqueIdentifier) With {.Value = If(Guid.TryParse(Convert.ToString(Request.Form("a")), dest), CObj(dest), DBNull.Value)})
+                    p.Add(New SqlParameter("@Texte", SqlDbType.NVarChar, 2000) With {.Value = Left(Convert.ToString(Request.Form("tx")), 2000)})
+                    p.Add(New SqlParameter("@Couleur", SqlDbType.VarChar, 10) With {.Value = Convert.ToString(Request.Form("c"))})
+                    Dim parent As Integer
+                    p.Add(New SqlParameter("@ParentId", SqlDbType.Int) With {.Value = If(Integer.TryParse(Convert.ToString(Request.Form("p")), parent) AndAlso parent > 0, CObj(parent), DBNull.Value)})
+                    Dim outId As New SqlParameter("@Id", SqlDbType.Int) With {.Direction = ParameterDirection.Output}
+                    Dim outErr As New SqlParameter("@ErrorCode", SqlDbType.Int) With {.Direction = ParameterDirection.Output}
+                    p.Add(outId) : p.Add(outErr)
+                    ExecuteSQL("s1185SaveMessageInterne", p)
+                    Dim err As Integer = If(outErr.Value Is Nothing OrElse IsDBNull(outErr.Value), -1, CInt(outErr.Value))
+                    rep("ok") = (err = 0)
+                    rep("err") = err
+                Case "msgclasse"
+                    Dim id As Integer
+                    Integer.TryParse(Convert.ToString(Request.Form("id")), id)
+                    Dim p As New Collection
+                    p.Add(New SqlParameter("@UserId", UserEmail))
+                    p.Add(New SqlParameter("@Id", id))
+                    p.Add(New SqlParameter("@Classer", Convert.ToString(Request.Form("v")) <> "0"))
+                    Dim outErr As New SqlParameter("@ErrorCode", SqlDbType.Int) With {.Direction = ParameterDirection.Output}
+                    p.Add(outErr)
+                    ExecuteSQL("s1186ClasserMessageInterne", p)
+                    Dim err As Integer = If(outErr.Value Is Nothing OrElse IsDBNull(outErr.Value), -1, CInt(outErr.Value))
+                    rep("ok") = (err = 0)
+                    rep("err") = err
+                Case Else
+                    rep("ok") = False
+            End Select
+        Catch
+            rep("ok") = False
+            rep("err") = -1
+        End Try
+        Response.Clear()
+        Response.ContentType = "application/json"
+        Response.Write(js.Serialize(rep))
         Response.End()
     End Sub
 
@@ -210,7 +298,7 @@ Public Class wbfCabJournee
             sb.Append(Txt("Aucune tâche n'est ouverte dans vos dossiers.", "No task is open in your files.", "No hay ninguna tarea abierta en sus expedientes.")).Append("</p>")
             sb.Append("<a class=""btn"" href=""wbfCabDossiers.aspx"">").Append(Txt("Tous les dossiers", "All files", "Todos los expedientes")).Append("</a>")
         End If
-        sb.Append("</section></div>")
+        sb.Append("</section><section id=""cm"" hidden></section></div>")
         litVide.Text = sb.ToString()
         litVide.Visible = True
         phJournee.Visible = False
