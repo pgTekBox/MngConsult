@@ -149,6 +149,40 @@
 #mj table.bx-t .lien-histo{border:0;background:none;padding:0;font:inherit;font-size:13px;color:var(--marine-fonce);cursor:pointer;text-decoration:underline dotted}
 #mj .bx-vide{padding:18px 4px;color:var(--encre2)}
 #mj .mj-box[hidden]{display:none}
+/* (T567) Activités entre le comptable et son client */
+#mj .bx-tete2{padding-top:0}
+#mj .bx-nouv{display:inline-flex;align-items:center;gap:8px;background:var(--nuit);color:#fff;border:0;border-radius:999px;height:42px;padding:0 20px;font-weight:800;font-size:14.5px;cursor:pointer}
+#mj .bx-nouv:hover{background:var(--marine-fonce)}
+#mj .mj-box.act .mj-filtre-actif{margin:0 22px 8px}
+#mj table.bx-t .pt i.bleu{background:#4A90D9}#mj table.bx-t .pt i.noir{background:var(--nuit)}
+#mj table.ac-tab .ac-cli{font-weight:800;max-width:230px;overflow:hidden;text-overflow:ellipsis}
+#mj table.ac-tab .ac-t{font-weight:800;max-width:330px;overflow:hidden;text-overflow:ellipsis}
+#mj .ac-hf{display:inline-block;border:1.5px solid var(--nuit);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800;margin-left:6px;vertical-align:middle;white-space:nowrap}
+#mj table.ac-tab tr.ac-sous td{border-top:0;padding-top:3px;padding-bottom:7px;font-size:14px}
+#mj table.ac-tab tr.ac-sous .pt{white-space:nowrap}
+#mj table.ac-tab tr.ac-sous .pt i{display:inline-block;vertical-align:middle;margin-left:6px}
+#mj table.ac-tab tr.ac-sous .pt i:not([class]),#mj table.ac-tab tr.ac-sous .pt i[class=""]{background:#AEBBCD}
+#mj .ac-ret{color:var(--encre3);font-size:15px}
+#mj table.ac-tab tr.ac-sous .ac-cli{font-weight:600}
+#mj table.ac-tab .ac-de{color:var(--encre2);font-weight:400}
+#mj table.ac-tab .ac-tx{max-width:330px;overflow:hidden;text-overflow:ellipsis;padding-left:28px}
+#mj table.ac-tab .cm-f{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;background:#E8EEF7;color:var(--marine);vertical-align:middle}
+#mj table.ac-tab .cm-f.sort{background:var(--nuit);color:#fff}
+#mj table.ac-tab .cm-f svg{width:14px;height:14px}
+.cm-pop .ac-fen{width:min(720px,96vw)}
+.cm-pop .ac-fen .cm-b{white-space:nowrap}.cm-pop .ac-fen .cm-pied{flex-wrap:wrap}
+.cm-pop .ac-fen .ac-hf{display:inline-block;border:1.5px solid #0E1F3D;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800;vertical-align:middle}
+.cm-pop .ac-desc{margin:0 0 10px;color:#44536E;font-size:14.5px;white-space:pre-wrap}
+.cm-pop .ac-etat{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;background:#F6F8FB;border-radius:14px;padding:10px 14px;margin-bottom:8px}
+.cm-pop .ac-etat span{display:block;font-size:12px;font-weight:800;color:#6A7891;margin-bottom:3px}
+.cm-pop .ac-etat select,.cm-pop .ac-form select,.cm-pop .ac-form input{border:1px solid #C9D5E6;border-radius:10px;height:38px;padding:0 10px;font:inherit;background:#fff;width:100%}
+.cm-pop .ac-etat b{display:block;height:38px;line-height:38px}
+.cm-pop .ac-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.cm-pop .ac-form label span{display:block;font-weight:800;font-size:14px;margin-bottom:5px}
+.cm-pop .ac-form .ac-l2{grid-column:1 / -1}
+.cm-pop .ac-form .ac-ck{display:flex;align-items:center;gap:8px;font-weight:700}
+.cm-pop .ac-form .ac-ck input{width:18px;height:18px;accent-color:#1B4F9C}
+.cm-pop a.ac-lien{display:inline-flex;align-items:center;text-decoration:none;color:#0E1F3D}
 #mj .vide-file b{display:block;font-size:18px;color:var(--encre);margin-bottom:4px}
 
 #mj .mj-cote{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:stretch}
@@ -443,14 +477,19 @@
         <button type="button" class="bx-pli" data-pli="dec" aria-expanded="true" aria-label="Replier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
       <div id="file-dec" class="bx-corps"></div>
     </section>
-    <section class="mj-file" aria-labelledby="h-file">
-      <div class="mj-file-tete">
-        <h2 id="h-file">Activités sous le contrôle du cabinet comptable</h2>
-        <div class="mj-puces" id="f-bloc" role="group" aria-label="Filtrer par bloc"></div>
+    <%-- (T567) Boîte 3 : activités entre le comptable et son client (tableau de la maquette) --%>
+    <section class="mj-file mj-box act" id="box-act" aria-labelledby="h-file">
+      <div class="bx-tete"><h2 id="h-file">Activités entre le comptable et son client</h2><span class="bx-pas r" id="nr-act" title="Échéance dans 2 jours ou moins, ou en retard"></span><span class="bx-pas j" id="nj-act" title="Échéance de 3 à 7 jours"></span>
+        <span class="mj-box-tot" id="tot-act"></span>
+        <button type="button" class="bx-pli" data-pli="act" aria-expanded="true" aria-label="Replier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
+      <div class="bx-tete bx-tete2">
+        <label class="bx-dd"><span>Regroupé par</span><select data-grp="act" aria-label="Regroupé par"><option value="qui">Responsabilité</option><option value="client">Client</option><option value="resp">Responsable</option><option value="type">Type</option><option value="aucun">Aucun</option></select></label>
+        <label class="bx-dd"><select id="act-type" aria-label="Type"></select></label>
+        <label class="bx-dd"><span>Échéance</span><select data-hor="act" aria-label="Échéance"><option value="retard">En retard seulement</option><option value="1">1 mois</option><option value="3">3 mois</option><option value="6">6 mois</option><option value="12" selected>12 mois</option></select></label>
+        <button type="button" class="bx-nouv" data-actnew="1"><span aria-hidden="true">+</span> Activité</button>
       </div>
-      <p class="mj-regle">Ordre : échéances gouvernementales proches, puis l'argent qui attend, puis le client qui attend une réponse, puis ce que 60 signale.</p>
       <div id="mj-filtre-actif" class="mj-filtre-actif" hidden></div>
-      <div id="file"></div>
+      <div id="file" class="bx-corps"></div>
     </section>
   </div>
 
@@ -523,7 +562,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026122314"></script>
+<script src="js/cabJournee-i18n.js?v=2026122402"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
@@ -795,6 +834,136 @@ tfoot td{font-weight:800;font-size:13px;border-top:1.5px solid #0E1F3D;border-bo
   w.document.open(); w.document.write(html); w.document.close();
 }
 
+// (T567) « Activités entre le comptable et son client » : tableau (maquette) des activités
+// des dossiers (hors factures), échanges avec le client sous chaque activité, regroupement,
+// type, horizon d'échéance, « + Activité » et fenêtre « Agir » (statut, message au client).
+BX.act={grp:'qui',type:'tous',hor:'12',pli:false};
+let ACT=(REEL&&SRV.act)?SRV.act:{l:[],dos:[]};
+const ATT={reviser:'À réviser',pieces:'Pièces attendues',signature:'Signature attendue',procuration:'Procurations',client:'En attente du client'};
+const ATTCLI=['pieces','signature','procuration','client'];
+const RET={rouge:'Retour urgent à faire',jaune:'Retour à faire',bleu:'Retour non urgent'};
+const SV_IN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7L7 17M7 9v8h8"/></svg>';
+const SV_OUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+const SV_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const actCoul=a=>a.fait?'noir':a.j<=2?'rouge':a.j<=7?'jaune':'bleu';
+const actDer=a=>a.e.length?a.e[a.e.length-1]:null;
+const actQui=a=>{const d=actDer(a);return d&&d.cli&&(d.c||'jaune')!=='noir'?'cabinet':a.qui};
+function actStatut(a){
+  if(a.fait) return tr('Terminée');
+  const d=actDer(a);
+  if(d&&d.cli&&(d.c||'jaune')!=='noir') return tr(RET[d.c||'jaune']);
+  if(a.att&&ATT[a.att]) return tr(ATT[a.att]);
+  if(a.st==='encours') return tr('En cours');
+  if(a.st==='bloque') return tr('Bloquée');
+  return tr(a.qui==='client'?'En attente du client':'À faire');
+}
+const actResp=a=>actQui(a)==='client'?(a.clientNom||'—'):(P(a.resp)?P(a.resp).nom:(a.respNom||tr('Non assigné')));
+const actRel=a=>a.fait?'':a.j>=9999?tr('Sans échéance'):relJ(a.j);
+const hLib=s=>{const d=new Date(s);return LG==='fr'?d.getHours()+' h '+('0'+d.getMinutes()).slice(-2):d.toLocaleTimeString(LOC,{hour:'numeric',minute:'2-digit'})};
+function actListe(){
+  const o=BX.act, max=HOR[o.hor];
+  return ACT.l.filter(a=>(F.qui==='tous'||a.resp===F.qui)&&(o.type==='tous'||a.bloc===o.type)&&
+    (F.tuile===''||(!a.fait&&((F.tuile==='urgent'&&a.j<=2)||(F.tuile==='semaine'&&a.j>2&&a.j<=7))))&&
+    (max<0?(!a.fait&&a.j<0):(a.fait||a.j<=max||a.j>=9999)))
+    .sort((x,y)=>(x.fait-y.fait)||(x.j-y.j)||x.cli.localeCompare(y.cli));
+}
+function actGroupes(l){
+  const g=BX.act.grp; if(g==='aucun') return [{nom:'',l}];
+  const cle=a=>g==='qui'?(a.fait?[2,tr('Terminées')]:actQui(a)==='client'?[1,tr('À faire par le client')]:[0,tr('À faire par le cabinet')])
+    :g==='client'?[0,a.cli]:g==='resp'?[0,actResp(a)]:[0,tr(a.bloc)];
+  const m=new Map(); l.forEach(a=>{const [o,n]=cle(a);if(!m.has(n))m.set(n,{o,nom:n,l:[]});m.get(n).l.push(a)});
+  const r=[...m.values()]; if(g==='qui') r.sort((x,y)=>x.o-y.o); return r;
+}
+function actRendre(){
+  const box=$('#box-act'); if(!box) return;
+  const l=actListe(), ouv=l.filter(a=>!a.fait);
+  $('#nr-act').textContent=ouv.filter(a=>a.j<=2).length||'';
+  $('#nj-act').textContent=ouv.filter(a=>a.j>2&&a.j<=7).length||'';
+  $('#tot-act').textContent=l.length;
+  const types=[...new Set(ACT.l.map(a=>a.bloc))].sort();
+  if(BX.act.type!=='tous'&&!types.includes(BX.act.type)) BX.act.type='tous';
+  $('#act-type').innerHTML=`<option value="tous">${tr('Tous les types')}</option>`+types.map(b=>`<option value="${esc(b)}" ${BX.act.type===b?'selected':''}>${esc(tr(b))}</option>`).join('');
+  const pl=$('[data-pli="act"]'); pl.setAttribute('aria-expanded',String(!BX.act.pli)); pl.setAttribute('aria-label',tr(BX.act.pli?'Déplier':'Replier'));
+  const corps=$('#file'); corps.hidden=BX.act.pli;
+  if(!l.length){corps.innerHTML=`<div class="bx-vide">${tr(ACT.l.length?'Aucune activité avec ces filtres.':'Aucune activité pour l’instant. Créez-en une avec « + Activité ».')}</div>`;return;}
+  const ligne=a=>`<tr><td class="pt"><i class="${actCoul(a)}"></i></td><td class="ac-cli" title="${esc(a.cli)}">${esc(a.cli)}</td>`+
+    `<td class="ac-t" title="${esc(a.titre)}">${esc(a.titre)}${a.hf?` <span class="ac-hf">${tr('Hors forfait')}</span>`:''}</td>`+
+    `<td class="d">${a.ech?dateLib(a.ech):'—'}</td><td class="rl ${!a.fait&&a.j<0?'ret':''}">${actRel(a)}</td>`+
+    `<td class="rl">${esc(actStatut(a))}</td><td>${a.fait?'':quiLib(actQui(a))}</td><td class="gs" title="${esc(a.fait?'':actResp(a))}">${a.fait?'':esc(actResp(a))}</td>`+
+    `<td class="ac"><button type="button" class="bx-agir" data-act="${a.id}">${tr('Agir')}</button></td></tr>`+
+    a.e.map(e=>`<tr class="ac-sous"><td class="pt"><span class="ac-ret">↳</span><i class="${esc(e.c||'')}"></i></td>`+
+      `<td class="ac-cli"><span class="cm-f${e.cli?'':' sort'}">${e.cli?SV_IN:SV_OUT}</span> <span class="ac-de">${tr(e.cli?'De':'À')}</span> ${esc(e.cli?(e.par||a.clientNom||tr('Client')):(a.clientNom||tr('Client')))}</td>`+
+      `<td class="ac-tx" title="${esc(e.tx)}">${esc(e.tx)}</td><td class="d">${dateLib(e.t.slice(0,10))}</td><td class="rl">${hLib(e.t)}</td><td colspan="4"></td></tr>`).join('');
+  corps.innerHTML=`<table class="bx-t ac-tab"><thead><tr><th class="pt"></th><th>${tr('Client')}</th><th>${tr('Activité')}</th><th>${tr('Échéance')}</th><th></th><th>${tr('Statut')}</th><th>${tr('Responsabilité')}</th><th>${tr('Responsable')}</th><th class="ac">${tr('Action')}</th></tr></thead><tbody>`+
+    actGroupes(l).map(g=>(g.nom?`<tr class="bx-g"><td colspan="9">${esc(g.nom)}<small>${tr(g.l.length>1?'{0} activités':'{0} activité',g.l.length)}</small></td></tr>`:'')+g.l.map(ligne).join('')).join('')+`</tbody></table>`;
+}
+function actPoster(op,d){
+  let b='op='+op; Object.keys(d||{}).forEach(k=>{b+='&'+k+'='+encodeURIComponent(d[k]==null?'':d[k])});
+  return fetch(location.pathname,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b}).then(r=>r.json());
+}
+function actRecharger(){return actPoster('actlist',{}).then(r=>{if(r&&r.ok&&r.act){ACT=r.act;rendre();}})}
+let APOP=null;
+function aFermer(){if(APOP){APOP.remove();APOP=null;document.removeEventListener('keydown',aEchap)}}
+function aEchap(e){if(e.key==='Escape')aFermer()}
+function aOuvrir(html,titre){
+  aFermer(); APOP=document.createElement('div'); APOP.className='cm-pop'; APOP.setAttribute('role','dialog'); APOP.setAttribute('aria-modal','true'); APOP.setAttribute('aria-label',titre);
+  APOP.innerHTML=`<div class="cm-fen ac-fen">${html}</div>`;
+  APOP.addEventListener('mousedown',e=>{if(e.target===APOP)aFermer()});
+  APOP.querySelectorAll('[data-fermer]').forEach(b=>b.addEventListener('click',aFermer));
+  document.body.appendChild(APOP); document.addEventListener('keydown',aEchap); return APOP;
+}
+const aErr=()=>showAppMessage(tr('L’opération n’a pas pu être faite.'));
+const COULS=[['rouge','Rouge','Retour urgent à faire'],['jaune','Jaune','Retour à faire, moins urgent'],['bleu','Bleu','Retour à faire, non urgent'],['noir','Noir','Tout est réglé']];
+const optAtt=v=>[['','À faire']].concat(Object.entries(ATT)).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${tr(l)}</option>`).join('');
+function actAgir(id){
+  const a=ACT.l.find(x=>x.id===id); if(!a) return;
+  const cn=a.clientNom||a.cli;
+  const fil=a.e.map(e=>`<div class="cm-bulle${e.cli?'':' moi'}"><span class="cm-f${e.cli?'':' sort'}">${e.cli?SV_IN:SV_OUT}</span><div><div class="cm-bulle-m">${e.c?`<i class="cm-c ${esc(e.c)}"></i>`:''}${esc(e.cli?tr('De {0}',e.par||cn):tr('À {0}',cn))} · ${dateLib(e.t.slice(0,10))}, ${hLib(e.t)}</div><p>${esc(e.tx)}</p></div></div>`).join('');
+  const h=`<div class="cm-fen-tete"><div><h2>${esc(a.titre)}${a.hf?` <span class="ac-hf">${tr('Hors forfait')}</span>`:''}</h2><div class="cm-sous">${esc(a.cli)} · ${a.ech?dateLib(a.ech)+' ('+actRel(a)+')':tr('Sans échéance')} · ${esc(actStatut(a))}</div></div><button type="button" class="cm-x" data-fermer aria-label="${esc(tr('Fermer'))}">${SV_X}</button></div>`+
+    (a.desc?`<p class="ac-desc">${esc(a.desc)}</p>`:'')+
+    `<div class="ac-etat"><label><span>${tr('Statut')}</span><select id="ac-att" ${a.fait?'disabled':''}>${optAtt(a.att)}</select></label>`+
+    `<label><span>${tr('Responsabilité')}</span><select id="ac-qui" ${a.fait?'disabled':''}><option value="cabinet" ${a.qui!=='client'?'selected':''}>${tr('Cabinet')}</option><option value="client" ${a.qui==='client'?'selected':''}>${tr('Client')}</option></select></label>`+
+    `<div><span>${tr('Responsable')}</span><b>${esc(actResp(a))}</b></div></div>`+
+    (fil?`<div class="cm-lbl">${tr('Échanges avec le client')}</div><div class="cm-fil">${fil}</div>`:'')+
+    `<label class="cm-lbl" for="ac-tx">${tr('Message à {0}',esc(cn))}</label><textarea id="ac-tx" maxlength="2000" placeholder="${esc(tr('Écrire le message'))}"></textarea>`+
+    `<div class="cm-lbl">${tr('Couleur du message')}</div><div class="cm-coul" role="group">${COULS.map(([c,n,x])=>`<button type="button" data-c="${c}" aria-pressed="false"><i class="cm-c ${c}"></i><span><b>${tr(n)}</b><span>${tr(x)}</span></span></button>`).join('')}</div>`+
+    `<div class="cm-pied">${a.lien?`<a class="cm-b ac-lien" href="${esc(a.lien)}">${tr('Ouvrir le rapport de taxes')}</a>`:''}<button type="button" class="cm-b" id="ac-fait">${tr(a.fait?'Rouvrir':'Marquer terminée')}</button><span class="cm-esp"></span>`+
+    `<button type="button" class="cm-b" data-fermer>${tr('Fermer')}</button><button type="button" class="cm-b p" id="ac-env" disabled>${tr('Envoyer au client')}</button></div>`;
+  const pop=aOuvrir(h,a.titre); let coul='';
+  const tx=pop.querySelector('#ac-tx'), env=pop.querySelector('#ac-env');
+  tx.addEventListener('input',()=>{env.disabled=!tx.value.trim()});
+  pop.querySelectorAll('.cm-coul button').forEach(b=>b.addEventListener('click',()=>{coul=coul===b.dataset.c?'':b.dataset.c;pop.querySelectorAll('.cm-coul button').forEach(o=>o.setAttribute('aria-pressed',String(o.dataset.c===coul)))}));
+  env.addEventListener('click',()=>{env.disabled=true;actPoster('actmsg',{id:a.id,tx:tx.value.trim(),c:coul}).then(r=>{if(r&&r.ok){aFermer();actRecharger();toast(tr('Message envoyé au client.'),false);}else{env.disabled=false;aErr()}},()=>{env.disabled=false;aErr()})});
+  const etat=()=>actPoster('actetat',{id:a.id,att:pop.querySelector('#ac-att').value,qui:pop.querySelector('#ac-qui').value}).then(r=>{if(r&&r.ok){a.att=pop.querySelector('#ac-att').value;a.qui=pop.querySelector('#ac-qui').value;rendre();pop.querySelector('.cm-sous').textContent=`${a.cli} · ${a.ech?dateLib(a.ech)+' ('+actRel(a)+')':tr('Sans échéance')} · ${actStatut(a)}`;pop.querySelector('.ac-etat b').textContent=actResp(a);}else aErr()},aErr);
+  // Une attente côté client (pièces, signature, procurations, client) passe la responsabilité au client ; sinon au cabinet
+  pop.querySelector('#ac-att').addEventListener('change',e=>{const v=e.target.value;pop.querySelector('#ac-qui').value=ATTCLI.includes(v)?'client':'cabinet';etat()});
+  pop.querySelector('#ac-qui').addEventListener('change',etat);
+  pop.querySelector('#ac-fait').addEventListener('click',e=>{e.currentTarget.disabled=true;const op=a.fait?'undo':'done';
+    actPoster(op,{ids:a.id}).then(r=>{if(r&&r.ok){T.forEach(t=>{if(t.taskId===a.id)t.fait=(op==='done')});aFermer();actRecharger();toast(tr(op==='done'?'Activité terminée et inscrite au journal du client.':'Activité rouverte.'),false);}else aErr()},aErr)});
+}
+function actNouvelle(){
+  if(!ACT.dos.length){showAppMessage(tr('Aucun dossier dans votre périmètre.'));return;}
+  const membres=PERS.filter(p=>p.id!=='none');
+  const h=`<div class="cm-fen-tete"><div><h2>${tr('Nouvelle activité')}</h2><div class="cm-sous">${tr('Une activité entre le cabinet et un client')}</div></div><button type="button" class="cm-x" data-fermer aria-label="${esc(tr('Fermer'))}">${SV_X}</button></div>`+
+    `<div class="ac-form"><label class="ac-l2"><span>${tr('Client')}</span><select id="na-g"><option value="">${tr('Choisir un client')}</option>${ACT.dos.map(d=>`<option value="${esc(d.g)}">${esc(d.nom)}</option>`).join('')}</select></label>`+
+    `<label class="ac-l2"><span>${tr('Activité')}</span><input id="na-t" maxlength="200" placeholder="${esc(tr('Ex. : Concilier le relevé bancaire de novembre'))}"></label>`+
+    `<label><span>${tr('Échéance')}</span><input id="na-e" type="date"></label>`+
+    `<label><span>${tr('Statut')}</span><select id="na-a">${optAtt('')}</select></label>`+
+    `<label><span>${tr('Responsabilité')}</span><select id="na-q"><option value="cabinet">${tr('Cabinet')}</option><option value="client">${tr('Client')}</option></select></label>`+
+    `<label><span>${tr('Responsable au cabinet')}</span><select id="na-r">${membres.map(p=>`<option value="${esc(p.id)}" ${p.id===SRV.me?'selected':''}>${esc(p.nom)}</option>`).join('')}</select></label>`+
+    `<label class="ac-l2"><span>${tr('Description')}</span><textarea id="na-d" maxlength="2000"></textarea></label>`+
+    `<label class="ac-ck ac-l2"><input type="checkbox" id="na-hf"> ${tr('Hors forfait (travail facturé en plus du forfait)')}</label></div>`+
+    `<div class="cm-pied"><span class="cm-esp"></span><button type="button" class="cm-b" data-fermer>${tr('Fermer')}</button><button type="button" class="cm-b p" id="na-ok" disabled>${tr('Créer l’activité')}</button></div>`;
+  const pop=aOuvrir(h,tr('Nouvelle activité')), q=s=>pop.querySelector(s), ok=q('#na-ok');
+  const maj=()=>{ok.disabled=!(q('#na-g').value&&q('#na-t').value.trim())};
+  q('#na-a').addEventListener('change',()=>{q('#na-q').value=ATTCLI.includes(q('#na-a').value)?'client':'cabinet'});
+  q('#na-g').addEventListener('change',maj); q('#na-t').addEventListener('input',maj);
+  ok.addEventListener('click',()=>{ok.disabled=true;
+    actPoster('actadd',{g:q('#na-g').value,titre:q('#na-t').value.trim(),ech:q('#na-e').value,att:q('#na-a').value,qui:q('#na-q').value,resp:q('#na-r').value,desc:q('#na-d').value.trim(),hf:q('#na-hf').checked?1:0})
+      .then(r=>{if(r&&r.ok){aFermer();actRecharger();toast(tr('Activité créée.'),false);}else{ok.disabled=false;aErr()}},()=>{ok.disabled=false;aErr()})});
+}
+
+
 function rendre(){
   const base=T.filter(t=>!t.fait&&(F.qui==='tous'||t.resp===F.qui));
   const clientsOuverts=new Set(base.map(t=>t.c)).size;
@@ -810,60 +979,9 @@ function rendre(){
   const fa=$('#mj-filtre-actif');
   fa.hidden=!F.tuile; if(F.tuile) fa.innerHTML=`<span>${tr('Filtre : {0}',tr(({urgent:'urgent',semaine:'cette semaine',s60:'préparé par 60'})[F.tuile]))}</span><button type="button" data-raz>${tr('Tout voir')}</button>`;
 
-  const sb=visibles(true), blocs=[...new Set(sb.map(t=>A[t.a].bloc))];
-  if(F.bloc!=='tous'&&!blocs.includes(F.bloc)) F.bloc='tous';
-  $('#f-bloc').innerHTML=[['tous',tr('Tous'),sb.length]].concat(blocs.map(b=>[b,tr(b),sb.filter(t=>A[t.a].bloc===b).length])).map(([k,l,n])=>`<button type="button" class="mj-puce" data-bloc="${esc(k)}" aria-pressed="${F.bloc===k}">${esc(l)}<i>${n}</i></button>`).join('');
-
-  const L=visibles(false);
-  let h='';
-  let nr=0; // rangs 0 et 1 : boîtes Encaissements / Décaissements ; le reste numéroté dans la 3e boîte
-  const box={0:{h:'',n:0,tot:0},1:{h:'',n:0,tot:0}};
-  for(let r=2;r<=6;r++){   // (T565) rangs 0 et 1 : boîtes Encaissements / Décaissements (bxRendre)
-    const avant=h;
-    // Factures en retard : encaissements (ordre 0) avant le reste (1), décaissements (2) ensuite
-    const ord=t=>{const o=A[t.a]&&A[t.a].ordre;return typeof o==='number'?o:1};
-    const lr=L.filter(t=>rang(t)===r).sort((x,y)=>ord(x)-ord(y)||x.j-y.j); if(!lr.length) continue;
-    if(r>1) h+=`<div class="rang"><span class="n">${++nr}</span>${tr(RANGS[r])}</div>`;
-    else {box[r].n=lr.length; box[r].tot=lr.reduce((s,x)=>s+valeur(x),0);}
-    const vus=new Set();
-    lr.forEach(t=>{
-      if(vus.has(t.id)) return;
-      const g=A[t.a].lot?lr.filter(x=>x.a===t.a):[t];
-      g.forEach(x=>vus.add(x.id));
-      const a=A[t.a], j=Math.min(...g.map(x=>x.j)), c=coul(j), lot=g.length>1;
-      const facs=g.every(x=>x.f);   // factures en retard : regroupées par client
-      if(facs&&r<2&&ouverts[t.a+'-'+r]===undefined) ouverts[t.a+'-'+r]=true;   // dans leur boîte : clients affichés d'emblée
-      const tot=(facs||AMT.includes(t.a))?g.reduce((s,x)=>s+valeur(x),0):0;
-      const mt=tot?argent(tot):'';
-      const noms=facs?[...new Set(g.map(x=>CLI[x.c].nom))]:g.map(x=>CLI[x.c].nom);
-      const qui=lot&&facs?`<b>${tr(g.length>1?'{0} factures':'{0} facture',g.length)}</b> · ${tr(noms.length>1?'{0} clients':'{0} client',noms.length)} · ${esc(noms.slice(0,2).join(', '))}${noms.length>2?' '+tr(noms.length>3?'et {0} autres':'et {0} autre',noms.length-2):''}`
-               :!lot&&t.f?`<b>${esc(CLI[t.c].nom)}</b> · ${tr('Facture')} ${esc(t.f.n)} · ${esc(t.f.tiers)}`
-               :lot?`<b>${tr('{0} clients',noms.length)}</b> · ${esc(noms.slice(0,2).join(', '))}${noms.length>2?' '+tr(noms.length>3?'et {0} autres':'et {0} autre',noms.length-2):''}`
-                   :`<b>${esc(CLI[t.c].nom)}</b> · ${esc(CLI[t.c].metier)}`;
-      const gens=[...new Set(g.map(x=>x.resp))];
-      const nomCourt=id=>prenomH(P(id));
-      const resp=lot?`<span class="rs">${gens.map(id=>`<span class="ini2" title="${P(id)?nomH(P(id)):''}">${P(id)?ini(P(id).nom):'?'}</span>`).join('')}<span class="rs-n">${gens.length>1?tr('{0} personnes',gens.length):nomCourt(gens[0])}</span></span>`
-                    :(REEL?`<span class="rs"><span class="ini2">${P(t.resp)?ini(P(t.resp).nom):'?'}</span><span class="rs-n">${nomCourt(t.resp)}</span></span>`
-                          :`<span class="rs"><span class="ini2">${ini(P(t.resp).nom)}</span><select data-resp="${t.id}" aria-label="${tr('Personne responsable')}">${PERS.map(p=>`<option value="${p.id}" ${t.resp===p.id?'selected':''}>${prenomH(p)}${p.abs?' '+tr('(absente)'):''}</option>`).join('')}</select></span>`);
-      const key=t.a+'-'+r;
-      h+=`<div class="ligne-a ${c}">
-        <span class="ld-ech"><span class="pt"></span>${echLib(j)}</span>
-        <span class="ld-quoi">
-          <span class="l1">${esc(a.t)}${a.s60?'<span class="s60" title="'+tr('Préparé par 60')+'">60</span>':''}</span>
-          <span class="l2">${qui}${lot?` <button type="button" class="ld-voir" data-voir="${key}" aria-expanded="${!!ouverts[key]}">${tr(ouverts[key]?'masquer':'voir')}</button>`:''}</span>
-        </span>
-        <span class="ld-mt">${mt}</span>
-        ${resp}
-        <span class="ld-act">${lot&&facs?'':lot?`<button type="button" class="btn-lot" data-lot="${g.map(x=>x.id).join(',')}">${tr('Faire en lot ({0})',g.length)}</button>`:`<button type="button" class="btn-p" data-ouvrir="${t.id}">${tr(t.f?'Voir':a.verbe)}</button>`}</span>
-        ${lot&&ouverts[key]&&facs?facHtml(g,key):''}
-        ${lot&&ouverts[key]&&!facs?`<div class="ld-clients">${g.map(x=>`<button type="button" data-ouvrir="${x.id}"><b>${esc(CLI[x.c].nom)}</b>${AMT.includes(x.a)?` · ${montant(x)}`:''} · ${prenomH(P(x.resp))}</button>`).join('')}</div>`:''}
-      </div>`;
-    });
-    if(r<2){box[r].h=h.slice(avant.length); h=avant;}
-  }
   bxRendre('enc'); bxRendre('dec');
   majSel();
-  $('#file').innerHTML=h||`<div class="vide-file"><b>${tr('Rien à faire ici')}</b>${tr('Changez le filtre ou la personne.')}</div>`;
+  actRendre();
 
   const ouv=T.filter(t=>!t.fait);
   $('#equipe').innerHTML=PERS.map(p=>{
@@ -1129,10 +1247,13 @@ MJ.addEventListener('click',e=>{
   else if(b.dataset.relance){relancer(+b.dataset.relance,b)}
   else if(b.dataset.lot){ouvrir(b.dataset.lot.split(',').map(Number))}
   else if(b.dataset.ouvrir){ouvrir([+b.dataset.ouvrir])}
+  else if(b.dataset.act){actAgir(+b.dataset.act)}
+  else if(b.dataset.actnew){actNouvelle()}
 });
 MJ.addEventListener('change',e=>{
   if(e.target.dataset.grp){BX[e.target.dataset.grp].grp=e.target.value;rendre();return}
   if(e.target.dataset.hor){BX[e.target.dataset.hor].hor=e.target.value;rendre();return}
+  if(e.target.id==='act-type'){BX.act.type=e.target.value;rendre();return}
   if(e.target.id==='f-qui'){U=e.target.value;F.qui=P(U).patron?'tous':U;F.tuile='';F.bloc='tous';rendre()}
   else if(e.target.dataset.resp){const t=T.find(x=>x.id==e.target.dataset.resp);t.resp=e.target.value;rendre();toast(tr('{0} : confiée à {1}.',A[t.a].t,P(t.resp).nom));dernier=null}
 });

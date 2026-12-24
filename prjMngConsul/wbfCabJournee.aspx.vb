@@ -48,6 +48,9 @@ Public Class wbfCabJournee
             If op.StartsWith("msg") Then
                 TraiterMessages(op) : Return
             End If
+            If op.StartsWith("act") Then
+                TraiterActivites(op) : Return
+            End If
         End If
 
         Page.Title = Txt("Ma journée — Portail comptable", "My day — Accountant portal", "Mi día — Portal del contador")
@@ -452,6 +455,7 @@ Public Class wbfCabJournee
             {"t", tx},
             {"n60", CompterJournalAuj(True)},
             {"nEq", CompterJournalAuj(False)},
+            {"act", LireActivites()},
             {"demandes", CompterDemandes()}
         }
         litData.Text = New JavaScriptSerializer() With {.MaxJsonLength = 16 * 1024 * 1024}.Serialize(payload)
@@ -523,6 +527,158 @@ Public Class wbfCabJournee
         End Try
         Return 0
     End Function
+
+    ''' <summary>
+    ''' (T567) « Activités entre le comptable et son client » : les activités du périmètre
+    ''' (hors factures), ouvertes ou terminées depuis 30 jours, avec leurs échanges (s1187).
+    ''' Renvoie { l = activités, dos = dossiers du périmètre } ou Nothing.
+    ''' </summary>
+    Private Function LireActivites() As Dictionary(Of String, Object)
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@UserId", UserEmail))
+            Dim ds As DataSet = ExecuteSQLds("s1187ListJourneeActivites", p)
+            If ds Is Nothing OrElse ds.Tables.Count < 3 Then Return Nothing
+            Dim echs As New Dictionary(Of Integer, List(Of Object))()
+            For Each r As DataRow In ds.Tables(1).Rows
+                Dim tid As Integer = Convert.ToInt32(r("TacheId"))
+                If Not echs.ContainsKey(tid) Then echs(tid) = New List(Of Object)()
+                echs(tid).Add(New With {
+                    .id = Convert.ToInt32(r("Id")),
+                    .t = DateTime.SpecifyKind(CDate(r("Utc")), DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-ddTHH:mm:ss"),
+                    .cli = (Col(r, "Expediteur") = "client"),
+                    .tx = Convert.ToString(r("Texte")),
+                    .c = Col(r, "Couleur"),
+                    .par = Col(r, "ParNom")})
+            Next
+            Dim l As New List(Of Object)()
+            For Each r As DataRow In ds.Tables(0).Rows
+                Dim id As Integer = Convert.ToInt32(r("Id"))
+                Dim titre As String = Col(r, "Titre")
+                Dim source As String = Col(r, "Source")
+                Dim lien As String = ""
+                If source = "TAXES" AndAlso Not IsDBNull(r("DocumentId")) Then
+                    lien = ResolveUrl("~/wbfCabDossiers.aspx") & "?enter=" & Col(r, "CompanyGUID") & "&taxe=" & (-Convert.ToInt32(r("DocumentId"))).ToString()
+                End If
+                l.Add(New With {
+                    .id = id, .titre = titre, .desc = Col(r, "Description"),
+                    .g = Col(r, "CompanyGUID").ToLowerInvariant(), .cli = Col(r, "DossierNom"),
+                    .resp = Col(r, "AssignedUserGUID").ToLowerInvariant(), .respNom = Col(r, "AssignedNom"),
+                    .ech = If(IsDBNull(r("Echeance")), "", CDate(r("Echeance")).ToString("yyyy-MM-dd")),
+                    .j = If(IsDBNull(r("Jours")), 9999, Convert.ToInt32(r("Jours"))),
+                    .st = Col(r, "Statut"), .att = Col(r, "Attente"), .qui = Col(r, "Responsabilite"),
+                    .hf = Not IsDBNull(r("HorsForfait")) AndAlso Convert.ToBoolean(r("HorsForfait")),
+                    .clientNom = Col(r, "ClientNom"),
+                    .fait = (Col(r, "Statut") = "fait"),
+                    .bloc = DeriveBloc(titre),
+                    .lien = lien,
+                    .e = If(echs.ContainsKey(id), echs(id), New List(Of Object)())})
+            Next
+            Dim dos As New List(Of Object)()
+            For Each r As DataRow In ds.Tables(2).Rows
+                dos.Add(New With {.g = Col(r, "CompanyGUID").ToLowerInvariant(), .nom = Col(r, "Nom")})
+            Next
+            Return New Dictionary(Of String, Object) From {{"l", l}, {"dos", dos}}
+        Catch
+            Return Nothing
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' (T567) Actions de la boîte Activités (POST léger, réponse JSON) :
+    ''' actlist = relire ; actadd = « + Activité » (s1188) ; actmsg = écrire au client
+    ''' au sujet d'une activité (s1189, + courriel de notification) ; actetat = statut
+    ''' d'attente / responsabilité (s1190). Terminer / rouvrir : op=done / undo (s0944).
+    ''' </summary>
+    Private Sub TraiterActivites(op As String)
+        Dim rep As New Dictionary(Of String, Object)()
+        Try
+            Select Case op
+                Case "actlist"
+                    Dim d As Dictionary(Of String, Object) = LireActivites()
+                    rep("ok") = d IsNot Nothing
+                    If d IsNot Nothing Then rep("act") = d
+                Case "actadd"
+                    Dim p As New Collection
+                    p.Add(New SqlParameter("@UserId", UserEmail))
+                    Dim g As Guid
+                    If Not Guid.TryParse(Convert.ToString(Request.Form("g")), g) Then Throw New ArgumentException("g")
+                    p.Add(New SqlParameter("@CompanyGUID", g))
+                    p.Add(New SqlParameter("@Titre", SqlDbType.NVarChar, 200) With {.Value = Left(Convert.ToString(Request.Form("titre")), 200)})
+                    Dim desc As String = Convert.ToString(Request.Form("desc")).Trim()
+                    p.Add(New SqlParameter("@Description", SqlDbType.NVarChar, -1) With {.Value = If(desc = "", CObj(DBNull.Value), desc)})
+                    Dim resp As Guid
+                    p.Add(New SqlParameter("@AssignedUserGUID", SqlDbType.UniqueIdentifier) With {.Value = If(Guid.TryParse(Convert.ToString(Request.Form("resp")), resp), CObj(resp), DBNull.Value)})
+                    Dim ech As Date
+                    p.Add(New SqlParameter("@Echeance", SqlDbType.Date) With {.Value = If(Date.TryParseExact(Convert.ToString(Request.Form("ech")), "yyyy-MM-dd", Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, ech), CObj(ech), DBNull.Value)})
+                    p.Add(New SqlParameter("@Responsabilite", SqlDbType.VarChar, 10) With {.Value = Convert.ToString(Request.Form("qui"))})
+                    Dim att As String = Convert.ToString(Request.Form("att"))
+                    p.Add(New SqlParameter("@Attente", SqlDbType.VarChar, 20) With {.Value = If(att = "", CObj(DBNull.Value), att)})
+                    p.Add(New SqlParameter("@HorsForfait", Convert.ToString(Request.Form("hf")) = "1"))
+                    Dim outId As New SqlParameter("@NewId", SqlDbType.Int) With {.Direction = ParameterDirection.Output}
+                    Dim outErr As New SqlParameter("@ErrorCode", SqlDbType.Int) With {.Direction = ParameterDirection.Output}
+                    p.Add(outId) : p.Add(outErr)
+                    ExecuteSQL("s1188SaveJourneeActivite", p)
+                    rep("ok") = Not (outErr.Value Is Nothing OrElse IsDBNull(outErr.Value)) AndAlso CInt(outErr.Value) = 0
+                Case "actmsg"
+                    Dim id As Integer
+                    Integer.TryParse(Convert.ToString(Request.Form("id")), id)
+                    Dim p As New Collection
+                    p.Add(New SqlParameter("@UserId", UserEmail))
+                    p.Add(New SqlParameter("@TacheId", id))
+                    p.Add(New SqlParameter("@Texte", SqlDbType.NVarChar, 2000) With {.Value = Left(Convert.ToString(Request.Form("tx")), 2000)})
+                    Dim c As String = Convert.ToString(Request.Form("c"))
+                    p.Add(New SqlParameter("@Couleur", SqlDbType.VarChar, 10) With {.Value = If(c = "", CObj(DBNull.Value), c)})
+                    Dim outMail As New SqlParameter("@ClientEmail", SqlDbType.NVarChar, 200) With {.Direction = ParameterDirection.Output}
+                    Dim outErr As New SqlParameter("@ErrorCode", SqlDbType.Int) With {.Direction = ParameterDirection.Output}
+                    p.Add(outMail) : p.Add(outErr)
+                    ExecuteSQL("s1189AddActiviteEchange", p)
+                    Dim ok As Boolean = Not (outErr.Value Is Nothing OrElse IsDBNull(outErr.Value)) AndAlso CInt(outErr.Value) = 0
+                    rep("ok") = ok
+                    ' Notification courriel au client (best-effort), comme la fiche client.
+                    If ok Then
+                        Try
+                            Dim email As String = If(outMail.Value Is Nothing OrElse IsDBNull(outMail.Value), "", Convert.ToString(outMail.Value))
+                            If email <> "" Then
+                                Dim sujet As String = Txt("Votre comptable vous a écrit", "Your accountant wrote to you", "Su contador le ha escrito")
+                                Dim corps As String = Txt("Vous avez un nouveau message de votre cabinet comptable dans 60Sec-AI. Connectez-vous pour le lire et répondre.",
+                                                          "You have a new message from your accounting firm in 60Sec-AI. Sign in to read and reply.",
+                                                          "Tiene un nuevo mensaje de su despacho contable en 60Sec-AI. Inicie sesión para leer y responder.")
+                                Dim pm As New Collection
+                                pm.Add(New SqlParameter("@To", email))
+                                pm.Add(New SqlParameter("@Subject", sujet))
+                                pm.Add(New SqlParameter("@HTMLBody", "<p>" & Server.HtmlEncode(corps) & "</p>"))
+                                pm.Add(New SqlParameter("@TextBody", corps))
+                                ExecuteSQLMail("s0610InsertOutboundMail", pm)
+                            End If
+                        Catch
+                        End Try
+                    End If
+                Case "actetat"
+                    Dim id As Integer
+                    Integer.TryParse(Convert.ToString(Request.Form("id")), id)
+                    Dim p As New Collection
+                    p.Add(New SqlParameter("@UserId", UserEmail))
+                    p.Add(New SqlParameter("@Id", id))
+                    Dim att As String = Convert.ToString(Request.Form("att"))
+                    p.Add(New SqlParameter("@Attente", SqlDbType.VarChar, 20) With {.Value = If(att = "", CObj(DBNull.Value), att)})
+                    Dim qui As String = Convert.ToString(Request.Form("qui"))
+                    p.Add(New SqlParameter("@Responsabilite", SqlDbType.VarChar, 10) With {.Value = If(qui = "", CObj(DBNull.Value), qui)})
+                    Dim outErr As New SqlParameter("@ErrorCode", SqlDbType.Int) With {.Direction = ParameterDirection.Output}
+                    p.Add(outErr)
+                    ExecuteSQL("s1190SetActiviteEtat", p)
+                    rep("ok") = Not (outErr.Value Is Nothing OrElse IsDBNull(outErr.Value)) AndAlso CInt(outErr.Value) = 0
+                Case Else
+                    rep("ok") = False
+            End Select
+        Catch
+            rep("ok") = False
+        End Try
+        Response.Clear()
+        Response.ContentType = "application/json"
+        Response.Write(New JavaScriptSerializer() With {.MaxJsonLength = 16 * 1024 * 1024}.Serialize(rep))
+        Response.End()
+    End Sub
 
     ''' <summary>Nombre de demandes de clients en attente (s0939), pour la tuile.</summary>
     Private Function CompterDemandes() As Integer
