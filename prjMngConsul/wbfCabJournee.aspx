@@ -765,6 +765,7 @@ function visibles(sansBloc){return T.filter(t=>!t.fait&&(F.qui==='tous'||t.resp=
 // (T565) Boîtes Encaissements / Décaissements : toutes les factures ouvertes (échéance dans
 // 12 mois ou en retard), en tableau regroupé ; horizon et regroupement au choix ; repli ; Imprimer.
 const BX={enc:{grp:'client',hor:'12',pli:false},dec:{grp:'client',hor:'12',pli:false}};
+try{BX.enc.pli=localStorage.getItem('mj.pli.enc')==='1';BX.dec.pli=localStorage.getItem('mj.pli.dec')==='1'}catch(e){}
 const HOR={retard:-1,'1':31,'3':92,'6':183,'12':366};
 const quiLib=v=>tr(v==='cabinet'?'Cabinet':v==='moi+cabinet'?'Partagé':'Client');
 const relJ=j=>j<-1?tr('{0} jours de retard',-j):j===-1?tr('1 jour de retard'):j===0?tr("aujourd'hui"):j===1?tr('demain'):tr('dans {0} jours',j);
@@ -1274,7 +1275,7 @@ MJ.addEventListener('click',e=>{
   else if(b.dataset.voir){ouverts[b.dataset.voir]=!ouverts[b.dataset.voir];rendre()}
   else if(b.dataset.oeil){const x=T.find(o=>o.id===+b.dataset.oeil); if(x&&x.lien) facOuvrir(x.lien,tr("Facture")+" "+x.f.n)}
   else if(b.dataset.impr){b.dataset.impr==='act'?actImprimer():bxImprimer(b.dataset.impr)}
-  else if(b.dataset.pli){const k=b.dataset.pli; BX[k].pli=!BX[k].pli; if(k==='act'){try{localStorage.setItem('mj.pli.act',BX.act.pli?'1':'0')}catch(e){}} rendre()}
+  else if(b.dataset.pli){const k=b.dataset.pli; BX[k].pli=!BX[k].pli; try{localStorage.setItem('mj.pli.'+k,BX[k].pli?'1':'0')}catch(e){} rendre()}
   else if(b.dataset.histo){histoOuvrir(+b.dataset.histo)}
   else if(b.dataset.relance){relancer(+b.dataset.relance,b)}
   else if(b.dataset.lot){ouvrir(b.dataset.lot.split(',').map(Number))}
