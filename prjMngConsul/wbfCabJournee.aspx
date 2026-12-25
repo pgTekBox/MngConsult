@@ -839,6 +839,8 @@ tfoot td{font-weight:800;font-size:13px;border-top:1.5px solid #0E1F3D;border-bo
 // des dossiers (hors factures), échanges avec le client sous chaque activité, regroupement,
 // type, horizon d'échéance, « + Activité » et fenêtre « Agir » (statut, message au client).
 BX.act={grp:'qui',type:'tous',hor:'12',pli:false};
+// Ouverture de la boîte mémorisée dans le navigateur
+try{BX.act.pli=localStorage.getItem('mj.pli.act')==='1'}catch(e){}
 let ACT=(REEL&&SRV.act)?SRV.act:{l:[],dos:[]};
 const ATT={reviser:'À réviser',pieces:'Pièces attendues',signature:'Signature attendue',procuration:'Procurations',client:'En attente du client'};
 const ATTCLI=['pieces','signature','procuration','client'];
@@ -1272,7 +1274,7 @@ MJ.addEventListener('click',e=>{
   else if(b.dataset.voir){ouverts[b.dataset.voir]=!ouverts[b.dataset.voir];rendre()}
   else if(b.dataset.oeil){const x=T.find(o=>o.id===+b.dataset.oeil); if(x&&x.lien) facOuvrir(x.lien,tr("Facture")+" "+x.f.n)}
   else if(b.dataset.impr){b.dataset.impr==='act'?actImprimer():bxImprimer(b.dataset.impr)}
-  else if(b.dataset.pli){BX[b.dataset.pli].pli=!BX[b.dataset.pli].pli; rendre()}
+  else if(b.dataset.pli){const k=b.dataset.pli; BX[k].pli=!BX[k].pli; if(k==='act'){try{localStorage.setItem('mj.pli.act',BX.act.pli?'1':'0')}catch(e){}} rendre()}
   else if(b.dataset.histo){histoOuvrir(+b.dataset.histo)}
   else if(b.dataset.relance){relancer(+b.dataset.relance,b)}
   else if(b.dataset.lot){ouvrir(b.dataset.lot.split(',').map(Number))}
@@ -1296,5 +1298,5 @@ rendre();
 </asp:PlaceHolder>
 <%-- (T566) Messages internes : aussi sur l'accueil vide (la boîte #cm y est écrite par le serveur) --%>
 <script>window.CM_LANG='<asp:Literal ID="litLangCm" runat="server" />';</script>
-<script src="js/cabMessages.js?v=2026122402"></script>
+<script src="js/cabMessages.js?v=2026122403"></script>
 </asp:Content>

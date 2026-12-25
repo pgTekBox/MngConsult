@@ -96,6 +96,8 @@
   };
   var PER = { '7': 7, '1': 31, '3': 92, '12': 366 };
   var F = { grp: 'date', coul: 'toutes', per: '12', pli: false };
+  // Ouverture de la boîte mémorisée dans le navigateur
+  try { F.pli = localStorage.getItem('mj.pli.cm') === '1'; } catch (e) { }
   var D = null;          // { me, admin, sup, mem:[], msgs:[] }
   var FILS = [];         // fils : { r: racine, l: [messages dans l'ordre], der, cl }
   var NOMS = {};
@@ -199,8 +201,8 @@
       '<button type="button" class="cm-nouv" id="cm-nouv"><span aria-hidden="true">+</span> ' + tr('Message') + '</button>' +
       '<span class="cm-nb" id="cm-nb"></span>' +
       '<button type="button" class="cm-impr" id="cm-impr" title="' + esc(tr('Imprimer')) + '">🖨 ' + tr('Imprimer') + '</button>' +
-      '<button type="button" class="cm-pli" id="cm-pli" aria-expanded="true" aria-label="' + esc(tr('Replier')) + '">' + SVG_PLI + '</button></div>' +
-      '<div class="cm-corps" id="cm-corps"></div>';
+      '<button type="button" class="cm-pli" id="cm-pli" aria-expanded="' + (F.pli ? 'false' : 'true') + '" aria-label="' + esc(tr(F.pli ? 'Déplier' : 'Replier')) + '">' + SVG_PLI + '</button></div>' +
+      '<div class="cm-corps" id="cm-corps"' + (F.pli ? ' hidden' : '') + '></div>';
     BOITE.setAttribute('aria-labelledby', 'cm-h');
     document.getElementById('cm-grp').addEventListener('change', function () { F.grp = this.value; rendre(); });
     document.getElementById('cm-coul').addEventListener('change', function () { F.coul = this.value; rendre(); });
@@ -209,6 +211,7 @@
     document.getElementById('cm-impr').addEventListener('click', imprimer);
     document.getElementById('cm-pli').addEventListener('click', function () {
       F.pli = !F.pli;
+      try { localStorage.setItem('mj.pli.cm', F.pli ? '1' : '0'); } catch (e) { }
       this.setAttribute('aria-expanded', F.pli ? 'false' : 'true');
       this.setAttribute('aria-label', tr(F.pli ? 'Déplier' : 'Replier'));
       document.getElementById('cm-corps').hidden = F.pli;
