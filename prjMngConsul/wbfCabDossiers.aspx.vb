@@ -115,7 +115,7 @@ Public Class wbfCabDossiers
         EnPortailComptable = False
         Company = g
         Dim doc As Integer = CInt(Val(Request.QueryString("doc")))
-        Dim sens As String = Convert.ToString(Request.QueryString("sens")).ToUpperInvariant()
+        Dim sens As String = If(Request.QueryString("sens"), "").ToUpperInvariant()
         If doc > 0 AndAlso sens = "C" Then
             Response.Redirect("~/wbfInvoiceEdit.aspx?Id=" & doc)
         ElseIf doc > 0 AndAlso sens = "F" Then
