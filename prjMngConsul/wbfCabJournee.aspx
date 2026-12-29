@@ -57,6 +57,18 @@
 #mj .mj-tuile.nuit small{color:var(--or)}#mj .mj-tuile.nuit span{color:#C9D3E3}
 
 #mj .mj-grille{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+#mj .mj-bandeau{display:flex;align-items:stretch;background:#fff;border:1px solid var(--filet);border-radius:20px;padding:14px 22px;gap:0}
+#mj .bd-titre{padding-right:22px;border-right:1px solid var(--filet);display:flex;flex-direction:column;justify-content:center}
+#mj .bd-titre h1{margin:0;font-size:24px;line-height:1.15}#mj .bd-titre p{margin:4px 0 0;color:var(--encre2);font-size:14px}
+#mj .bd-col{background:none;border:0;border-right:1px solid var(--filet);padding:4px 18px;display:flex;flex-direction:column;justify-content:center;gap:6px;text-align:left;cursor:pointer;color:var(--encre);text-decoration:none;font:inherit}
+#mj .bd-col:hover b{color:var(--marine);text-decoration:underline}
+#mj .bd-col b{font-size:14.5px;font-weight:800}#mj .bd-col[hidden]{display:none}
+#mj .bd-pas{display:flex;gap:6px;min-height:24px}#mj .bd-pas .bx-pas{font-style:normal}#mj .bd-pas .bx-pas:empty{display:none}
+#mj .bd-esp{flex:1;border-right:1px solid var(--filet)}
+#mj .bd-msg{border-right:1px solid var(--filet)}
+#mj .bd-leg{padding-left:18px;display:flex;flex-direction:column;justify-content:center;gap:6px;color:var(--encre2);font-size:13px}
+#mj .bd-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:-1px}#mj .bd-leg i.r{background:#D7263D}#mj .bd-leg i.j{background:#F2B705}
+#mj .mj-box,#mj .mj-cm{scroll-margin-top:96px}
 #mj .mj-file{background:#fff;border:1px solid var(--filet);border-radius:20px;overflow:hidden}
 #mj .mj-file-tete{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:16px 18px 6px}
 #mj .mj-file-tete h2,#mj .mj-carte h2,#mj .mj-sec-tete h2{margin:0;font-size:18px;font-weight:800}
@@ -421,36 +433,23 @@
   </div>
 
   <div class="mj-tete">
-    <div>
-      <h1>Ma journée</h1>
-      <p class="chapeau" id="mj-date"></p>
-    </div>
     <label class="mj-vue">Connecté comme <em>démo</em>
       <select id="f-qui" aria-label="Personne connectée (démo)"></select>
     </label>
   </div>
 
-  <div class="mj-tuiles" role="group" aria-label="Filtres rapides">
-    <button type="button" class="mj-tuile rouge" data-filtre="urgent"><small>Urgent</small><b id="k-urg">0</b><span>échéance dans 2 jours ou moins</span></button>
-    <button type="button" class="mj-tuile ambre" data-filtre="semaine"><small>Cette semaine</small><b id="k-sem">0</b><span>de 3 à 7 jours</span></button>
-    <button type="button" class="mj-tuile" data-filtre="s60"><small>Préparé par 60</small><b id="k-60">0</b><span>attend votre validation</span></button>
-    <a class="mj-tuile nuit" href="wbfCabDemandes.aspx"><small>Clients non associés</small><b>3</b><span>attendent votre réponse</span></a>
-  </div>
-
   <div class="mj-grille">
-    <aside class="mj-cote" aria-label="L'équipe et 60">
-      <section class="mj-carte mj-perso" id="perso" hidden></section>
-      <section class="mj-carte mj-equipe">
-        <h2>Charge de l'équipe</h2>
-        <div id="equipe"></div>
-        <p class="mj-aide">Changez la personne d'une ligne dans la liste pour réattribuer.</p>
-      </section>
-      <section class="mj-carte mj-60">
-        <div class="mj-60-t"><span class="ava60" data-c="violet" aria-hidden="true"></span><h2>60 a fait aujourd'hui</h2></div>
-        <p><b id="n60fait">0</b> activités faites seul pour vos clients : relevés importés, dépenses classées, relances envoyées.</p>
-        <a href="wbfCabAvatar60.aspx" class="lien-fl">Voir les Activités de l'Avatar 60 ›</a>
-      </section>
-    </aside>
+    <%-- Bandeau de la journée : pastilles de chaque boîte (rouge : 2 jours ou moins ; jaune : 3 à 7 jours) ; un clic mène à la boîte --%>
+    <nav class="mj-bandeau" aria-label="Ma journée">
+      <div class="bd-titre"><h1>Ma journée</h1><p id="mj-date"></p></div>
+      <a class="bd-col bd-agenda" href="wbfAgenda.aspx"><b>Agenda</b></a>
+      <button type="button" class="bd-col" data-bd="enc"><b>Encaissements</b><span class="bd-pas"><i class="bx-pas r" id="bd-r-enc"></i><i class="bx-pas j" id="bd-j-enc"></i></span></button>
+      <button type="button" class="bd-col" data-bd="dec"><b>Décaissements</b><span class="bd-pas"><i class="bx-pas r" id="bd-r-dec"></i><i class="bx-pas j" id="bd-j-dec"></i></span></button>
+      <button type="button" class="bd-col" data-bd="act"><b>Activités</b><span class="bd-pas"><i class="bx-pas r" id="bd-r-act"></i><i class="bx-pas j" id="bd-j-act"></i></span></button>
+      <span class="bd-esp"></span>
+      <button type="button" class="bd-col bd-msg" data-bd="cm"><b>Messages</b><span class="bd-pas"><i class="bx-pas r" id="bd-r-cm"></i><i class="bx-pas j" id="bd-j-cm"></i></span></button>
+      <div class="bd-leg"><span><i class="r"></i>2 jours ou moins</span><span><i class="j"></i>de 3 à 7 jours</span></div>
+    </nav>
 
     <%-- (T566) Messages internes entre les employés du cabinet (construite par js/cabMessages.js) --%>
     <section class="mj-cm" id="cm" hidden></section>
@@ -563,7 +562,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026122403"></script>
+<script src="js/cabJournee-i18n.js?v=2026122901"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
@@ -724,7 +723,6 @@ if(REEL){
   // Pas de bandeau ni de commutateur « connecté comme » en mode réel.
   const _d=MJ.querySelector('.mj-demo'); if(_d) _d.style.display='none';
   const _v=MJ.querySelector('.mj-vue'); if(_v) _v.style.display='none';
-  const _dn=MJ.querySelector('.mj-tuile.nuit b'); if(_dn) _dn.textContent=(SRV.demandes!=null?SRV.demandes:0);
 }else{
   // Démonstration : ses propres textes suivent la langue (ceux d'un vrai cabinet restent tels que saisis).
   PERS.forEach(p=>{p.role=tr(p.role);if(p.abs)p.abs=tr(p.abs);});
@@ -997,17 +995,32 @@ function actNouvelle(){
 }
 
 
+// Bandeau : recopie les pastilles de chaque boîte ; colonne masquée si sa boîte l'est.
+function bdRendre(){
+  [['enc','#nr-enc','#nj-enc','#box-enc'],['dec','#nr-dec','#nj-dec','#box-dec'],['act','#nr-act','#nj-act','#box-act'],['cm','#cm-nr','#cm-nj','#cm']].forEach(([k,r,j,b])=>{
+    const col=MJ.querySelector(`[data-bd="${k}"]`), bx=$(b); if(!col) return;
+    col.hidden=!bx||bx.hidden;
+    $('#bd-r-'+k).textContent=($(r)&&$(r).textContent)||''; $('#bd-j-'+k).textContent=($(j)&&$(j).textContent)||'';
+  });
+}
+// Clic sur une colonne : déplie la boîte si elle est repliée, puis la fait défiler sous les yeux.
+function bdAller(k){
+  if(k==='cm'){const p=$('#cm-pli'); if(p&&p.getAttribute('aria-expanded')==='false') p.click();}
+  else if(BX[k]&&BX[k].pli){BX[k].pli=false; try{localStorage.setItem('mj.pli.'+k,'0')}catch(e){} rendre();}
+  const bx=k==='cm'?$('#cm'):$('#box-'+k); if(bx) bx.scrollIntoView({behavior:'smooth',block:'start'});
+}
+// La boîte des messages se construit à part (js/cabMessages.js) : suivre ses pastilles.
+new MutationObserver(bdRendre).observe($('#cm'),{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden']});
+
+
 function rendre(){
   const base=T.filter(t=>!t.fait&&(F.qui==='tous'||t.resp===F.qui));
   const clientsOuverts=new Set(base.map(t=>t.c)).size;
   const _dj=AUJ.toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'});
   const _djc=_dj.charAt(0).toUpperCase()+_dj.slice(1);
-  $('#mj-date').textContent=`${_djc} · ${tr('{0} actions ouvertes pour {1} clients',base.length,clientsOuverts)}${F.qui!=='tous'&&P(U)&&P(U).patron&&P(F.qui)?' · '+P(F.qui).nom:''}`;
+  $('#mj-date').textContent=_djc;
   $('#f-qui').innerHTML=PERS.map(p=>`<option value="${p.id}" ${U===p.id?'selected':''}>${nomH(p)} · ${tr(p.patron?'associée':'employé')}${p.abs?' '+tr('(absente)'):''}</option>`).join('');
   const moi=P(U)||{patron:false}, patron=!!moi.patron;
-  $('#k-urg').textContent=base.filter(t=>t.j<=2).length;
-  $('#k-sem').textContent=base.filter(t=>t.j>2&&t.j<=7).length;
-  $('#k-60').textContent=base.filter(t=>A[t.a].s60).length;
   $$('[data-filtre]').forEach(b=>b.setAttribute('aria-pressed',String(F.tuile===b.dataset.filtre)));
   const fa=$('#mj-filtre-actif');
   fa.hidden=!F.tuile; if(F.tuile) fa.innerHTML=`<span>${tr('Filtre : {0}',tr(({urgent:'urgent',semaine:'cette semaine',s60:'préparé par 60'})[F.tuile]))}</span><button type="button" data-raz>${tr('Tout voir')}</button>`;
@@ -1017,14 +1030,6 @@ function rendre(){
   actRendre();
 
   const ouv=T.filter(t=>!t.fait);
-  $('#equipe').innerHTML=PERS.map(p=>{
-    const m=ouv.filter(t=>t.resp===p.id), a=m.filter(t=>t.j<=2).length, s=m.filter(t=>t.j>2&&t.j<=7).length, l=m.length-a-s, trop=a+s>p.cap, w=n=>Math.min(100,n/12*100);
-    return `<button type="button" class="pers" data-pers="${p.id}" aria-pressed="${F.qui===p.id}">
-      <span class="ini ${p.patron?'patron':''}">${ini(p.nom)}</span>
-      <span><b>${nomH(p)}</b></span><span class="nb ${trop?'trop':''}">${tr('{0} urgentes · {1} sem.',a,a+s)}</span>
-      <span class="jauge" title="${tr('{0} urgentes, {1} cette semaine, {2} plus tard',a,s,l)}"><i class="j1" style="width:${w(a)}%"></i><i class="j2" style="width:${w(s)}%"></i><i class="j3" style="width:${w(l)}%"></i></span>
-      ${p.abs?`<span class="abs">${p.abs}</span>`:trop?`<span class="abs" style="color:var(--rouge)">${tr('Semaine trop chargée : réattribuez une action')}</span>`:''}
-    </button>`}).join('');
 
   // Échéances des 30 prochains jours : les actions ouvertes (de la personne choisie, sinon de
   // toute l'équipe), par semaine à partir d'aujourd'hui ; le nombre = clients distincts touchés.
@@ -1036,17 +1041,7 @@ function rendre(){
     prev.filter(t=>t.j>=d&&t.j<=e).sort((x,y)=>x.j-y.j).forEach(t=>{const k=t.j+'|'+t.a;(g[k]=g[k]||{j:t.j,a:t.a,c:new Set()}).c.add(t.c);});
     const js=Object.values(g), tot=js.reduce((n,x)=>n+x.c.size,0);
     return `<div class="sem ${tot>=20?'charge':''}"><h3 data-charge="${tr('semaine chargée')}">${tr('{0} au {1}',jm(d),jm(e))}</h3>${js.map(x=>`<div class="jalon"><span class="d">${jm(x.j)}</span><span class="t">${esc(A[x.a].t)}</span><span class="c" title="${x.c.size>1?tr('{0} clients',x.c.size):tr('1 client')}">${x.c.size}</span></div>`).join('')||`<span class="mj-sous">${tr('Aucune échéance')}</span>`}</div>`}).join('');
-  const perso=F.qui!=='tous';
-  MJ.classList.toggle('vue-perso',perso);
-  if(perso){
-    const pp=P(F.qui), m=ouv.filter(t=>t.resp===pp.id), u=m.filter(t=>t.j<=2).length, sm=m.filter(t=>t.j>2&&t.j<=7).length;
-    const remp=PERS.find(x=>x.remp===pp.id);
-    const note=pp.abs?`<p class="pv-note abs">${tr("Absente jusqu'au 4 novembre. Ses actions sont dans la journée de {0}, qui la remplace.",nomH(P(pp.remp)))}</p>`
-      :remp?`<p class="pv-note">${patron?tr("{0} remplace {1} jusqu'au 4 novembre : ses actions sont incluses ici.",prenomH(pp),nomH(remp)):tr("Vous remplacez {0} jusqu'au 4 novembre : ses actions sont incluses ici.",nomH(remp))}</p>`
-      :(u+sm>pp.cap?`<p class="pv-note trop">${patron?tr('La semaine de {0} est trop chargée : réattribuez une action.',prenomH(pp)):tr('Votre semaine est chargée : parlez-en à votre responsable.')}</p>`:'');
-    $('#perso').innerHTML=`<div class="pv-t"><span class="ini ${pp.patron?'patron':''}">${ini(pp.nom)}</span><div><h2>${patron?tr('Journée de {0}',nomH(pp)):tr('Bonjour {0}',prenomH(pp))}</h2><small>${pp.role}</small></div>${patron?`<button type="button" class="lien pv-retour" data-pers="${pp.id}">${tr('← Tout le cabinet')}</button>`:''}</div>${note}`;
-  }
-  $('#perso').hidden=!perso;
+  bdRendre();
 }
 
 let exclus=new Set();
@@ -1268,7 +1263,7 @@ $('#toast-annuler').addEventListener('click',()=>{if(dernier){poster('undo',dern
 
 MJ.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b||b.closest('#d60')) return;
-  if(b.dataset.filtre){F.tuile=F.tuile===b.dataset.filtre?'':b.dataset.filtre;rendre()}
+  if(b.dataset.bd){bdAller(b.dataset.bd)}
   else if(b.dataset.raz!==undefined){F.tuile='';rendre()}
   else if(b.dataset.bloc){F.bloc=b.dataset.bloc;rendre()}
   else if(b.dataset.pers&&P(U)&&P(U).patron){F.qui=F.qui===b.dataset.pers?'tous':b.dataset.pers;rendre()}
@@ -1290,9 +1285,6 @@ MJ.addEventListener('change',e=>{
   if(e.target.id==='f-qui'){U=e.target.value;F.qui=P(U).patron?'tous':U;F.tuile='';F.bloc='tous';rendre()}
   else if(e.target.dataset.resp){const t=T.find(x=>x.id==e.target.dataset.resp);t.resp=e.target.value;rendre();toast(tr('{0} : confiée à {1}.',A[t.a].t,P(t.resp).nom));dernier=null}
 });
-$('.ava60[data-c]').innerHTML=ava($('.ava60[data-c]').dataset.c||'violet');
-if(REEL){const z=MJ.querySelector('.mj-60');z.querySelector('h2').textContent=tr("Au journal aujourd'hui");z.querySelector('p').textContent=tr("{0} par l'équipe, {1} par 60.",SRV.nEq||0,SRV.n60||0);}
-else $('#n60fait').textContent=47;
 rendre();
 })();
 </script>
