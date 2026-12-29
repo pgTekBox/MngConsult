@@ -780,6 +780,7 @@ const respLib=x=>P(x.resp)?P(x.resp).nom:(x.f.respNom||tr('Non assigné'));
 const OEIL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 // Filtre Client du bandeau : '' = tous ; sinon le nom du client (s'applique aux boîtes Encaissements, Décaissements, Activités et Activités de 60).
 let FCLI='';
+try{FCLI=localStorage.getItem('mj.cli')||''}catch(e){}  // choix mémorisé dans le navigateur
 const okCli=n=>!FCLI||n===FCLI;
 function bxListe(k){
   const cli=k==='enc', o=BX[k], max=HOR[o.hor];
@@ -990,7 +991,8 @@ function a60Rendre(){
 function bdRendre(){
   const sc=$('#bd-cli');
   if(sc){const noms=[...new Set([...T.filter(t=>t.f&&CLI[t.c]).map(t=>CLI[t.c].nom),...ACT.l.map(a=>a.cli),...(ACT.dos||[]).map(d=>d.nom),...A60.map(x=>x.cli)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,LOC));
-    if(FCLI&&!noms.includes(FCLI)) noms.push(FCLI);
+    // Client mémorisé qui n'est plus dans le périmètre : retour à « Tous les clients »
+    if(FCLI&&!noms.includes(FCLI)){FCLI='';try{localStorage.removeItem('mj.cli')}catch(e){}rendre();return}
     sc.innerHTML=`<option value="">${tr('Tous les clients')}</option>`+noms.map(n=>`<option value="${esc(n)}" ${n===FCLI?'selected':''}>${esc(n)}</option>`).join('');
     sc.classList.toggle('actif',!!FCLI);}
   [['enc','#nr-enc','#nj-enc','#box-enc'],['dec','#nr-dec','#nj-dec','#box-dec'],['act','#nr-act','#nj-act','#box-act'],['cm','#cm-nr','#cm-nj','#cm']].forEach(([k,r,j,b])=>{
@@ -1267,7 +1269,7 @@ MJ.addEventListener('change',e=>{
   if(e.target.dataset.hor){BX[e.target.dataset.hor].hor=e.target.value;rendre();return}
   if(e.target.id==='act-type'){BX.act.type=e.target.value;rendre();return}
   if(e.target.id==='a60-type'){BX.a60.type=e.target.value;rendre();return}
-  if(e.target.id==='bd-cli'){FCLI=e.target.value;rendre();return}
+  if(e.target.id==='bd-cli'){FCLI=e.target.value;try{FCLI?localStorage.setItem('mj.cli',FCLI):localStorage.removeItem('mj.cli')}catch(e){}rendre();return}
   if(e.target.id==='f-qui'){U=e.target.value;F.qui=P(U).patron?'tous':U;F.tuile='';F.bloc='tous';rendre()}
   else if(e.target.dataset.resp){const t=T.find(x=>x.id==e.target.dataset.resp);t.resp=e.target.value;rendre();toast(tr('{0} : confiée à {1}.',A[t.a].t,P(t.resp).nom));dernier=null}
 });
