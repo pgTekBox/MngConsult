@@ -456,6 +456,7 @@ Public Class wbfCabJournee
             {"n60", CompterJournalAuj(True)},
             {"nEq", CompterJournalAuj(False)},
             {"act", LireActivites()},
+            {"a60", Lire60()},
             {"demandes", CompterDemandes()}
         }
         litData.Text = New JavaScriptSerializer() With {.MaxJsonLength = 16 * 1024 * 1024}.Serialize(payload)
@@ -526,6 +527,34 @@ Public Class wbfCabJournee
         Catch
         End Try
         Return 0
+    End Function
+
+    ''' <summary>
+    ''' (T568) « Activités de 60 » : les entrées du journal des dossiers faites par 60
+    ''' (sans auteur) dans le périmètre du membre, des 12 derniers mois (s1191).
+    ''' Chaque élément : id, t (heure locale), ty (famille), tx, cli, resp.
+    ''' </summary>
+    Private Function Lire60() As List(Of Object)
+        Dim l As New List(Of Object)()
+        Try
+            Dim p As New Collection
+            p.Add(New SqlParameter("@UserId", UserEmail))
+            Dim ds As DataSet = ExecuteSQLds("s1191ListJournee60", p)
+            If ds Is Nothing OrElse ds.Tables.Count = 0 Then Return l
+            For Each r As DataRow In ds.Tables(0).Rows
+                If IsDBNull(r("Utc")) Then Continue For
+                l.Add(New With {
+                    .id = CInt(r("Id")),
+                    .t = DateTime.SpecifyKind(CDate(r("Utc")), DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-ddTHH:mm:ss"),
+                    .ty = Col(r, "Type"),
+                    .tx = Col(r, "Texte"),
+                    .cli = Col(r, "ClientNom"),
+                    .resp = Col(r, "RespNom")
+                })
+            Next
+        Catch
+        End Try
+        Return l
     End Function
 
     ''' <summary>

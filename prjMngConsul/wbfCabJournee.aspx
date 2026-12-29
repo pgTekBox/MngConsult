@@ -69,6 +69,8 @@
 #mj .bd-leg{padding-left:18px;display:flex;flex-direction:column;justify-content:center;gap:6px;color:var(--encre2);font-size:13px}
 #mj .bd-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:-1px}#mj .bd-leg i.r{background:#D7263D}#mj .bd-leg i.j{background:#F2B705}
 #mj .mj-box,#mj .mj-cm{scroll-margin-top:96px}
+#mj .mj-box.a60{margin-top:16px;scroll-margin-top:96px}
+#mj table.a6-tab .a6-t{font-weight:800}#mj table.a6-tab .a6-cli{font-weight:700;white-space:nowrap}#mj table.a6-tab .a6-ty{color:var(--encre2)}
 #mj .mj-file{background:#fff;border:1px solid var(--filet);border-radius:20px;overflow:hidden}
 #mj .mj-file-tete{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:16px 18px 6px}
 #mj .mj-file-tete h2,#mj .mj-carte h2,#mj .mj-sec-tete h2{margin:0;font-size:18px;font-weight:800}
@@ -493,9 +495,16 @@
     </section>
   </div>
 
-  <section class="mj-ech" aria-labelledby="h-ech">
-    <div class="mj-sec-tete"><h2 id="h-ech">Échéances des 30 prochains jours</h2><span class="mj-sous">Nombre de clients touchés</span></div>
-    <div class="mj-bande" id="echeances"></div>
+  <%-- (T568) Activités de 60 : ce que 60 a fait seul pour les clients (journal des dossiers sans auteur) --%>
+  <section class="mj-file mj-box a60" id="box-a60" aria-labelledby="h-a60">
+    <div class="bx-tete"><h2 id="h-a60">Activités de 60</h2>
+      <label class="bx-dd"><span>Regroupé par</span><select data-grp="a60" aria-label="Regroupé par"><option value="date">Date</option><option value="client">Client</option><option value="type">Type</option><option value="resp">Responsable</option><option value="aucun">Aucun</option></select></label>
+      <label class="bx-dd"><select id="a60-type" aria-label="Type"></select></label>
+      <label class="bx-dd"><span>Période</span><select data-hor="a60" aria-label="Période"><option value="7">7 jours</option><option value="1">1 mois</option><option value="3">3 mois</option><option value="12" selected>12 mois</option></select></label>
+      <span class="mj-box-tot" id="tot-a60"></span>
+      <button type="button" class="bx-pli" data-pli="a60" aria-expanded="true" aria-label="Replier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
+    </div>
+    <div id="file-a60" class="bx-corps"></div>
   </section>
 
   <%-- Facture ouverte depuis Ma journée : affichée dans une fenêtre, sans quitter la page --%>
@@ -562,7 +571,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026122901"></script>
+<script src="js/cabJournee-i18n.js?v=2026122902"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
@@ -995,6 +1004,41 @@ function actNouvelle(){
 }
 
 
+// (T568) Activités de 60 : entrées du journal faites par 60, regroupées (date, client, type, responsable), filtre type, période.
+BX.a60={grp:'date',type:'tous',hor:'12',pli:false};
+try{BX.a60.pli=localStorage.getItem('mj.pli.a60')==='1'}catch(e){}
+const A60=(REEL&&SRV.a60)?SRV.a60:[];
+const TY60={depenses:'Dépenses',relances:'Relances',paiements:'Paiements',banque:'Banque',paie:'Paie',taxes:'Taxes',livres:'Livres',encaiss:'Encaissements'};
+const a60Type=x=>TY60[x.ty]||(x.ty?x.ty.charAt(0).toUpperCase()+x.ty.slice(1):'Autre');
+const a60Jours=x=>{const d=new Date(+x.t.slice(0,4),+x.t.slice(5,7)-1,+x.t.slice(8,10));return Math.round((new Date(AUJ.getFullYear(),AUJ.getMonth(),AUJ.getDate())-d)/864e5)};
+function a60Liste(){
+  const h=BX.a60.hor, lim=h==='7'?7:Math.round(+h*30.44);
+  return A60.filter(x=>a60Jours(x)<=lim&&(BX.a60.type==='tous'||a60Type(x)===BX.a60.type));
+}
+function a60Groupes(l){
+  const g=BX.a60.grp; if(g==='aucun') return [{nom:'',l}];
+  const cle=x=>{if(g==='date'){const j=a60Jours(x);return j<=0?[0,tr("Aujourd'hui")]:j===1?[1,tr('Hier')]:j<=7?[2,tr('Les 7 derniers jours')]:[3,tr('Plus tôt')]}
+    return [0,g==='client'?x.cli:g==='type'?tr(a60Type(x)):(x.resp||'—')]};
+  const m=new Map(); l.forEach(x=>{const [o,n]=cle(x);if(!m.has(n))m.set(n,{o,nom:n,l:[]});m.get(n).l.push(x)});
+  const r=[...m.values()]; r.sort((a,b)=>g==='date'?a.o-b.o:a.nom.localeCompare(b.nom)); return r;
+}
+function a60Rendre(){
+  const box=$('#box-a60'); if(!box) return;
+  const l=a60Liste();
+  $('#tot-a60').textContent=l.length;
+  const types=[...new Set(A60.map(a60Type))].sort();
+  if(BX.a60.type!=='tous'&&!types.includes(BX.a60.type)) BX.a60.type='tous';
+  $('#a60-type').innerHTML=`<option value="tous">${tr('Tous les types')}</option>`+types.map(t=>`<option value="${esc(t)}" ${BX.a60.type===t?'selected':''}>${esc(tr(t))}</option>`).join('');
+  const pl=$('[data-pli="a60"]'); pl.setAttribute('aria-expanded',String(!BX.a60.pli)); pl.setAttribute('aria-label',tr(BX.a60.pli?'Déplier':'Replier'));
+  const corps=$('#file-a60'); corps.hidden=BX.a60.pli;
+  if(!l.length){corps.innerHTML=`<div class="bx-vide">${tr(A60.length?'Aucune activité de 60 avec ces filtres.':'Les activités que 60 fait seul pour vos clients (reçus classés, relances, paiements préparés, transactions importées…) apparaîtront ici.')}</div>`;return;}
+  const ligne=x=>`<tr><td class="pt"><i class="noir"></i></td><td class="a6-t" title="${esc(x.tx)}">${esc(x.tx)}</td><td class="a6-cli">${esc(x.cli)}</td><td class="a6-ty">${esc(tr(a60Type(x)))}</td>`+
+    `<td class="d">${dateLib(x.t.slice(0,10))}</td><td class="rl">${hLib(x.t)}</td><td class="gs">${esc(x.resp||'')}</td></tr>`;
+  corps.innerHTML=`<table class="bx-t a6-tab"><thead><tr><th class="pt"></th><th>${tr('Activité de 60')}</th><th>${tr('Client')}</th><th>${tr('Type')}</th><th>${tr('Date')}</th><th></th><th>${tr('Responsable')}</th></tr></thead><tbody>`+
+    a60Groupes(l).map(g=>(g.nom?`<tr class="bx-g"><td colspan="7">${esc(g.nom)}<small>${tr(g.l.length>1?'{0} activités 60':'{0} activité 60',g.l.length)}</small></td></tr>`:'')+g.l.map(ligne).join('')).join('')+`</tbody></table>`;
+}
+
+
 // Bandeau : recopie les pastilles de chaque boîte ; colonne masquée si sa boîte l'est.
 function bdRendre(){
   [['enc','#nr-enc','#nj-enc','#box-enc'],['dec','#nr-dec','#nj-dec','#box-dec'],['act','#nr-act','#nj-act','#box-act'],['cm','#cm-nr','#cm-nj','#cm']].forEach(([k,r,j,b])=>{
@@ -1029,18 +1073,7 @@ function rendre(){
   majSel();
   actRendre();
 
-  const ouv=T.filter(t=>!t.fait);
-
-  // Échéances des 30 prochains jours : les actions ouvertes (de la personne choisie, sinon de
-  // toute l'équipe), par semaine à partir d'aujourd'hui ; le nombre = clients distincts touchés.
-  const jourDe=n=>new Date(AUJ.getFullYear(),AUJ.getMonth(),AUJ.getDate()+n);
-  const jm=n=>jourDe(n).toLocaleDateString(LOC,{day:'numeric',month:'short'});
-  const prev=ouv.filter(t=>t.j>=0&&t.j<=30&&(F.qui==='tous'||t.resp===F.qui));
-  $('#echeances').innerHTML=[[0,6],[7,13],[14,20],[21,27],[28,30]].map(([d,e])=>{
-    const g={};
-    prev.filter(t=>t.j>=d&&t.j<=e).sort((x,y)=>x.j-y.j).forEach(t=>{const k=t.j+'|'+t.a;(g[k]=g[k]||{j:t.j,a:t.a,c:new Set()}).c.add(t.c);});
-    const js=Object.values(g), tot=js.reduce((n,x)=>n+x.c.size,0);
-    return `<div class="sem ${tot>=20?'charge':''}"><h3 data-charge="${tr('semaine chargée')}">${tr('{0} au {1}',jm(d),jm(e))}</h3>${js.map(x=>`<div class="jalon"><span class="d">${jm(x.j)}</span><span class="t">${esc(A[x.a].t)}</span><span class="c" title="${x.c.size>1?tr('{0} clients',x.c.size):tr('1 client')}">${x.c.size}</span></div>`).join('')||`<span class="mj-sous">${tr('Aucune échéance')}</span>`}</div>`}).join('');
+  a60Rendre();
   bdRendre();
 }
 
@@ -1282,6 +1315,7 @@ MJ.addEventListener('change',e=>{
   if(e.target.dataset.grp){BX[e.target.dataset.grp].grp=e.target.value;rendre();return}
   if(e.target.dataset.hor){BX[e.target.dataset.hor].hor=e.target.value;rendre();return}
   if(e.target.id==='act-type'){BX.act.type=e.target.value;rendre();return}
+  if(e.target.id==='a60-type'){BX.a60.type=e.target.value;rendre();return}
   if(e.target.id==='f-qui'){U=e.target.value;F.qui=P(U).patron?'tous':U;F.tuile='';F.bloc='tous';rendre()}
   else if(e.target.dataset.resp){const t=T.find(x=>x.id==e.target.dataset.resp);t.resp=e.target.value;rendre();toast(tr('{0} : confiée à {1}.',A[t.a].t,P(t.resp).nom));dernier=null}
 });
