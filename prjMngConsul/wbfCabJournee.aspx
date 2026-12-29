@@ -8,7 +8,7 @@
 <asp:Content ID="cHead" ContentPlaceHolderID="HeadContent" runat="server">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
-<link rel="stylesheet" href="css/cabMessages.css?v=2026122402">
+<link rel="stylesheet" href="css/cabMessages.css?v=2026122901">
 <style>
 /* ---- « Ma journée » (maquette v2) : tout est confiné sous #mj pour ne pas
       déteindre sur le reste du portail (Site.Master). ---- */
@@ -65,6 +65,9 @@
 #mj .bd-col b{font-size:14.5px;font-weight:800}#mj .bd-col[hidden]{display:none}
 #mj .bd-pas{display:flex;gap:6px;min-height:24px}#mj .bd-pas .bx-pas{font-style:normal}#mj .bd-pas .bx-pas:empty{display:none}
 #mj .bd-esp{flex:1;border-right:1px solid var(--filet)}
+#mj .bd-cli{cursor:default}#mj .bd-cli:hover b{color:inherit;text-decoration:none}
+#mj .bd-cli select{border:1px solid var(--bord);background:#fff;border-radius:10px;height:32px;padding:0 8px;font:inherit;font-size:14px;font-weight:700;color:var(--encre);max-width:240px}
+#mj .bd-cli select.actif{border-color:var(--marine);background:var(--choisi)}
 #mj .bd-msg{border-right:1px solid var(--filet)}
 #mj .bd-leg{padding-left:18px;display:flex;flex-direction:column;justify-content:center;gap:6px;color:var(--encre2);font-size:13px}
 #mj .bd-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:-1px}#mj .bd-leg i.r{background:#D7263D}#mj .bd-leg i.j{background:#F2B705}
@@ -128,8 +131,7 @@
 #mj .bx-dd select:focus{outline:none}
 #mj .bx-tete .rel-sel{margin-left:0;height:36px}
 #mj .bx-tete .mj-box-tot{margin-left:auto;font-size:24px;color:var(--encre)!important}
-#mj .bx-impr{border:1px solid var(--bord);background:#fff;border-radius:999px;height:42px;padding:0 14px;font-weight:700;font-size:14px;cursor:pointer;color:var(--encre)}
-#mj .bx-impr:hover,#mj .bx-pli:hover{border-color:var(--marine)}
+#mj .bx-pli:hover{border-color:var(--marine)}
 #mj .bx-pli{width:44px;height:44px;border-radius:50%;border:1px solid var(--bord);background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--encre)}
 #mj .bx-pli svg{width:18px;height:18px;transition:transform .15s}
 #mj .bx-pli[aria-expanded=false] svg{transform:rotate(180deg)}
@@ -445,6 +447,7 @@
     <nav class="mj-bandeau" aria-label="Ma journée">
       <div class="bd-titre"><h1>Ma journée</h1><p id="mj-date"></p></div>
       <a class="bd-col bd-agenda" href="wbfAgenda.aspx"><b>Agenda</b></a>
+      <label class="bd-col bd-cli"><b>Client</b><select id="bd-cli" aria-label="Filtrer par client"><option value="">Tous les clients</option></select></label>
       <button type="button" class="bd-col" data-bd="enc"><b>Encaissements</b><span class="bd-pas"><i class="bx-pas r" id="bd-r-enc"></i><i class="bx-pas j" id="bd-j-enc"></i></span></button>
       <button type="button" class="bd-col" data-bd="dec"><b>Décaissements</b><span class="bd-pas"><i class="bx-pas r" id="bd-r-dec"></i><i class="bx-pas j" id="bd-j-dec"></i></span></button>
       <button type="button" class="bd-col" data-bd="act"><b>Activités</b><span class="bd-pas"><i class="bx-pas r" id="bd-r-act"></i><i class="bx-pas j" id="bd-j-act"></i></span></button>
@@ -457,14 +460,13 @@
     <section class="mj-cm" id="cm" hidden></section>
     <%-- Trois boîtes : 1) encaissements à recevoir, 2) décaissements à payer, 3) le reste, dans l'ordre.
          (T565) Boîtes 1 et 2 : toutes les factures ouvertes (échéance dans 12 mois ou en retard), en tableau
-         regroupé (client, responsable, responsabilité), horizon d'échéance, total, Imprimer et repli. --%>
+         regroupé (client, responsable, responsabilité), horizon d'échéance, total et repli. --%>
     <section class="mj-file mj-box enc" id="box-enc" aria-labelledby="h-enc" hidden>
       <div class="bx-tete"><h2 id="h-enc">Encaissements à recevoir</h2><span class="bx-pas r" id="nr-enc" title="Échéance dans 2 jours ou moins, ou en retard"></span><span class="bx-pas j" id="nj-enc" title="Échéance de 3 à 7 jours"></span>
         <label class="bx-dd"><span>Regroupé par</span><select data-grp="enc" aria-label="Regroupé par"><option value="client">Client</option><option value="resp">Responsable</option><option value="qui">Responsabilité</option><option value="aucun">Aucun</option></select></label>
         <label class="bx-dd"><span>Échéance</span><select data-hor="enc" aria-label="Échéance"><option value="retard">En retard seulement</option><option value="1">1 mois</option><option value="3">3 mois</option><option value="6">6 mois</option><option value="12" selected>12 mois</option></select></label>
         <button type="button" class="btn-p rel-sel" id="rel-sel" hidden>Relancer la sélection</button>
         <span class="mj-box-tot" id="tot-enc"></span>
-        <button type="button" class="bx-impr" data-impr="enc" title="Imprimer">🖨 Imprimer</button>
         <button type="button" class="bx-pli" data-pli="enc" aria-expanded="true" aria-label="Replier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
       <div id="file-enc" class="bx-corps"></div>
     </section>
@@ -474,7 +476,6 @@
         <label class="bx-dd"><span>Échéance</span><select data-hor="dec" aria-label="Échéance"><option value="retard">En retard seulement</option><option value="1">1 mois</option><option value="3">3 mois</option><option value="6">6 mois</option><option value="12" selected>12 mois</option></select></label>
         <button type="button" class="btn-p rel-sel" id="rel-sel-dec" hidden>Envoyer la sélection</button>
         <span class="mj-box-tot" id="tot-dec"></span>
-        <button type="button" class="bx-impr" data-impr="dec" title="Imprimer">🖨 Imprimer</button>
         <button type="button" class="bx-pli" data-pli="dec" aria-expanded="true" aria-label="Replier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
       <div id="file-dec" class="bx-corps"></div>
     </section>
@@ -482,7 +483,6 @@
     <section class="mj-file mj-box act" id="box-act" aria-labelledby="h-file">
       <div class="bx-tete"><h2 id="h-file">Activités entre le comptable et son client</h2><span class="bx-pas r" id="nr-act" title="Échéance dans 2 jours ou moins, ou en retard"></span><span class="bx-pas j" id="nj-act" title="Échéance de 3 à 7 jours"></span>
         <span class="mj-box-tot" id="tot-act"></span>
-        <button type="button" class="bx-impr" data-impr="act" title="Imprimer">🖨 Imprimer</button>
         <button type="button" class="bx-pli" data-pli="act" aria-expanded="true" aria-label="Replier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
       <div class="bx-tete bx-tete2">
         <label class="bx-dd"><span>Regroupé par</span><select data-grp="act" aria-label="Regroupé par"><option value="qui">Responsabilité</option><option value="client">Client</option><option value="resp">Responsable</option><option value="type">Type</option><option value="aucun">Aucun</option></select></label>
@@ -571,7 +571,7 @@
   <div class="toast" id="toast" role="status" hidden><span id="toast-tx"></span><button type="button" id="toast-annuler">Annuler</button></div>
 </div>
 
-<script src="js/cabJournee-i18n.js?v=2026122902"></script>
+<script src="js/cabJournee-i18n.js?v=2026122903"></script>
 <script type="text/javascript">
 (function(){
 const MJ=document.getElementById('mj');
@@ -770,7 +770,7 @@ function visibles(sansBloc){return T.filter(t=>!t.fait&&(F.qui==='tous'||t.resp=
   (sansBloc||F.bloc==='tous'||A[t.a].bloc===F.bloc))}
 
 // (T565) Boîtes Encaissements / Décaissements : toutes les factures ouvertes (échéance dans
-// 12 mois ou en retard), en tableau regroupé ; horizon et regroupement au choix ; repli ; Imprimer.
+// 12 mois ou en retard), en tableau regroupé ; horizon et regroupement au choix ; repli.
 const BX={enc:{grp:'client',hor:'12',pli:false},dec:{grp:'client',hor:'12',pli:false}};
 try{BX.enc.pli=localStorage.getItem('mj.pli.enc')==='1';BX.dec.pli=localStorage.getItem('mj.pli.dec')==='1'}catch(e){}
 const HOR={retard:-1,'1':31,'3':92,'6':183,'12':366};
@@ -778,9 +778,12 @@ const quiLib=v=>tr(v==='cabinet'?'Cabinet':v==='moi+cabinet'?'Partagé':'Client'
 const relJ=j=>j<-1?tr('{0} jours de retard',-j):j===-1?tr('1 jour de retard'):j===0?tr("aujourd'hui"):j===1?tr('demain'):tr('dans {0} jours',j);
 const respLib=x=>P(x.resp)?P(x.resp).nom:(x.f.respNom||tr('Non assigné'));
 const OEIL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+// Filtre Client du bandeau : '' = tous ; sinon le nom du client (s'applique aux boîtes Encaissements, Décaissements, Activités et Activités de 60).
+let FCLI='';
+const okCli=n=>!FCLI||n===FCLI;
 function bxListe(k){
   const cli=k==='enc', o=BX[k], max=HOR[o.hor];
-  return T.filter(t=>!t.fait&&t.f&&!!t.f.client===cli&&(F.qui==='tous'||t.resp===F.qui)&&
+  return T.filter(t=>!t.fait&&t.f&&!!t.f.client===cli&&okCli(CLI[t.c]&&CLI[t.c].nom)&&(F.qui==='tous'||t.resp===F.qui)&&
     (F.tuile===''||(F.tuile==='urgent'&&t.j<=2)||(F.tuile==='semaine'&&t.j>2&&t.j<=7))&&
     (max<0?t.j<0:t.j<=max)).sort((a,b)=>a.j-b.j||(a.f.n||'').localeCompare(b.f.n||''));
 }
@@ -814,34 +817,6 @@ function bxRendre(k){
     gs.map(g=>(g.nom?`<tr class="bx-g"><td class="ck"><input type="checkbox" data-gsel="${ids(g.l)}" ${coche(g.l)?'checked':''} ${ids(g.l)?'':'disabled'} aria-label="${esc(tr('Tout cocher'))}"></td><td colspan="7">${esc(g.nom)}<small>${tr(g.l.length>1?'{0} factures':'{0} facture',g.l.length)}</small></td><td class="r">${argent(g.l.reduce((s,x)=>s+valeur(x),0))}</td><td colspan="4"></td></tr>`:'')+g.l.map(ligne).join('')).join('')+
     `</tbody></table>`;
 }
-// Imprimer une boîte : les factures affichées (filtres et regroupement en cours), toutes dépliées, sans cases ni boutons.
-function bxImprimer(k){
-  const cli=k==='enc', l=bxListe(k);
-  if(!l.length){showAppMessage(tr('Rien à imprimer : aucune facture avec ces filtres.'));return;}
-  const titre=tr(cli?'Encaissements à recevoir':'Décaissements à payer');
-  const hor=$(`[data-hor="${k}"]`), grp=$(`[data-grp="${k}"]`);
-  const sous=`${tr('Regroupé par')} ${grp.options[grp.selectedIndex].text} · ${tr('Échéance')} ${hor.options[hor.selectedIndex].text}`+(F.qui!=='tous'&&P(F.qui)?' · '+P(F.qui).nom:'');
-  const tot=l.reduce((s,x)=>s+valeur(x),0);
-  const th=`<tr><th></th><th>${tr(cli?'Payeur':'Bénéficiaire')}</th><th>${tr('Facture')}</th><th>${tr('Date de facture')}</th><th>${tr("Date d'échéance")}</th><th></th><th class="r">${tr('Montant')}</th><th>${tr('Responsabilité')}</th><th>${tr('Responsable')}</th><th>${tr(cli?'Relance':'Courriel')}</th></tr>`;
-  const ligne=x=>`<tr><td><i class="p ${coul(x.j)}"></i></td><td>${esc(x.f.tiers||'—')}</td><td class="no">${esc(x.f.n)}</td><td>${dateLib(x.f.d)}</td><td>${dateLib(x.f.e)}</td><td class="rl">${relJ(x.j)}</td><td class="r">${argent(valeur(x))}</td><td>${quiLib(x.f.qui)}</td><td>${esc(respLib(x))}</td><td>${x.f.rel?dateLib(x.f.rel):tr('Jamais')}</td></tr>`;
-  const corps=bxGroupes(k,l).map(g=>(g.nom?`<tr class="g"><td colspan="6">${esc(g.nom)} <small>${tr(g.l.length>1?'{0} factures':'{0} facture',g.l.length)}</small></td><td class="r">${argent(g.l.reduce((s,x)=>s+valeur(x),0))}</td><td colspan="3"></td></tr>`:'')+g.l.map(ligne).join('')).join('');
-  const w=window.open('','_blank');
-  if(!w){showAppMessage(tr('La fenêtre d’impression a été bloquée par le navigateur. Autorisez les fenêtres surgissantes pour ce site, puis réessayez.'));return;}
-  const html=`<!DOCTYPE html><html lang="${LG}"><head><meta charset="utf-8"><title>${esc(titre)}</title><style>
-body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#0E1F3D;margin:24px;font-size:12px}
-h1{font-size:20px;margin:0 0 4px}.sous{color:#44536E;margin:0 0 14px}
-table{width:100%;border-collapse:collapse}th{font-size:11px;color:#44536E;text-align:left;padding:5px 6px;border-bottom:1.5px solid #0E1F3D}
-td{padding:5px 6px;border-bottom:1px solid #E3E9F1;white-space:nowrap}.r{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
-tr.g td{font-weight:800;padding-top:10px;background:#F2F5F9}tr.g small{font-weight:600;color:#44536E}.no{font-family:Consolas,monospace}.rl{color:#44536E}
-i.p{display:inline-block;width:8px;height:8px;border-radius:50%;background:#0E1F3D}i.rouge{background:#D7263D}i.jaune{background:#F2B705}
-tfoot td{font-weight:800;font-size:13px;border-top:1.5px solid #0E1F3D;border-bottom:0}.pied{margin-top:16px;color:#6A7891;font-size:11px}
-@media print{body{margin:0}tr{page-break-inside:avoid}}</style></head><body>
-<h1>${esc(titre)}</h1><p class="sous">${esc(sous)} · ${tr(l.length>1?'{0} factures':'{0} facture',l.length)}</p>
-<table><thead>${th}</thead><tbody>${corps}</tbody><tfoot><tr><td colspan="6">${tr('Total')}</td><td class="r">${argent(tot)}</td><td colspan="3"></td></tr></tfoot></table>
-<p class="pied">${esc(tr('Imprimé le {0}',new Date().toLocaleString(LOC,{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})))}</p>
-<script>window.onload=function(){window.focus();window.print();}<\/script></body></html>`;
-  w.document.open(); w.document.write(html); w.document.close();
-}
 
 // (T567) « Activités entre le comptable et son client » : tableau (maquette) des activités
 // des dossiers (hors factures), échanges avec le client sous chaque activité, regroupement,
@@ -873,7 +848,7 @@ const actRel=a=>a.fait?'':a.j>=9999?tr('Sans échéance'):relJ(a.j);
 const hLib=s=>{const d=new Date(s);return LG==='fr'?d.getHours()+' h '+('0'+d.getMinutes()).slice(-2):d.toLocaleTimeString(LOC,{hour:'numeric',minute:'2-digit'})};
 function actListe(){
   const o=BX.act, max=HOR[o.hor];
-  return ACT.l.filter(a=>(F.qui==='tous'||a.resp===F.qui)&&(o.type==='tous'||a.bloc===o.type)&&
+  return ACT.l.filter(a=>okCli(a.cli)&&(F.qui==='tous'||a.resp===F.qui)&&(o.type==='tous'||a.bloc===o.type)&&
     (F.tuile===''||(!a.fait&&((F.tuile==='urgent'&&a.j<=2)||(F.tuile==='semaine'&&a.j>2&&a.j<=7))))&&
     (max<0?(!a.fait&&a.j<0):(a.fait||a.j<=max||a.j>=9999)))
     .sort((x,y)=>(x.fait-y.fait)||(x.j-y.j)||x.cli.localeCompare(y.cli));
@@ -907,34 +882,6 @@ function actRendre(){
       `<td class="ac-tx" title="${esc(e.tx)}">${esc(e.tx)}</td><td class="d">${dateLib(e.t.slice(0,10))}</td><td class="rl">${hLib(e.t)}</td><td colspan="4"></td></tr>`).join('');
   corps.innerHTML=`<table class="bx-t ac-tab"><thead><tr><th class="pt"></th><th>${tr('Client')}</th><th>${tr('Activité')}</th><th>${tr('Échéance')}</th><th></th><th>${tr('Statut')}</th><th>${tr('Responsabilité')}</th><th>${tr('Responsable')}</th><th class="ac">${tr('Action')}</th></tr></thead><tbody>`+
     actGroupes(l).map(g=>(g.nom?`<tr class="bx-g"><td colspan="9">${esc(g.nom)}<small>${tr(g.l.length>1?'{0} activités':'{0} activité',g.l.length)}</small></td></tr>`:'')+g.l.map(ligne).join('')).join('')+`</tbody></table>`;
-}
-// Imprimer les activités affichées (filtres et regroupement en cours), avec leurs échanges, sans boutons.
-function actImprimer(){
-  const l=actListe();
-  if(!l.length){showAppMessage(tr('Rien à imprimer : aucune activité avec ces filtres.'));return;}
-  const titre=tr('Activités entre le comptable et son client');
-  const sel=s=>{const e=$(s);return e.options[e.selectedIndex].text};
-  const sous=`${tr('Regroupé par')} ${sel('[data-grp="act"]')} · ${sel('#act-type')} · ${tr('Échéance')} ${sel('[data-hor="act"]')}`+(F.qui!=='tous'&&P(F.qui)?' · '+P(F.qui).nom:'');
-  const th=`<tr><th></th><th>${tr('Client')}</th><th>${tr('Activité')}</th><th>${tr('Échéance')}</th><th></th><th>${tr('Statut')}</th><th>${tr('Responsabilité')}</th><th>${tr('Responsable')}</th></tr>`;
-  const ligne=a=>`<tr class="a"><td><i class="p ${actCoul(a)}"></i></td><td><b>${esc(a.cli)}</b></td><td><b>${esc(a.titre)}</b>${a.hf?` <span class="hf">${tr('Hors forfait')}</span>`:''}</td><td>${a.ech?dateLib(a.ech):'—'}</td><td class="rl">${actRel(a)}</td><td>${esc(actStatut(a))}</td><td>${a.fait?'':quiLib(actQui(a))}</td><td>${a.fait?'':esc(actResp(a))}</td></tr>`+
-    a.e.map(e=>`<tr class="e"><td>↳</td><td>${tr(e.cli?'De':'À')} ${esc(e.cli?(e.par||a.clientNom||tr('Client')):(a.clientNom||tr('Client')))}</td><td colspan="2" class="tx">${esc(e.tx)}</td><td class="rl" colspan="4">${dateLib(e.t.slice(0,10))}, ${hLib(e.t)}</td></tr>`).join('');
-  const corps=actGroupes(l).map(g=>(g.nom?`<tr class="g"><td colspan="8">${esc(g.nom)} <small>${tr(g.l.length>1?'{0} activités':'{0} activité',g.l.length)}</small></td></tr>`:'')+g.l.map(ligne).join('')).join('');
-  const w=window.open('','_blank');
-  if(!w){showAppMessage(tr('La fenêtre d’impression a été bloquée par le navigateur. Autorisez les fenêtres surgissantes pour ce site, puis réessayez.'));return;}
-  const html=`<!DOCTYPE html><html lang="${LG}"><head><meta charset="utf-8"><title>${esc(titre)}</title><style>
-body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#0E1F3D;margin:24px;font-size:12px}
-h1{font-size:20px;margin:0 0 4px}.sous{color:#44536E;margin:0 0 14px}
-table{width:100%;border-collapse:collapse}th{font-size:11px;color:#44536E;text-align:left;padding:5px 6px;border-bottom:1.5px solid #0E1F3D}
-td{padding:5px 6px;vertical-align:top}tr.a td{border-top:1px solid #E3E9F1}tr.e td{color:#44536E;font-size:11px;padding-top:1px}tr.e td.tx{white-space:normal}
-.rl{color:#44536E;white-space:nowrap}tr.g td{font-weight:800;padding-top:10px;background:#F2F5F9;border-top:0}tr.g small{font-weight:600;color:#44536E}
-.hf{border:1px solid #0E1F3D;border-radius:9px;padding:0 6px;font-size:10px;font-weight:700}
-i.p{display:inline-block;width:8px;height:8px;border-radius:50%;background:#0E1F3D}i.rouge{background:#D7263D}i.jaune{background:#F2B705}i.bleu{background:#4A90D9}
-.pied{margin-top:16px;color:#6A7891;font-size:11px}@media print{body{margin:0}tr{page-break-inside:avoid}}</style></head><body>
-<h1>${esc(titre)}</h1><p class="sous">${esc(sous)} · ${tr(l.length>1?'{0} activités':'{0} activité',l.length)}</p>
-<table><thead>${th}</thead><tbody>${corps}</tbody></table>
-<p class="pied">${esc(tr('Imprimé le {0}',new Date().toLocaleString(LOC,{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})))}</p>
-<script>window.onload=function(){window.focus();window.print();}<\/script></body></html>`;
-  w.document.open(); w.document.write(html); w.document.close();
 }
 
 function actPoster(op,d){
@@ -1013,7 +960,7 @@ const a60Type=x=>TY60[x.ty]||(x.ty?x.ty.charAt(0).toUpperCase()+x.ty.slice(1):'A
 const a60Jours=x=>{const d=new Date(+x.t.slice(0,4),+x.t.slice(5,7)-1,+x.t.slice(8,10));return Math.round((new Date(AUJ.getFullYear(),AUJ.getMonth(),AUJ.getDate())-d)/864e5)};
 function a60Liste(){
   const h=BX.a60.hor, lim=h==='7'?7:Math.round(+h*30.44);
-  return A60.filter(x=>a60Jours(x)<=lim&&(BX.a60.type==='tous'||a60Type(x)===BX.a60.type));
+  return A60.filter(x=>okCli(x.cli)&&a60Jours(x)<=lim&&(BX.a60.type==='tous'||a60Type(x)===BX.a60.type));
 }
 function a60Groupes(l){
   const g=BX.a60.grp; if(g==='aucun') return [{nom:'',l}];
@@ -1041,6 +988,11 @@ function a60Rendre(){
 
 // Bandeau : recopie les pastilles de chaque boîte ; colonne masquée si sa boîte l'est.
 function bdRendre(){
+  const sc=$('#bd-cli');
+  if(sc){const noms=[...new Set([...T.filter(t=>t.f&&CLI[t.c]).map(t=>CLI[t.c].nom),...ACT.l.map(a=>a.cli),...(ACT.dos||[]).map(d=>d.nom),...A60.map(x=>x.cli)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,LOC));
+    if(FCLI&&!noms.includes(FCLI)) noms.push(FCLI);
+    sc.innerHTML=`<option value="">${tr('Tous les clients')}</option>`+noms.map(n=>`<option value="${esc(n)}" ${n===FCLI?'selected':''}>${esc(n)}</option>`).join('');
+    sc.classList.toggle('actif',!!FCLI);}
   [['enc','#nr-enc','#nj-enc','#box-enc'],['dec','#nr-dec','#nj-dec','#box-dec'],['act','#nr-act','#nj-act','#box-act'],['cm','#cm-nr','#cm-nj','#cm']].forEach(([k,r,j,b])=>{
     const col=MJ.querySelector(`[data-bd="${k}"]`), bx=$(b); if(!col) return;
     col.hidden=!bx||bx.hidden;
@@ -1302,7 +1254,6 @@ MJ.addEventListener('click',e=>{
   else if(b.dataset.pers&&P(U)&&P(U).patron){F.qui=F.qui===b.dataset.pers?'tous':b.dataset.pers;rendre()}
   else if(b.dataset.voir){ouverts[b.dataset.voir]=!ouverts[b.dataset.voir];rendre()}
   else if(b.dataset.oeil){const x=T.find(o=>o.id===+b.dataset.oeil); if(x&&x.lien) facOuvrir(x.lien,tr("Facture")+" "+x.f.n)}
-  else if(b.dataset.impr){b.dataset.impr==='act'?actImprimer():bxImprimer(b.dataset.impr)}
   else if(b.dataset.pli){const k=b.dataset.pli; BX[k].pli=!BX[k].pli; try{localStorage.setItem('mj.pli.'+k,BX[k].pli?'1':'0')}catch(e){} rendre()}
   else if(b.dataset.histo){histoOuvrir(+b.dataset.histo)}
   else if(b.dataset.relance){relancer(+b.dataset.relance,b)}
@@ -1316,6 +1267,7 @@ MJ.addEventListener('change',e=>{
   if(e.target.dataset.hor){BX[e.target.dataset.hor].hor=e.target.value;rendre();return}
   if(e.target.id==='act-type'){BX.act.type=e.target.value;rendre();return}
   if(e.target.id==='a60-type'){BX.a60.type=e.target.value;rendre();return}
+  if(e.target.id==='bd-cli'){FCLI=e.target.value;rendre();return}
   if(e.target.id==='f-qui'){U=e.target.value;F.qui=P(U).patron?'tous':U;F.tuile='';F.bloc='tous';rendre()}
   else if(e.target.dataset.resp){const t=T.find(x=>x.id==e.target.dataset.resp);t.resp=e.target.value;rendre();toast(tr('{0} : confiée à {1}.',A[t.a].t,P(t.resp).nom));dernier=null}
 });
@@ -1325,5 +1277,5 @@ rendre();
 </asp:PlaceHolder>
 <%-- (T566) Messages internes : aussi sur l'accueil vide (la boîte #cm y est écrite par le serveur) --%>
 <script>window.CM_LANG='<asp:Literal ID="litLangCm" runat="server" />';</script>
-<script src="js/cabMessages.js?v=2026122403"></script>
+<script src="js/cabMessages.js?v=2026122901"></script>
 </asp:Content>
