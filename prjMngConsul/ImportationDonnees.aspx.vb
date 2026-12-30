@@ -344,6 +344,7 @@ Public Class ImportationDonnees
                 Case "vider" : ToutOublier() : res = New With {.ok = True}
                 Case "controle" : res = Controle()
                 Case "comptes" : res = ControleComptes()
+                Case "rapportsQbo" : res = RapportsQbo()
                 Case "approuver" : res = ApprouverControle()
                 Case "desapprouver" : AnnulerApprobation() : res = New With {.ok = True}
                 Case Else : res = New With {.ok = False, .erreur = T("Action inconnue.", "Unknown action.", "Acción desconocida.")}
@@ -2210,6 +2211,35 @@ Public Class ImportationDonnees
                          .culture = If(CurrentLang = "en", "en-CA", "fr-CA")}
     End Function
 
+    ''' <summary>
+    ''' Le bilan et l'état des résultats tels que la source les a produits, gardés à
+    ''' l'extraction dans staging.RapportImport / RapportImportLigne (s0811, lecture seule).
+    ''' </summary>
+    Private Function RapportsQbo() As Object
+        Dim ds As DataSet = Lire("s0811GetRapportImport")
+        Dim tEnt As DataTable = Table(ds, 0), tLig As DataTable = Table(ds, 1)
+        Dim rapports As New List(Of Object)
+        If tEnt IsNot Nothing Then
+            For Each r As DataRow In tEnt.Rows
+                Dim id As Integer = Ent(r, "Id")
+                Dim lignes As New List(Of Object)
+                If tLig IsNot Nothing Then
+                    For Each l As DataRow In tLig.Select("RapportId = " & id, "Ordre")
+                        lignes.Add(New With {.s = Txt(l, "Section"), .niv = Ent(l, "Niveau"), .lib = Txt(l, "Libelle"),
+                                             .mt = If(IsDBNull(l("Montant")), "", Montant(Dec(l, "Montant"))),
+                                             .tot = Not IsDBNull(l("EstTotal")) AndAlso CBool(l("EstTotal"))})
+                    Next
+                End If
+                rapports.Add(New With {.genre = Txt(r, "Genre"),
+                                       .debut = If(IsDBNull(r("DateDebut")), "", CDate(r("DateDebut")).ToString("yyyy-MM-dd")),
+                                       .fin = If(IsDBNull(r("DateFin")), "", CDate(r("DateFin")).ToString("yyyy-MM-dd")),
+                                       .le = If(IsDBNull(r("Created")), "", CDate(r("Created")).ToString("yyyy-MM-dd HH:mm")),
+                                       .lignes = lignes})
+            Next
+        End If
+        Return New With {.ok = True, .logiciel = NomSource().Split(","c)(0), .rapports = rapports}
+    End Function
+
     Private Function Controle() As Object
         Dim verifs As New List(Of Object)
         Dim ecartsBal As New List(Of Object), pieces As New List(Of Object), planBal As New List(Of Object)
@@ -2975,6 +3005,14 @@ Public Class ImportationDonnees
             .ctlNature = T("Nature", "Type", "Naturaleza"),
             .c12Titre = T("Contrôle", "Review", "Control"),
             .c12Src = T("La source face à 60secondes", "The source against 60secondes", "El origen frente a 60secondes"),
+            .qboLien = T("Voir le bilan et l'état des résultats de {0}", "See the {0} balance sheet and income statement", "Ver el balance y el estado de resultados de {0}"),
+            .qboTitre = T("{0} : bilan et état des résultats importés", "{0}: imported balance sheet and income statement", "{0}: balance y estado de resultados importados"),
+            .qboSous = T("Les rapports tels que la source les a produits, du {0} au {1} (extraits le {2}).", "The reports as the source produced them, from {0} to {1} (extracted on {2}).", "Los informes tal como el origen los produjo, del {0} al {1} (extraídos el {2})."),
+            .qboBilan = T("Bilan", "Balance sheet", "Balance general"),
+            .qboResultats = T("État des résultats", "Income statement", "Estado de resultados"),
+            .qboAucun = T("Aucun rapport importé : refaites l'extraction de la source.", "No report imported: run the source extraction again.", "Ningún informe importado: vuelva a hacer la extracción del origen."),
+            .qboAucunGenre = T("Ce rapport n'a pas été importé.", "This report was not imported.", "Este informe no fue importado."),
+            .qboNote = T("Lecture seule : ce sont les chiffres de la source, pas ceux de 60secondes.", "Read-only: these are the source's figures, not 60secondes'.", "Solo lectura: son las cifras del origen, no las de 60secondes."),
             .c12Voir = T("Voir le contrôle", "See the review", "Ver el control"),
             .voirDonnees = T("Voir les données importées", "See the imported data", "Ver los datos importados"),
             .filtrer = T("Filtrer la liste…", "Filter the list…", "Filtrar la lista…"),
