@@ -41,7 +41,7 @@ Public Class wbfCabJournee
 
         ' Actions réelles « Faire » / « Annuler » : POST léger, réponse JSON.
         If String.Equals(Request.HttpMethod, "POST", StringComparison.OrdinalIgnoreCase) Then
-            Dim op As String = Convert.ToString(Request.Form("op"))
+            Dim op As String = If(Request.Form("op"), "")
             If op = "done" OrElse op = "undo" Then
                 TraiterStatut(op) : Return
             End If
@@ -77,7 +77,7 @@ Public Class wbfCabJournee
     Private Sub TraiterStatut(op As String)
         Dim statut As String = If(op = "undo", "afaire", "fait")
         Dim n As Integer = 0
-        For Each raw As String In Convert.ToString(Request.Form("ids")).Split(","c)
+        For Each raw As String In If(Request.Form("ids"), "").Split(","c)
             Dim id As Integer
             If Integer.TryParse(raw.Trim(), id) Then
                 Try
@@ -634,7 +634,7 @@ Public Class wbfCabJournee
                     If Not Guid.TryParse(Convert.ToString(Request.Form("g")), g) Then Throw New ArgumentException("g")
                     p.Add(New SqlParameter("@CompanyGUID", g))
                     p.Add(New SqlParameter("@Titre", SqlDbType.NVarChar, 200) With {.Value = Left(Convert.ToString(Request.Form("titre")), 200)})
-                    Dim desc As String = Convert.ToString(Request.Form("desc")).Trim()
+                    Dim desc As String = If(Request.Form("desc"), "").Trim()
                     p.Add(New SqlParameter("@Description", SqlDbType.NVarChar, -1) With {.Value = If(desc = "", CObj(DBNull.Value), desc)})
                     Dim resp As Guid
                     p.Add(New SqlParameter("@AssignedUserGUID", SqlDbType.UniqueIdentifier) With {.Value = If(Guid.TryParse(Convert.ToString(Request.Form("resp")), resp), CObj(resp), DBNull.Value)})
