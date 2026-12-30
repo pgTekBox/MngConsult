@@ -345,6 +345,7 @@ Public Class ImportationDonnees
                 Case "controle" : res = Controle()
                 Case "comptes" : res = ControleComptes()
                 Case "rapportsQbo" : res = RapportsQbo()
+                Case "pieceSource" : res = PieceSource(If(Request.Form("id"), ""))
                 Case "detailPlan" : res = DetailSoldePlan(If(Request.Form("g"), ""), If(Request.Form("d"), ""))
                 Case "approuver" : res = ApprouverControle()
                 Case "desapprouver" : AnnulerApprobation() : res = New With {.ok = True}
@@ -1890,7 +1891,7 @@ Public Class ImportationDonnees
                     note = T("Compte 60secondes : ", "60secondes account: ", "Cuenta 60secondes: ")
                 End If
                 lignes.Add(New With {.g = g, .e = Txt(r, "Element").Trim(), .d = Txt(r, "Detail").Trim(), .j = jour, .m = m,
-                                     .et = e(0), .c = e(1), .n = note, .nl = nl, .u = url})
+                                     .et = e(0), .c = e(1), .n = note, .nl = nl, .u = url, .sid = If(tb.Columns.Contains("SrcId") AndAlso Not IsDBNull(r("SrcId")), CInt(r("SrcId")), 0)})
             Next
         End If
         Dim sommaire As New List(Of Object)
@@ -2210,6 +2211,75 @@ Public Class ImportationDonnees
         End If
         Return New With {.ok = True, .dateFin = dFin.ToString("yyyy-MM-dd"), .logiciel = NomSource().Split(","c)(0), .comptes = comptes,
                          .culture = If(CurrentLang = "en", "en-CA", "fr-CA")}
+    End Function
+
+    ''' <summary>
+    ''' (T571) Une pièce telle que la source l'a donnée : l'entête et les lignes lues
+    ''' (staging) et la réponse brute de la source (s1193, lecture seule).
+    ''' </summary>
+    Private Function PieceSource(idTexte As String) As Object
+        Dim id As Integer
+        If Not Integer.TryParse(idTexte, id) OrElse id <= 0 Then Return New With {.ok = False, .erreur = T("Pièce inconnue.", "Unknown document.", "Documento desconocido.")}
+        Dim ds As DataSet = Lire("s1193GetPieceImportSource", New SqlClient.SqlParameter("@Id", id))
+        Dim h As DataRow = Rang0(Table(ds, 0))
+        If h Is Nothing Then Return New With {.ok = False, .erreur = T("Pièce introuvable dans les données importées.", "Document not found in the imported data.", "Documento no encontrado en los datos importados.")}
+        Dim jour = Function(col As String) As String
+                       Return If(IsDBNull(h(col)), "", CDate(h(col)).ToString("yyyy-MM-dd"))
+                   End Function
+        Dim mt = Function(col As String) As String
+                     Return If(IsDBNull(h(col)), "", Montant(Dec(h, col)))
+                 End Function
+        Dim brut As String = "", ressource As String = "", typeSrc As String = ""
+        Dim rj As DataRow = Rang0(Table(ds, 2))
+        If rj IsNot Nothing Then
+            ressource = Txt(rj, "Ressource")
+            brut = Txt(rj, "Json")
+            Try
+                Dim tok As Newtonsoft.Json.Linq.JToken = Newtonsoft.Json.Linq.JToken.Parse(brut)
+                If tok.Type = Newtonsoft.Json.Linq.JTokenType.Object AndAlso tok("type") IsNot Nothing Then typeSrc = tok("type").ToString()
+                brut = tok.ToString(Newtonsoft.Json.Formatting.Indented)
+            Catch
+            End Try
+        End If
+        Dim champs As New List(Of Object)
+        Dim ajouter = Sub(t As String, v As String)
+                          If v <> "" Then champs.Add(New With {.t = t, .v = v})
+                      End Sub
+        ajouter(T("Type de pièce", "Document type", "Tipo de documento"), NomTypePiece(Ent(h, "DocumentTypeId")))
+        ajouter(T("Type dans la source", "Type in the source", "Tipo en el origen"), typeSrc)
+        ajouter(T("Identifiant dans la source", "Source identifier", "Identificador en el origen"), Txt(h, "ExterneId"))
+        ajouter(T("Numéro", "Number", "Número"), Txt(h, "Numero"))
+        ajouter(T("Date", "Date", "Fecha"), jour("DateDocument"))
+        ajouter(T("Échéance", "Due date", "Vencimiento"), jour("DateEcheance"))
+        ajouter(T("Client ou fournisseur", "Customer or supplier", "Cliente o proveedor"), Txt(h, "TiersNom"))
+        ajouter(T("Devise", "Currency", "Moneda"), Txt(h, "Devise"))
+        ajouter(T("Sous-total", "Subtotal", "Subtotal"), mt("SousTotal"))
+        ajouter("TPS", mt("TPS"))
+        ajouter("TVQ", mt("TVQ"))
+        ajouter(T("Total des taxes", "Total taxes", "Total de impuestos"), mt("TotalTaxes"))
+        ajouter(T("Total", "Total", "Total"), mt("Total"))
+        ajouter(T("Solde ouvert", "Open balance", "Saldo abierto"), mt("Solde"))
+        ajouter(T("Statut dans la source", "Status in the source", "Estado en el origen"), Txt(h, "StatutSource"))
+        ajouter(T("Statut de la préparation", "Preparation status", "Estado de la preparación"), Txt(h, "Statut"))
+        ajouter(T("Anomalie", "Anomaly", "Anomalía"), Txt(h, "Anomalie"))
+        Dim lignes As New List(Of Object)
+        Dim tl As DataTable = Table(ds, 1)
+        If tl IsNot Nothing Then
+            For Each l As DataRow In tl.Rows
+                Dim cpt As String = Txt(l, "CompteNom")
+                If Txt(l, "CompteSource") <> "" Then cpt = Txt(l, "CompteSource") & " — " & cpt
+                lignes.Add(New With {.no = Ent(l, "LigneNo"), .desc = If(Txt(l, "ProduitNom") <> "", Txt(l, "ProduitNom") & " · ", "") & Txt(l, "Description"),
+                                     .qte = If(IsDBNull(l("Quantite")), "", Dec(l, "Quantite").ToString("0.##", CultureInfo.InvariantCulture)),
+                                     .mt = If(IsDBNull(l("Montant")), "", Montant(Dec(l, "Montant"))),
+                                     .tx = Txt(l, "TaxeCode"), .tps = If(IsDBNull(l("TPS")), "", Montant(Dec(l, "TPS"))), .tvq = If(IsDBNull(l("TVQ")), "", Montant(Dec(l, "TVQ"))),
+                                     .cpt = cpt, .c60 = Txt(l, "CompteCible")})
+            Next
+        End If
+        Dim docId As Integer = Ent(h, "DocumentId")
+        Dim url As String = ""
+        If docId > 0 Then url = If(Ent(h, "DocumentTypeId") = 1 OrElse Ent(h, "DocumentTypeId") = 3, "wbfInvoiceEdit.aspx?Id=", "wbfSupplierInvoinceEdit.aspx?Id=") & docId
+        Return New With {.ok = True, .logiciel = NomSource().Split(","c)(0), .champs = champs, .lignes = lignes, .brut = brut, .ressource = ressource,
+                         .url = url, .titre = If(Txt(h, "Numero") <> "", Txt(h, "Numero"), Txt(h, "TiersNom"))}
     End Function
 
     ''' <summary>
@@ -3037,6 +3107,19 @@ Public Class ImportationDonnees
             .ctlNature = T("Nature", "Type", "Naturaleza"),
             .c12Titre = T("Contrôle", "Review", "Control"),
             .c12Src = T("La source face à 60secondes", "The source against 60secondes", "El origen frente a 60secondes"),
+            .psVoir = T("Voir dans {0}", "See in {0}", "Ver en {0}"),
+            .psTitre = T("{0} : la pièce importée", "{0}: the imported document", "{0}: el documento importado"),
+            .psSous = T("{0} — telle que lue à l'extraction. Lecture seule.", "{0} — as read at extraction. Read-only.", "{0} — tal como se leyó en la extracción. Solo lectura."),
+            .psLignes = T("Lignes", "Lines", "Líneas"),
+            .psDesc = T("Description", "Description", "Descripción"),
+            .psQte = T("Qté", "Qty", "Cant."),
+            .psMontant = T("Montant", "Amount", "Importe"),
+            .psCodeTaxe = T("Code de taxe", "Tax code", "Código de impuesto"),
+            .psCompte = T("Compte dans la source", "Account in the source", "Cuenta en el origen"),
+            .psCompte60 = T("Compte 60secondes", "60secondes account", "Cuenta 60secondes"),
+            .psBrut = T("Réponse brute de la source ({0})", "Raw source response ({0})", "Respuesta bruta del origen ({0})"),
+            .psSansBrut = T("La réponse brute de la source n'est plus disponible pour cette pièce.", "The raw source response is no longer available for this document.", "La respuesta bruta del origen ya no está disponible para este documento."),
+            .psOuvrir60 = T("Ouvrir dans 60secondes", "Open in 60secondes", "Abrir en 60secondes"),
             .pdTaxes = T("Taxes", "Taxes", "Impuestos"),
             .pdTxSous = T("Les pièces de {0} datées après le {1} qui portent des taxes : le solde au plan comptable les compte, la balance de vérification non.", "The {0} documents dated after {1} that carry taxes: the chart of accounts balance counts them, the trial balance does not.", "Los documentos de {0} con fecha posterior al {1} que llevan impuestos: el saldo en el plan contable los cuenta, la balanza no."),
             .pdTxSom = T("Taxes des pièces datées après le {0}", "Taxes of documents dated after {0}", "Impuestos de documentos con fecha posterior al {0}"),

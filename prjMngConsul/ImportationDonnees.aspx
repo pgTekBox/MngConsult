@@ -312,6 +312,14 @@
 #imp2 .ctl-tab tfoot th.n{text-align:right;white-space:nowrap;padding-right:27px}
 #imp2 .ctl-tab tfoot th.e{color:var(--bad)}
 #imp2 .ctl-tab{margin:0}
+#imp2 .lienSrc{display:block;margin-top:3px;padding:0;border:0;background:none;color:#1B4F9C;font:inherit;font-size:.74rem;font-weight:800;text-decoration:underline;cursor:pointer}
+#imp2 .ps-champs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 18px;margin:0 0 14px}
+#imp2 .ps-champs dt{font-size:.72rem;color:var(--muted,#5B6B85);font-weight:700}
+#imp2 .ps-champs dd{margin:0;font-weight:800;word-break:break-word}
+#imp2 .ps-h{margin:6px 0;font-size:.92rem}
+#imp2 .ps-brut{margin-top:14px}
+#imp2 .ps-brut summary{cursor:pointer;font-weight:800;color:#1B4F9C}
+#imp2 .ps-brut pre{max-height:340px;overflow:auto;background:#0E1F3D;color:#E6EDF7;padding:10px 12px;border-radius:8px;font-size:.74rem;white-space:pre-wrap}
 #imp2 .ctl-lienMt{padding:0;border:0;background:none;color:#1B4F9C;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
 #imp2 .ctl-tab tbody.pd-som th{background:var(--soft);text-align:left;padding:6px 8px;font-weight:800;position:static}
 #imp2 .ctl-tab tbody.pd-som th.n{text-align:right;white-space:nowrap}
@@ -1529,7 +1537,8 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       var lignes = (j.lignes || []).map(function (d) {
         var lienDoc = function (t) { return '<a class="lienCat" href="' + esc(d.u) + '" target="_blank" rel="noopener">' + esc(t) + '</a>'; };
         return '<tr>' + (j.avecGroupe ? '<td>' + (d.u ? lienDoc(d.g) : esc(d.g)) + '</td>' : '') +
-          '<td><b>' + (d.u && !j.avecGroupe && !d.nl ? lienDoc(d.e) : esc(d.e)) + '</b>' + (d.d ? '<span class="g">' + esc(d.d) + '</span>' : '') + '</td>' +
+          '<td><b>' + (d.u && !j.avecGroupe && !d.nl ? lienDoc(d.e) : esc(d.e)) + '</b>' + (d.d ? '<span class="g">' + esc(d.d) + '</span>' : '') +
+          (d.sid ? '<button type="button" class="lienSrc" data-sid="' + d.sid + '">' + esc(f(L.psVoir, { 0: NOMSRC_QBO() })) + '</button>' : '') + '</td>' +
           (j.avecDate ? '<td>' + esc(d.j) + '</td>' : '') + (j.avecMontant ? '<td class="m">' + esc(d.m) + '</td>' : '') +
           '<td><span class="et ' + esc(d.c) + '">' + esc(d.et) + '</span>' + (d.n ? '<div class="f">' + esc(d.n) + (d.nl ? (d.u ? lienDoc(d.nl) : esc(d.nl)) : '') + '</div>' : '') + '</td></tr>';
       }).join('');
@@ -1545,7 +1554,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
         '</div><div class="pied"><button type="button" class="btn ghost imprimerDon"' + (lignes ? '' : ' disabled') + '>' + esc(j.imprimer) + '</button>' +
         '<button type="button" class="btn fermerAide">' + esc(j.fermer) + '</button></div></div>';
       var fermer = function () { document.removeEventListener('keydown', clavier, true); v.remove(); if (retour) retour.focus(); };
-      var clavier = function (e) { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } };
+      var clavier = function (e) { if (e.key === 'Escape') { var tous = document.querySelectorAll('#imp2 .fenCtl'); if (tous[tous.length - 1] !== v) return; e.stopPropagation(); fermer(); } };
       v.querySelector('.x').addEventListener('click', fermer);
       v.querySelector('.fermerAide').addEventListener('click', fermer);
       // Un clic à côté ne ferme pas la liste : seuls ✕, Échap et « Fermer » la ferment.
@@ -1555,6 +1564,10 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
         Array.prototype.forEach.call(v.querySelectorAll('.ncTab tbody tr'), function (tr) { tr.style.display = !q || tr.textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none'; });
       });
       v.querySelector('.imprimerDon').addEventListener('click', function () { imprimerDonnees(v, j, titre); });
+      v.querySelector('.corps').addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('.lienSrc');
+        if (b) ouvrirPieceSource(+b.getAttribute('data-sid'), b);
+      });
       document.addEventListener('keydown', clavier, true);
       $('imp2').appendChild(v);
       v.querySelector('.fermerAide').focus();
@@ -1575,7 +1588,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '.et{font-weight:800;white-space:nowrap}.et.ok{color:#1E7B45}.et.act{color:#7a5c00}.et.bad{color:#B42318}.f{color:#24324D;font-size:10.5px}' +
       'a{color:inherit;text-decoration:none}thead{display:table-header-group}tr{page-break-inside:avoid}</style></head><body>' +
       '<h1>' + esc(j.titre + ' — ' + titre) + '</h1><p class="s">' + esc(j.sous) + ' · ' + esc(j.imprimeLe) + '</p>' +
-      '<div class="r">' + v.querySelector('.donRes').innerHTML + '</div>' + tab.outerHTML + '</body></html>');
+      '<div class="r">' + v.querySelector('.donRes').innerHTML + '</div>' + tab.outerHTML.replace(/<button[^>]*class="lienSrc"[^>]*>[\s\S]*?<\/button>/g, '') + '</body></html>');
     w.document.close();
     w.focus();
     setTimeout(function () { w.print(); }, 300);
@@ -1897,6 +1910,29 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
             '</td><td class="n" title="' + esc(L.pdTotal) + ' : ' + esc(p.total) + '">' + esc(p.solde) + '</td></tr>';
         }).join('') + '</tbody><tbody class="pd-som">' + somme +
         '</tbody></table></div><p class="ctl-note">' + esc(tx ? L.pdTxNote : L.pdNote) + '</p>';
+    }).catch(function () { corps.innerHTML = '<p class="ctl-charge">' + esc(L.ctlErreur) + '</p>'; });
+  }
+
+  /* (T571) Une pièce telle que la source l'a donnée (op=pieceSource, s1193) : l'entête
+     et les lignes lues, et la réponse brute de la source. Lecture seule. */
+  function ouvrirPieceSource(id, retour) {
+    var v = fenControle('', 'large', '≡', f(L.psTitre, { 0: NOMSRC_QBO() }), L.donChargement, '<p class="ctl-charge">' + esc(L.donChargement) + '</p>', '', retour);
+    var corps = v.querySelector('.corps');
+    poster('pieceSource', { id: id }).then(function (j) {
+      if (!j || !j.ok) { corps.innerHTML = '<p class="ctl-charge">' + esc((j && j.erreur) || L.ctlErreur) + '</p>'; return; }
+      v.querySelector('h2').textContent = f(L.psTitre, { 0: j.logiciel || NOMSRC_QBO() });
+      v.querySelector('.st').textContent = f(L.psSous, { 0: j.titre });
+      var g = v.querySelector('.pied .gauche');
+      if (g && j.url) g.innerHTML = '<a class="btn ghost" href="' + esc(j.url) + '" target="_blank" rel="noopener">' + esc(L.psOuvrir60) + ' ↗</a>';
+      corps.innerHTML = '<dl class="ps-champs">' + (j.champs || []).map(function (c) { return '<div><dt>' + esc(c.t) + '</dt><dd>' + esc(c.v) + '</dd></div>'; }).join('') + '</dl>' +
+        ((j.lignes || []).length ? '<h3 class="ps-h">' + esc(L.psLignes) + '</h3><div class="ctl-tab"><table><thead><tr><th>#</th><th>' + esc(L.psDesc) + '</th><th class="n">' + esc(L.psQte) +
+          '</th><th class="n">' + esc(L.psMontant) + '</th><th>' + esc(L.psCodeTaxe) + '</th><th class="n">TPS</th><th class="n">TVQ</th><th>' + esc(L.psCompte) + '</th><th>' + esc(L.psCompte60) + '</th></tr></thead><tbody>' +
+          j.lignes.map(function (l) {
+            return '<tr><td>' + esc(l.no) + '</td><td>' + esc(l.desc) + '</td><td class="n">' + esc(l.qte) + '</td><td class="n">' + esc(l.mt) + '</td><td>' + esc(l.tx) +
+              '</td><td class="n">' + esc(l.tps) + '</td><td class="n">' + esc(l.tvq) + '</td><td>' + esc(l.cpt) + '</td><td>' + esc(l.c60) + '</td></tr>';
+          }).join('') + '</tbody></table></div>' : '') +
+        (j.brut ? '<details class="ps-brut"><summary>' + esc(f(L.psBrut, { 0: j.ressource })) + '</summary><pre>' + esc(j.brut) + '</pre></details>'
+                : '<p class="ctl-note">' + esc(L.psSansBrut) + '</p>');
     }).catch(function () { corps.innerHTML = '<p class="ctl-charge">' + esc(L.ctlErreur) + '</p>'; });
   }
 
