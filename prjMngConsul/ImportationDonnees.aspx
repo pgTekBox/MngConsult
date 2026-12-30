@@ -1871,25 +1871,32 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     var corps = v.querySelector('.corps');
     poster('detailPlan', { g: r.det, d: r.dfin }).then(function (j) {
       if (!j || !j.ok) { corps.innerHTML = '<p class="ctl-charge">' + esc((j && j.erreur) || L.ctlErreur) + '</p>'; return; }
-      v.querySelector('.st').textContent = f(L.pdSous, { 0: j.logiciel || L.ctlSource, 1: j.dateFin });
-      if (!(j.pieces || []).length) { corps.innerHTML = '<p class="ctl-charge">' + esc(L.pdAucune) + '</p>'; return; }
+      var tx = j.genre === 'TX';
+      v.querySelector('.st').textContent = f(tx ? L.pdTxSous : L.pdSous, { 0: j.logiciel || L.ctlSource, 1: j.dateFin });
       var m = function (n) { return fmtMontant(n, j.culture); };
-      var resteP = (r.vs || 0) - j.vTot, resteB = (r.v60 || 0) - j.vAvant;
       var lgn = function (t, mt, cls) { return '<tr class="' + (cls || '') + '"><th colspan="5">' + esc(t) + '</th><th class="n">' + esc(mt) + '</th></tr>'; };
+      if (!(j.pieces || []).length) { corps.innerHTML = '<p class="ctl-charge">' + esc(tx ? f(L.pdTxAucune, { 0: j.dateFin }) : L.pdAucune) + '</p>'; return; }
+      var resteP = (r.vs || 0) - j.vTot, resteB = (r.v60 || 0) - j.vAvant;
+      // Taxes : balance + taxes des pièces après la fin de la balance = solde au plan.
+      var resteTx = (r.vs || 0) - ((r.v60 || 0) + j.vTot);
+      var somme = tx
+        ? lgn(f(L.pdTxSom, { 0: j.dateFin }), j.tot) + lgn(L.pdBal, r.soixante || m(0)) +
+          lgn(f(L.pdTxBalPlus, { 0: j.dateFin }), m((r.v60 || 0) + j.vTot)) + lgn(L.pdPlan, r.source) +
+          (Math.abs(resteTx) >= 0.005 ? lgn(L.pdResteP, m(resteTx), 'e') : '')
+        : lgn(L.pdSomPieces, j.tot) +
+          (j.nbApres ? lgn(f(L.pdSomApres, { 0: j.nbApres, 1: j.dateFin }), m(-j.vApres)) : '') +
+          lgn(f(L.pdSomAvant, { 0: j.dateFin }), j.avant) +
+          lgn(L.pdPlan, r.source) + lgn(L.pdBal, r.soixante || m(0)) +
+          (Math.abs(resteP) >= 0.005 ? lgn(L.pdResteP, m(resteP), 'e') : '') +
+          (Math.abs(resteB) >= 0.005 ? lgn(L.pdResteB, m(resteB), 'e') : '');
       corps.innerHTML = '<div class="ctl-tab"><table><thead><tr><th>' + esc(L.ctlType) + '</th><th>' + esc(L.ctlNumero) + '</th><th>' + esc(L.ctlDate) + '</th><th>' + esc(L.pdEcheance) +
-        '</th><th>' + esc(L.ctlTiers) + '</th><th class="n">' + esc(L.pdSolde) + '</th></tr></thead><tbody>' +
+        '</th><th>' + esc(L.ctlTiers) + '</th><th class="n">' + esc(tx ? L.pdTaxes : L.pdSolde) + '</th></tr></thead><tbody>' +
         j.pieces.map(function (p) {
           return '<tr class="' + (p.apres ? 'avec-ecart' : '') + '"><td>' + esc(p.type) + '</td><td>' + esc(p.no) + '</td><td>' + esc(p.dt) +
             (p.apres ? ' <span class="ctl-tag">' + esc(f(L.pdApres, { 0: j.dateFin })) + '</span>' : '') + '</td><td>' + esc(p.ech) + '</td><td>' + esc(p.tiers) +
             '</td><td class="n" title="' + esc(L.pdTotal) + ' : ' + esc(p.total) + '">' + esc(p.solde) + '</td></tr>';
-        }).join('') + '</tbody><tbody class="pd-som">' +
-        lgn(L.pdSomPieces, j.tot) +
-        (j.nbApres ? lgn(f(L.pdSomApres, { 0: j.nbApres, 1: j.dateFin }), m(-j.vApres)) : '') +
-        lgn(f(L.pdSomAvant, { 0: j.dateFin }), j.avant) +
-        lgn(L.pdPlan, r.source) + lgn(L.pdBal, r.soixante || m(0)) +
-        (Math.abs(resteP) >= 0.005 ? lgn(L.pdResteP, m(resteP), 'e') : '') +
-        (Math.abs(resteB) >= 0.005 ? lgn(L.pdResteB, m(resteB), 'e') : '') +
-        '</tbody></table></div><p class="ctl-note">' + esc(L.pdNote) + '</p>';
+        }).join('') + '</tbody><tbody class="pd-som">' + somme +
+        '</tbody></table></div><p class="ctl-note">' + esc(tx ? L.pdTxNote : L.pdNote) + '</p>';
     }).catch(function () { corps.innerHTML = '<p class="ctl-charge">' + esc(L.ctlErreur) + '</p>'; });
   }
 

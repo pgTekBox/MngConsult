@@ -2219,7 +2219,7 @@ Public Class ImportationDonnees
     ''' </summary>
     Private Function DetailSoldePlan(g As String, d As String) As Object
         g = g.ToUpperInvariant()
-        If g <> "CC" AndAlso g <> "CF" Then Return New With {.ok = False, .erreur = T("Compte inconnu.", "Unknown account.", "Cuenta desconocida.")}
+        If g <> "CC" AndAlso g <> "CF" AndAlso g <> "TX" Then Return New With {.ok = False, .erreur = T("Compte inconnu.", "Unknown account.", "Cuenta desconocida.")}
         Dim dFin As Date
         If Not Date.TryParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, dFin) Then dFin = Date.Today
         Dim tDoc As DataTable = Table(Lire("s1192GetDetailSoldePlan", New SqlClient.SqlParameter("@Genre", g), New SqlClient.SqlParameter("@DateFin", dFin)), 0)
@@ -2236,7 +2236,7 @@ Public Class ImportationDonnees
                                      .tiers = Txt(r, "TiersNom"), .total = Montant(Dec(r, "Total")), .solde = Montant(sg), .apres = apres})
             Next
         End If
-        Return New With {.ok = True, .logiciel = NomSource().Split(","c)(0), .dateFin = dFin.ToString("yyyy-MM-dd"), .pieces = pieces,
+        Return New With {.ok = True, .logiciel = NomSource().Split(","c)(0), .dateFin = dFin.ToString("yyyy-MM-dd"), .pieces = pieces, .genre = g,
                          .vTot = tot, .tot = Montant(tot), .nbApres = nbApres, .vApres = totApres, .totApres = Montant(totApres),
                          .avant = Montant(tot - totApres), .vAvant = tot - totApres,
                          .culture = If(CurrentLang = "en", "en-CA", "fr-CA")}
@@ -2382,7 +2382,7 @@ Public Class ImportationDonnees
                         .ecart = Montant(Dec(r, "Ecart")), .motif = libPB,
                         .normal = (motifPB = "OK" OrElse motifPB = "RESULTAT") AndAlso Not sensPB,
                         .aEcart = motifPB <> "OK" AndAlso motifPB <> "RESULTAT",
-                        .det = If(aPlan AndAlso Txt(r, "TypeSource") = "accounts_receivable", "CC", If(aPlan AndAlso Txt(r, "TypeSource") = "accounts_payable", "CF", "")), .dfin = dPB.ToString("yyyy-MM-dd"),
+                        .det = If(aPlan, Txt(r, "Det"), ""), .dfin = dPB.ToString("yyyy-MM-dd"),
                         .vs = Dec(r, "SoldePlan"), .v60 = Dec(r, "SoldeBalance"), .ve = Dec(r, "Ecart")})
                 Next
             End If
@@ -3037,6 +3037,12 @@ Public Class ImportationDonnees
             .ctlNature = T("Nature", "Type", "Naturaleza"),
             .c12Titre = T("Contrôle", "Review", "Control"),
             .c12Src = T("La source face à 60secondes", "The source against 60secondes", "El origen frente a 60secondes"),
+            .pdTaxes = T("Taxes", "Taxes", "Impuestos"),
+            .pdTxSous = T("Les pièces de {0} datées après le {1} qui portent des taxes : le solde au plan comptable les compte, la balance de vérification non.", "The {0} documents dated after {1} that carry taxes: the chart of accounts balance counts them, the trial balance does not.", "Los documentos de {0} con fecha posterior al {1} que llevan impuestos: el saldo en el plan contable los cuenta, la balanza no."),
+            .pdTxSom = T("Taxes des pièces datées après le {0}", "Taxes of documents dated after {0}", "Impuestos de documentos con fecha posterior al {0}"),
+            .pdTxBalPlus = T("Balance + taxes des pièces après le {0}", "Trial balance + taxes of documents after {0}", "Balanza + impuestos de documentos posteriores al {0}"),
+            .pdTxAucune = T("Aucune pièce avec des taxes datée après le {0} : l'écart vient d'ailleurs (paiement de taxes, écriture de journal, ajustement).", "No document with taxes dated after {0}: the difference comes from elsewhere (tax payment, journal entry, adjustment).", "Ningún documento con impuestos posterior al {0}: la diferencia viene de otro lado (pago de impuestos, asiento, ajuste)."),
+            .pdTxNote = T("Lecture seule. Vente : la taxe est un crédit (−) au compte ; achat : un débit (+). Un écart restant vient souvent d'un paiement de taxes ou d'une écriture de journal datée après la balance.", "Read-only. Sale: the tax is a credit (−) to the account; purchase: a debit (+). A remaining difference often comes from a tax payment or a journal entry dated after the trial balance.", "Solo lectura. Venta: el impuesto es un crédito (−) en la cuenta; compra: un débito (+). Una diferencia restante suele venir de un pago de impuestos o de un asiento posterior a la balanza."),
             .pdTitre = T("{0} : détail du solde au plan comptable", "{0}: detail of the chart of accounts balance", "{0}: detalle del saldo en el plan contable"),
             .pdSous = T("Les pièces ouvertes de {0} lues à l'extraction ; la balance de vérification s'arrête au {1}.", "The open documents of {0} read at extraction; the trial balance stops at {1}.", "Los documentos abiertos de {0} leídos en la extracción; la balanza se detiene al {1}."),
             .pdVoir = T("Voir le détail du solde", "See the balance detail", "Ver el detalle del saldo"),
