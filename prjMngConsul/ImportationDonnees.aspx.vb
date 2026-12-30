@@ -345,6 +345,7 @@ Public Class ImportationDonnees
                 Case "controle" : res = Controle()
                 Case "comptes" : res = ControleComptes()
                 Case "rapportsQbo" : res = RapportsQbo()
+                Case "detailPlan" : res = DetailSoldePlan(If(Request.Form("g"), ""), If(Request.Form("d"), ""))
                 Case "approuver" : res = ApprouverControle()
                 Case "desapprouver" : AnnulerApprobation() : res = New With {.ok = True}
                 Case Else : res = New With {.ok = False, .erreur = T("Action inconnue.", "Unknown action.", "Acción desconocida.")}
@@ -2212,6 +2213,36 @@ Public Class ImportationDonnees
     End Function
 
     ''' <summary>
+    ''' Le détail du solde au plan comptable d'un compte clients (CC) ou fournisseurs (CF)
+    ''' de la source : ses pièces ouvertes lues à l'extraction (s1192, lecture seule), avec
+    ''' celles datées après la fin de la balance de vérification.
+    ''' </summary>
+    Private Function DetailSoldePlan(g As String, d As String) As Object
+        g = g.ToUpperInvariant()
+        If g <> "CC" AndAlso g <> "CF" Then Return New With {.ok = False, .erreur = T("Compte inconnu.", "Unknown account.", "Cuenta desconocida.")}
+        Dim dFin As Date
+        If Not Date.TryParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, dFin) Then dFin = Date.Today
+        Dim tDoc As DataTable = Table(Lire("s1192GetDetailSoldePlan", New SqlClient.SqlParameter("@Genre", g), New SqlClient.SqlParameter("@DateFin", dFin)), 0)
+        Dim pieces As New List(Of Object)
+        Dim tot As Decimal = 0, totApres As Decimal = 0, nbApres As Integer = 0
+        If tDoc IsNot Nothing Then
+            For Each r As DataRow In tDoc.Rows
+                Dim sg As Decimal = Dec(r, "SoldeSigne"), apres As Boolean = Not IsDBNull(r("Apres")) AndAlso CBool(r("Apres"))
+                tot += sg
+                If apres Then totApres += sg : nbApres += 1
+                pieces.Add(New With {.type = NomTypePiece(Ent(r, "DocumentTypeId")), .no = Txt(r, "Numero"),
+                                     .dt = If(IsDBNull(r("DateDocument")), "", CDate(r("DateDocument")).ToString("yyyy-MM-dd")),
+                                     .ech = If(IsDBNull(r("DateEcheance")), "", CDate(r("DateEcheance")).ToString("yyyy-MM-dd")),
+                                     .tiers = Txt(r, "TiersNom"), .total = Montant(Dec(r, "Total")), .solde = Montant(sg), .apres = apres})
+            Next
+        End If
+        Return New With {.ok = True, .logiciel = NomSource().Split(","c)(0), .dateFin = dFin.ToString("yyyy-MM-dd"), .pieces = pieces,
+                         .vTot = tot, .tot = Montant(tot), .nbApres = nbApres, .vApres = totApres, .totApres = Montant(totApres),
+                         .avant = Montant(tot - totApres), .vAvant = tot - totApres,
+                         .culture = If(CurrentLang = "en", "en-CA", "fr-CA")}
+    End Function
+
+    ''' <summary>
     ''' Le bilan et l'état des résultats tels que la source les a produits, gardés à
     ''' l'extraction dans staging.RapportImport / RapportImportLigne (s0811, lecture seule).
     ''' </summary>
@@ -2351,6 +2382,7 @@ Public Class ImportationDonnees
                         .ecart = Montant(Dec(r, "Ecart")), .motif = libPB,
                         .normal = (motifPB = "OK" OrElse motifPB = "RESULTAT") AndAlso Not sensPB,
                         .aEcart = motifPB <> "OK" AndAlso motifPB <> "RESULTAT",
+                        .det = If(aPlan AndAlso Txt(r, "TypeSource") = "accounts_receivable", "CC", If(aPlan AndAlso Txt(r, "TypeSource") = "accounts_payable", "CF", "")), .dfin = dPB.ToString("yyyy-MM-dd"),
                         .vs = Dec(r, "SoldePlan"), .v60 = Dec(r, "SoldeBalance"), .ve = Dec(r, "Ecart")})
                 Next
             End If
@@ -3005,6 +3037,22 @@ Public Class ImportationDonnees
             .ctlNature = T("Nature", "Type", "Naturaleza"),
             .c12Titre = T("Contrôle", "Review", "Control"),
             .c12Src = T("La source face à 60secondes", "The source against 60secondes", "El origen frente a 60secondes"),
+            .pdTitre = T("{0} : détail du solde au plan comptable", "{0}: detail of the chart of accounts balance", "{0}: detalle del saldo en el plan contable"),
+            .pdSous = T("Les pièces ouvertes de {0} lues à l'extraction ; la balance de vérification s'arrête au {1}.", "The open documents of {0} read at extraction; the trial balance stops at {1}.", "Los documentos abiertos de {0} leídos en la extracción; la balanza se detiene al {1}."),
+            .pdVoir = T("Voir le détail du solde", "See the balance detail", "Ver el detalle del saldo"),
+            .pdEcheance = T("Échéance", "Due", "Vencimiento"),
+            .pdTotal = T("Total", "Total", "Total"),
+            .pdSolde = T("Solde ouvert", "Open balance", "Saldo abierto"),
+            .pdApres = T("après le {0}", "after {0}", "después del {0}"),
+            .pdSomPieces = T("Total des pièces ouvertes", "Total of open documents", "Total de documentos abiertos"),
+            .pdSomApres = T("dont {0} pièce(s) datée(s) après le {1} : pas dans la balance", "of which {0} document(s) dated after {1}: not in the trial balance", "de los cuales {0} documento(s) con fecha posterior al {1}: no en la balanza"),
+            .pdSomAvant = T("Pièces ouvertes au {0}", "Open documents at {0}", "Documentos abiertos al {0}"),
+            .pdPlan = T("Solde au plan comptable", "Chart of accounts balance", "Saldo en el plan contable"),
+            .pdBal = T("Solde à la balance de vérification", "Trial balance balance", "Saldo en la balanza"),
+            .pdResteP = T("Écart non expliqué avec le plan", "Unexplained difference with the chart", "Diferencia no explicada con el plan"),
+            .pdResteB = T("Écart non expliqué avec la balance", "Unexplained difference with the trial balance", "Diferencia no explicada con la balanza"),
+            .pdAucune = T("Aucune pièce ouverte dans les données importées.", "No open document in the imported data.", "Ningún documento abierto en los datos importados."),
+            .pdNote = T("Lecture seule. Le solde au plan comptable compte toutes les pièces ouvertes, même datées après la fin de la balance de vérification ; un petit écart restant vient souvent d'un paiement non appliqué ou d'un arrondi dans la source.", "Read-only. The chart of accounts balance counts every open document, even those dated after the end of the trial balance; a small remaining difference often comes from an unapplied payment or a rounding in the source.", "Solo lectura. El saldo en el plan contable cuenta todos los documentos abiertos, incluso con fecha posterior al fin de la balanza; una pequeña diferencia restante suele venir de un pago no aplicado o de un redondeo en el origen."),
             .qboLien = T("Voir le bilan et l'état des résultats de {0}", "See the {0} balance sheet and income statement", "Ver el balance y el estado de resultados de {0}"),
             .qboTitre = T("{0} : bilan et état des résultats importés", "{0}: imported balance sheet and income statement", "{0}: balance y estado de resultados importados"),
             .qboSous = T("Les rapports tels que la source les a produits, du {0} au {1} (extraits le {2}).", "The reports as the source produced them, from {0} to {1} (extracted on {2}).", "Los informes tal como el origen los produjo, del {0} al {1} (extraídos el {2})."),

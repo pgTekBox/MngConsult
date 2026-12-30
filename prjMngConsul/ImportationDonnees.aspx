@@ -312,6 +312,10 @@
 #imp2 .ctl-tab tfoot th.n{text-align:right;white-space:nowrap;padding-right:27px}
 #imp2 .ctl-tab tfoot th.e{color:var(--bad)}
 #imp2 .ctl-tab{margin:0}
+#imp2 .ctl-lienMt{padding:0;border:0;background:none;color:#1B4F9C;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
+#imp2 .ctl-tab tbody.pd-som th{background:var(--soft);text-align:left;padding:6px 8px;font-weight:800;position:static}
+#imp2 .ctl-tab tbody.pd-som th.n{text-align:right;white-space:nowrap}
+#imp2 .ctl-tab tbody.pd-som tr.e th{color:var(--bad)}
 #imp2 .qbo-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
 #imp2 .qbo-cols h3{margin:0 0 6px;font-size:.95rem}
 #imp2 .qbo-cols td.n{text-align:right;white-space:nowrap}
@@ -1754,9 +1758,10 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   function fmtMontant(n, culture) {
     return (n || 0).toLocaleString(culture || 'fr-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
   }
-  function celluleSomme(i, c, texte, coche, cls) {
+  function celluleSomme(i, c, texte, coche, cls, lien) {
     if (!texte) return '<td class="n' + (cls || '') + '"></td>';
-    return '<td class="n' + (cls || '') + '"><label class="ctl-mt"><span>' + esc(texte) + '</span><input type="checkbox" class="ctl-som" data-i="' + i + '" data-c="' + c + '"' +
+    var lib = lien ? '<button type="button" class="ctl-lienMt" data-pd="' + i + '" title="' + esc(L.pdVoir) + '">' + esc(texte) + '</button>' : '<span>' + esc(texte) + '</span>';
+    return '<td class="n' + (cls || '') + '"><label class="ctl-mt">' + lib + '<input type="checkbox" class="ctl-som" data-i="' + i + '" data-c="' + c + '"' +
       (coche ? ' checked' : '') + ' aria-label="' + esc(L.ctlInclure) + '"></label></td>';
   }
   function piedSommes(colspan, sansEcart, apres) {
@@ -1827,7 +1832,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
         '</th><th class="n">' + esc(L.ctlEcart) + '</th><th>' + esc(L.ctlMotif) + '</th></tr></thead><tbody>' +
         j.planBal.map(function (r, i) {
           return '<tr' + (r.normal ? ' class="normal"' : '') + '><td>' + (r.compte ? esc(r.compte) + ' — ' : '') + esc(r.nom) + '</td><td>' + esc(r.type) + '</td>' +
-            celluleSomme(i, 's', r.source, true) + celluleSomme(i, 'x', r.soixante, true) + celluleSomme(i, 'e', r.ecart, true, r.aEcart ? ' e' : '') + '<td>' + esc(r.motif) + '</td></tr>';
+            celluleSomme(i, 's', r.source, true, '', !!r.det) + celluleSomme(i, 'x', r.soixante, true) + celluleSomme(i, 'e', r.ecart, true, r.aEcart ? ' e' : '') + '<td>' + esc(r.motif) + '</td></tr>';
         }).join('') + '</tbody>' + piedSommes(2, false, 1) + '</table></div><p class="ctl-note">' + esc(L.ctlNotePlanBal) + ' ' + esc(L.ctlNoteCoches) + '</p>';
     }
     var nb = bal ? j.ecartsBalance.length : (pb ? j.planBal.length : j.pieces.length);
@@ -1835,6 +1840,10 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       ? fenControle('', 'large', '⇅', f(L.ctlPlanBalTitre, { 0: nomSrc }), L.ctlPlanBalSous, h, boutonTout(), retour)
       : fenControle('', bal ? 'ecart' : '', bal ? '!' : '≡', f(bal ? L.ctlDetBalance : L.ctlDetPieces, { 0: nb }), bal ? L.ctlFenBalance : L.ctlFenPieces, h,
           bal ? '<button class="btn ghost" type="button" data-comptes="1">' + esc(L.ctlVoirComptes) + '</button>' + boutonTout() : boutonTout(), retour);
+    if (pb) v.querySelector('.corps').addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-pd]');
+      if (b) { e.preventDefault(); ouvrirDetailPlan(j.planBal[+b.getAttribute('data-pd')], b); }
+    });
     var bc = v.querySelector('[data-comptes]');
     if (bc) bc.addEventListener('click', function () { ouvrirComptes(bc); });
     var rangs = bal ? j.ecartsBalance : (pb ? j.planBal : j.pieces);
@@ -1851,6 +1860,37 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     };
     brancherSommes(v, corps, lignes, function () { return rangs; }, totaux);
     totaux();
+  }
+
+  /* Le détail du solde au plan comptable d'un compte clients ou fournisseurs de la
+     source : ses pièces ouvertes (op=detailPlan, s1192), lecture seule. */
+  function ouvrirDetailPlan(r, retour) {
+    if (!r || !r.det) return;
+    var nomCpt = (r.compte ? r.compte + ' — ' : '') + r.nom;
+    var v = fenControle('', 'large', '≡', f(L.pdTitre, { 0: nomCpt }), L.donChargement, '<p class="ctl-charge">' + esc(L.donChargement) + '</p>', '', retour);
+    var corps = v.querySelector('.corps');
+    poster('detailPlan', { g: r.det, d: r.dfin }).then(function (j) {
+      if (!j || !j.ok) { corps.innerHTML = '<p class="ctl-charge">' + esc((j && j.erreur) || L.ctlErreur) + '</p>'; return; }
+      v.querySelector('.st').textContent = f(L.pdSous, { 0: j.logiciel || L.ctlSource, 1: j.dateFin });
+      if (!(j.pieces || []).length) { corps.innerHTML = '<p class="ctl-charge">' + esc(L.pdAucune) + '</p>'; return; }
+      var m = function (n) { return fmtMontant(n, j.culture); };
+      var resteP = (r.vs || 0) - j.vTot, resteB = (r.v60 || 0) - j.vAvant;
+      var lgn = function (t, mt, cls) { return '<tr class="' + (cls || '') + '"><th colspan="5">' + esc(t) + '</th><th class="n">' + esc(mt) + '</th></tr>'; };
+      corps.innerHTML = '<div class="ctl-tab"><table><thead><tr><th>' + esc(L.ctlType) + '</th><th>' + esc(L.ctlNumero) + '</th><th>' + esc(L.ctlDate) + '</th><th>' + esc(L.pdEcheance) +
+        '</th><th>' + esc(L.ctlTiers) + '</th><th class="n">' + esc(L.pdSolde) + '</th></tr></thead><tbody>' +
+        j.pieces.map(function (p) {
+          return '<tr class="' + (p.apres ? 'avec-ecart' : '') + '"><td>' + esc(p.type) + '</td><td>' + esc(p.no) + '</td><td>' + esc(p.dt) +
+            (p.apres ? ' <span class="ctl-tag">' + esc(f(L.pdApres, { 0: j.dateFin })) + '</span>' : '') + '</td><td>' + esc(p.ech) + '</td><td>' + esc(p.tiers) +
+            '</td><td class="n" title="' + esc(L.pdTotal) + ' : ' + esc(p.total) + '">' + esc(p.solde) + '</td></tr>';
+        }).join('') + '</tbody><tbody class="pd-som">' +
+        lgn(L.pdSomPieces, j.tot) +
+        (j.nbApres ? lgn(f(L.pdSomApres, { 0: j.nbApres, 1: j.dateFin }), m(-j.vApres)) : '') +
+        lgn(f(L.pdSomAvant, { 0: j.dateFin }), j.avant) +
+        lgn(L.pdPlan, r.source) + lgn(L.pdBal, r.soixante || m(0)) +
+        (Math.abs(resteP) >= 0.005 ? lgn(L.pdResteP, m(resteP), 'e') : '') +
+        (Math.abs(resteB) >= 0.005 ? lgn(L.pdResteB, m(resteB), 'e') : '') +
+        '</tbody></table></div><p class="ctl-note">' + esc(L.pdNote) + '</p>';
+    }).catch(function () { corps.innerHTML = '<p class="ctl-charge">' + esc(L.ctlErreur) + '</p>'; });
   }
 
   /* Le bilan et l'état des résultats de la source, tels qu'importés (op=rapportsQbo, s0811). */
