@@ -419,8 +419,9 @@ Public Class wbfCabJournee
                     .respNom = Col(r, "AssignedNom"),
                     .g = Convert.ToString(r("CompanyGUID")),
                     .doc = If(IsDBNull(r("DocumentId")), 0, Convert.ToInt32(r("DocumentId"))),
-                    .enc = If(source = "FACT_RETARD" AndAlso r.Table.Columns.Contains("FacPartyId") AndAlso Not IsDBNull(r("FacPartyId")),
-                              ResolveUrl("~/wbfCabDossiers.aspx") & "?enter=" & Convert.ToString(r("CompanyGUID")) & "&encaisser=" & Convert.ToInt32(r("FacPartyId")), "")}
+                    .enc = If(r.Table.Columns.Contains("FacPartyId") AndAlso Not IsDBNull(r("FacPartyId")),
+                              ResolveUrl("~/wbfCabDossiers.aspx") & "?enter=" & Convert.ToString(r("CompanyGUID")) &
+                              If(source = "FACT_RETARD", "&encaisser=", "&payer=") & Convert.ToInt32(r("FacPartyId")), "")}
             End If
             Dim ci As Integer
             If Not idxDossier.TryGetValue(dossier, ci) Then

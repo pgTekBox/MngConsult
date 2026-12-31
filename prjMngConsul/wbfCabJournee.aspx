@@ -1088,9 +1088,10 @@ function ouvrir(ids){
   $('#d60-ok').hidden=facD; $('#d60-tard').hidden=facD;
   const rb=$('#d60-rel'); rb.hidden=!(facD&&g.length===1);
   if(!rb.hidden){rb.dataset.relance=t.id;rb.disabled=!eligible(t);rb.textContent=tr(t.f.client?'Relancer':'Courriel au fournisseur');}
-  // (T576) Facture client : « Encaisser » ouvre la fenêtre d'encaissement du client (dans son dossier).
-  const eb=$('#d60-enc'); eb.hidden=!(facD&&g.length===1&&t.f.client&&t.f.enc);
-  if(!eb.hidden){eb.dataset.enc=t.id;eb.textContent=tr('Encaisser');}
+  // (T576) « Encaisser » (facture client) ou « Payer » (facture fournisseur) : la fenêtre
+  // d'encaissement ou de paiement du tiers, dans son dossier.
+  const eb=$('#d60-enc'); eb.hidden=!(facD&&g.length===1&&t.f.enc);
+  if(!eb.hidden){eb.dataset.enc=t.id;eb.textContent=tr(t.f.client?'Encaisser':'Payer');}
   majTotal(g,a);
   var _au=$('.d60-auto'); if(_au)_au.style.display=a.auto?'':'none';
   $('#d60-auto').checked=false; $('#d60-auto-t').textContent=a.auto?(g.length>1?a.autoN||a.auto:a.auto):'';
@@ -1110,7 +1111,7 @@ $('#d60-tard').addEventListener('click',()=>$('#d60').close());
 $('#d60-rel').addEventListener('click',e=>relancer(+e.currentTarget.dataset.relance,e.currentTarget));
 $('#d60-enc').addEventListener('click',e=>{
   const x=T.find(o=>o.id===+e.currentTarget.dataset.enc); if(!x||!x.f||!x.f.enc) return;
-  facRecharger=true; facOuvrir(x.f.enc,tr('Encaissement — {0}',x.f.tiers||CLI[x.c].nom));
+  facRecharger=true; facOuvrir(x.f.enc,tr(x.f.client?'Encaissement — {0}':'Paiement — {0}',x.f.tiers||CLI[x.c].nom));
 });
 
 // « Relancer » une facture client en retard : la fenêtre montre d'abord le courriel exact
