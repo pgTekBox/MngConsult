@@ -347,6 +347,7 @@ Public Class ImportationDonnees
                 Case "rapportsQbo" : res = RapportsQbo(If(Request.Form("g"), ""))
                 Case "pieceSource" : res = PieceSource(If(Request.Form("id"), ""))
                 Case "tiersSource" : res = TiersSource(If(Request.Form("id"), ""))
+                Case "elementSource" : res = ElementSource(If(Request.Form("k"), ""), If(Request.Form("id"), ""))
                 Case "detailPlan" : res = DetailSoldePlan(If(Request.Form("g"), ""), If(Request.Form("d"), ""))
                 Case "approuver" : res = ApprouverControle()
                 Case "desapprouver" : AnnulerApprobation() : res = New With {.ok = True}
@@ -2372,6 +2373,94 @@ Public Class ImportationDonnees
         Return New With {.ok = True, .logiciel = logiciel, .champs = champs, .lignes = New List(Of Object), .brut = brut, .ressource = ressource, .url = url,
                          .entete = String.Format(T("{0} : la fiche importée", "{0}: the imported record", "{0}: la ficha importada"), logiciel),
                          .titre = If(Txt(h, "DisplayName") <> "", Txt(h, "DisplayName"), Txt(h, "Name"))}
+    End Function
+
+    ''' <summary>
+    ''' (T573) Un compte du plan comptable (k = plan) ou un produit (k = produits) tel que
+    ''' la source l'a donné : l'élément lu (préparation) et la réponse brute (s1195).
+    ''' </summary>
+    Private Function ElementSource(k As String, idTexte As String) As Object
+        k = k.Trim().ToLowerInvariant()
+        Dim id As Integer
+        If (k <> "plan" AndAlso k <> "produits") OrElse Not Integer.TryParse(idTexte, id) OrElse id <= 0 Then Return New With {.ok = False, .erreur = T("Élément inconnu.", "Unknown item.", "Elemento desconocido.")}
+        Dim ds As DataSet = Lire("s1195GetElementImportSource", New SqlClient.SqlParameter("@Carte", k), New SqlClient.SqlParameter("@Id", id))
+        Dim h As DataRow = Rang0(Table(ds, 0))
+        If h Is Nothing Then Return New With {.ok = False, .erreur = T("Élément introuvable dans les données importées.", "Item not found in the imported data.", "Elemento no encontrado en los datos importados.")}
+        Dim brut As String = "", ressource As String = ""
+        Dim rj As DataRow = Rang0(Table(ds, 1))
+        If rj IsNot Nothing Then
+            ressource = Txt(rj, "Ressource")
+            brut = Txt(rj, "Json")
+            Try
+                brut = Newtonsoft.Json.Linq.JToken.Parse(brut).ToString(Newtonsoft.Json.Formatting.Indented)
+            Catch
+            End Try
+        End If
+        Dim champs As New List(Of Object)
+        Dim ajouter = Sub(libelle As String, v As String)
+                          If v IsNot Nothing AndAlso v.Trim() <> "" Then champs.Add(New With {.t = libelle, .v = v.Trim()})
+                      End Sub
+        Dim mt = Function(col As String) As String
+                     Return If(IsDBNull(h(col)), "", Montant(Dec(h, col)))
+                 End Function
+        Dim oui = Function(col As String) As String
+                      If IsDBNull(h(col)) Then Return ""
+                      Return If(CBool(h(col)), T("Oui", "Yes", "Sí"), T("Non", "No", "No"))
+                  End Function
+        Dim jour = Function(col As String) As String
+                       Return If(IsDBNull(h(col)), "", CDate(h(col)).ToString("yyyy-MM-dd"))
+                   End Function
+        Dim cpt = Function(code As String, nom As String) As String
+                      Return String.Join(" ", {Txt(h, code), Txt(h, nom)}.Where(Function(x) x.Trim() <> ""))
+                  End Function
+        Dim url As String = "", titre As String, entete As String
+        Dim logiciel As String = NomSource().Split(","c)(0)
+        If k = "plan" Then
+            ajouter(T("Numéro dans la source", "Number in the source", "Número en el origen"), Txt(h, "CompteSource"))
+            ajouter(T("Nom", "Name", "Nombre"), Txt(h, "NomSource"))
+            If Txt(h, "NomComplet") <> Txt(h, "NomSource") Then ajouter(T("Nom complet", "Full name", "Nombre completo"), Txt(h, "NomComplet"))
+            ajouter(T("Type", "Type", "Tipo"), Txt(h, "TypeSource"))
+            ajouter(T("Sous-type", "Subtype", "Subtipo"), Txt(h, "SousTypeSource"))
+            ajouter(T("Description", "Description", "Descripción"), Txt(h, "DescriptionSource"))
+            ajouter(T("Solde dans la source", "Balance in the source", "Saldo en el origen"), Txt(h, "SoldeSource"))
+            ajouter(T("Sens", "Side", "Sentido"), Txt(h, "SensSource"))
+            ajouter(T("Sous-compte", "Sub-account", "Subcuenta"), oui("SousCompte"))
+            ajouter(T("Décision", "Decision", "Decisión"), Txt(h, "Action"))
+            ajouter(T("Compte 60secondes", "60secondes account", "Cuenta 60secondes"), Txt(h, "Compte60"))
+            ajouter(T("Statut de la préparation", "Preparation status", "Estado de la preparación"), Txt(h, "Statut"))
+            ajouter(T("Anomalie", "Anomaly", "Anomalía"), Txt(h, "Anomalie"))
+            If Ent(h, "RefId") > 0 Then url = "wbfPlanComptableEdit.aspx?Id=" & Ent(h, "RefId")
+            titre = (Txt(h, "CompteSource") & " " & If(Txt(h, "NomComplet") <> "", Txt(h, "NomComplet"), Txt(h, "NomSource"))).Trim()
+            entete = String.Format(T("{0} : le compte importé", "{0}: the imported account", "{0}: la cuenta importada"), logiciel)
+        Else
+            ajouter(T("Identifiant dans la source", "Source identifier", "Identificador en el origen"), Txt(h, "SourceId"))
+            ajouter(T("Nom", "Name", "Nombre"), Txt(h, "Name"))
+            ajouter(T("Code", "Code", "Código"), Txt(h, "Code"))
+            ajouter(T("Description", "Description", "Descripción"), Txt(h, "Description"))
+            ajouter(T("Type", "Type", "Tipo"), Txt(h, "ItemType"))
+            ajouter(T("Catégorie", "Category", "Categoría"), Txt(h, "Category"))
+            ajouter(T("Prix de vente", "Sales price", "Precio de venta"), mt("Price"))
+            ajouter(T("Prix d'achat", "Purchase price", "Precio de compra"), mt("PurchasePrice"))
+            ajouter(T("Unité", "Unit", "Unidad"), Txt(h, "Unit"))
+            ajouter(T("Taxable", "Taxable", "Gravable"), oui("Taxable"))
+            ajouter(T("Taxe de vente", "Sales tax", "Impuesto de venta"), Txt(h, "SalesTaxRateName"))
+            ajouter(T("Taxe d'achat", "Purchase tax", "Impuesto de compra"), Txt(h, "PurchaseTaxRateName"))
+            ajouter(T("Compte de revenus", "Income account", "Cuenta de ingresos"), cpt("IncomeAccountCode", "IncomeAccountName"))
+            ajouter(T("Compte de dépenses", "Expense account", "Cuenta de gastos"), cpt("ExpenseAccountCode", "ExpenseAccountName"))
+            ajouter(T("Compte d'actif", "Asset account", "Cuenta de activo"), cpt("AssetAccountCode", "AssetAccountName"))
+            ajouter(T("Quantité", "Quantity", "Cantidad"), If(IsDBNull(h("Quantity")), "", Dec(h, "Quantity").ToString("0.##", CultureInfo.InvariantCulture)))
+            ajouter(T("Devise", "Currency", "Moneda"), Txt(h, "Currency"))
+            ajouter(T("Actif", "Active", "Activo"), oui("Active"))
+            ajouter(T("Créé dans la source", "Created in the source", "Creado en el origen"), jour("SourceCreated"))
+            ajouter(T("Modifié dans la source", "Updated in the source", "Modificado en el origen"), jour("SourceUpdated"))
+            ajouter(T("Statut de la préparation", "Preparation status", "Estado de la preparación"), Txt(h, "Status"))
+            ajouter(T("Erreur", "Error", "Error"), Txt(h, "ErrorMessage"))
+            If Ent(h, "MigratedToProductId") > 0 Then url = "wbfProductEdit.aspx?Id=" & Ent(h, "MigratedToProductId")
+            titre = Txt(h, "Name")
+            entete = String.Format(T("{0} : le produit importé", "{0}: the imported product", "{0}: el producto importado"), logiciel)
+        End If
+        Return New With {.ok = True, .logiciel = logiciel, .champs = champs, .lignes = New List(Of Object), .brut = brut, .ressource = ressource,
+                         .url = url, .entete = entete, .titre = titre}
     End Function
 
     ''' <summary>

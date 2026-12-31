@@ -1668,7 +1668,8 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   }
   function majCarte12() {
     // Le fil des étapes : le 7 « Contrôle » passe au crochet vert une fois le contrôle approuvé.
-    if (ETAPES && ETAPES.c === 7) etapes(CTL && CTL !== 'charge' && CTL.approbation ? 8 : 7, ETAPES.sous);
+    // Rien à regarder : l'étape est faite d'elle-même, comme la carte 12 ; sinon il faut l'approbation.
+    if (ETAPES && ETAPES.c === 7) etapes(CTL && CTL !== 'charge' && !CTL.erreur && (CTL.approbation || CTL.aRegarder === 0) ? 8 : 7, ETAPES.sous);
     var z = $('i2C12'); if (!z) return;
     z.innerHTML = carteHtml(carte12(), CTL && CTL !== 'charge' && !CTL.erreur && CTL.aRegarder > 0 && !CTL.approbation);
     var b = z.querySelector('.btn[data-k]');
@@ -1918,7 +1919,9 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     // (T572) k = 'tiers' : une fiche de client ou de fournisseur (op=tiersSource, s1194).
     var v = fenControle('', 'large', '≡', f(L.psTitre, { 0: NOMSRC_QBO() }), L.donChargement, '<p class="ctl-charge">' + esc(L.donChargement) + '</p>', '', retour);
     var corps = v.querySelector('.corps');
-    poster(k === 'tiers' ? 'tiersSource' : 'pieceSource', { id: id }).then(function (j) {
+    // (T573) k = 'plan' ou 'produits' : un compte ou un produit (op=elementSource, s1195).
+    var op = k === 'tiers' ? 'tiersSource' : (k === 'plan' || k === 'produits' ? 'elementSource' : 'pieceSource');
+    poster(op, { id: id, k: k || '' }).then(function (j) {
       if (!j || !j.ok) { corps.innerHTML = '<p class="ctl-charge">' + esc((j && j.erreur) || L.ctlErreur) + '</p>'; return; }
       v.querySelector('h2').textContent = j.entete || f(L.psTitre, { 0: j.logiciel || NOMSRC_QBO() });
       v.querySelector('.st').textContent = f(L.psSous, { 0: j.titre });
