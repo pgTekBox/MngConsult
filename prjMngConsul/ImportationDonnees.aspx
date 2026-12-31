@@ -149,7 +149,6 @@
 #imp2 .exo-date input:disabled{background:#f1f4f9;color:#44536E}
 #imp2 .exo-qbo{display:flex;gap:8px;align-items:flex-start;margin:8px 0 2px;font-size:.85rem;font-weight:600;color:#0E1F3D;cursor:pointer}
 #imp2 .exo-qbo input{margin-top:2px}
-#imp2 .carte .lienExo{color:#B4232A}
 #imp2 .exo-date .exo-natif{position:absolute;left:0;bottom:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
 #imp2 .exo-cal{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);padding:0 10px;cursor:pointer}
 #imp2 .exo-cal:hover{border-color:var(--text)}
@@ -1644,7 +1643,6 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<div class="sp"></div>' +
       '<div class="puces">' + (c.etat === 'vide' ? '<span>' + esc(L.t3Vide) + '</span>' : (c.puces || []).map(function (p) { return '<span class="' + esc(p.c) + '">' + esc(p.t) + '</span>'; }).join('')) + '</div>' +
       (c.nonCompta > 0 && c.etat !== 'vide' ? '<button class="lienNC" type="button" data-lecture="1">' + esc(c.voirNonCompta) + '</button>' : '') +
-      (c.corrExo && c.etat !== 'vide' ? '<button class="lienNC lienExo" type="button" data-exo="' + esc(c.k) + '" data-lecture="1">' + esc(c.corrExo.t) + '</button>' : '') +
       (c.etat !== 'vide' && DON_K[c.k] ? '<button class="lienDon" type="button" data-don="' + esc(c.k) + '" data-lecture="1">' + esc(L.voirDonnees) + '</button>' : '') +
       (c.liensQbo || []).map(function (q) { return '<button class="lienDon lienQbo" type="button" data-g="' + esc(q.g) + '" data-lecture="1">' + esc(q.t) + '</button>'; }).join('') +
       (c.lienEcr && c.lienEcr.url ? '<a class="lienEcr" href="' + esc(c.lienEcr.url) + '" target="_blank" rel="noopener" data-lecture="1">' + esc(c.lienEcr.t) + ' ↗</a>' : '') +
@@ -2071,8 +2069,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<button class="btn ghost" type="button" id="i2Recharger">' + esc(L.t3Recharger) + '</button></div>';
     Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .btn[data-k]'), function (b) { b.addEventListener('click', function () { agir(parK[b.getAttribute('data-k')], b); }); });
     Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .aideC'), function (b) { b.addEventListener('click', function () { ouvrirAideCarte(parK[b.getAttribute('data-aide')], b); }); });
-    Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .lienNC:not(.lienExo)'), function (b) { b.addEventListener('click', function () { ouvrirNonCompta(b); }); });
-    Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .lienExo'), function (b) { b.addEventListener('click', function () { corrigerExercice(parK[b.getAttribute('data-exo')]); }); });
+    Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .lienNC'), function (b) { b.addEventListener('click', function () { ouvrirNonCompta(b); }); });
     Array.prototype.forEach.call($('i2Main').querySelectorAll('.carte .lienDon'), function (b) { b.addEventListener('click', function () { ouvrirDonnees(parK[b.getAttribute('data-don')], b); }); });
     $('i2Recharger').addEventListener('click', vueSuivante);
     $('i2Retour').addEventListener('click', function () {
@@ -2113,27 +2110,6 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     fa[1].textContent = t.fichesCreees ? String(t.fichesCreees) : '—';
     fa[2].textContent = t.facturesBrouillon ? String(t.facturesBrouillon) : '—';
     fa[3].textContent = t.balanceTotal ? (t.balanceEquilibree ? f(L.t3Equilibree, { 0: t.balanceTotal }) : L.t3Desequilibree) : '—';
-  }
-
-  /* (T577) Carte 4 : des documents datés avant l'exercice ouvert n'ont aucune
-     période. On prend la bonne date de début (celle de la source), on l'inscrit
-     aux paramètres et on refait l'import ; rien n'est changé dans la source. */
-  function corrigerExercice(c) {
-    var x = c && c.corrExo; if (!x || !window.appConfirm) return;
-    appConfirm(x.msg, { titre: x.titre, ok: x.ok }).then(function (oui) {
-      if (!oui) return;
-      var s = sysObj() || {};
-      confirmerEffacement(IMP2.compagnie || '', { n: s.n || '', w: s.who || s.n || '', col: s.col, g: s.g }).then(function (oui2) {
-        if (!oui2) return;
-        dire('travail', c.no + '. ' + c.titre, L.t3Travail, '', 'run');
-        poster('corrigerExercice').then(function (j) {
-          if (!j || !j.ok) return erreur(j && j.erreur, c.no + '. ' + c.titre);
-          prendreEtat(j.etat); S.reinitOk = true; TAB = null;
-          $('i2Main').className = 'panel';
-          extraire();
-        }).catch(function () { erreur(); });
-      });
-    });
   }
 
   function agir(c, bouton) {
