@@ -1566,7 +1566,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       v.querySelector('.imprimerDon').addEventListener('click', function () { imprimerDonnees(v, j, titre); });
       v.querySelector('.corps').addEventListener('click', function (e) {
         var b = e.target.closest && e.target.closest('.lienSrc');
-        if (b) ouvrirPieceSource(+b.getAttribute('data-sid'), b);
+        if (b) ouvrirPieceSource(+b.getAttribute('data-sid'), b, c.k);
       });
       document.addEventListener('keydown', clavier, true);
       $('imp2').appendChild(v);
@@ -1608,7 +1608,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
       '<div class="puces">' + (c.etat === 'vide' ? '<span>' + esc(L.t3Vide) + '</span>' : (c.puces || []).map(function (p) { return '<span class="' + esc(p.c) + '">' + esc(p.t) + '</span>'; }).join('')) + '</div>' +
       (c.nonCompta > 0 && c.etat !== 'vide' ? '<button class="lienNC" type="button" data-lecture="1">' + esc(c.voirNonCompta) + '</button>' : '') +
       (c.etat !== 'vide' && DON_K[c.k] ? '<button class="lienDon" type="button" data-don="' + esc(c.k) + '" data-lecture="1">' + esc(L.voirDonnees) + '</button>' : '') +
-      (c.lienQbo ? '<button class="lienDon lienQbo" type="button" data-lecture="1">' + esc(c.lienQbo) + '</button>' : '') +
+      (c.liensQbo || []).map(function (q) { return '<button class="lienDon lienQbo" type="button" data-g="' + esc(q.g) + '" data-lecture="1">' + esc(q.t) + '</button>'; }).join('') +
       (c.lienEcr && c.lienEcr.url ? '<a class="lienEcr" href="' + esc(c.lienEcr.url) + '" target="_blank" rel="noopener" data-lecture="1">' + esc(c.lienEcr.t) + ' ↗</a>' : '') +
       (c.chiffres && c.etat !== 'vide'
         ? (bouton ? '<div class="pied haut">' + bouton + '</div>' : '') +
@@ -1642,7 +1642,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   function carte12() {
     var c = { k: 'controle', no: 12, ico: 'controle', titre: L.c12Titre, src: L.c12Src, etat: 'afaire', liste: [], puces: [], n: 0, unite: '', pct: 0,
               bouton: { t: L.c12Voir, op: 'controle', actif: false } };
-    c.lienQbo = f(L.qboLien, { 0: NOMSRC_QBO() });
+    c.liensQbo = [{ g: 'Resultats', t: f(L.qboLienRes, { 0: NOMSRC_QBO() }) }, { g: 'Bilan', t: f(L.qboLienBil, { 0: NOMSRC_QBO() }) }];
     if (CTL === null) {
       c.liste = [{ t: L.c12Attente, e: 'todo' }];
       c.bouton.info = L.c12Attente;
@@ -1673,8 +1673,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     z.innerHTML = carteHtml(carte12(), CTL && CTL !== 'charge' && !CTL.erreur && CTL.aRegarder > 0 && !CTL.approbation);
     var b = z.querySelector('.btn[data-k]');
     if (b) b.addEventListener('click', function () { if (CTL && CTL.erreur) controler(); ouvrirControle(); });
-    var q = z.querySelector('.lienQbo');
-    if (q) q.addEventListener('click', function () { ouvrirRapportsQbo(q); });
+    Array.prototype.forEach.call(z.querySelectorAll('.lienQbo'), function (q) { q.addEventListener('click', function () { ouvrirRapportsQbo(q, q.getAttribute('data-g')); }); });
   }
 
   /* Un popup du contrôle (classe fenCtl) : ✕, Échap (le plus haut seulement) ou
@@ -1915,12 +1914,13 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
 
   /* (T571) Une pièce telle que la source l'a donnée (op=pieceSource, s1193) : l'entête
      et les lignes lues, et la réponse brute de la source. Lecture seule. */
-  function ouvrirPieceSource(id, retour) {
+  function ouvrirPieceSource(id, retour, k) {
+    // (T572) k = 'tiers' : une fiche de client ou de fournisseur (op=tiersSource, s1194).
     var v = fenControle('', 'large', '≡', f(L.psTitre, { 0: NOMSRC_QBO() }), L.donChargement, '<p class="ctl-charge">' + esc(L.donChargement) + '</p>', '', retour);
     var corps = v.querySelector('.corps');
-    poster('pieceSource', { id: id }).then(function (j) {
+    poster(k === 'tiers' ? 'tiersSource' : 'pieceSource', { id: id }).then(function (j) {
       if (!j || !j.ok) { corps.innerHTML = '<p class="ctl-charge">' + esc((j && j.erreur) || L.ctlErreur) + '</p>'; return; }
-      v.querySelector('h2').textContent = f(L.psTitre, { 0: j.logiciel || NOMSRC_QBO() });
+      v.querySelector('h2').textContent = j.entete || f(L.psTitre, { 0: j.logiciel || NOMSRC_QBO() });
       v.querySelector('.st').textContent = f(L.psSous, { 0: j.titre });
       var g = v.querySelector('.pied .gauche');
       if (g && j.url) g.innerHTML = '<a class="btn ghost" href="' + esc(j.url) + '" target="_blank" rel="noopener">' + esc(L.psOuvrir60) + ' ↗</a>';
@@ -1936,28 +1936,30 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     }).catch(function () { corps.innerHTML = '<p class="ctl-charge">' + esc(L.ctlErreur) + '</p>'; });
   }
 
-  /* Le bilan et l'état des résultats de la source, tels qu'importés (op=rapportsQbo, s0811). */
+  /* (T572) Un rapport, g = Bilan ou Resultats : à gauche tel que la source l'a produit
+     (op=rapportsQbo, s0811), à droite celui de 60secondes à la même date (s0086 / s0085). */
   function NOMSRC_QBO() { return (TAB && TAB.logiciel) || 'QuickBooks Online'; }
-  function ouvrirRapportsQbo(retour) {
-    var v = fenControle('', 'large', '≡', f(L.qboTitre, { 0: NOMSRC_QBO() }), L.donChargement, '<p class="ctl-charge">' + esc(L.donChargement) + '</p>', '', retour);
+  function ouvrirRapportsQbo(retour, g) {
+    var bilan = g !== 'Resultats', nom = bilan ? L.qboBilan : L.qboResultats;
+    var v = fenControle('', 'large', '≡', f(L.qboTitreG, { 0: nom, 1: NOMSRC_QBO() }), L.donChargement, '<p class="ctl-charge">' + esc(L.donChargement) + '</p>', '', retour);
     var corps = v.querySelector('.corps');
-    poster('rapportsQbo').then(function (j) {
+    poster('rapportsQbo', { g: bilan ? 'Bilan' : 'Resultats' }).then(function (j) {
       if (!j || !j.ok) { corps.innerHTML = '<p class="ctl-charge">' + esc((j && j.erreur) || L.ctlErreur) + '</p>'; return; }
-      var rs = j.rapports || [], par = {};
-      rs.forEach(function (r) { par[r.genre] = r; });
-      v.querySelector('h2').textContent = f(L.qboTitre, { 0: j.logiciel || NOMSRC_QBO() });
-      if (!rs.length) { v.querySelector('.st').textContent = ''; corps.innerHTML = '<p class="ctl-charge">' + esc(L.qboAucun) + '</p>'; return; }
-      var r0 = rs[0];
-      v.querySelector('.st').textContent = f(L.qboSous, { 0: r0.debut, 1: r0.fin, 2: r0.le });
-      var tableau = function (titre, r) {
-        if (!r) return '<div><h3>' + esc(titre) + '</h3><p class="ctl-charge">' + esc(L.qboAucunGenre) + '</p></div>';
+      var src = j.logiciel || NOMSRC_QBO();
+      v.querySelector('h2').textContent = f(L.qboTitreG, { 0: nom, 1: src });
+      v.querySelector('.st').textContent = bilan ? f(L.qboSousBil, { 0: j.fin }) : f(L.qboSousRes, { 0: j.debut, 1: j.fin });
+      var tableau = function (titre, lignes, vide) {
+        if (!lignes || !lignes.length) return '<div><h3>' + esc(titre) + '</h3><p class="ctl-charge">' + esc(vide) + '</p></div>';
         return '<div><h3>' + esc(titre) + '</h3><div class="ctl-tab"><table><tbody>' +
-          r.lignes.map(function (l) {
+          lignes.map(function (l) {
             return '<tr class="niv' + (l.niv || 0) + (l.tot ? ' tot' : '') + '"><td style="padding-left:' + (8 + 16 * (l.niv || 0)) + 'px">' + esc(l.lib) + '</td><td class="n">' + esc(l.mt) + '</td></tr>';
           }).join('') + '</tbody></table></div></div>';
       };
-      corps.innerHTML = '<div class="qbo-cols">' + tableau(L.qboBilan, par.Bilan) + tableau(L.qboResultats, par.Resultats) + '</div>' +
-        '<p class="ctl-note">' + esc(L.qboNote) + '</p>';
+      var r = j.rapport;
+      corps.innerHTML = '<div class="qbo-cols">' +
+        tableau(src + (r && r.le ? ' — ' + f(L.qboExtrait, { 0: r.le }) : ''), r && r.lignes, j.trouve ? L.qboAucunGenre : L.qboAucun) +
+        tableau('60secondes', j.lignes60, L.qbo60Vide) + '</div>' +
+        '<p class="ctl-note">' + esc(f(L.qboNote, { 0: src })) + '</p>';
     }).catch(function () { corps.innerHTML = '<p class="ctl-charge">' + esc(L.ctlErreur) + '</p>'; });
   }
 

@@ -344,8 +344,9 @@ Public Class ImportationDonnees
                 Case "vider" : ToutOublier() : res = New With {.ok = True}
                 Case "controle" : res = Controle()
                 Case "comptes" : res = ControleComptes()
-                Case "rapportsQbo" : res = RapportsQbo()
+                Case "rapportsQbo" : res = RapportsQbo(If(Request.Form("g"), ""))
                 Case "pieceSource" : res = PieceSource(If(Request.Form("id"), ""))
+                Case "tiersSource" : res = TiersSource(If(Request.Form("id"), ""))
                 Case "detailPlan" : res = DetailSoldePlan(If(Request.Form("g"), ""), If(Request.Form("d"), ""))
                 Case "approuver" : res = ApprouverControle()
                 Case "desapprouver" : AnnulerApprobation() : res = New With {.ok = True}
@@ -2313,15 +2314,81 @@ Public Class ImportationDonnees
     End Function
 
     ''' <summary>
-    ''' Le bilan et l'état des résultats tels que la source les a produits, gardés à
-    ''' l'extraction dans staging.RapportImport / RapportImportLigne (s0811, lecture seule).
+    ''' (T572) Une fiche de client ou de fournisseur telle que la source l'a donnée : la
+    ''' fiche lue (staging) et la réponse brute de la source (s1194, lecture seule).
     ''' </summary>
-    Private Function RapportsQbo() As Object
+    Private Function TiersSource(idTexte As String) As Object
+        Dim id As Integer
+        If Not Integer.TryParse(idTexte, id) OrElse id <= 0 Then Return New With {.ok = False, .erreur = T("Fiche inconnue.", "Unknown record.", "Ficha desconocida.")}
+        Dim ds As DataSet = Lire("s1194GetTiersImportSource", New SqlClient.SqlParameter("@Id", id))
+        Dim h As DataRow = Rang0(Table(ds, 0))
+        If h Is Nothing Then Return New With {.ok = False, .erreur = T("Fiche introuvable dans les données importées.", "Record not found in the imported data.", "Ficha no encontrada en los datos importados.")}
+        Dim client As Boolean = Txt(h, "TypeImport") = "Client"
+        Dim brut As String = "", ressource As String = ""
+        Dim rj As DataRow = Rang0(Table(ds, 1))
+        If rj IsNot Nothing Then
+            ressource = Txt(rj, "Ressource")
+            brut = Txt(rj, "Json")
+            Try
+                brut = Newtonsoft.Json.Linq.JToken.Parse(brut).ToString(Newtonsoft.Json.Formatting.Indented)
+            Catch
+            End Try
+        End If
+        Dim champs As New List(Of Object)
+        Dim ajouter = Sub(t As String, v As String)
+                          If v IsNot Nothing AndAlso v.Trim() <> "" Then champs.Add(New With {.t = t, .v = v.Trim()})
+                      End Sub
+        Dim jour = Function(col As String) As String
+                       Return If(IsDBNull(h(col)), "", CDate(h(col)).ToString("yyyy-MM-dd"))
+                   End Function
+        ajouter(T("Genre", "Kind", "Tipo"), If(client, T("Client", "Customer", "Cliente"), T("Fournisseur", "Supplier", "Proveedor")))
+        ajouter(T("Identifiant dans la source", "Source identifier", "Identificador en el origen"), Txt(h, "SourceId"))
+        ajouter(T("Nom affiché", "Display name", "Nombre mostrado"), Txt(h, "DisplayName"))
+        ajouter(T("Nom", "Name", "Nombre"), Txt(h, "Name"))
+        ajouter(T("Entreprise", "Company", "Empresa"), Txt(h, "CompanyName"))
+        ajouter(T("Personne", "Person", "Persona"), String.Join(" ", {Txt(h, "FirstName"), Txt(h, "LastName")}.Where(Function(x) x.Trim() <> "")))
+        ajouter(T("Courriel", "Email", "Correo"), Txt(h, "Email"))
+        ajouter(T("Téléphone", "Phone", "Teléfono"), Txt(h, "Phone"))
+        ajouter(T("Cellulaire", "Mobile", "Móvil"), Txt(h, "Mobile"))
+        ajouter(T("Télécopieur", "Fax", "Fax"), Txt(h, "Fax"))
+        ajouter(T("Site Web", "Website", "Sitio web"), Txt(h, "WebSite"))
+        ajouter(T("Adresse", "Address", "Dirección"), String.Join(", ", {Txt(h, "Address1"), Txt(h, "Address2"), Txt(h, "City"), Txt(h, "Province"), Txt(h, "PostalCode"), Txt(h, "Country")}.Where(Function(x) x.Trim() <> "")))
+        ajouter(T("No de TPS", "GST number", "N.º de TPS"), Txt(h, "TPS"))
+        ajouter(T("No de TVQ", "QST number", "N.º de TVQ"), Txt(h, "TVQ"))
+        ajouter(T("Devise", "Currency", "Moneda"), Txt(h, "Currency"))
+        ajouter(T("Modalités", "Terms", "Condiciones"), Txt(h, "Terms"))
+        ajouter(T("Mode de paiement", "Payment method", "Forma de pago"), Txt(h, "PaymentMethod"))
+        ajouter(T("Taxe", "Tax", "Impuesto"), Txt(h, "TaxRateName"))
+        ajouter(T("Solde dans la source", "Balance in the source", "Saldo en el origen"), If(IsDBNull(h("Balance")), "", Montant(Dec(h, "Balance"))))
+        ajouter(T("Statut dans la source", "Status in the source", "Estado en el origen"), Txt(h, "SourceStatus"))
+        ajouter(T("Créée dans la source", "Created in the source", "Creada en el origen"), jour("SourceCreated"))
+        ajouter(T("Modifiée dans la source", "Updated in the source", "Modificada en el origen"), jour("SourceUpdated"))
+        ajouter(T("Statut de la préparation", "Preparation status", "Estado de la preparación"), Txt(h, "Status"))
+        ajouter(T("Erreur", "Error", "Error"), Txt(h, "ErrorMessage"))
+        ajouter(T("Note", "Note", "Nota"), Txt(h, "Note"))
+        Dim url As String = ""
+        If Ent(h, "MigratedToPartyId") > 0 Then url = If(client, "wbfCustomerEdit.aspx?Id=", "wbfSupplierEdit.aspx?Id=") & Ent(h, "MigratedToPartyId")
+        Dim logiciel As String = NomSource().Split(","c)(0)
+        Return New With {.ok = True, .logiciel = logiciel, .champs = champs, .lignes = New List(Of Object), .brut = brut, .ressource = ressource, .url = url,
+                         .entete = String.Format(T("{0} : la fiche importée", "{0}: the imported record", "{0}: la ficha importada"), logiciel),
+                         .titre = If(Txt(h, "DisplayName") <> "", Txt(h, "DisplayName"), Txt(h, "Name"))}
+    End Function
+
+    ''' <summary>
+    ''' (T572) Un rapport (g = Bilan ou Resultats) tel que la source l'a produit, gardé à
+    ''' l'extraction dans staging.RapportImport / RapportImportLigne (s0811), et le même
+    ''' rapport de 60secondes pour la même période (s0086 / s0085). Lecture seule.
+    ''' </summary>
+    Private Function RapportsQbo(g As String) As Object
+        Dim bilan As Boolean = Not String.Equals(g, "Resultats", StringComparison.OrdinalIgnoreCase)
+        Dim genre As String = If(bilan, "Bilan", "Resultats")
         Dim ds As DataSet = Lire("s0811GetRapportImport")
         Dim tEnt As DataTable = Table(ds, 0), tLig As DataTable = Table(ds, 1)
-        Dim rapports As New List(Of Object)
+        Dim rapport As Object = Nothing
+        Dim dDebut As Date = New Date(Date.Today.Year, 1, 1), dFin As Date = Date.Today, trouve As Boolean = False
         If tEnt IsNot Nothing Then
             For Each r As DataRow In tEnt.Rows
+                If Not String.Equals(Txt(r, "Genre"), genre, StringComparison.OrdinalIgnoreCase) Then Continue For
                 Dim id As Integer = Ent(r, "Id")
                 Dim lignes As New List(Of Object)
                 If tLig IsNot Nothing Then
@@ -2331,14 +2398,85 @@ Public Class ImportationDonnees
                                              .tot = Not IsDBNull(l("EstTotal")) AndAlso CBool(l("EstTotal"))})
                     Next
                 End If
-                rapports.Add(New With {.genre = Txt(r, "Genre"),
-                                       .debut = If(IsDBNull(r("DateDebut")), "", CDate(r("DateDebut")).ToString("yyyy-MM-dd")),
-                                       .fin = If(IsDBNull(r("DateFin")), "", CDate(r("DateFin")).ToString("yyyy-MM-dd")),
-                                       .le = If(IsDBNull(r("Created")), "", CDate(r("Created")).ToString("yyyy-MM-dd HH:mm")),
-                                       .lignes = lignes})
+                If Not IsDBNull(r("DateDebut")) Then dDebut = CDate(r("DateDebut")).Date
+                If Not IsDBNull(r("DateFin")) Then dFin = CDate(r("DateFin")).Date
+                trouve = True
+                rapport = New With {.genre = Txt(r, "Genre"),
+                                    .debut = If(IsDBNull(r("DateDebut")), "", CDate(r("DateDebut")).ToString("yyyy-MM-dd")),
+                                    .fin = If(IsDBNull(r("DateFin")), "", CDate(r("DateFin")).ToString("yyyy-MM-dd")),
+                                    .le = If(IsDBNull(r("Created")), "", CDate(r("Created")).ToString("yyyy-MM-dd HH:mm")),
+                                    .lignes = lignes}
+                Exit For
             Next
         End If
-        Return New With {.ok = True, .logiciel = NomSource().Split(","c)(0), .rapports = rapports}
+        ' Le même rapport dans 60secondes, à la même date (fin de la journée comprise).
+        Dim finJour As Date = dFin.AddDays(1).AddSeconds(-1)
+        Dim l60 As New List(Of Object)
+        Try
+            If bilan Then
+                Dim d6 As DataSet = Lire("s0086GetBilan", New SqlClient.SqlParameter("@DateBilan", finJour))
+                Dim dt As DataTable = Table(d6, 0)
+                Dim bn As Decimal = 0
+                Dim rb As DataRow = Rang0(Table(d6, 1))
+                If rb IsNot Nothing AndAlso Not IsDBNull(rb("BeneficeNet")) Then bn = CDec(rb("BeneficeNet"))
+                l60.Add(New With {.niv = 0, .lib = T("Actif", "Assets", "Activo"), .mt = "", .tot = False})
+                Dim act As Decimal = Section60(l60, dt, "ACT-CT", T("Actif à court terme", "Current assets", "Activo corriente")) +
+                                     Section60(l60, dt, "ACT-LT", T("Actif à long terme", "Long-term assets", "Activo no corriente"))
+                l60.Add(New With {.niv = 0, .lib = T("Total de l'actif", "Total assets", "Total del activo"), .mt = Montant(act), .tot = True})
+                l60.Add(New With {.niv = 0, .lib = T("Passif et capitaux propres", "Liabilities and equity", "Pasivo y patrimonio"), .mt = "", .tot = False})
+                Dim pas As Decimal = Section60(l60, dt, "PAS-CT", T("Passif à court terme", "Current liabilities", "Pasivo corriente")) +
+                                     Section60(l60, dt, "PAS-LT", T("Passif à long terme", "Long-term liabilities", "Pasivo no corriente"))
+                l60.Add(New With {.niv = 1, .lib = T("Total du passif", "Total liabilities", "Total del pasivo"), .mt = Montant(pas), .tot = True})
+                Dim cp As Decimal = Section60(l60, dt, "CP", T("Capitaux propres", "Equity", "Patrimonio"), bn)
+                l60.Add(New With {.niv = 0, .lib = T("Total du passif et des capitaux propres", "Total liabilities and equity", "Total del pasivo y patrimonio"), .mt = Montant(pas + cp), .tot = True})
+            Else
+                Dim dt As DataTable = Table(Lire("s0085GetEtatResultats", New SqlClient.SqlParameter("@DateDebut", dDebut), New SqlClient.SqlParameter("@DateFin", finJour)), 0)
+                Dim rev As Decimal = Section60(l60, dt, "REV", T("Revenus", "Revenue", "Ingresos"))
+                Dim cdv As Decimal = Section60(l60, dt, "CDV", T("Coût des ventes", "Cost of sales", "Costo de ventas"))
+                If cdv <> 0 Then l60.Add(New With {.niv = 0, .lib = T("Bénéfice brut", "Gross profit", "Beneficio bruto"), .mt = Montant(rev - cdv), .tot = True})
+                Dim chg As Decimal = Section60(l60, dt, "CHG-EXP", T("Charges d'exploitation", "Operating expenses", "Gastos de explotación"))
+                Dim imp As Decimal = Section60(l60, dt, "IMP-EXT", T("Impôts et éléments extraordinaires", "Taxes and extraordinary items", "Impuestos y partidas extraordinarias"))
+                l60.Add(New With {.niv = 0, .lib = T("Bénéfice net", "Net income", "Beneficio neto"), .mt = Montant(rev - cdv - chg - imp), .tot = True})
+            End If
+        Catch
+            l60.Clear()
+        End Try
+        Return New With {.ok = True, .logiciel = NomSource().Split(","c)(0), .genre = genre, .rapport = rapport, .trouve = trouve,
+                         .debut = dDebut.ToString("yyyy-MM-dd"), .fin = dFin.ToString("yyyy-MM-dd"), .lignes60 = l60}
+    End Function
+
+    ''' <summary>
+    ''' Une section d'un rapport de 60secondes (s0085 / s0086) au format des lignes de la
+    ''' source : l'en-tête, ses sous-classes et leurs comptes non nuls, les totaux. Rend le
+    ''' total de la section. beneficeNet (bilan, capitaux propres) s'ajoute à la section.
+    ''' </summary>
+    Private Function Section60(l60 As List(Of Object), dt As DataTable, code As String, titre As String, Optional beneficeNet As Decimal? = Nothing) As Decimal
+        Dim total As Decimal = 0
+        If dt Is Nothing Then Return 0
+        Dim rangs = dt.Rows.Cast(Of DataRow)().Where(Function(r) Txt(r, "ClasseParentCode") = code AndAlso Dec(r, "Solde") <> 0).ToList()
+        If rangs.Count = 0 AndAlso (Not beneficeNet.HasValue OrElse beneficeNet.Value = 0) Then Return 0
+        l60.Add(New With {.niv = 1, .lib = titre, .mt = "", .tot = False})
+        Dim sousClasses = rangs.Select(Function(r) Txt(r, "SousClasseDescription")).Distinct().ToList()
+        For Each sc As String In sousClasses
+            Dim sousTotal As Decimal = 0
+            Dim scNom As String = sc
+            Dim deLaSc = rangs.Where(Function(r) Txt(r, "SousClasseDescription") = scNom).ToList()
+            If sousClasses.Count > 1 Then l60.Add(New With {.niv = 2, .lib = sc, .mt = "", .tot = False})
+            For Each r As DataRow In deLaSc
+                Dim s As Decimal = Dec(r, "Solde")
+                sousTotal += s
+                l60.Add(New With {.niv = If(sousClasses.Count > 1, 3, 2), .lib = (Txt(r, "Numero") & " " & Txt(r, "Nom")).Trim(), .mt = Montant(s), .tot = False})
+            Next
+            If sousClasses.Count > 1 Then l60.Add(New With {.niv = 2, .lib = String.Format(T("Total — {0}", "Total — {0}", "Total — {0}"), sc), .mt = Montant(sousTotal), .tot = True})
+            total += sousTotal
+        Next
+        If beneficeNet.HasValue AndAlso beneficeNet.Value <> 0 Then
+            l60.Add(New With {.niv = 2, .lib = If(beneficeNet.Value >= 0, T("Bénéfice net de l'exercice", "Net income for the year", "Beneficio neto del ejercicio"), T("Perte nette de l'exercice", "Net loss for the year", "Pérdida neta del ejercicio")),
+                              .mt = Montant(beneficeNet.Value), .tot = False})
+            total += beneficeNet.Value
+        End If
+        l60.Add(New With {.niv = 1, .lib = String.Format(T("Total — {0}", "Total — {0}", "Total — {0}"), titre), .mt = Montant(total), .tot = True})
+        Return total
     End Function
 
     Private Function Controle() As Object
@@ -3142,14 +3280,18 @@ Public Class ImportationDonnees
             .pdResteB = T("Écart non expliqué avec la balance", "Unexplained difference with the trial balance", "Diferencia no explicada con la balanza"),
             .pdAucune = T("Aucune pièce ouverte dans les données importées.", "No open document in the imported data.", "Ningún documento abierto en los datos importados."),
             .pdNote = T("Lecture seule. Le solde au plan comptable compte toutes les pièces ouvertes, même datées après la fin de la balance de vérification ; un petit écart restant vient souvent d'un paiement non appliqué ou d'un arrondi dans la source.", "Read-only. The chart of accounts balance counts every open document, even those dated after the end of the trial balance; a small remaining difference often comes from an unapplied payment or a rounding in the source.", "Solo lectura. El saldo en el plan contable cuenta todos los documentos abiertos, incluso con fecha posterior al fin de la balanza; una pequeña diferencia restante suele venir de un pago no aplicado o de un redondeo en el origen."),
-            .qboLien = T("Voir le bilan et l'état des résultats de {0}", "See the {0} balance sheet and income statement", "Ver el balance y el estado de resultados de {0}"),
-            .qboTitre = T("{0} : bilan et état des résultats importés", "{0}: imported balance sheet and income statement", "{0}: balance y estado de resultados importados"),
-            .qboSous = T("Les rapports tels que la source les a produits, du {0} au {1} (extraits le {2}).", "The reports as the source produced them, from {0} to {1} (extracted on {2}).", "Los informes tal como el origen los produjo, del {0} al {1} (extraídos el {2})."),
+            .qboLienRes = T("État des résultats : {0} et 60secondes", "Income statement: {0} and 60secondes", "Estado de resultados: {0} y 60secondes"),
+            .qboLienBil = T("Bilan : {0} et 60secondes", "Balance sheet: {0} and 60secondes", "Balance general: {0} y 60secondes"),
+            .qboTitreG = T("{0} : {1} et 60secondes", "{0}: {1} and 60secondes", "{0}: {1} y 60secondes"),
+            .qboSousRes = T("Du {0} au {1}, côte à côte.", "From {0} to {1}, side by side.", "Del {0} al {1}, lado a lado."),
+            .qboSousBil = T("Au {0}, côte à côte.", "As of {0}, side by side.", "Al {0}, lado a lado."),
+            .qboExtrait = T("extrait le {0}", "extracted on {0}", "extraído el {0}"),
+            .qbo60Vide = T("Aucun montant dans 60secondes pour cette période.", "No amount in 60secondes for this period.", "Ningún importe en 60secondes para este período."),
             .qboBilan = T("Bilan", "Balance sheet", "Balance general"),
             .qboResultats = T("État des résultats", "Income statement", "Estado de resultados"),
             .qboAucun = T("Aucun rapport importé : refaites l'extraction de la source.", "No report imported: run the source extraction again.", "Ningún informe importado: vuelva a hacer la extracción del origen."),
             .qboAucunGenre = T("Ce rapport n'a pas été importé.", "This report was not imported.", "Este informe no fue importado."),
-            .qboNote = T("Lecture seule : ce sont les chiffres de la source, pas ceux de 60secondes.", "Read-only: these are the source's figures, not 60secondes'.", "Solo lectura: son las cifras del origen, no las de 60secondes."),
+            .qboNote = T("Lecture seule. À gauche, le rapport tel que {0} l'a produit à l'extraction ; à droite, le même rapport calculé dans 60secondes à la même date, avec les écritures validées.", "Read-only. On the left, the report as {0} produced it at extraction; on the right, the same report computed in 60secondes for the same date, from posted entries.", "Solo lectura. A la izquierda, el informe tal como {0} lo produjo en la extracción; a la derecha, el mismo informe calculado en 60secondes a la misma fecha, con los asientos validados."),
             .c12Voir = T("Voir le contrôle", "See the review", "Ver el control"),
             .voirDonnees = T("Voir les données importées", "See the imported data", "Ver los datos importados"),
             .filtrer = T("Filtrer la liste…", "Filter the list…", "Filtrar la lista…"),
