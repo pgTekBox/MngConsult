@@ -810,14 +810,14 @@ function bxRendre(k){
   const ligne=x=>`<tr><td class="ck"><input type="checkbox" data-sel="${x.id}" ${SEL.has(x.id)?'checked':''} ${eligible(x)?'':'disabled'} title="${esc(eligTitre(x))}" aria-label="${esc(tr('Facture')+' '+x.f.n)}"></td>`+
     `<td class="pt"><i class="${coul(x.j)==='vert'?'':coul(x.j)}"></i></td><td class="py" title="${esc(x.f.tiers||'')}">${esc(x.f.tiers||'—')}</td><td class="no">${x.lien?`<button type="button" class="lien-fac" data-oeil="${x.id}" title="${esc(tr('Voir la facture'))}">${esc(x.f.n)}</button>`:esc(x.f.n)}</td>`+
     `<td class="d">${dateLib(x.f.d)}</td><td class="d">${dateLib(x.f.e)}</td><td class="rl ${x.j<0?'ret':''}">${relJ(x.j)}</td>`+
-    (cli?`<td class="rc">${(+x.f.recu||0)>0.005?`<button type="button" class="lien-recu" data-recus="${x.id}" title="${esc(tr('Voir les encaissements reçus'))}">${argent(+x.f.recu)}</button>`:argent(0)}</td>`:'')+
+    `<td class="rc">${(+x.f.recu||0)>0.005?`<button type="button" class="lien-recu" data-recus="${x.id}" title="${esc(tr(cli?'Voir les encaissements reçus':'Voir les paiements faits'))}">${argent(+x.f.recu)}</button>`:argent(0)}</td>`+
     `<td class="r">${argent(valeur(x))}</td>`+
     `<td>${quiLib(x.f.qui)}</td><td class="gs" title="${esc(respLib(x))}">${esc(respLib(x))}</td>`+
     `<td class="gs">${x.f.rel?`<button type="button" class="lien-histo" data-histo="${x.id}" title="${esc(tr('Voir toutes les relances'))}">${dateLib(x.f.rel)}</button>`:tr('Jamais')}</td>`+
     `<td class="ac"><button type="button" class="bx-agir" data-ouvrir="${x.id}">${tr('Agir')}</button></td></tr>`;
   const gs=bxGroupes(k,l);
-  corps.innerHTML=`<table class="bx-t"><thead><tr><th class="ck"><input type="checkbox" data-gsel="${ids(l)}" ${coche(l)?'checked':''} ${ids(l)?'':'disabled'} aria-label="${esc(tr('Tout cocher'))}"></th><th class="pt"></th><th>${tr(cli?'Payeur':'Bénéficiaire')}</th><th>${tr('Facture')}</th><th>${tr('Date de facture')}</th><th>${tr("Date d'échéance")}</th><th></th>${cli?`<th class="r">${tr('Montant reçu')}</th>`:''}<th class="r">${tr('Montant')}</th><th>${tr('Responsabilité')}</th><th>${tr('Responsable')}</th><th>${tr(cli?'Relance':'Courriel')}</th><th class="ac">${tr('Action')}</th></tr></thead><tbody>`+
-    gs.map(g=>(g.nom?`<tr class="bx-g"><td class="ck"><input type="checkbox" data-gsel="${ids(g.l)}" ${coche(g.l)?'checked':''} ${ids(g.l)?'':'disabled'} aria-label="${esc(tr('Tout cocher'))}"></td><td colspan="6">${esc(g.nom)}<small>${tr(g.l.length>1?'{0} factures':'{0} facture',g.l.length)}</small></td>${cli?`<td class="rc">${argent(g.l.reduce((s,x)=>s+(+x.f.recu||0),0))}</td>`:''}<td class="r">${argent(g.l.reduce((s,x)=>s+valeur(x),0))}</td><td colspan="4"></td></tr>`:'')+g.l.map(ligne).join('')).join('')+
+  corps.innerHTML=`<table class="bx-t"><thead><tr><th class="ck"><input type="checkbox" data-gsel="${ids(l)}" ${coche(l)?'checked':''} ${ids(l)?'':'disabled'} aria-label="${esc(tr('Tout cocher'))}"></th><th class="pt"></th><th>${tr(cli?'Payeur':'Bénéficiaire')}</th><th>${tr('Facture')}</th><th>${tr('Date de facture')}</th><th>${tr("Date d'échéance")}</th><th></th><th class="r">${tr(cli?'Montant reçu':'Montant payé')}</th><th class="r">${tr('Montant')}</th><th>${tr('Responsabilité')}</th><th>${tr('Responsable')}</th><th>${tr(cli?'Relance':'Courriel')}</th><th class="ac">${tr('Action')}</th></tr></thead><tbody>`+
+    gs.map(g=>(g.nom?`<tr class="bx-g"><td class="ck"><input type="checkbox" data-gsel="${ids(g.l)}" ${coche(g.l)?'checked':''} ${ids(g.l)?'':'disabled'} aria-label="${esc(tr('Tout cocher'))}"></td><td colspan="6">${esc(g.nom)}<small>${tr(g.l.length>1?'{0} factures':'{0} facture',g.l.length)}</small></td><td class="rc">${argent(g.l.reduce((s,x)=>s+(+x.f.recu||0),0))}</td><td class="r">${argent(g.l.reduce((s,x)=>s+valeur(x),0))}</td><td colspan="4"></td></tr>`:'')+g.l.map(ligne).join('')).join('')+
     `</tbody></table>`;
 }
 
@@ -1191,19 +1191,21 @@ function histoOuvrir(id){
     $('#histo-pop-l').innerHTML=r.length?`<table class="histo-t"><thead><tr><th>${esc(tr('Date et heure'))}</th><th>${esc(tr('Canal'))}</th><th>${esc(tr('Envoyée à'))}</th><th>${esc(tr('Par'))}</th></tr></thead><tbody>${r.map(v=>`<tr><td><b>${esc(heureLib(v.le))}</b></td><td>${esc(v.canal==='TEXTO'?tr('Texto'):tr('Courriel'))}</td><td>${esc(v.a||'—')}</td><td>${esc(v.par||'—')}</td></tr>`).join('')}</tbody></table><p class="histo-pied">${esc(tr(r.length>1?'{0} relances':'{0} relance',r.length))}${recent(x)?' · '+esc(tr('Prochaine relance possible : {0}',heureLib(new Date(new Date(x.f.relT).getTime()+864e5)))):''}</p>`:`<p class="histo-vide">${esc(tr('Aucune relance pour cette facture.'))}</p>`;
   }).catch(()=>{$('#histo-pop-l').innerHTML=`<p class="histo-vide">${esc(tr('Historique indisponible.'))}</p>`;});
 }
-// (T575) Les encaissements reçus pour une facture (clic sur le montant reçu), même fenêtre que les relances.
+// (T575) Les encaissements reçus pour une facture client (clic sur le montant reçu), ou les paiements
+// faits pour une facture fournisseur (clic sur le montant payé) ; même fenêtre que les relances.
 function recusOuvrir(id){
   const x=T.find(o=>o.id===id); if(!x||!x.f) return;
-  $('#histo-pop-t').textContent=tr('Encaissements reçus — facture {0}',x.f.n);
+  const cli=!!x.f.client;
+  $('#histo-pop-t').textContent=tr(cli?'Encaissements reçus — facture {0}':'Paiements faits — facture {0}',x.f.n);
   $('#histo-pop-l').innerHTML=`<p class="histo-vide">${esc(tr('Chargement…'))}</p>`;
   $('#histo-pop').hidden=false;
   const vide=m=>{$('#histo-pop-l').innerHTML=`<p class="histo-vide">${esc(m)}</p>`};
   actPoster('actrecus',{g:x.f.g,doc:x.f.doc}).then(d=>{
     if(!d||!d.ok){vide(tr('Liste indisponible.'));return;}
-    const r=d.l||[]; if(!r.length){vide(tr('Aucun encaissement reçu pour cette facture.'));return;}
+    const r=d.l||[]; if(!r.length){vide(tr(cli?'Aucun encaissement reçu pour cette facture.':'Aucun paiement fait pour cette facture.'));return;}
     const tot=r.reduce((s,v)=>s+(+v.m||0),0);
     $('#histo-pop-l').innerHTML=`<table class="histo-t"><thead><tr><th>${esc(tr('Date'))}</th><th>${esc(tr('Mode'))}</th><th>${esc(tr('Référence'))}</th><th class="r">${esc(tr('Montant appliqué'))}</th><th class="r">${esc(tr('Montant du paiement'))}</th></tr></thead><tbody>${r.map(v=>`<tr><td><b>${dateLib(v.d)}</b></td><td>${esc(v.ty||'—')}</td><td>${esc(v.ref||'—')}</td><td class="r">${argent(+v.m||0)}</td><td class="r">${argent(+v.mt||0)}</td></tr>`).join('')}</tbody></table>`+
-      `<p class="histo-pied">${esc(tr(r.length>1?'{0} encaissements':'{0} encaissement',r.length))} · ${esc(tr('Total reçu : {0}',argent(tot)))} · ${esc(tr('Reste à recevoir : {0}',argent(valeur(x))))}</p>`;
+      `<p class="histo-pied">${esc(cli?tr(r.length>1?'{0} encaissements':'{0} encaissement',r.length):tr(r.length>1?'{0} paiements':'{0} paiement',r.length))} · ${esc(tr(cli?'Total reçu : {0}':'Total payé : {0}',argent(tot)))} · ${esc(tr(cli?'Reste à recevoir : {0}':'Reste à payer : {0}',argent(valeur(x))))}</p>`;
   }).catch(()=>vide(tr('Liste indisponible.')));
 }
 function histoFermer(){$('#histo-pop').hidden=true}
