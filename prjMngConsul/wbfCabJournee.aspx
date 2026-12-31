@@ -564,6 +564,7 @@
     <div class="d60-pied">
       <span class="dt-total" id="d60-total"></span>
       <a class="btn-ghost" id="d60-lien" href="#" hidden>Ouvrir la facture</a>
+      <button type="button" class="btn-ghost" id="d60-enc" hidden>Encaisser</button>
       <button type="button" class="btn-p" id="d60-rel" hidden>Relancer</button>
       <button type="button" class="btn-ghost" id="d60-tard">Plus tard</button>
       <button type="button" class="btn" id="d60-ok"></button>
@@ -1087,6 +1088,9 @@ function ouvrir(ids){
   $('#d60-ok').hidden=facD; $('#d60-tard').hidden=facD;
   const rb=$('#d60-rel'); rb.hidden=!(facD&&g.length===1);
   if(!rb.hidden){rb.dataset.relance=t.id;rb.disabled=!eligible(t);rb.textContent=tr(t.f.client?'Relancer':'Courriel au fournisseur');}
+  // (T576) Facture client : « Encaisser » ouvre la fenêtre d'encaissement du client (dans son dossier).
+  const eb=$('#d60-enc'); eb.hidden=!(facD&&g.length===1&&t.f.client&&t.f.enc);
+  if(!eb.hidden){eb.dataset.enc=t.id;eb.textContent=tr('Encaisser');}
   majTotal(g,a);
   var _au=$('.d60-auto'); if(_au)_au.style.display=a.auto?'':'none';
   $('#d60-auto').checked=false; $('#d60-auto-t').textContent=a.auto?(g.length>1?a.autoN||a.auto:a.auto):'';
@@ -1104,6 +1108,10 @@ $('#d60-ok').addEventListener('click',()=>{
 });
 $('#d60-tard').addEventListener('click',()=>$('#d60').close());
 $('#d60-rel').addEventListener('click',e=>relancer(+e.currentTarget.dataset.relance,e.currentTarget));
+$('#d60-enc').addEventListener('click',e=>{
+  const x=T.find(o=>o.id===+e.currentTarget.dataset.enc); if(!x||!x.f||!x.f.enc) return;
+  facRecharger=true; facOuvrir(x.f.enc,tr('Encaissement — {0}',x.f.tiers||CLI[x.c].nom));
+});
 
 // « Relancer » une facture client en retard : la fenêtre montre d'abord le courriel exact
 // (RappelFacture.ashx canal « apercu », rien n'est envoyé) ; le bouton « Envoyer la relance »
@@ -1218,6 +1226,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#histo-pop').hi
 // vers la facture. Les pages de facture appellent window.parent.setInvoiceDirty/Clean et ferment
 // par frameElement.radWindow.close() (closeWin) : fournis ici.
 let facModifiee=false;
+// (T576) Après un encaissement, Ma journée se relit pour montrer le montant reçu et le solde à jour.
+let facRecharger=false;
 window.setInvoiceDirty=()=>{facModifiee=true};
 window.setInvoiceClean=()=>{facModifiee=false};
 function facOuvrir(href,titre){
@@ -1228,7 +1238,7 @@ function facOuvrir(href,titre){
   f.src=href; $('#fac-pop').hidden=false; document.body.style.overflow='hidden';
 }
 function facFermer(force){
-  const fin=()=>{$('#fac-pop').hidden=true;$('#fac-pop-f').src='about:blank';document.body.style.overflow='';facModifiee=false};
+  const fin=()=>{$('#fac-pop').hidden=true;$('#fac-pop-f').src='about:blank';document.body.style.overflow='';facModifiee=false;if(facRecharger){facRecharger=false;location.reload();}};
   if(!force&&facModifiee&&window.appConfirm){appConfirm(tr('La facture a des modifications non enregistrées. Fermer quand même ?')).then(ok=>{if(ok)fin()});}
   else fin();
 }

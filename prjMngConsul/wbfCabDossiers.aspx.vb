@@ -116,7 +116,11 @@ Public Class wbfCabDossiers
         Company = g
         Dim doc As Integer = CInt(Val(Request.QueryString("doc")))
         Dim sens As String = If(Request.QueryString("sens"), "").ToUpperInvariant()
-        If doc > 0 AndAlso sens = "C" Then
+        Dim encaisser As Integer = CInt(Val(Request.QueryString("encaisser")))
+        If encaisser > 0 Then
+            ' (T576) « Encaisser » depuis Ma journée : la fenêtre d'encaissement du client (PartyId).
+            Response.Redirect("~/wbfReceiptEditPopup.aspx?PartyId=" & encaisser & "&Sens=ENCAISSEMENT")
+        ElseIf doc > 0 AndAlso sens = "C" Then
             Response.Redirect("~/wbfInvoiceEdit.aspx?Id=" & doc)
         ElseIf doc > 0 AndAlso sens = "F" Then
             Response.Redirect("~/wbfSupplierInvoinceEdit.aspx?Id=" & doc)
