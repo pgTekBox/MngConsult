@@ -188,6 +188,17 @@ Public Class wbfCabJournee
         Return Convert.ToString(r(nom)).Trim()
     End Function
 
+    ''' <summary>(T575) Libellé du mode d'un règlement (T140Reglement.TypeReglement).</summary>
+    Private Function ModeReglement(code As String) As String
+        Select Case code.ToUpperInvariant()
+            Case "VIREMENT" : Return Txt("Virement", "Transfer", "Transferencia")
+            Case "CHEQUE" : Return Txt("Chèque", "Cheque", "Cheque")
+            Case "CARTE" : Return Txt("Carte", "Card", "Tarjeta")
+            Case "COMPTANT" : Return Txt("Comptant", "Cash", "Efectivo")
+            Case Else : Return code
+        End Select
+    End Function
+
     Private Shared Function Initiales(nom As String) As String
         Dim sb As New StringBuilder()
         For Each mot As String In If(nom, "").Split(New Char() {" "c, "-"c}, StringSplitOptions.RemoveEmptyEntries)
@@ -393,6 +404,7 @@ Public Class wbfCabJournee
                     .d = If(IsDBNull(r("FacDate")), "", CDate(r("FacDate")).ToString("yyyy-MM-dd")),
                     .e = If(IsDBNull(r("FacEcheance")), "", CDate(r("FacEcheance")).ToString("yyyy-MM-dd")),
                     .m = If(IsDBNull(r("FacMontant")), 0D, Convert.ToDecimal(r("FacMontant"))),
+                    .recu = If(r.Table.Columns.Contains("FacRecu") AndAlso Not IsDBNull(r("FacRecu")), Convert.ToDecimal(r("FacRecu")), 0D),
                     .courriel = Col(r, "FacCourriel"),
                     .contact = Col(r, "FacContact"),
                     .tel = Col(r, "FacTel"),
@@ -697,6 +709,28 @@ Public Class wbfCabJournee
                     p.Add(outErr)
                     ExecuteSQL("s1190SetActiviteEtat", p)
                     rep("ok") = Not (outErr.Value Is Nothing OrElse IsDBNull(outErr.Value)) AndAlso CInt(outErr.Value) = 0
+                Case "actrecus"
+                    ' (T575) Les encaissements reçus pour une facture d'un dossier (s1196, lecture seule).
+                    Dim g As Guid, doc As Integer
+                    If Not Guid.TryParse(Convert.ToString(Request.Form("g")), g) OrElse Not Integer.TryParse(Convert.ToString(Request.Form("doc")), doc) Then Throw New ArgumentException("g/doc")
+                    Dim p As New Collection
+                    p.Add(New SqlParameter("@UserId", UserEmail))
+                    p.Add(New SqlParameter("@CompanyGUID", g))
+                    p.Add(New SqlParameter("@DocumentId", doc))
+                    Dim ds As DataSet = ExecuteSQLds("s1196ListFactureEncaissements", p)
+                    Dim l As New List(Of Object)()
+                    If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then
+                        For Each r As DataRow In ds.Tables(0).Rows
+                            l.Add(New With {
+                                .d = If(IsDBNull(r("DateReglement")), "", CDate(r("DateReglement")).ToString("yyyy-MM-dd")),
+                                .ty = ModeReglement(Col(r, "TypeReglement")),
+                                .ref = Col(r, "Reference"),
+                                .m = If(IsDBNull(r("MontantImpute")), 0D, Convert.ToDecimal(r("MontantImpute"))),
+                                .mt = If(IsDBNull(r("MontantReglement")), 0D, Convert.ToDecimal(r("MontantReglement")))})
+                        Next
+                    End If
+                    rep("ok") = True
+                    rep("l") = l
                 Case Else
                     rep("ok") = False
             End Select

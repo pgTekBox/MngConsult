@@ -2382,7 +2382,7 @@ Public Class ImportationDonnees
     Private Function ElementSource(k As String, idTexte As String) As Object
         k = k.Trim().ToLowerInvariant()
         Dim id As Integer
-        If (k <> "plan" AndAlso k <> "produits") OrElse Not Integer.TryParse(idTexte, id) OrElse id <= 0 Then Return New With {.ok = False, .erreur = T("Élément inconnu.", "Unknown item.", "Elemento desconocido.")}
+        If (k <> "plan" AndAlso k <> "produits" AndAlso k <> "balance") OrElse Not Integer.TryParse(idTexte, id) OrElse id <= 0 Then Return New With {.ok = False, .erreur = T("Élément inconnu.", "Unknown item.", "Elemento desconocido.")}
         Dim ds As DataSet = Lire("s1195GetElementImportSource", New SqlClient.SqlParameter("@Carte", k), New SqlClient.SqlParameter("@Id", id))
         Dim h As DataRow = Rang0(Table(ds, 0))
         If h Is Nothing Then Return New With {.ok = False, .erreur = T("Élément introuvable dans les données importées.", "Item not found in the imported data.", "Elemento no encontrado en los datos importados.")}
@@ -2395,6 +2395,17 @@ Public Class ImportationDonnees
                 brut = Newtonsoft.Json.Linq.JToken.Parse(brut).ToString(Newtonsoft.Json.Formatting.Indented)
             Catch
             End Try
+        End If
+        ' (T574) Balance : la ligne de la balance, puis le compte de la source (ledger-accounts).
+        Dim rc As DataRow = If(k = "balance", Rang0(Table(ds, 2)), Nothing)
+        If rc IsNot Nothing Then
+            Dim cj As String = Txt(rc, "Json")
+            Try
+                cj = Newtonsoft.Json.Linq.JToken.Parse(cj).ToString(Newtonsoft.Json.Formatting.Indented)
+            Catch
+            End Try
+            ressource = If(ressource <> "", ressource & " + ", "") & Txt(rc, "Ressource")
+            brut = If(brut <> "", brut & vbLf & vbLf, "") & cj
         End If
         Dim champs As New List(Of Object)
         Dim ajouter = Sub(libelle As String, v As String)
@@ -2415,7 +2426,18 @@ Public Class ImportationDonnees
                   End Function
         Dim url As String = "", titre As String, entete As String
         Dim logiciel As String = NomSource().Split(","c)(0)
-        If k = "plan" Then
+        If k = "balance" Then
+            ajouter(T("Numéro dans la source", "Number in the source", "Número en el origen"), Txt(h, "Compte"))
+            ajouter(T("Compte", "Account", "Cuenta"), Txt(h, "Description"))
+            ajouter(T("Débit", "Debit", "Débito"), mt("Debit"))
+            ajouter(T("Crédit", "Credit", "Crédito"), mt("Credit"))
+            ajouter(T("Compte 60secondes", "60secondes account", "Cuenta 60secondes"), If(Txt(h, "Compte60Nom") <> "", Txt(h, "Compte60Nom"), Txt(h, "Compte60")))
+            ajouter(T("Fichier", "File", "Archivo"), Txt(h, "NomFichier"))
+            ajouter(T("Lu le", "Read on", "Leído el"), jour("Created"))
+            If Ent(h, "RefId") > 0 Then url = "wbfPlanComptableEdit.aspx?Id=" & Ent(h, "RefId")
+            titre = (Txt(h, "Compte") & " " & Txt(h, "Description")).Trim()
+            entete = String.Format(T("{0} : la ligne de la balance de vérification", "{0}: the trial balance line", "{0}: la línea de la balanza de comprobación"), logiciel)
+        ElseIf k = "plan" Then
             ajouter(T("Numéro dans la source", "Number in the source", "Número en el origen"), Txt(h, "CompteSource"))
             ajouter(T("Nom", "Name", "Nombre"), Txt(h, "NomSource"))
             If Txt(h, "NomComplet") <> Txt(h, "NomSource") Then ajouter(T("Nom complet", "Full name", "Nombre completo"), Txt(h, "NomComplet"))

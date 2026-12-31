@@ -1920,7 +1920,8 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     var v = fenControle('', 'large', '≡', f(L.psTitre, { 0: NOMSRC_QBO() }), L.donChargement, '<p class="ctl-charge">' + esc(L.donChargement) + '</p>', '', retour);
     var corps = v.querySelector('.corps');
     // (T573) k = 'plan' ou 'produits' : un compte ou un produit (op=elementSource, s1195).
-    var op = k === 'tiers' ? 'tiersSource' : (k === 'plan' || k === 'produits' ? 'elementSource' : 'pieceSource');
+    // (T574) k = 'balance' : une ligne de la balance de vérification (op=elementSource, s1195).
+    var op = k === 'tiers' ? 'tiersSource' : (k === 'plan' || k === 'produits' || k === 'balance' ? 'elementSource' : 'pieceSource');
     poster(op, { id: id, k: k || '' }).then(function (j) {
       if (!j || !j.ok) { corps.innerHTML = '<p class="ctl-charge">' + esc((j && j.erreur) || L.ctlErreur) + '</p>'; return; }
       v.querySelector('h2').textContent = j.entete || f(L.psTitre, { 0: j.logiciel || NOMSRC_QBO() });
