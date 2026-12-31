@@ -124,8 +124,22 @@ Public Class ImportationDonnees
         End Set
     End Property
 
+    ''' <summary>
+    ''' (T577) Case « Prendre la date de début d'exercice de QuickBooks » cochée : la
+    ''' date est le 1er du mois de début d'exercice de la source. Quand la source n'a
+    ''' pas encore été lue, elle l'est au début de l'extraction.
+    ''' </summary>
+    Private Property ExerciceSource As Boolean
+        Get
+            Return Session(Cle("exoSource")) IsNot Nothing AndAlso CBool(Session(Cle("exoSource")))
+        End Get
+        Set(value As Boolean)
+            Session(Cle("exoSource")) = value
+        End Set
+    End Property
+
     Private Sub ToutOublier()
-        For Each n As String In {"logiciel", "mode", "bascule", "freq", "relie", "viaPrep"}
+        For Each n As String In {"logiciel", "mode", "bascule", "freq", "relie", "viaPrep", "exoSource"}
             Session.Remove(Cle(n))
         Next
     End Sub
@@ -134,8 +148,36 @@ Public Class ImportationDonnees
         Return New With {.logiciel = Logiciel, .mode = Mode, .bascule = Bascule, .freq = Frequence, .relie = Relie,
                          .viaPrep = ViaPreparation, .prep = Preparation(),
                          .reinit = Reinitialisable(), .compagnie = CompanyName, .debutLivres = DebutLivres(), .dateProposee = DateProposee(),
-                         .exercice = DebutExercice(), .exerciceProposee = DebutExerciceProposee()}
+                         .exercice = DebutExercice(), .exerciceProposee = DebutExerciceProposee(),
+                         .exerciceSource = DebutExerciceSource(), .exoSource = ExerciceSource}
     End Function
+
+    ''' <summary>
+    ''' (T577) Le début d'exercice de la source : le 1er de son mois de début
+    ''' d'exercice (fiche de la société, s1030), le dernier passé. "" tant que la
+    ''' fiche de la société n'a pas été lue.
+    ''' </summary>
+    Private Function DebutExerciceSource() As String
+        Try
+            Dim v As DataRow = Rang0(Table(Lire("s1030VerifierDateBascule", New SqlClient.SqlParameter("@Date", Date.Today)), 0))
+            If v Is Nothing OrElse IsDBNull(v("DebutLivres")) OrElse IsDBNull(v("MoisExercice")) Then Return ""
+            Dim m As Integer = Convert.ToInt32(v("MoisExercice"))
+            If m < 1 OrElse m > 12 Then Return ""
+            Dim d As New Date(Date.Today.Year, m, 1)
+            If d > Date.Today Then d = d.AddYears(-1)
+            Return d.ToString("yyyy-MM-dd")
+        Catch
+            Return ""
+        End Try
+    End Function
+
+    ''' <summary>(T577) Mémorise la date de début de l'exercice (T407) et l'inscrit dans les paramètres (FISCAL_YEAR_START / FISCAL_YEAR_END).</summary>
+    Private Sub EnregistrerDebutExercice(d As Date)
+        Try
+            Lire("s1034SaveDebutExercice", New SqlClient.SqlParameter("@DebutExercice", d), New SqlClient.SqlParameter("@UserId", UserId))
+        Catch
+        End Try
+    End Sub
 
     ''' <summary>
     ''' Le début des livres chez la source (dernière fiche en préparation, s1030) :
@@ -336,6 +378,7 @@ Public Class ImportationDonnees
                 Case "creerFactures" : res = CreerFactures()
                 Case "comptabiliser" : res = ComptabiliserRestes()
                 Case "nonCompta" : res = ListeNonComptabilises()
+                Case "corrigerExercice" : res = CorrigerExercice()
                 Case "donnees" : res = DonneesCarte(Convert.ToString(Request.Form("k")))
                 Case "reprendreRegl" : res = ReprendreReglements()
                 Case "creerOuverture" : res = CreerOuverture()
@@ -399,7 +442,7 @@ Public Class ImportationDonnees
         End If
 
         ' Étape 1 : aucune date n'est envoyée — Request.Form rend Nothing.
-        If If(Request.Form("exercice"), "").Trim() <> "" Then
+        If If(Request.Form("exercice"), "").Trim() <> "" OrElse If(Request.Form("exerciceQbo"), "") = "1" Then
             Dim err As String = ""
             If Not LireReglages(err) Then Return New With {.ok = False, .erreur = err}
         End If
@@ -421,6 +464,17 @@ Public Class ImportationDonnees
         ' La date de début de l'exercice : QuickBooks n'en a pas (seulement un mois),
         ' on la demande et on la mémorise pour la compagnie (T411).
         Dim ex As String = If(Request.Form("exercice"), "").Trim()
+        ' (T577) La case « Prendre la date de QuickBooks » : le 1er du mois de début
+        ' d'exercice de la source. Pas encore lue : elle le sera à l'extraction.
+        ExerciceSource = (If(Request.Form("exerciceQbo"), "") = "1")
+        If ExerciceSource Then
+            ex = DebutExerciceSource()
+            If ex = "" Then
+                Bascule = ""
+                If Array.IndexOf(Frequences, f) >= 0 Then Frequence = f
+                Return True
+            End If
+        End If
         If ex = "" Then ex = DebutExercice()
         Dim dex As Date
         If Not Date.TryParseExact(ex, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, dex) Then
@@ -433,10 +487,7 @@ Public Class ImportationDonnees
             erreur = T("La date de début de l'exercice semble incorrecte.", "The fiscal year start date looks wrong.", "La fecha de inicio del ejercicio parece incorrecta.")
             Return False
         End If
-        Try
-            Lire("s1034SaveDebutExercice", New SqlClient.SqlParameter("@DebutExercice", dex), New SqlClient.SqlParameter("@UserId", UserId))
-        Catch
-        End Try
+        EnregistrerDebutExercice(dex)
         ' La date de début de la comptabilité n'est plus demandée : c'est le début de
         ' l'exercice. La balance de vérification est arrêtée à la veille (Extraire).
         Bascule = dex.ToString("yyyy-MM-dd")
@@ -553,6 +604,22 @@ Public Class ImportationDonnees
         ' La date de début est celle de l'exercice, mémorisée (T411). La balance est
         ' arrêtée à sa veille. À défaut seulement (aucune date mémorisée), on lit la
         ' fiche de la société chez la source pour en proposer une.
+        ' (T577) Case « Prendre la date de QuickBooks » : la fiche est lue d'abord,
+        ' et sa date de début d'exercice est mémorisée et inscrite aux paramètres.
+        If ExerciceSource Then
+            Try
+                Dim fiche As New ApideckExtraction(Me)
+                fiche.Importer(ApideckExtraction.Choisir("company-info"))
+            Catch
+            End Try
+            Dim exS As String = DebutExerciceSource()
+            Dim dS As Date
+            If Not Date.TryParseExact(exS, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, dS) Then
+                Return New With {.ok = False, .erreur = T("La source n'a pas donné le mois de début de son exercice. Décochez la case et indiquez la date de début de l'exercice.", "The source did not give the first month of its fiscal year. Uncheck the box and enter the fiscal year start date.", "El origen no dio el primer mes de su ejercicio. Desmarque la casilla e indique la fecha de inicio del ejercicio.")}
+            End If
+            EnregistrerDebutExercice(dS)
+            Bascule = exS
+        End If
         If String.IsNullOrEmpty(Bascule) Then Bascule = DebutExercice()
         If String.IsNullOrEmpty(Bascule) Then
             Try
@@ -1061,10 +1128,13 @@ Public Class ImportationDonnees
         Catch
         End Try
         Dim nonCompta As Integer = If(docCrees > 0, NbNonComptabilisees(), 0)
+        Dim corrPuce As String = ""
+        Dim corrExo As Object = If(nonCompta > 0, CorrectionExercice(corrPuce), Nothing)
         Dim p7 As New List(Of Object)
         If prets > 0 Then p7.Add(Puce(prets & " " & T("prêtes", "ready", "listas"), "ok"))
         If docCrees - nonCompta > 0 Then p7.Add(Puce((docCrees - nonCompta) & " " & T("comptabilisées", "posted", "contabilizadas"), "ok"))
         If nonCompta > 0 Then p7.Add(Puce(nonCompta & " " & T("non comptabilisées : raison dans « Comprendre cette étape »", "not posted: reason in ""Understand this step""", "no contabilizadas: motivo en «Entender este paso»"), "act"))
+        If corrPuce <> "" Then p7.Add(Puce(corrPuce, "act"))
         If ouvertes > 0 Then p7.Add(Puce(ouvertes & " " & T("ouvertes", "open", "abiertas"), ""))
         If _apresFin > 0 Then p7.Add(Puce(_apresFin & " " & String.Format(T("après la fin d'exercice ({0}) : laissées en brouillon", "after the fiscal year end ({0}): left as drafts", "posteriores al cierre del ejercicio ({0}): dejadas en borrador"), FinExerciceLisible()), ""))
         If _avantDebut > 0 Then p7.Add(Puce(_avantDebut & " " & String.Format(T("avant le début de l'exercice ({0}) : déjà dans les soldes d'ouverture", "before the fiscal year start ({0}): already in the opening balances", "anteriores al inicio del ejercicio ({0}): ya en los saldos de apertura"), JourLisible(_debutExercice)), ""))
@@ -1082,6 +1152,7 @@ Public Class ImportationDonnees
             .aide = AideFactures(prets, nonCompta, aCorriger, desequil, sansTiers, planFait AndAlso produitsAFaire = 0, raisons, exDesequil),
             .puces = p7, .n = nbDoc, .unite = T("factures lues", "invoices read", "facturas leídas"), .extra = "",
             .nonCompta = nonCompta, .voirNonCompta = String.Format(T("Voir les {0} documents non comptabilisés", "See the {0} documents not posted", "Ver los {0} documentos no contabilizados"), nonCompta),
+            .corrExo = corrExo,
             .bouton = If(prets = 0 AndAlso nonCompta > 0,
                          New With {.t = String.Format(T("Comptabiliser {0}", "Post {0}", "Contabilizar {0}"), nonCompta), .op = "comptabiliser", .actif = True},
                          New With {.t = String.Format(T("Créer et comptabiliser {0}", "Create and post {0}", "Crear y contabilizar {0}"), prets), .op = "creerFactures", .actif = prets > 0 AndAlso planFait AndAlso produitsAFaire = 0}),
@@ -1773,7 +1844,7 @@ Public Class ImportationDonnees
                 Dim debut As Date
                 If Date.TryParseExact(detail, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, debut) AndAlso Convert.ToDateTime(r("Jour")) < debut Then
                     pourquoi = String.Format(T("Sa date précède votre exercice, qui commence le {0}. La reprise, elle, commence le {1}.", "Its date is before your fiscal year, which starts on {0}. The migration itself starts on {1}.", "Su fecha es anterior a su ejercicio, que empieza el {0}. La migración, en cambio, empieza el {1}."), JourLisible(debut), JourLisible(_debutExercice))
-                    faire = String.Format(T("Si votre exercice commence bien le {0}, refaites l'import avec cette date de début : la facture sera alors déjà comptée dans les soldes d'ouverture. Sinon, corrigez l'exercice.", "If your fiscal year does start on {0}, run the import again with that start date: the invoice will then already be counted in the opening balances. Otherwise, correct the fiscal year.", "Si su ejercicio empieza realmente el {0}, repita la importación con esa fecha de inicio: la factura ya estará contada en los saldos de apertura. Si no, corrija el ejercicio."), JourLisible(debut))
+                    faire = String.Format(T("Si votre exercice commence bien le {0}, cliquez sur « Prendre le {0} comme début de l'exercice » dans la carte : l'import est refait avec cette date, et la facture est alors déjà comptée dans les soldes d'ouverture. Rien n'est changé dans la source. Sinon, corrigez l'exercice.", "If your fiscal year does start on {0}, click ""Use {0} as the fiscal year start"" in the card: the import is run again with that date, and the invoice is then already counted in the opening balances. Nothing is changed in the source. Otherwise, correct the fiscal year.", "Si su ejercicio empieza realmente el {0}, haga clic en «Tomar el {0} como inicio del ejercicio» en la tarjeta: la importación se repite con esa fecha, y la factura ya queda contada en los saldos de apertura. No se cambia nada en el origen. Si no, corrija el ejercicio."), JourLisible(debut))
                 Else
                     pourquoi = T("Aucune période comptable ouverte ne couvre sa date.", "No open accounting period covers its date.", "Ningún período contable abierto cubre su fecha.")
                     faire = T("Ouvrez la période de ce mois, puis cliquez sur « Comptabiliser ».", "Open that month's period, then click ""Post"".", "Abra el período de ese mes y haga clic en «Contabilizar».")
@@ -1990,6 +2061,66 @@ Public Class ImportationDonnees
                 End If
                 Return code
         End Select
+    End Function
+
+    ''' <summary>
+    ''' (T577) La date de début de l'exercice à prendre quand des documents de la
+    ''' reprise tombent avant l'exercice ouvert dans 60secondes (s1197) : celle de la
+    ''' source (1er de son mois de début d'exercice), sinon le début de l'exercice
+    ''' ouvert. Nothing quand rien n'est à corriger.
+    ''' </summary>
+    Private Function DateCorrectionExercice(ByRef debutImport As Date, ByRef nb As Integer) As Date?
+        nb = 0
+        Try
+            Dim r As DataRow = Rang0(Table(Lire("s1197GetCorrectionExercice"), 0))
+            If r Is Nothing OrElse IsDBNull(r("DebutImport")) OrElse IsDBNull(r("DebutOuvert")) Then Return Nothing
+            nb = Ent(r, "NbAvantOuvert")
+            If nb = 0 Then Return Nothing
+            debutImport = Convert.ToDateTime(r("DebutImport")).Date
+            Dim cible As Date = Convert.ToDateTime(r("DebutOuvert")).Date
+            Dim src As Date
+            If Date.TryParseExact(DebutExerciceSource(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, src) Then cible = src
+            If cible <= debutImport Then Return Nothing
+            Return cible
+        Catch
+            Return Nothing
+        End Try
+    End Function
+
+    ''' <summary>(T577) Ce que la carte 4 propose pour corriger la date de début de l'exercice ; Nothing sans objet.</summary>
+    Private Function CorrectionExercice(ByRef puce As String) As Object
+        puce = ""
+        Dim debut As Date, nb As Integer
+        Dim cible As Date? = DateCorrectionExercice(debut, nb)
+        If Not cible.HasValue Then Return Nothing
+        Dim n As String = NomSource()
+        puce = String.Format(T("{0} datés avant l'exercice ({1}) : aucune période ne les reçoit", "{0} dated before the fiscal year ({1}): no period takes them", "{0} con fecha anterior al ejercicio ({1}): ningún período los recibe"), nb, JourLisible(cible))
+        Return New With {
+            .nb = nb,
+            .t = String.Format(T("Prendre le {0} comme début de l'exercice", "Use {0} as the fiscal year start", "Tomar el {0} como inicio del ejercicio"), JourLisible(cible)),
+            .titre = T("Corriger la date de début de l'exercice", "Correct the fiscal year start date", "Corregir la fecha de inicio del ejercicio"),
+            .msg = String.Format(T("L'exercice commence le {0} (d'après {4} et l'exercice de 60secondes), mais l'import est parti du {1}. Les {2} documents datés entre les deux n'ont aucune période dans 60secondes : ils ne peuvent pas être comptabilisés.{5}{5}La correction prend le {0} comme date de début de l'exercice (inscrite aussi dans les paramètres) et refait l'import : la balance d'ouverture est lue au {3}, et ces documents y sont déjà comptés. Rien n'est changé dans {4}.",
+                                   "The fiscal year starts on {0} (according to {4} and the 60secondes fiscal year), but the import started on {1}. The {2} documents dated in between have no period in 60secondes: they cannot be posted.{5}{5}The correction uses {0} as the fiscal year start date (also recorded in the settings) and runs the import again: the opening balance is read at {3}, and these documents are already counted in it. Nothing is changed in {4}.",
+                                   "El ejercicio empieza el {0} (según {4} y el ejercicio de 60secondes), pero la importación partió del {1}. Los {2} documentos fechados entre ambos no tienen período en 60secondes: no pueden contabilizarse.{5}{5}La corrección toma el {0} como fecha de inicio del ejercicio (registrada también en los parámetros) y repite la importación: el saldo de apertura se lee al {3}, y esos documentos ya están incluidos. No se cambia nada en {4}."),
+                                 JourLisible(cible), JourLisible(debut), nb, JourLisible(cible.Value.AddDays(-1)), n, vbLf),
+            .ok = T("Corriger et refaire l'import", "Correct and import again", "Corregir e importar de nuevo")}
+    End Function
+
+    ''' <summary>
+    ''' (T577) « Prendre le … comme début de l'exercice » : la date est recalculée ici
+    ''' (jamais prise du navigateur), mémorisée et inscrite aux paramètres. La page
+    ''' relance ensuite l'extraction, avec l'accord d'effacement.
+    ''' </summary>
+    Private Function CorrigerExercice() As Object
+        Dim debut As Date, nb As Integer
+        Dim cible As Date? = DateCorrectionExercice(debut, nb)
+        If Not cible.HasValue Then
+            Return New With {.ok = False, .erreur = T("La date de début de l'exercice n'a plus besoin d'être corrigée.", "The fiscal year start date no longer needs to be corrected.", "La fecha de inicio del ejercicio ya no necesita corregirse.")}
+        End If
+        EnregistrerDebutExercice(cible.Value)
+        ExerciceSource = False
+        Bascule = cible.Value.ToString("yyyy-MM-dd")
+        Return New With {.ok = True, .etat = Etat()}
     End Function
 
     Private Function NbNonComptabilisees() As Integer
@@ -3048,6 +3179,10 @@ Public Class ImportationDonnees
             .dateManuelle = T("Choisir une date manuellement", "Choose a date manually", "Elegir una fecha manualmente"),
             .exercice = T("Date de début de l'exercice", "Fiscal year start date", "Fecha de inicio del ejercicio"),
             .exerciceCalendrier = T("Choisir dans le calendrier", "Pick from the calendar", "Elegir en el calendario"),
+            .exerciceQbo = T("Prendre la date de début d'exercice de {n}", "Use the fiscal year start date from {n}", "Tomar la fecha de inicio del ejercicio de {n}"),
+            .exerciceQboAide = T("Le 1er du mois de début d'exercice choisi dans {n} (exercice en cours). La date est inscrite dans les paramètres de la compagnie.", "The 1st of the fiscal year's first month chosen in {n} (current fiscal year). The date is recorded in the company settings.", "El día 1 del primer mes del ejercicio elegido en {n} (ejercicio en curso). La fecha se registra en los parámetros de la compañía."),
+            .exerciceQboALire = T("La date sera lue dans {n} au début de l'import : le 1er du mois de début d'exercice. Elle est inscrite dans les paramètres de la compagnie.", "The date will be read from {n} when the import starts: the 1st of the fiscal year's first month. It is recorded in the company settings.", "La fecha se leerá en {n} al comenzar la importación: el día 1 del primer mes del ejercicio. Se registra en los parámetros de la compañía."),
+            .exerciceQboLue = T("lue dans {n}", "read from {n}", "leída en {n}"),
             .importEffaceTitre = T("L'import remplace toute la comptabilité", "The import replaces all the accounting", "La importación reemplaza toda la contabilidad"),
             .importEffaceOk = T("Effacer et importer", "Erase and import", "Borrar e importar"),
             .efSous = T("Chaque import repart d'une comptabilité vide : les données de {n} prennent la place de celles de {0}.", "Each import starts from empty accounting: the data from {n} takes the place of {0}'s.", "Cada importación parte de una contabilidad vacía: los datos de {n} ocupan el lugar de los de {0}."),
