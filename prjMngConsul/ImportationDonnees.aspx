@@ -949,8 +949,9 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   function sur(t) { return '<div class="safe">' + BOUCLIER + '<span>' + esc(t) + '</span></div>'; }
   function li(t, d) { return '<li><span><b>' + esc(t) + '</b><span>' + esc(d) + '</span></span></li>'; }
 
-  // Date de début de l'importation de cette visite : par défaut le 1er janvier de l'année en cours.
-  var EXO_SAISIE = new Date().getFullYear() + '-01-01';
+  // Date de début de l'importation de cette visite : par défaut le 1er janvier qui remonte
+  // à au moins 12 mois, soit le 1er janvier de l'an passé (le 1er janvier 2027 → 2026-01-01).
+  var EXO_SAISIE = (new Date().getFullYear() - 1) + '-01-01';
   // (T580) Bornes de la date de début de l'importation : au plus 2 ans en arrière, jamais après aujourd'hui.
   function isoDe(d) { var m = d.getMonth() + 1, j = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (j < 10 ? '0' : '') + j; }
   function exoMin() { var d = new Date(); d.setFullYear(d.getFullYear() - 2); return isoDe(d); }
@@ -1014,11 +1015,11 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     var freq = '<div class="field"><label for="i2Freq">' + esc(L.taxes) + '</label><select id="i2Freq" data-lecture="1"><option value="trimestre">' + esc(L.trimestre) + '</option><option value="mois">' + esc(L.mois) + '</option><option value="annee">' + esc(L.annee) + '</option></select></div>';
     // (T580) La date de début de l'importation, au plus 2 ans en arrière (le début
     // d'exercice est lu chez la source pendant l'importation et inscrit aux paramètres).
-    // Le champ ne reprend jamais la date du dossier précédent : 1er janvier de l'année
-    // en cours, ou la date saisie pendant cette visite (EXO_SAISIE). Affiché « 1 jan 2026 » ;
+    // Le champ ne reprend jamais la date du dossier précédent : 1er janvier de l'an
+    // passé (au moins 12 mois en arrière), ou la date saisie pendant cette visite (EXO_SAISIE). Affiché « 1 jan 2026 » ;
     // le champ date natif (caché) porte la valeur AAAA-MM-JJ et ouvre le calendrier.
     var exo = '<div class="field"><label for="i2ExerciceTxt">' + esc(L.exercice) + '</label><div class="exo-date">' +
-      '<input type="text" id="i2ExerciceTxt" value="' + esc(dateCourte(EXO_SAISIE)) + '" placeholder="1 jan ' + new Date().getFullYear() + '" autocomplete="off" spellcheck="false" data-lecture="1" />' +
+      '<input type="text" id="i2ExerciceTxt" value="' + esc(dateCourte(EXO_SAISIE)) + '" placeholder="1 jan ' + (new Date().getFullYear() - 1) + '" autocomplete="off" spellcheck="false" data-lecture="1" />' +
       '<button type="button" class="exo-cal" id="i2ExerciceCal" title="' + esc(L.exerciceCalendrier) + '" aria-label="' + esc(L.exerciceCalendrier) + '" data-lecture="1">' +
       '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button>' +
       '<input type="date" id="i2Exercice" class="exo-natif" value="' + esc(EXO_SAISIE) + '" min="' + exoMin() + '" max="' + exoMax() + '" tabindex="-1" aria-hidden="true" data-lecture="1" /></div>' +
