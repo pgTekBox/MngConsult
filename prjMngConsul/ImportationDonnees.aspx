@@ -1268,7 +1268,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   function lecFermer() { if (LEC) { clearInterval(LEC.horloge); LEC.el.remove(); LEC = null; } }
   /* Le popup de fin : « terminée avec succès » (ou le nombre d'échecs), les
      enregistrements lus, le temps écoulé et les ressources lues. « Continuer »
-     ferme tout ; « Voir le détail » laisse la fenêtre de lecture et son bilan. */
+     ferme tout et ouvre le plan (les liens « Retour au tableau » et « Voir le détail » sont retirés). */
   function lecSucces(e, lues, total) {
     if (!LEC) return;
     var s = Math.round((Date.now() - LEC.debut) / 1000), duree = s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s';
@@ -1285,12 +1285,8 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
         '<div><b>' + lues + '/' + total + '</b><span>' + esc(L.lecRessLues) + '</span></div>' +
       '</div>' +
       '<div class="suite"><span class="num">2</span><div><b>' + esc(L.lecSuite) + '</b><span>' + esc(L.lecSuiteTexte) + '</span></div></div>' +
-      '<div class="boutons"><button type="button" class="btn ghost tableau">' + esc(L.lecAuTableau) + '</button>' +
-      '<button type="button" class="btn continuer">' + esc(L.lecDecider) + ' →</button></div>' +
-      '<button type="button" class="lien voir">' + esc(L.lecVoirDetail) + '</button></div>';
-    d.querySelector('.tableau').addEventListener('click', lecFermer);
+      '<div class="boutons"><button type="button" class="btn continuer">' + esc(L.lecDecider) + ' →</button></div></div>';
     d.querySelector('.continuer').addEventListener('click', function () { lecFermer(); ouvrirPlanApresChargement(); });
-    d.querySelector('.voir').addEventListener('click', function () { d.remove(); var b = LEC && LEC.el.querySelector('.pied .btn'); if (b) b.focus(); });
     LEC.el.querySelector('.fen').appendChild(d);
     d.querySelector('.continuer').focus();
   }
