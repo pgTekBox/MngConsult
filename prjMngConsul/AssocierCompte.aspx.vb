@@ -677,7 +677,7 @@ Public Class AssocierCompte
                     Select(Function(c) New With {.C = c, .S = Similarite(nomSrc, c.Nom)}).
                     Where(Function(x) x.S >= 0.34).
                     OrderByDescending(Function(x) x.S).
-                    Select(Function(x) New Cible With {.Id = x.C.Id, .Compte = x.C.Compte, .Nom = x.C.Nom, .TypeBilan = x.C.TypeBilan, .Score = x.S}).
+                    Select(Function(x) New Cible With {.Id = x.C.Id, .Compte = x.C.Compte, .Nom = x.C.Nom, .TypeBilan = x.C.TypeBilan, .Classe = x.C.Classe, .SousClasse = x.C.SousClasse, .Score = x.S}).
                     FirstOrDefault()
     End Function
 
@@ -1093,7 +1093,7 @@ Public Class AssocierCompte
         If compte = "" Then Return Nothing
         Dim c = plan.FirstOrDefault(Function(x) x.Compte = compte)
         If c Is Nothing Then Return Nothing
-        Return New Cible With {.Id = c.Id, .Compte = c.Compte, .Nom = c.Nom, .TypeBilan = c.TypeBilan}
+        Return New Cible With {.Id = c.Id, .Compte = c.Compte, .Nom = c.Nom, .TypeBilan = c.TypeBilan, .Classe = c.Classe, .SousClasse = c.SousClasse}
     End Function
 
     ''' <summary>TypeNormalise de la préparation → TypeBilan du plan de 60secondes.</summary>
