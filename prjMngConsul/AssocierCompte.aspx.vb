@@ -508,7 +508,11 @@ Public Class AssocierCompte
         For Each kv In lot
             Dim r As DataRow = kv.Key, c As Cible = kv.Value
             sb.Append("<tr class=""ligne""><td class=""cc""><input type=""checkbox"" checked value=""").Append(HttpUtility.HtmlAttributeEncode(Convert.ToString(r("CleSource")))).Append(""" aria-label=""Choisir ce compte""></td>")
-            sb.Append("<td><span class=""no"">").Append(HttpUtility.HtmlEncode(Texte(r("CompteSource")))).Append("</span>").Append(HttpUtility.HtmlEncode(Texte(r("NomSource")))).Append("</td>")
+            sb.Append("<td><span class=""no"">").Append(HttpUtility.HtmlEncode(Texte(r("CompteSource")))).Append("</span>").Append(HttpUtility.HtmlEncode(Texte(r("NomSource"))))
+            Dim typeSrc As String = NatureLibelle(Texte(r("TypeNormalise")), True)
+            If Texte(r("SousTypeSource")) <> "" Then typeSrc &= " · " & Texte(r("SousTypeSource"))
+            sb.Append("<span class=""cl"">").Append(HttpUtility.HtmlEncode(typeSrc)).Append("</span>")
+            sb.Append("</td>")
             sb.Append("<td class=""mt"">").Append(If(IsDBNull(r("Solde")), "—", HttpUtility.HtmlEncode(Argent(Convert.ToDecimal(r("Solde")))))).Append("</td>")
             sb.Append("<td><span class=""fl"">→ </span><span class=""no"">").Append(HttpUtility.HtmlEncode(c.Compte)).Append("</span>").Append(HttpUtility.HtmlEncode(c.Nom))
             Dim classes As String = String.Join(" › ", {c.Classe, c.SousClasse}.Where(Function(x) x <> ""))
