@@ -120,6 +120,7 @@
     .asc-lotfen.zero td.cc input { accent-color: #0d9488 }
     .asc-lotfen .no { font-weight: 800; margin-right: 6px }
     .asc-lotfen .fl { color: #1B4F9C; font-weight: 800 }
+    .asc-lotfen .cl { display: block; margin-top: 2px; font-size: 11.5px; color: #64748b }
     .asc-lotfen .pq { font-size: 12px; color: #44536E }
     .asc-lotfen .mt { white-space: nowrap; text-align: right }
     .asc-lotfen .cf { text-align: center; white-space: nowrap; padding-right: 22px }

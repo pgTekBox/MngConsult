@@ -32,6 +32,8 @@ Public Class AssocierCompte
         Public Property Compte As String = ""
         Public Property Nom As String = ""
         Public Property TypeBilan As String = ""
+        Public Property Classe As String = ""
+        Public Property SousClasse As String = ""
         Public Property Badge As String = ""
         Public Property Raison As String = ""
         Public Property RaisonMal As Boolean
@@ -213,7 +215,8 @@ Public Class AssocierCompte
         End If
         For Each r As DataRow In ds.Tables(0).Rows
             If pris.Contains(Convert.ToInt32(r("Id"))) Then Continue For
-            l.Add(New Cible With {.Id = Convert.ToInt32(r("Id")), .Compte = Texte(r("Compte")), .Nom = Texte(r("Nom")), .TypeBilan = Texte(r("TypeBilan"))})
+            l.Add(New Cible With {.Id = Convert.ToInt32(r("Id")), .Compte = Texte(r("Compte")), .Nom = Texte(r("Nom")), .TypeBilan = Texte(r("TypeBilan")),
+                                .Classe = Texte(r("ClasseNom")), .SousClasse = Texte(r("SousClasseNom"))})
         Next
         Return l
     End Function
@@ -507,7 +510,10 @@ Public Class AssocierCompte
             sb.Append("<tr class=""ligne""><td class=""cc""><input type=""checkbox"" checked value=""").Append(HttpUtility.HtmlAttributeEncode(Convert.ToString(r("CleSource")))).Append(""" aria-label=""Choisir ce compte""></td>")
             sb.Append("<td><span class=""no"">").Append(HttpUtility.HtmlEncode(Texte(r("CompteSource")))).Append("</span>").Append(HttpUtility.HtmlEncode(Texte(r("NomSource")))).Append("</td>")
             sb.Append("<td class=""mt"">").Append(If(IsDBNull(r("Solde")), "—", HttpUtility.HtmlEncode(Argent(Convert.ToDecimal(r("Solde")))))).Append("</td>")
-            sb.Append("<td><span class=""fl"">→ </span><span class=""no"">").Append(HttpUtility.HtmlEncode(c.Compte)).Append("</span>").Append(HttpUtility.HtmlEncode(c.Nom)).Append("</td>")
+            sb.Append("<td><span class=""fl"">→ </span><span class=""no"">").Append(HttpUtility.HtmlEncode(c.Compte)).Append("</span>").Append(HttpUtility.HtmlEncode(c.Nom))
+            Dim classes As String = String.Join(" › ", {c.Classe, c.SousClasse}.Where(Function(x) x <> ""))
+            If classes <> "" Then sb.Append("<span class=""cl"">").Append(HttpUtility.HtmlEncode(classes)).Append("</span>")
+            sb.Append("</td>")
             sb.Append("<td class=""pq"">").Append(HttpUtility.HtmlEncode(RaisonLot(r, c))).Append("</td>")
             Dim pct As Integer? = ConfianceLot(r, c)
             If pct.HasValue Then
