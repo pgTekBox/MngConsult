@@ -478,7 +478,8 @@ Public Class ImportationDonnees
         End If
         EnregistrerDebutImport(dex)
         Bascule = dex.ToString("yyyy-MM-dd")
-        If Array.IndexOf(Frequences, f) >= 0 Then Frequence = f
+        ' (T582) Plus de champ de fréquence : trimestriel par défaut (taxes et DAS, s1036).
+        Frequence = "trimestre"
         Return True
     End Function
 

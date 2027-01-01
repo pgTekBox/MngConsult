@@ -910,8 +910,8 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   function brancherPrep() {
     var b = $('i2Prep'); if (!b) return;
     b.addEventListener('click', function () {
-      var ex = $('i2Exercice'), fr = $('i2Freq'), donnees = {};
-      if (ex && ex.value) { donnees.exercice = ex.value; donnees.freq = fr ? fr.value : S.freq; }
+      var ex = $('i2Exercice'), donnees = {};
+      if (ex && ex.value) { donnees.exercice = ex.value; }
       b.disabled = true;
       comptaOuvrir(L.prepTravail, L.prepTravailSous);   // fermé par vueSuivante, une fois le tableau prêt
       poster('continuerPrep', donnees).then(function (j) {
@@ -1012,7 +1012,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   function vueConnexion(ditChoix) {
     var s = sysObj(); if (!s) return vueChoix();
     var h = how(), v = { n: s.n, w: s.who || s.n };
-    var freq = '<div class="field"><label for="i2Freq">' + esc(L.taxes) + '</label><select id="i2Freq" data-lecture="1"><option value="trimestre">' + esc(L.trimestre) + '</option><option value="mois">' + esc(L.mois) + '</option><option value="annee">' + esc(L.annee) + '</option></select></div>';
+    // (T582) Plus de champ « Taxes déclarées » : trimestriel par défaut (taxes et DAS).
     // (T580) La date de début de l'importation, au plus 2 ans en arrière (le début
     // d'exercice est lu chez la source pendant l'importation et inscrit aux paramètres).
     // Le champ ne reprend jamais la date du dossier précédent : 1er janvier de l'an
@@ -1030,12 +1030,12 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     var pas = '', boite = '', titre, lead, dit, expr = 'action';
     if (h === 'oauth') {
       pas = li(f(L.oa1, v), f(L.oa1d, v)) + li(L.oa2, f(L.oa2d, v)) + li(L.oa3, L.oa3d);
-      boite = exo + freq + '<button class="btn" type="button" id="i2Go" data-lecture="1">' + esc(f(L.seConnecter, v)) + '</button>' +
+      boite = exo + '<button class="btn" type="button" id="i2Go" data-lecture="1">' + esc(f(L.seConnecter, v)) + '</button>' +
         '<div class="vault" id="i2Vault" hidden></div>' + sur(f(L.securiteOauth, v)) + alt;
       dit = f(L.ditOauth, v);
     } else if (h === 'agent') {
       pas = li(L.qb1, L.qb1d) + li(L.qb2, L.qb2d) + li(L.qb3, L.qb3d) + li(L.qb4, L.qb4d);
-      boite = exo + freq + '<button class="btn" type="button" id="i2Go" data-lecture="1">' + esc(L.preparerLiaison) + '</button>' + sur(L.securiteQbd) + alt;
+      boite = exo + '<button class="btn" type="button" id="i2Go" data-lecture="1">' + esc(L.preparerLiaison) + '</button>' + sur(L.securiteQbd) + alt;
       dit = L.ditQbd;
     } else if (h === 'apikey') {
       pas = li(L.od1, L.od1d) + li(L.od2, L.od2d) + li(L.od3, L.od3d);
@@ -1043,7 +1043,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
         '<div class="field"><label for="i2Db">' + esc(L.base) + '</label><input id="i2Db" data-lecture="1" /></div>' +
         '<div class="field"><label for="i2User">' + esc(L.utilisateur) + '</label><input id="i2User" autocomplete="username" data-lecture="1" /></div>' +
         '<div class="field"><label for="i2Key">' + esc(L.cleApi) + '</label><input id="i2Key" type="password" autocomplete="off" data-lecture="1" /></div>' +
-        exo + freq + '<button class="btn" type="button" id="i2Go" data-lecture="1">' + esc(L.verifier) + '</button>' + sur(L.securiteOdoo) + alt;
+        exo + '<button class="btn" type="button" id="i2Go" data-lecture="1">' + esc(L.verifier) + '</button>' + sur(L.securiteOdoo) + alt;
       dit = L.ditOdoo;
     } else {
       pas = MODS.map(function (k) { return li(L['nom_' + k], consigneExport(s, k)); }).join('');
@@ -1055,7 +1055,6 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     TAB = null; $('i2Main').className = 'panel';
     $('i2Main').innerHTML = bandeauPrep(s.k) + '<div class="conn"><div><h2>' + esc(titre) + '</h2><p class="lead">' + esc(lead) + '</p><ol>' + pas + '</ol></div><div class="box">' + boite + '</div></div>';
     brancherPrep();
-    var fr = $('i2Freq'); if (fr) fr.value = S.freq;
     if ($('i2Exercice')) S.exercice = S.bascule = EXO_SAISIE;   // le résumé suit le champ
     brancherExercice();
     $('i2Go').addEventListener('click', aller);
@@ -1064,7 +1063,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     dire(expr, h === 'file' ? L.etape2Fichiers : L.etape2Connexion, dit, etapeN(2), '');
   }
   function reglages() {
-    var fr = $('i2Freq'); if (fr) S.freq = fr.value;
+    S.freq = 'trimestre';
     // (T580) La date de début de l'importation est obligatoire, au plus 2 ans en arrière.
     var ex = $('i2Exercice'); S.exercice = ex ? (ex.value || '') : S.exercice;
     S.bascule = S.exercice; bilan();
