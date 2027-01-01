@@ -112,8 +112,8 @@ Public Class ApideckExtraction
                 New Ressource With {.Groupe = "Contrôle", .Cle = "uncleared", .Libelle = "Opérations non rapprochées", .Vers = "RAPPROCHEMENT", .Mode = "PASSERELLE", .AvecDate = True},
                 New Ressource With {.Groupe = "Contrôle", .Cle = "das", .Libelle = "Remises de DAS", .Vers = "REMISES_DAS", .Mode = "PASSERELLE", .AvecDate = True},
                 New Ressource With {.Groupe = "Contrôle", .Cle = "inventory", .Libelle = "Inventaire", .Vers = "INVENTAIRE", .Mode = "PASSERELLE", .AvecDate = True},
-                New Ressource With {.Groupe = "Contrôle", .Cle = "attachments", .Libelle = "Pièces jointes", .Vers = "PIECES_JOINTES", .Mode = "PAR_DOCUMENT"},
-                New Ressource With {.Groupe = "Contrôle", .Cle = "attachments-all", .Libelle = "Pièces jointes de toutes les entités, fichiers compris", .Vers = "PIECES_JOINTES_TOUTES", .Mode = "PASSERELLE"},
+                New Ressource With {.Groupe = "Contrôle", .Cle = "attachments", .Libelle = "Fichiers joints (vérifiés transaction par transaction)", .Vers = "PIECES_JOINTES", .Mode = "PAR_DOCUMENT"},
+                New Ressource With {.Groupe = "Contrôle", .Cle = "attachments-all", .Libelle = "Fichiers joints de toutes les entités (téléchargement)", .Vers = "PIECES_JOINTES_TOUTES", .Mode = "PASSERELLE"},
                 New Ressource With {.Groupe = "Contrôle", .Cle = "bank-movements", .Libelle = "Dépôts et virements bancaires", .Vers = "MOUVEMENTS_BANCAIRES", .Mode = "PASSERELLE"},
                 New Ressource With {.Groupe = "Contrôle", .Cle = "budgets", .Libelle = "Budgets", .Vers = "BUDGETS", .Mode = "PASSERELLE"},
                 New Ressource With {.Groupe = "Contrôle", .Cle = "time-activities", .Libelle = "Feuilles de temps", .Vers = "FEUILLES_TEMPS", .Mode = "PASSERELLE"}
@@ -1189,8 +1189,12 @@ Public Class ApideckExtraction
     ''' </summary>
     Private Const FILS_PIECES_JOINTES As Integer = 4
 
+    ''' <summary>Combien de transactions la dernière recherche de fichiers joints a vérifiées : le compte rendu le redit.</summary>
+    Private transactionsVerifiees As Integer = 0
+
     Private Function LirePiecesJointes(api As clsApideck) As JArray
         Dim sources As DataTable = SourcesPiecesJointes()
+        transactionsVerifiees = If(sources Is Nothing, 0, sources.Rows.Count)
         Dim tout As New JArray()
 
         If sources Is Nothing OrElse sources.Rows.Count = 0 Then Return tout
@@ -1203,6 +1207,7 @@ Public Class ApideckExtraction
         Dim resultats(total - 1) As JArray
         Dim suivant As Integer = -1    ' le prochain rang à prendre (Interlocked)
         Dim faits As Integer = 0       ' les documents interrogés (Interlocked)
+        Dim trouves As Integer = 0     ' les fichiers joints trouvés (Interlocked)
         Dim arret As Boolean = False   ' levé quand le serveur s'arrête
 
         Dim travail As Threading.ThreadStart =
@@ -1217,6 +1222,7 @@ Public Class ApideckExtraction
                     If genre <> "" AndAlso docId <> "" Then
                         Try
                             resultats(i) = api.AttachmentsOf(genre, docId)
+                            If resultats(i) IsNot Nothing Then Threading.Interlocked.Add(trouves, resultats(i).Count)
                         Catch ex As Exception
                             ' Un document dont les pièces jointes sont refusées ne doit
                             ' pas faire échouer les autres : on passe, la ressource
@@ -1241,7 +1247,7 @@ Public Class ApideckExtraction
         ' signe, la fenêtre de suivi restait figée — et relaie l'arrêt du
         ' serveur aux fils, pris entre deux documents plutôt qu'après le dernier.
         Dim dernierSigne As Integer = -1
-        Signer("Pièces jointes : 0 document sur " & total & " interrogé…", 0, total)
+        Signer("Recherche des fichiers joints : QuickBooks oblige à vérifier les transactions une à une — 0 transaction sur " & total & " vérifiée…", 0, total)
         Do
             Dim vivants As Boolean = False
             For Each t As Threading.Thread In fils
@@ -1250,7 +1256,8 @@ Public Class ApideckExtraction
             If Annulation.IsCancellationRequested Then arret = True
             Dim f As Integer = Threading.Interlocked.CompareExchange(faits, 0, 0)
             If f \ 10 <> dernierSigne \ 10 OrElse Not vivants Then
-                Signer("Pièces jointes : document " & f & " sur " & total & " interrogé…", f, total)
+                Signer("Recherche des fichiers joints : transaction " & f & " sur " & total & " vérifiée, " &
+                       Threading.Interlocked.CompareExchange(trouves, 0, 0) & " fichier(s) joint(s) trouvé(s) jusqu'ici…", f, total)
                 dernierSigne = f
             End If
             If Not vivants Then Exit Do
@@ -1294,7 +1301,9 @@ Public Class ApideckExtraction
     End Function
 
     Private Function VerserPiecesJointes(brut As JArray, runId As Integer) As String
-        If brut Is Nothing OrElse brut.Count = 0 Then Return "aucune pièce jointe"
+        If brut Is Nothing OrElse brut.Count = 0 Then
+            Return "aucun fichier joint sur " & transactionsVerifiees & " transaction(s) vérifiée(s)"
+        End If
 
         Dim fichierId As Integer = InscrireAuRegistre("PieceJointe", "pièces jointes", brut)
 
@@ -1308,8 +1317,8 @@ Public Class ApideckExtraction
         If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then Return "en préparation"
 
         Dim r As DataRow = ds.Tables(0).Rows(0)
-        Dim texte As String = "en préparation : " & Lire(r, "NbPieces") & " pièce(s) sur " &
-                              Lire(r, "NbDocuments") & " document(s)"
+        Dim texte As String = Lire(r, "NbPieces") & " fichier(s) joint(s) trouvé(s) sur " & transactionsVerifiees &
+                              " transaction(s) vérifiée(s) — les autres n'ont aucun fichier dans QuickBooks"
         If Lire(r, "NbSansLien") > 0 Then texte &= ", " & Lire(r, "NbSansLien") & " sans adresse"
         Return texte
     End Function
@@ -1484,7 +1493,7 @@ Public Class ApideckExtraction
 
         Dim dernierSigne As Integer = -1
         If aPrendre.Count > 0 Then
-            Signer("Pièces jointes de toutes les entités : fichier 0 sur " & aPrendre.Count & " téléchargé…", 0, total)
+            Signer("Fichiers joints : fichier 0 sur " & aPrendre.Count & " téléchargé…", 0, total)
         End If
         Do
             Dim vivants As Boolean = False
@@ -1494,7 +1503,7 @@ Public Class ApideckExtraction
             If Annulation.IsCancellationRequested Then arret = True
             Dim f As Integer = Threading.Interlocked.CompareExchange(faits, 0, 0)
             If f \ 10 <> dernierSigne \ 10 OrElse Not vivants Then
-                Signer("Pièces jointes de toutes les entités : fichier " & f & " sur " & aPrendre.Count & " téléchargé…", f, total)
+                Signer("Fichiers joints : fichier " & f & " sur " & aPrendre.Count & " téléchargé…", f, total)
                 dernierSigne = f
             End If
             If Not vivants Then Exit Do
@@ -1507,7 +1516,7 @@ Public Class ApideckExtraction
         Dim nb As Integer = 0, gardes As Integer = 0, echecs As Integer = 0, lies As Integer = 0
         For Each pj As JToken In brut
             If nb Mod 10 = 0 Then
-                Signer("Pièces jointes de toutes les entités : pièce " & nb & " sur " & brut.Count & " versée…", aPrendre.Count + nb, total)
+                Signer("Fichiers joints : fichier " & nb & " sur " & brut.Count & " rangé en préparation…", aPrendre.Count + nb, total)
             End If
             Dim externe As String = Valeur(pj, "externe_id")
             Dim url As String = Valeur(pj, "url")

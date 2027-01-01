@@ -2984,8 +2984,8 @@ Public Class ImportationDonnees
             {"uncleared", {"Uncleared transactions", "Operaciones no conciliadas"}},
             {"das", {"Source deduction remittances", "Remesas de retenciones"}},
             {"inventory", {"Inventory", "Inventario"}},
-            {"attachments", {"Attachments", "Archivos adjuntos"}},
-            {"attachments-all", {"Attachments of all entities, with files", "Adjuntos de todas las entidades, con archivos"}},
+            {"attachments", {"Attached files (checked transaction by transaction)", "Archivos adjuntos (verificados transacción por transacción)"}},
+            {"attachments-all", {"Attached files of all entities (download)", "Archivos adjuntos de todas las entidades (descarga)"}},
             {"bank-movements", {"Bank deposits and transfers", "Depósitos y transferencias bancarias"}},
             {"budgets", {"Budgets", "Presupuestos anuales"}},
             {"time-activities", {"Timesheets", "Hojas de horas"}}
