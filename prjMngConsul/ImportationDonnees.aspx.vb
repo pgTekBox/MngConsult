@@ -124,22 +124,8 @@ Public Class ImportationDonnees
         End Set
     End Property
 
-    ''' <summary>
-    ''' (T577) Case « Prendre la date de début d'exercice de QuickBooks » cochée : la
-    ''' date est le 1er du mois de début d'exercice de la source. Quand la source n'a
-    ''' pas encore été lue, elle l'est au début de l'extraction.
-    ''' </summary>
-    Private Property ExerciceSource As Boolean
-        Get
-            Return Session(Cle("exoSource")) IsNot Nothing AndAlso CBool(Session(Cle("exoSource")))
-        End Get
-        Set(value As Boolean)
-            Session(Cle("exoSource")) = value
-        End Set
-    End Property
-
     Private Sub ToutOublier()
-        For Each n As String In {"logiciel", "mode", "bascule", "freq", "relie", "viaPrep", "exoSource"}
+        For Each n As String In {"logiciel", "mode", "bascule", "freq", "relie", "viaPrep"}
             Session.Remove(Cle(n))
         Next
     End Sub
@@ -148,8 +134,7 @@ Public Class ImportationDonnees
         Return New With {.logiciel = Logiciel, .mode = Mode, .bascule = Bascule, .freq = Frequence, .relie = Relie,
                          .viaPrep = ViaPreparation, .prep = Preparation(),
                          .reinit = Reinitialisable(), .compagnie = CompanyName, .debutLivres = DebutLivres(), .dateProposee = DateProposee(),
-                         .exercice = DebutExercice(), .exerciceProposee = DebutExerciceProposee(),
-                         .exerciceSource = DebutExerciceSource(), .exoSource = ExerciceSource}
+                         .exercice = DebutExercice(), .exerciceProposee = DebutExerciceProposee()}
     End Function
 
     ''' <summary>
@@ -171,10 +156,25 @@ Public Class ImportationDonnees
         End Try
     End Function
 
-    ''' <summary>(T577) Mémorise la date de début de l'exercice (T407) et l'inscrit dans les paramètres (FISCAL_YEAR_START / FISCAL_YEAR_END).</summary>
-    Private Sub EnregistrerDebutExercice(d As Date)
+    ''' <summary>(T580) Mémorise la date de début de l'importation (T407).</summary>
+    Private Sub EnregistrerDebutImport(d As Date)
         Try
             Lire("s1034SaveDebutExercice", New SqlClient.SqlParameter("@DebutExercice", d), New SqlClient.SqlParameter("@UserId", UserId))
+        Catch
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' (T580) Le début d'exercice lu chez la source (le 1er de son mois de début
+    ''' d'exercice : juin → 1er juin), inscrit dans les paramètres de la compagnie
+    ''' (FISCAL_YEAR_START / FISCAL_YEAR_END, s1198). Rien si la fiche de la société
+    ''' n'a pas été lue.
+    ''' </summary>
+    Private Sub InscrireExerciceSource()
+        Dim d As Date
+        If Not Date.TryParseExact(DebutExerciceSource(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, d) Then Return
+        Try
+            Lire("s1198SaveExerciceSource", New SqlClient.SqlParameter("@DebutExercice", d), New SqlClient.SqlParameter("@UserId", UserId))
         Catch
         End Try
     End Sub
@@ -441,10 +441,12 @@ Public Class ImportationDonnees
         End If
 
         ' Étape 1 : aucune date n'est envoyée — Request.Form rend Nothing.
-        If If(Request.Form("exercice"), "").Trim() <> "" OrElse If(Request.Form("exerciceQbo"), "") = "1" Then
+        If If(Request.Form("exercice"), "").Trim() <> "" Then
             Dim err As String = ""
             If Not LireReglages(err) Then Return New With {.ok = False, .erreur = err}
         End If
+        ' (T580) La fiche de la société est déjà en préparation : son début d'exercice va aux paramètres.
+        InscrireExerciceSource()
 
         If prep.logiciel IsNot Nothing Then Logiciel = prep.logiciel
         If Logiciel Is Nothing Then Logiciel = "qbo"
@@ -460,35 +462,21 @@ Public Class ImportationDonnees
         Dim f As String = If(Request.Form("freq"), "").Trim()
         Dim dt As Date
 
-        ' La date de début de l'exercice : QuickBooks n'en a pas (seulement un mois),
-        ' on la demande et on la mémorise pour la compagnie (T411).
+        ' (T580) La date de début de l'importation : au plus 2 ans en arrière. Elle
+        ' est mémorisée pour la compagnie (T407) ; la balance est arrêtée à la veille.
+        ' Le début d'exercice, lui, est lu chez la source pendant l'importation.
         Dim ex As String = If(Request.Form("exercice"), "").Trim()
-        ' (T577) La case « Prendre la date de QuickBooks » : le 1er du mois de début
-        ' d'exercice de la source. Pas encore lue : elle le sera à l'extraction.
-        ExerciceSource = (If(Request.Form("exerciceQbo"), "") = "1")
-        If ExerciceSource Then
-            ex = DebutExerciceSource()
-            If ex = "" Then
-                Bascule = ""
-                If Array.IndexOf(Frequences, f) >= 0 Then Frequence = f
-                Return True
-            End If
-        End If
         If ex = "" Then ex = DebutExercice()
         Dim dex As Date
         If Not Date.TryParseExact(ex, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, dex) Then
-            erreur = T("Indiquez la date de début de l'exercice. QuickBooks n'a pas de date de début d'exercice, seulement le premier mois : précisez le jour exact.",
-                       "Enter the fiscal year start date. QuickBooks has no fiscal year start date, only the first month: give the exact day.",
-                       "Indique la fecha de inicio del ejercicio. QuickBooks no tiene fecha de inicio del ejercicio, solo el primer mes: precise el día exacto.")
+            erreur = T("Indiquez la date de début de l'importation.", "Enter the import start date.", "Indique la fecha de inicio de la importación.")
             Return False
         End If
-        If dex < New Date(1990, 1, 1) OrElse dex > Date.Today.AddYears(1) Then
-            erreur = T("La date de début de l'exercice semble incorrecte.", "The fiscal year start date looks wrong.", "La fecha de inicio del ejercicio parece incorrecta.")
+        If dex < Date.Today.AddYears(-2) OrElse dex > Date.Today Then
+            erreur = String.Format(T("La date de début de l'importation doit être entre le {0} (2 ans en arrière) et aujourd'hui.", "The import start date must be between {0} (2 years back) and today.", "La fecha de inicio de la importación debe estar entre el {0} (2 años atrás) y hoy."), JourLisible(Date.Today.AddYears(-2)))
             Return False
         End If
-        EnregistrerDebutExercice(dex)
-        ' La date de début de la comptabilité n'est plus demandée : c'est le début de
-        ' l'exercice. La balance de vérification est arrêtée à la veille (Extraire).
+        EnregistrerDebutImport(dex)
         Bascule = dex.ToString("yyyy-MM-dd")
         If Array.IndexOf(Frequences, f) >= 0 Then Frequence = f
         Return True
@@ -600,34 +588,19 @@ Public Class ImportationDonnees
         AnnulerApprobation()
         Session.Remove(Cle("lienSurs")) : Session.Remove(Cle("comptaAuto"))
 
-        ' La date de début est celle de l'exercice, mémorisée (T411). La balance est
-        ' arrêtée à sa veille. À défaut seulement (aucune date mémorisée), on lit la
-        ' fiche de la société chez la source pour en proposer une.
-        ' (T577) Case « Prendre la date de QuickBooks » : la fiche est lue d'abord,
-        ' et sa date de début d'exercice est mémorisée et inscrite aux paramètres.
-        If ExerciceSource Then
-            Try
-                Dim fiche As New ApideckExtraction(Me)
-                fiche.Importer(ApideckExtraction.Choisir("company-info"))
-            Catch
-            End Try
-            Dim exS As String = DebutExerciceSource()
-            Dim dS As Date
-            If Not Date.TryParseExact(exS, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, dS) Then
-                Return New With {.ok = False, .erreur = T("La source n'a pas donné le mois de début de son exercice. Décochez la case et indiquez la date de début de l'exercice.", "The source did not give the first month of its fiscal year. Uncheck the box and enter the fiscal year start date.", "El origen no dio el primer mes de su ejercicio. Desmarque la casilla e indique la fecha de inicio del ejercicio.")}
-            End If
-            EnregistrerDebutExercice(dS)
-            Bascule = exS
-        End If
+        ' La date de début est celle de l'importation, mémorisée (T407). La balance est
+        ' arrêtée à sa veille. À défaut seulement (aucune date mémorisée), on prend
+        ' celle que propose la fiche de la société.
+        ' (T580) La fiche de la société est lue d'abord : son début d'exercice (le 1er
+        ' du mois de début d'exercice) est inscrit dans les paramètres de la compagnie.
+        Try
+            Dim fiche As New ApideckExtraction(Me)
+            fiche.Importer(ApideckExtraction.Choisir("company-info"))
+        Catch
+        End Try
+        InscrireExerciceSource()
         If String.IsNullOrEmpty(Bascule) Then Bascule = DebutExercice()
-        If String.IsNullOrEmpty(Bascule) Then
-            Try
-                Dim fiche As New ApideckExtraction(Me)
-                fiche.Importer(ApideckExtraction.Choisir("company-info"))
-            Catch
-            End Try
-            Bascule = DateProposee()
-        End If
+        If String.IsNullOrEmpty(Bascule) Then Bascule = DateProposee()
 
         Dim mois As Integer = If(Frequence = "mois", 1, If(Frequence = "annee", 12, 3))
         Dim moteur As New ApideckExtraction(Me) With {
@@ -3051,7 +3024,7 @@ Public Class ImportationDonnees
             .titre = T("Importation des données", "Data import", "Importación de datos"),
             .sousTitre = T("Reprendre une comptabilité tenue ailleurs, dans 60secondes", "Bring accounting kept elsewhere into 60secondes", "Traer a 60secondes una contabilidad llevada en otro lugar"),
             .changer = T("Revenir à l'étape 1", "Back to step 1", "Volver al paso 1"),
-            .changerTip = T("Revient à l'étape 1, le choix du logiciel, et oublie les choix faits dans l'assistant : logiciel, date de début de l'exercice, fréquence des taxes. Rien n'est effacé : la comptabilité, les données en préparation et la liaison avec QuickBooks restent telles quelles.", "Goes back to step 1, the software choice, and forgets the choices made in the wizard: software, fiscal year start date, tax frequency. Nothing is erased: the accounting, the prepared data and the QuickBooks link stay as they are.", "Vuelve al paso 1, la elección del software, y olvida las elecciones hechas en el asistente: software, fecha de inicio del ejercicio, frecuencia de impuestos. No se borra nada: la contabilidad, los datos en preparación y la conexión con QuickBooks quedan como están."),
+            .changerTip = T("Revient à l'étape 1, le choix du logiciel, et oublie les choix faits dans l'assistant : logiciel, date de début de l'importation, fréquence des taxes. Rien n'est effacé : la comptabilité, les données en préparation et la liaison avec QuickBooks restent telles quelles.", "Goes back to step 1, the software choice, and forgets the choices made in the wizard: software, import start date, tax frequency. Nothing is erased: the accounting, the prepared data and the QuickBooks link stay as they are.", "Vuelve al paso 1, la elección del software, y olvida las elecciones hechas en el asistente: software, fecha de inicio de la importación, frecuencia de impuestos. No se borra nada: la contabilidad, los datos en preparación y la conexión con QuickBooks quedan como están."),
             .origine = T("Origine", "Source", "Origen"),
             .aChoisir = T("À choisir", "To choose", "Por elegir"),
             .origineVia = T("Votre logiciel comptable actuel", "Your current accounting software", "Su software contable actual"),
@@ -3134,12 +3107,8 @@ Public Class ImportationDonnees
             .dateLue = T("Date de début de la comptabilité : le {0}, proposée d'après {w} (clôture des livres, sinon début de l'exercice en cours, jamais avant le début des livres).", "Accounting start date: {0}, suggested from {w} (books close date, otherwise start of the current fiscal year, never before the start of the books).", "Fecha de inicio de la contabilidad: el {0}, propuesta según {w} (cierre de los libros, si no inicio del ejercicio en curso, nunca antes del inicio de los libros)."),
             .dateALire = T("Date de début de la comptabilité : elle sera proposée d'après {w} (clôture des livres, sinon début de l'exercice en cours).", "Accounting start date: it will be suggested from {w} (books close date, otherwise start of the current fiscal year).", "Fecha de inicio de la contabilidad: se propondrá según {w} (cierre de los libros, si no inicio del ejercicio en curso)."),
             .dateManuelle = T("Choisir une date manuellement", "Choose a date manually", "Elegir una fecha manualmente"),
-            .exercice = T("Date de début de l'exercice", "Fiscal year start date", "Fecha de inicio del ejercicio"),
+            .exercice = T("Date de début de l'importation", "Import start date", "Fecha de inicio de la importación"),
             .exerciceCalendrier = T("Choisir dans le calendrier", "Pick from the calendar", "Elegir en el calendario"),
-            .exerciceQbo = T("Prendre la date de début d'exercice de {n}", "Use the fiscal year start date from {n}", "Tomar la fecha de inicio del ejercicio de {n}"),
-            .exerciceQboAide = T("Le 1er du mois de début d'exercice choisi dans {n} (exercice en cours). La date est inscrite dans les paramètres de la compagnie.", "The 1st of the fiscal year's first month chosen in {n} (current fiscal year). The date is recorded in the company settings.", "El día 1 del primer mes del ejercicio elegido en {n} (ejercicio en curso). La fecha se registra en los parámetros de la compañía."),
-            .exerciceQboALire = T("La date sera lue dans {n} au début de l'import : le 1er du mois de début d'exercice. Elle est inscrite dans les paramètres de la compagnie.", "The date will be read from {n} when the import starts: the 1st of the fiscal year's first month. It is recorded in the company settings.", "La fecha se leerá en {n} al comenzar la importación: el día 1 del primer mes del ejercicio. Se registra en los parámetros de la compañía."),
-            .exerciceQboLue = T("lue dans {n}", "read from {n}", "leída en {n}"),
             .importEffaceTitre = T("L'import remplace toute la comptabilité", "The import replaces all the accounting", "La importación reemplaza toda la contabilidad"),
             .importEffaceOk = T("Effacer et importer", "Erase and import", "Borrar e importar"),
             .efSous = T("Chaque import repart d'une comptabilité vide : les données de {n} prennent la place de celles de {0}.", "Each import starts from empty accounting: the data from {n} takes the place of {0}'s.", "Cada importación parte de una contabilidad vacía: los datos de {n} ocupan el lugar de los de {0}."),
@@ -3166,9 +3135,9 @@ Public Class ImportationDonnees
             .cfPourquoi = T("Pourquoi c'est conservé", "Why it is kept", "Por qué se conserva"),
             .cfExTitre = T("Les exercices", "The fiscal years", "Los ejercicios"),
             .cfExQuoi = T("Un exercice est l'année financière de la compagnie : sa date de début, sa date de fin et son statut (ouvert ou fermé). 60secondes range chaque écriture dans un exercice et une période.", "A fiscal year is the company's financial year: its start date, end date and status (open or closed). 60secondes files every entry in a fiscal year and a period.", "Un ejercicio es el año financiero de la compañía: su fecha de inicio, su fecha de fin y su estado (abierto o cerrado). 60secondes coloca cada asiento en un ejercicio y un período."),
-            .cfExPourquoi = T("QuickBooks n'a pas de date de début d'exercice : on n'y choisit que le mois où commence l'année financière (janvier, avril…), et l'exercice commence toujours le 1er de ce mois. Un exercice ne peut donc pas y commencer le 17 janvier, par exemple. Dans 60secondes, c'est vous qui décidez de la date exacte, au jour près (à l'étape de connexion de l'import) ; elle est mémorisée pour la compagnie. QuickBooks n'a donc rien à mettre à la place de vos exercices. Et les données importées ont besoin d'un exercice ouvert pour être comptabilisées : l'effacer bloquerait l'import. Un exercice fermé reste fermé ; seules les écritures qu'il contient sont effacées.",
-                                  "QuickBooks has no fiscal year start date: you only pick the month the financial year starts (January, April…), and the fiscal year always starts on the 1st of that month. A fiscal year cannot start on January 17 there, for example. In 60secondes, you decide the exact date, to the day (at the import's connection step); it is remembered for the company. So QuickBooks has nothing to put in place of your fiscal years. And the imported data needs an open fiscal year to be posted: erasing it would block the import. A closed fiscal year stays closed; only the entries it holds are erased.",
-                                  "QuickBooks no tiene fecha de inicio del ejercicio: allí solo se elige el mes en que empieza el año financiero (enero, abril…), y el ejercicio siempre empieza el día 1 de ese mes. Un ejercicio no puede pues empezar allí el 17 de enero, por ejemplo. En 60secondes, usted decide la fecha exacta, al día (en el paso de conexión de la importación); se memoriza para la compañía. QuickBooks no tiene pues nada que poner en lugar de sus ejercicios. Y los datos importados necesitan un ejercicio abierto para contabilizarse: borrarlo bloquearía la importación. Un ejercicio cerrado sigue cerrado; solo se borran los asientos que contiene."),
+            .cfExPourquoi = T("QuickBooks n'a pas de date de début d'exercice : on n'y choisit que le mois où commence l'année financière (janvier, avril…), et l'exercice commence toujours le 1er de ce mois. Un exercice ne peut donc pas y commencer le 17 janvier, par exemple. Pendant l'importation, 60secondes lit ce mois et inscrit le 1er du mois comme date de début d'année fiscale dans les paramètres de la compagnie ; les exercices eux-mêmes restent ceux de 60secondes. Et les données importées ont besoin d'un exercice ouvert pour être comptabilisées : l'effacer bloquerait l'import. Un exercice fermé reste fermé ; seules les écritures qu'il contient sont effacées.",
+                                  "QuickBooks has no fiscal year start date: you only pick the month the financial year starts (January, April…), and the fiscal year always starts on the 1st of that month. A fiscal year cannot start on January 17 there, for example. During the import, 60secondes reads that month and records the 1st of the month as the fiscal year start date in the company settings; the fiscal years themselves stay those of 60secondes. And the imported data needs an open fiscal year to be posted: erasing it would block the import. A closed fiscal year stays closed; only the entries it holds are erased.",
+                                  "QuickBooks no tiene fecha de inicio del ejercicio: allí solo se elige el mes en que empieza el año financiero (enero, abril…), y el ejercicio siempre empieza el día 1 de ese mes. Un ejercicio no puede pues empezar allí el 17 de enero, por ejemplo. Durante la importación, 60secondes lee ese mes y registra el día 1 del mes como fecha de inicio del ejercicio fiscal en los parámetros de la compañía; los ejercicios mismos siguen siendo los de 60secondes. Y los datos importados necesitan un ejercicio abierto para contabilizarse: borrarlo bloquearía la importación. Un ejercicio cerrado sigue cerrado; solo se borran los asientos que contiene."),
             .cfExVide = T("Aucun exercice pour cette compagnie : il faudra en ouvrir un pour comptabiliser les données importées.", "No fiscal year for this company: one will have to be opened to post the imported data.", "Ningún ejercicio para esta compañía: habrá que abrir uno para contabilizar los datos importados."),
             .cfExDu = T("du {0} au {1}", "from {0} to {1}", "del {0} al {1}"),
             .cfOuvert = T("Ouvert", "Open", "Abierto"),
@@ -3219,9 +3188,9 @@ Public Class ImportationDonnees
             .importEfface = T("Avant d'importer depuis {n}, toute la comptabilité de {0} est effacée : factures, règlements, écritures, clients, fournisseurs, produits et rendez-vous ; le plan comptable revient au plan par défaut. Toutes les données en préparation sont aussi effacées. Les données de {n} prennent leur place. Les taxes et les paramètres (taux, numéros TPS et TVQ, fin d'exercice, fréquence de déclaration) sont remplacés par ceux de {n}. L'exercice, les journaux et les autres paramètres (courriel, PDF, numérotation) restent. Continuer ?",
                               "Before importing from {n}, all of {0}'s accounting is erased: invoices, payments, entries, customers, suppliers, products and appointments; the chart of accounts goes back to the default one. All the prepared data is erased too. The data from {n} takes its place. Taxes and settings (rates, GST and QST numbers, fiscal year end, filing frequency) are replaced by those of {n}. The fiscal year, journals and other settings (email, PDF, numbering) stay. Continue?",
                               "Antes de importar desde {n}, se borra toda la contabilidad de {0}: facturas, pagos, asientos, clientes, proveedores, productos y citas; el plan contable vuelve al plan por defecto. También se borran todos los datos en preparación. Los datos de {n} ocupan su lugar. Los impuestos y los parámetros (tasas, números TPS y TVQ, fin del ejercicio, frecuencia de declaración) se reemplazan por los de {n}. El ejercicio, los diarios y los demás parámetros (correo, PDF, numeración) se mantienen. ¿Continuar?"),
-            .exerciceAide = T("QuickBooks n'a pas de date de début d'exercice : on n'y choisit que le premier mois (Paramètres › Compte et paramètres › Avancé). Indiquez le jour exact où commence votre exercice ; il est mémorisé pour cette compagnie.",
-                              "QuickBooks has no fiscal year start date: you only pick the first month there (Settings › Account and settings › Advanced). Enter the exact day your fiscal year starts; it is remembered for this company.",
-                              "QuickBooks no tiene fecha de inicio del ejercicio: allí solo se elige el primer mes (Configuración › Cuenta y configuración › Avanzado). Indique el día exacto en que comienza su ejercicio; se memoriza para esta compañía."),
+            .exerciceAide = T("Les opérations sont importées à partir de cette date, au plus 2 ans en arrière ; la balance d'ouverture est celle de la veille. Le début d'exercice est lu dans {n} pendant l'importation (le 1er du mois de début d'exercice) et inscrit dans les paramètres de la compagnie.",
+                              "Transactions are imported from this date, at most 2 years back; the opening balance is the one of the day before. The fiscal year start is read from {n} during the import (the 1st of the fiscal year's first month) and recorded in the company settings.",
+                              "Las operaciones se importan a partir de esta fecha, como máximo 2 años atrás; el saldo de apertura es el del día anterior. El inicio del ejercicio se lee en {n} durante la importación (el día 1 del primer mes del ejercicio) y se registra en los parámetros de la compañía."),
             .dateSource = T("proposée d'après {w}", "suggested from {w}", "propuesta según {w}"),
             .dateChoisie = T("choisie à la main", "chosen manually", "elegida manualmente"),
             .taxes = T("Taxes déclarées", "Taxes filed", "Impuestos declarados"),

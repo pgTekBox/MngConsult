@@ -146,9 +146,6 @@
 #imp2 .exo-date{position:relative;display:flex;gap:6px;align-items:stretch}
 #imp2 .exo-date input[type=text]{flex:1;min-width:0}
 #imp2 .exo-date input.invalide{border-color:#d33}
-#imp2 .exo-date input:disabled{background:#f1f4f9;color:#44536E}
-#imp2 .exo-qbo{display:flex;gap:8px;align-items:flex-start;margin:8px 0 2px;font-size:.85rem;font-weight:600;color:#0E1F3D;cursor:pointer}
-#imp2 .exo-qbo input{margin-top:2px}
 #imp2 .exo-date .exo-natif{position:absolute;left:0;bottom:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
 #imp2 .exo-cal{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);padding:0 10px;cursor:pointer}
 #imp2 .exo-cal:hover{border-color:var(--text)}
@@ -667,7 +664,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
 </script>
 <script>
 (function () {
-  var L = IMP2L, S = { sys: IMP2.logiciel || null, mode: IMP2.mode || 'direct', bascule: IMP2.bascule || '', freq: IMP2.freq || 'trimestre', relie: !!IMP2.relie, viaPrep: !!IMP2.viaPrep, prep: IMP2.prep || null, debutLivres: IMP2.debutLivres || '', dateProposee: IMP2.dateProposee || '', exercice: IMP2.exercice || '', exerciceProposee: IMP2.exerciceProposee || '', exerciceSource: IMP2.exerciceSource || '', exoSource: !!IMP2.exoSource };
+  var L = IMP2L, S = { sys: IMP2.logiciel || null, mode: IMP2.mode || 'direct', bascule: IMP2.bascule || '', freq: IMP2.freq || 'trimestre', relie: !!IMP2.relie, viaPrep: !!IMP2.viaPrep, prep: IMP2.prep || null, debutLivres: IMP2.debutLivres || '', dateProposee: IMP2.dateProposee || '', exercice: IMP2.exercice || '', exerciceProposee: IMP2.exerciceProposee || '' };
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function f(txt, v) { return String(txt).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? v[k] : m; }); }
@@ -885,7 +882,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     return fetch(location.pathname, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: corps })
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
   }
-  function prendreEtat(e) { if (!e) return; S.sys = e.logiciel || null; S.mode = e.mode || 'direct'; S.bascule = e.bascule || ''; S.freq = e.freq || 'trimestre'; S.relie = !!e.relie; S.viaPrep = !!e.viaPrep; S.prep = e.prep || null; S.debutLivres = e.debutLivres || ''; S.dateProposee = e.dateProposee || ''; S.exercice = e.exercice || ''; S.exerciceProposee = e.exerciceProposee || ''; S.exerciceSource = e.exerciceSource || ''; S.exoSource = !!e.exoSource; }
+  function prendreEtat(e) { if (!e) return; S.sys = e.logiciel || null; S.mode = e.mode || 'direct'; S.bascule = e.bascule || ''; S.freq = e.freq || 'trimestre'; S.relie = !!e.relie; S.viaPrep = !!e.viaPrep; S.prep = e.prep || null; S.debutLivres = e.debutLivres || ''; S.dateProposee = e.dateProposee || ''; S.exercice = e.exercice || ''; S.exerciceProposee = e.exerciceProposee || ''; }
 
   /* ===== Données déjà en préparation : continuer sans relier la source ===== */
   function nomLogiciel(k) { for (var i = 0; i < SYS.length; i++) if (SYS[i].k === k) return SYS[i].n; return k || 'QuickBooks'; }
@@ -913,9 +910,8 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   function brancherPrep() {
     var b = $('i2Prep'); if (!b) return;
     b.addEventListener('click', function () {
-      var ex = $('i2Exercice'), fr = $('i2Freq'), qb = $('i2ExoQbo'), donnees = {};
-      if (qb && qb.checked) { donnees.exerciceQbo = '1'; donnees.freq = fr ? fr.value : S.freq; }
-      else if (ex && ex.value) { donnees.exercice = ex.value; donnees.freq = fr ? fr.value : S.freq; }
+      var ex = $('i2Exercice'), fr = $('i2Freq'), donnees = {};
+      if (ex && ex.value) { donnees.exercice = ex.value; donnees.freq = fr ? fr.value : S.freq; }
       b.disabled = true;
       comptaOuvrir(L.prepTravail, L.prepTravailSous);   // fermé par vueSuivante, une fois le tableau prêt
       poster('continuerPrep', donnees).then(function (j) {
@@ -953,11 +949,13 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   function sur(t) { return '<div class="safe">' + BOUCLIER + '<span>' + esc(t) + '</span></div>'; }
   function li(t, d) { return '<li><span><b>' + esc(t) + '</b><span>' + esc(d) + '</span></span></li>'; }
 
-  // Date de début d'exercice de cette visite : par défaut le 1er janvier de l'année en cours.
+  // Date de début de l'importation de cette visite : par défaut le 1er janvier de l'année en cours.
   var EXO_SAISIE = new Date().getFullYear() + '-01-01';
-  // (T577) « Prendre la date de début d'exercice de la source » : cochée d'office
-  // pour une source en direct ; le choix de la visite est gardé (null = d'office).
-  var EXO_QBO = null, VEXO = {};
+  // (T580) Bornes de la date de début de l'importation : au plus 2 ans en arrière, jamais après aujourd'hui.
+  function isoDe(d) { var m = d.getMonth() + 1, j = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (j < 10 ? '0' : '') + j; }
+  function exoMin() { var d = new Date(); d.setFullYear(d.getFullYear() - 2); return isoDe(d); }
+  function exoMax() { return isoDe(new Date()); }
+  function exoDansBornes(iso) { return !!iso && iso >= exoMin() && iso <= exoMax(); }
   // Affichage court « 1 jan 2026 » (le champ date natif suit la langue du navigateur).
   var MOIS_COURTS = {
     fr: ['jan', 'fév', 'mar', 'avr', 'mai', 'juin', 'juil', 'août', 'sep', 'oct', 'nov', 'déc'],
@@ -996,32 +994,15 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     var tx = $('i2ExerciceTxt'), nat = $('i2Exercice'), cal = $('i2ExerciceCal');
     if (!tx || !nat) return;
     function prendre(iso) { EXO_SAISIE = S.exercice = S.bascule = iso || ''; bilan(); }
-    var qb = $('i2ExoQbo');
-    function selonCase() {
-      var oui = !!(qb && qb.checked);
-      tx.disabled = cal.disabled = oui;
-      $('i2ExoAide').hidden = oui; $('i2ExoQboAide').hidden = !oui;
-      if (oui) {
-        tx.classList.remove('invalide');
-        tx.value = S.exerciceSource ? dateCourte(S.exerciceSource) : '';
-        tx.placeholder = S.exerciceSource ? '' : f(L.exerciceQboLue, VEXO);
-        nat.value = S.exerciceSource || '';
-        S.exercice = S.bascule = S.exerciceSource || ''; bilan();
-      } else {
-        tx.placeholder = '1 jan ' + new Date().getFullYear();
-        tx.value = dateCourte(EXO_SAISIE); nat.value = EXO_SAISIE; prendre(EXO_SAISIE);
-      }
-    }
-    if (qb) { qb.addEventListener('change', function () { EXO_QBO = qb.checked; selonCase(); }); selonCase(); }
     tx.addEventListener('change', function () {
       var iso = lireDateCourte(tx.value);
       nat.value = iso;
-      tx.classList.toggle('invalide', !iso && tx.value.trim() !== '');
+      tx.classList.toggle('invalide', (!iso && tx.value.trim() !== '') || (!!iso && !exoDansBornes(iso)));
       if (iso) tx.value = dateCourte(iso);
       prendre(iso);
     });
     nat.addEventListener('change', function () {
-      tx.value = dateCourte(nat.value); tx.classList.remove('invalide'); prendre(nat.value);
+      tx.value = dateCourte(nat.value); tx.classList.toggle('invalide', !!nat.value && !exoDansBornes(nat.value)); prendre(nat.value);
     });
     cal.addEventListener('click', function () {
       try { nat.showPicker(); } catch (e) { nat.focus(); nat.click(); }
@@ -1031,22 +1012,17 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     var s = sysObj(); if (!s) return vueChoix();
     var h = how(), v = { n: s.n, w: s.who || s.n };
     var freq = '<div class="field"><label for="i2Freq">' + esc(L.taxes) + '</label><select id="i2Freq" data-lecture="1"><option value="trimestre">' + esc(L.trimestre) + '</option><option value="mois">' + esc(L.mois) + '</option><option value="annee">' + esc(L.annee) + '</option></select></div>';
-    // La date de début de l'exercice : QuickBooks n'en a pas (seulement un mois).
+    // (T580) La date de début de l'importation, au plus 2 ans en arrière (le début
+    // d'exercice est lu chez la source pendant l'importation et inscrit aux paramètres).
     // Le champ ne reprend jamais la date du dossier précédent : 1er janvier de l'année
     // en cours, ou la date saisie pendant cette visite (EXO_SAISIE). Affiché « 1 jan 2026 » ;
     // le champ date natif (caché) porte la valeur AAAA-MM-JJ et ouvre le calendrier.
-    // (T577) La case « Prendre la date de début d'exercice de la source » (sources en direct).
-    VEXO = v;
-    var cocheQbo = h !== 'file' && (EXO_QBO === null ? true : EXO_QBO);
-    var exoQbo = h === 'file' ? '' :
-      '<label class="exo-qbo"><input type="checkbox" id="i2ExoQbo"' + (cocheQbo ? ' checked' : '') + ' data-lecture="1" /><span>' + esc(f(L.exerciceQbo, v)) + '</span></label>' +
-      '<small id="i2ExoQboAide" hidden>' + esc(f(S.exerciceSource ? L.exerciceQboAide : L.exerciceQboALire, v)) + '</small>';
     var exo = '<div class="field"><label for="i2ExerciceTxt">' + esc(L.exercice) + '</label><div class="exo-date">' +
       '<input type="text" id="i2ExerciceTxt" value="' + esc(dateCourte(EXO_SAISIE)) + '" placeholder="1 jan ' + new Date().getFullYear() + '" autocomplete="off" spellcheck="false" data-lecture="1" />' +
       '<button type="button" class="exo-cal" id="i2ExerciceCal" title="' + esc(L.exerciceCalendrier) + '" aria-label="' + esc(L.exerciceCalendrier) + '" data-lecture="1">' +
       '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button>' +
-      '<input type="date" id="i2Exercice" class="exo-natif" value="' + esc(EXO_SAISIE) + '" tabindex="-1" aria-hidden="true" data-lecture="1" /></div>' +
-      '<small id="i2ExoAide">' + esc(L.exerciceAide) + '</small>' + exoQbo + '</div>';
+      '<input type="date" id="i2Exercice" class="exo-natif" value="' + esc(EXO_SAISIE) + '" min="' + exoMin() + '" max="' + exoMax() + '" tabindex="-1" aria-hidden="true" data-lecture="1" /></div>' +
+      '<small id="i2ExoAide">' + esc(f(L.exerciceAide, v)) + '</small></div>';
     // Pour l'instant, pas d'import par fichiers : le lien « Je préfère déposer des
     // fichiers » (et son retour « en direct ») n'est plus offert.
     var alt = '';
@@ -1079,7 +1055,7 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
     $('i2Main').innerHTML = bandeauPrep(s.k) + '<div class="conn"><div><h2>' + esc(titre) + '</h2><p class="lead">' + esc(lead) + '</p><ol>' + pas + '</ol></div><div class="box">' + boite + '</div></div>';
     brancherPrep();
     var fr = $('i2Freq'); if (fr) fr.value = S.freq;
-    if ($('i2Exercice')) S.exercice = S.bascule = EXO_SAISIE;   // le résumé suit le champ (la case le remplace au besoin)
+    if ($('i2Exercice')) S.exercice = S.bascule = EXO_SAISIE;   // le résumé suit le champ
     brancherExercice();
     $('i2Go').addEventListener('click', aller);
     var a = $('i2Alt'); if (a) a.addEventListener('click', basculerMode);
@@ -1088,16 +1064,10 @@ var IMP2L = <asp:Literal ID="litLabels" runat="server" />;
   }
   function reglages() {
     var fr = $('i2Freq'); if (fr) S.freq = fr.value;
-    // La date de début de l'exercice est obligatoire : QuickBooks n'en donne que le mois.
-    var qb = $('i2ExoQbo');
-    if (qb && qb.checked) {
-      // (T577) La date de la source : connue, ou lue au début de l'import.
-      S.exercice = S.bascule = S.exerciceSource || ''; bilan();
-      return { freq: S.freq, exercice: '', exerciceQbo: '1' };
-    }
+    // (T580) La date de début de l'importation est obligatoire, au plus 2 ans en arrière.
     var ex = $('i2Exercice'); S.exercice = ex ? (ex.value || '') : S.exercice;
     S.bascule = S.exercice; bilan();
-    if (!S.exercice) { dire('action', L.exercice, L.exerciceAide, L.aCompleter, 'act'); var tx = $('i2ExerciceTxt'); if (tx || ex) (tx || ex).focus(); return null; }
+    if (!exoDansBornes(S.exercice)) { var so = sysObj(); dire('action', L.exercice, f(L.exerciceAide, so ? { n: so.n, w: so.who || so.n } : {}), L.aCompleter, 'act'); var tx = $('i2ExerciceTxt'); if (tx) tx.classList.add('invalide'); if (tx || ex) (tx || ex).focus(); return null; }
     return { freq: S.freq, exercice: S.exercice };
   }
   function basculerMode() {
