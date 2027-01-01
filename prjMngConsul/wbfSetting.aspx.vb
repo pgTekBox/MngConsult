@@ -203,7 +203,7 @@ Partial Public Class wbfSetting
         ' L'état de vérification du courriel est relu à chaque (re)chargement :
         ' le badge doit refléter la BD, pas le cycle précédent.
         m_MailStatus = Nothing
-        BindCategory("ENTREPRISE", rpEntreprise, pnlEmptyEntreprise)
+        BindCategory("ENTREPRISE", rpEntreprise, pnlEmptyEntreprise, Function(sn) Not String.Equals(sn, "FISCAL_YEAR_END", StringComparison.OrdinalIgnoreCase))
         BindCategory("TAXES", rpTaxes, pnlEmptyTaxes, Function(sn) Not EstCalculTaxesRetire(sn))
         BindCategory("SALAIRES", rpSalaires, pnlEmptySalaires)
         BindCategory("EMAIL", rpEmail, pnlEmptyEmail)
@@ -935,6 +935,12 @@ Partial Public Class wbfSetting
             SaveRepeater(rpTraitement)
             SaveRepeater(rpComptabilite)
             SaveRepeater(rpBancaire)
+
+            ' (T581) La fin d'année fiscale n'est plus affichée : elle suit la date de début
+            ' (début + 1 an − 1 jour), avant que s0500 ne s'en serve pour créer l'exercice.
+            Dim pf As New Collection
+            pf.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
+            ExecuteSQLds("s1199SyncFinExercice", pf)
 
             Dim p As New Collection
             p.Add(New SqlClient.SqlParameter("@CompanyGUID", Company))
