@@ -385,6 +385,8 @@ Public Class AssocierCompte
         sb.Append(" onclick='ascChoisir(this)' />")
         If valeur <> "CREER" AndAlso valeur <> "IGNORER" Then sb.Append("<span class='num'>").Append(HttpUtility.HtmlEncode(c.Compte)).Append("</span>")
         sb.Append("<span class='nom'>").Append(HttpUtility.HtmlEncode(c.Nom)).Append("</span></div>")
+        Dim classes As String = String.Join(" › ", {c.Classe, c.SousClasse}.Where(Function(x) x <> ""))
+        If classes <> "" Then sb.Append("<div class='classes'>").Append(HttpUtility.HtmlEncode(classes)).Append("</div>")
         If c.Badge <> "" Then sb.Append("<span class='reco'>").Append(HttpUtility.HtmlEncode(c.Badge)).Append("</span>")
         If c.Raison <> "" Then sb.Append("<div class='raison").Append(If(c.RaisonMal, " mal", "")).Append("'>").Append(HttpUtility.HtmlEncode(c.Raison)).Append("</div>")
         sb.Append("</label>")

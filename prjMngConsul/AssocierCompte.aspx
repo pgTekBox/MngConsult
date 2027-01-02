@@ -46,6 +46,7 @@
     .asc-opt .ligne input { margin: 0 }
     .asc-opt .ligne .num { color: #44536E }
     .asc-opt .ligne .nom { font-weight: 800 }
+    .asc-opt .classes { margin: 3px 0 0 25px; font-size: 12px; color: #64748b }
     .asc-opt .reco { display: inline-block; margin: 5px 0 0 25px; font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: #dcfce7; color: #166534 }
     .asc-opt .raison { margin: 5px 0 0 25px; font-size: 12.5px; color: #44536E; line-height: 1.5 }
     .asc-opt .raison.mal { color: #b91c1c }
