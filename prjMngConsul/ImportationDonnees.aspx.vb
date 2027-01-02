@@ -358,6 +358,11 @@ Public Class ImportationDonnees
 #Region "Actions (POST op=…)"
 
     Private Sub Traiter(op As String)
+        ' Le tableau, une fois le plan comptable terminé, crée et comptabilise des
+        ' milliers de factures (quatre minutes mesurées pour 3 500) : les 110 s
+        ' d'executionTimeout (actives hors debug, donc en production) coupaient la
+        ' requête et l'écran restait sur une erreur au lieu de passer à la suite.
+        Server.ScriptTimeout = 3600
         Dim res As Object
         Try
             Select Case op
@@ -3237,7 +3242,7 @@ Public Class ImportationDonnees
             .pretEnreg = T("enregistrements repris", "records brought over", "registros retomados"),
             .pretBouton = T("Commençons", "Let's start", "Empecemos"),
             .comptaTitre = T("60 comptabilise vos données", "60 is posting your data", "60 contabiliza sus datos"),
-            .comptaSous = T("Le plan comptable est terminé : les produits, puis les factures clients et fournisseurs se créent et entrent au grand livre avec leurs paiements. Cette fenêtre se ferme d'elle-même une fois le travail fini.", "The chart of accounts is complete: products, then customer and supplier invoices are created and posted to the general ledger with their payments. This window closes by itself once the work is done.", "El plan contable está terminado: los productos y luego las facturas de clientes y proveedores se crean y entran en el libro mayor con sus pagos. Esta ventana se cierra sola una vez terminado el trabajo."),
+            .comptaSous = T("Le plan comptable est terminé : les produits, puis les factures clients et fournisseurs se créent et entrent au grand livre avec leurs paiements. Avec quelques milliers de factures, comptez plusieurs minutes. Cette fenêtre se ferme d'elle-même une fois le travail fini.", "The chart of accounts is complete: products, then customer and supplier invoices are created and posted to the general ledger with their payments. With a few thousand invoices, allow several minutes. This window closes by itself once the work is done.", "El plan contable está terminado: los productos y luego las facturas de clientes y proveedores se crean y entran en el libro mayor con sus pagos. Con algunos miles de facturas, cuente varios minutos. Esta ventana se cierra sola una vez terminado el trabajo."),
             .comptaNePas = T("Ne fermez pas la page.", "Do not close the page.", "No cierre la página."),
             .lecSous = T("60 lit votre comptabilité, une ressource après l'autre.", "60 reads your books, one resource after another.", "60 lee su contabilidad, un recurso tras otro."),
             .lecCadenas = T("Lecture seule — rien n'est modifié dans {n}", "Read-only — nothing is changed in {n}", "Solo lectura — no se modifica nada en {n}"),
